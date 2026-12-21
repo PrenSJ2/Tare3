@@ -36,6 +36,7 @@ SOURCE_ROOTS = [
     "apps/mobile/app.config.test.ts",
     "apps/desktop/src",
     "apps/desktop/scripts",
+    "apps/desktop/gnome-extension",
     "apps/server/src",
     "packages/client-runtime/src",
     "packages/shared/src",
