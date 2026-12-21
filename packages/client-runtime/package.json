@@ -444,6 +444,10 @@
       "types": "./src/state/issues.ts",
       "default": "./src/state/issues.ts"
     },
+    "./state/tickets": {
+      "types": "./src/state/tickets.ts",
+      "default": "./src/state/tickets.ts"
+    },
     "./state/pull-requests": {
       "types": "./src/state/pullRequests.ts",
       "default": "./src/state/pullRequests.ts"
