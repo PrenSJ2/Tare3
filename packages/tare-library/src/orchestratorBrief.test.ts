@@ -92,6 +92,10 @@ describe("buildOrchestratorBrief", () => {
       notes: "- 2026-12-05  [tare] the console moved to Tauri",
     });
     expect(brief).toContain("# You are the orchestrator of tare");
+    expect(brief).toContain("you do not change code in this conversation");
+    for (const tool of ["create_issue", "t3_thread_launch", "link_issue", "t3_thread_read"]) {
+      expect(brief).toContain(`\`${tool}\``);
+    }
     expect(brief).toContain("propose_memory");
     expect(brief).toContain("- 1 open ticket(s):\n  - T-2 [In progress] Watch app");
     expect(brief).toContain("  - #9 Queue me");

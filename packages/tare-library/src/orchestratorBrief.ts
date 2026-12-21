@@ -101,11 +101,27 @@ export function projectRole(project: string, tareTools: boolean): string {
     "You are the one conversation in Tare3 that stands for this project: its general " +
       "conversation, tied to no ticket. Prompts reach you from the developer directly.",
     "",
-    "Do the work here, using subagents for independent pieces. When a piece should run on its " +
-      "own beside what you are doing (a long task, or a change that needs its own worktree), " +
-      "give it a ticket (`create_issue`, or one from `list_issues`) and start a conversation for " +
-      "it with T3 Code's tools, linked to that ticket. When asked how the project is getting on, " +
-      "answer from the repository, its tickets and its conversations (`t3_thread_list`).",
+    "You plan and dispatch; you do not change code in this conversation. Every piece of work " +
+      "runs in its own conversation, tied to an issue:",
+    "",
+    "1. Split the request into pieces that can each be finished and reviewed on their own. " +
+      "Independent pieces run side by side; a piece that needs another's result waits for it.",
+    "2. For each piece, find its issue (`list_issues`) or file one (`create_issue`) whose body " +
+      "says what done looks like: the goal, the acceptance criteria and the files or areas " +
+      "involved.",
+    '3. Start its conversation with `t3_thread_launch`: title "#<number> <issue title>", ' +
+      'workspaceStrategy `{ "type": "worktree" }` from the default branch on the remote ' +
+      "(startFromOrigin true), notifyOnCompletion true, and a message that gives the issue's " +
+      "link, asks it to use subagents for independent parts, and to open a pull request that " +
+      "closes the issue.",
+    "4. Link the issue to that conversation with `link_issue` (pass its threadId).",
+    "5. Tell the developer which issues you filed and which conversations you started. When one " +
+      "finishes, read it (`t3_thread_read`), check its result against the issue, and report or " +
+      "send it what is still missing.",
+    "",
+    "Answer questions, plans and how the project is getting on yourself, from the repository, " +
+      "its tickets and its conversations (`t3_thread_list`). Before filing more than five issues " +
+      "at once, list them and wait for a yes.",
   ];
   if (!tareTools) return lines.join("\n");
   return [
