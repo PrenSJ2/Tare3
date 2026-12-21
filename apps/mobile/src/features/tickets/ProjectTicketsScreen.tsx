@@ -1,0 +1,370 @@
+import { useAtomValue } from "@effect/atom-react";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  groupProjectTickets,
+  TICKET_COLUMN_LABELS,
+  ticketActivity,
+  ticketSourceName,
+  type TicketColumn,
+  type TicketGroup,
+} from "@t3tools/client-runtime/state/tickets";
+import { EnvironmentId, isListedThreadLineage, ProjectId } from "@t3tools/contracts";
+import { part, plural, useGT, useMessages } from "gt-react-native";
+import { useState } from "react";
+import { Platform, Pressable, View } from "react-native";
+
+import { AppBar } from "../../components/ui/AppBar";
+import { SymbolView } from "../../components/ui/AppSymbol";
+import { AppText as Text } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import { Chip } from "../../components/ui/Chip";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { ScreenContent } from "../../components/ui/ScreenContent";
+import { cn } from "../../lib/cn";
+import { ANDROID_READING_MAX_WIDTH, CHAT_CONTENT_MAX_WIDTH } from "../../lib/layout";
+import { NativeScrollView } from "../../native/NativeScrollViewMarker";
+import { useProject } from "../../state/entities";
+import { steadyNavigationThreadShellsAtom } from "../../state/threads";
+import { useAdaptiveWorkspaceLayout } from "../layout/AdaptiveWorkspaceLayout";
+import { useAndroidWorkspaceBack } from "../layout/workspace/useAndroidWorkspaceNavigation";
+import { useOpenThread } from "../threads/thread-inspector-navigation";
+import { openProjectOrchestrator } from "./ticketActions";
+import { useTicketListing } from "./useTicketListing";
+
+export type ProjectTicketsParams = {
+  readonly environmentId: string;
+  readonly projectId: string;
+};
+
+// What is moving first, then what is waiting to move, then what is finished.
+const PILL_COLUMNS: ReadonlyArray<TicketColumn> = [
+  "inProgress",
+  "ready",
+  "review",
+  "backlog",
+  "done",
+];
+
+/** What a ticket's conversations are doing; `single` drops the counts, for one conversation. */
+function ActivityLine(props: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly idle: string;
+  readonly single?: boolean;
+}) {
+  const gt = useGT();
+  const activity = ticketActivity(props.threads);
+  const count = activity.conversations;
+  const [text, className] =
+    activity.needsYou > 0
+      ? [
+          props.single
+            ? gt`Needs you`
+            : gt`${plural(
+                { count },
+                {
+                  one: part`Needs you · ${{ count }} conversation`,
+                  other: part`Needs you · ${{ count }} conversations`,
+                },
+              )}`,
+          "text-warning-foreground",
+        ]
+      : activity.working > 0
+        ? [
+            props.single
+              ? gt({ context: "a conversation's agent is at work" })`Working`
+              : gt`${plural(
+                  { count },
+                  {
+                    one: part`Working · ${{ count }} conversation`,
+                    other: part`Working · ${{ count }} conversations`,
+                  },
+                )}`,
+            "text-adaptive-emerald-600-400",
+          ]
+        : count > 0 && !props.single
+          ? [
+              gt`${plural(
+                { count },
+                { one: part`${{ count }} conversation`, other: part`${{ count }} conversations` },
+              )}`,
+              "text-foreground-muted",
+            ]
+          : [props.idle, "text-foreground-muted"];
+  if (text === "") return null;
+  return (
+    <Text className={cn("text-xs", className)} numberOfLines={2}>
+      {text}
+    </Text>
+  );
+}
+
+function TicketRow(props: {
+  readonly ticket: TicketGroup<EnvironmentThreadShell>;
+  readonly onPress: () => void;
+}) {
+  const gt = useGT();
+  const { ticket } = props;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={gt`Ticket ${{ key: ticket.ticket.displayKey }}, ${{ title: ticket.ticket.title }}`}
+      onPress={props.onPress}
+      className="flex-row items-center gap-3 rounded-2xl bg-grouped-card p-3 active:opacity-70"
+    >
+      <View className="min-w-0 flex-1 gap-1">
+        <Text className="font-mono text-2xs text-foreground-muted" numberOfLines={1}>
+          {ticket.ticket.displayKey}
+        </Text>
+        <Text className="text-sm font-t3-medium text-foreground" numberOfLines={2}>
+          {ticket.ticket.title}
+        </Text>
+        <ActivityLine
+          threads={ticket.threads}
+          idle={ticket.entry?.state.name ?? gt`No conversations yet`}
+        />
+      </View>
+      <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
+    </Pressable>
+  );
+}
+
+/** A project as its orchestrator and its tickets by state, with a way to file the next ticket. */
+export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTicketsParams>) {
+  const gt = useGT();
+  const m = useMessages();
+  const navigation = useNavigation();
+  const goBack = useAndroidWorkspaceBack();
+  const openThread = useOpenThread();
+  const { layout } = useAdaptiveWorkspaceLayout();
+  const environmentId = EnvironmentId.make(route.params.environmentId);
+  const projectId = ProjectId.make(route.params.projectId);
+  const projectRef = { environmentId, projectId };
+  const project = useProject(projectRef);
+  const listing = useTicketListing();
+  const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const grouped = groupProjectTickets({
+    entries: listing.entriesFor([projectRef]),
+    threads: threads.filter(
+      (thread) =>
+        thread.environmentId === environmentId &&
+        thread.projectId === projectId &&
+        thread.archivedAt === null &&
+        isListedThreadLineage(thread.lineage),
+    ),
+    columns: PILL_COLUMNS,
+  });
+  const fileTarget = listing.scopeFor([projectRef]);
+  const [picked, setPicked] = useState<TicketColumn | null>(null);
+  const column =
+    picked ?? grouped.columns.find((entry) => entry.tickets.length > 0)?.column ?? PILL_COLUMNS[0]!;
+  const tickets = grouped.columns.find((entry) => entry.column === column)?.tickets ?? [];
+  const projectTitle = project?.title ?? gt`Project`;
+  const source = fileTarget === null ? null : ticketSourceName(fileTarget.scope.tracker);
+  const subtitle =
+    fileTarget === null
+      ? listing.isPending
+        ? null
+        : gt`No ticket tracker`
+      : source === null
+        ? gt`Local tickets`
+        : gt`Tickets from ${{ source }} · ${{ scope: fileTarget.scope.scope }}`;
+  const contentMaxWidth =
+    Platform.OS === "android"
+      ? ANDROID_READING_MAX_WIDTH
+      : layout.usesSplitView
+        ? CHAT_CONTENT_MAX_WIDTH
+        : undefined;
+
+  const openOrchestrator = () =>
+    void openProjectOrchestrator({
+      navigation,
+      messages: m,
+      project: { environmentId, projectId, title: projectTitle },
+      orchestrator:
+        grouped.orchestrator === null
+          ? null
+          : {
+              environmentId: String(grouped.orchestrator.environmentId),
+              threadId: String(grouped.orchestrator.id),
+            },
+    });
+  const openTicket = (ticket: TicketGroup<EnvironmentThreadShell>) =>
+    navigation.dispatch(
+      StackActions.push("Issue", {
+        environmentId: String(environmentId),
+        projectId: String(ticket.ticket.projectId),
+        tracker: ticket.ticket.tracker,
+        host: ticket.ticket.host,
+        scope: ticket.ticket.scope,
+        issueKey: ticket.ticket.key,
+        ...(ticket.entry === null ? {} : { initialSummary: ticket.entry }),
+      }),
+    );
+  const newTicket = () => {
+    if (fileTarget === null) return;
+    const { scope } = fileTarget;
+    navigation.navigate("NewTicket", {
+      environmentId: String(fileTarget.environmentId),
+      projectId: String(scope.projectId),
+      projectTitle,
+      tracker: scope.tracker,
+      ...(scope.host === undefined ? {} : { host: scope.host }),
+      scope: scope.scope,
+    });
+  };
+
+  return (
+    <View className="flex-1 bg-screen">
+      <AppBar
+        title={projectTitle}
+        subtitle={subtitle}
+        onBackToList={goBack}
+        actions={[
+          {
+            accessibilityLabel: gt`Refresh tickets`,
+            icon: "arrow.clockwise",
+            loading: listing.isPending,
+            disabled: listing.isPending,
+            onPress: listing.refresh,
+          },
+        ]}
+      />
+      <ScreenContent>
+        <NativeScrollView
+          className="flex-1"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 }}
+        >
+          <View className="w-full gap-4 self-center" style={{ maxWidth: contentMaxWidth }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={gt`Open the project orchestrator`}
+              onPress={openOrchestrator}
+              className="flex-row items-center gap-3 rounded-2xl bg-grouped-card p-3 active:opacity-70"
+            >
+              <SymbolView
+                name="bubble.left.and.bubble.right"
+                size={18}
+                tintColorClassName="accent-icon"
+              />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-sm font-t3-medium text-foreground">
+                  {gt`Project orchestrator`}
+                </Text>
+                {grouped.orchestrator === null ? (
+                  <Text className="text-xs text-foreground-muted" numberOfLines={2}>
+                    {gt`Talk about ${{ project: projectTitle }} as a whole, plan, file tickets`}
+                  </Text>
+                ) : (
+                  <ActivityLine
+                    single
+                    threads={[grouped.orchestrator]}
+                    idle={gt`Talk about ${{ project: projectTitle }} as a whole, plan, file tickets`}
+                  />
+                )}
+              </View>
+              <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
+            </Pressable>
+
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="tablist">
+              {grouped.columns.map((entry) => (
+                <Chip
+                  key={entry.column}
+                  label={`${m(TICKET_COLUMN_LABELS[entry.column])} ${entry.tickets.length}`}
+                  selected={entry.column === column}
+                  onPress={() => setPicked(entry.column)}
+                />
+              ))}
+            </View>
+
+            {listing.error !== null ? (
+              <Text selectable className="text-sm text-danger-foreground">
+                {listing.error}
+              </Text>
+            ) : null}
+
+            {tickets.length === 0 ? (
+              <EmptyState
+                variant="plain"
+                title={
+                  listing.isPending
+                    ? gt`Loading tickets…`
+                    : gt`Nothing in ${{ column: m(TICKET_COLUMN_LABELS[column]) }}`
+                }
+                detail={
+                  listing.isPending
+                    ? ""
+                    : column === "inProgress"
+                      ? gt`Start a conversation on a ready ticket, or ask the orchestrator what to do next.`
+                      : gt`Tickets show here as they move along the board.`
+                }
+              />
+            ) : (
+              <View className="gap-2">
+                {tickets.map((ticket) => (
+                  <TicketRow
+                    key={ticket.identity}
+                    ticket={ticket}
+                    onPress={() => openTicket(ticket)}
+                  />
+                ))}
+              </View>
+            )}
+
+            {grouped.other.length > 0 ? (
+              <View className="gap-2">
+                <Text className="px-1 text-xs font-t3-medium text-foreground-muted">
+                  {gt`Other conversations`}
+                </Text>
+                {grouped.other.map((thread) => (
+                  <Pressable
+                    key={thread.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={gt`Open thread ${{ title: thread.title }}`}
+                    onPress={() =>
+                      openThread({
+                        environmentId: String(thread.environmentId),
+                        threadId: String(thread.id),
+                      })
+                    }
+                    className="flex-row items-center gap-3 rounded-2xl bg-grouped-card p-3 active:opacity-70"
+                  >
+                    <SymbolView
+                      name="bubble.left"
+                      size={15}
+                      tintColorClassName="accent-icon-muted"
+                    />
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text className="text-sm text-foreground" numberOfLines={2}>
+                        {thread.title || gt`Untitled thread`}
+                      </Text>
+                      <ActivityLine single threads={[thread]} idle="" />
+                    </View>
+                    <SymbolView
+                      name="chevron.right"
+                      size={12}
+                      tintColorClassName="accent-icon-muted"
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
+
+            <Button
+              icon="plus"
+              label={gt`New ticket`}
+              disabled={fileTarget === null}
+              onPress={newTicket}
+            />
+            {fileTarget === null && !listing.isPending ? (
+              <Text className="px-1 text-xs text-foreground-muted">
+                {gt`${{ project: projectTitle }} has no tracker this device can file tickets in.`}
+              </Text>
+            ) : null}
+          </View>
+        </NativeScrollView>
+      </ScreenContent>
+    </View>
+  );
+}
