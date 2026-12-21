@@ -39,6 +39,12 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // Listing models spends the stored API key, so only those who can choose a model may.
   [WS_METHODS.serverListTextGeneratorModels]: AuthSettingsWriteScope,
   [WS_METHODS.serverRefreshProviders]: AuthOrchestrationReadScope,
+  // What tare keeps is put in front of agents' prompts, as instructions in settings are.
+  [WS_METHODS.tareLibraryConfirm]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryArchive]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryKeep]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryKeepRevised]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryReject]: AuthSettingsWriteScope,
   [WS_METHODS.pullRequestsRunAction]: AuthSourceControlWriteScope,
   [WS_METHODS.pullRequestsUpdate]: AuthSourceControlWriteScope,
   [WS_METHODS.pullRequestsComment]: AuthSourceControlWriteScope,

@@ -37,12 +37,12 @@ export function splitFrontmatter(text: string): Frontmatter | null {
 }
 
 /** `brain._scalar`: `\s*` deliberately runs past an empty value, as the Python's does. */
-export function brainScalar(front: string, key: string): string {
+function brainScalar(front: string, key: string): string {
   const match = new RegExp(`^${key}:\\s*(.*)$`, "m").exec(front);
   return match ? (match[1] ?? "").trim() : "";
 }
 
-export function brainList(front: string, key: string): string[] {
+function brainList(front: string, key: string): string[] {
   const raw = brainScalar(front, key);
   if (!raw || raw === "[]" || raw === "null" || raw === "~") return [];
   return stripChars(raw, "[]")
@@ -66,7 +66,7 @@ const unquote = (value: string) => {
 };
 
 /** `prefs._list`: `[a, b]`, quoted items, or a YAML block list. */
-export function prefsList(front: string, key: string): string[] {
+function prefsList(front: string, key: string): string[] {
   const raw = prefsScalar(front, key);
   let items: string[];
   if (!raw) {
@@ -195,7 +195,7 @@ export function evidenceInBody(body: string): string | null {
 }
 
 /** How long an entry holds before it is due to be looked at again. */
-export const REVIEW_DAYS: Record<string, number> = { project: 90, tool: 180, universal: 365 };
+const REVIEW_DAYS: Record<string, number> = { project: 90, tool: 180, universal: 365 };
 
 export interface Day {
   readonly year: number;
@@ -208,7 +208,7 @@ const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 export const formatDay = (day: Day) => `${pad(day.year, 4)}-${pad(day.month)}-${pad(day.day)}`;
 
 /** Python's `date.fromisoformat` for the plain `YYYY-MM-DD` form tare writes. */
-export function parseDay(raw: string): Day | null {
+function parseDay(raw: string): Day | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
   if (!match) return null;
   const day = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
@@ -221,12 +221,10 @@ export function parseDay(raw: string): Day | null {
     : null;
 }
 
-export const addDays = (day: Day, days: number): Day => {
+const addDays = (day: Day, days: number): Day => {
   const at = new Date(Date.UTC(day.year, day.month - 1, day.day + days));
   return { year: at.getUTCFullYear(), month: at.getUTCMonth() + 1, day: at.getUTCDate() };
 };
-
-export const compareDays = (a: Day, b: Day) => formatDay(a).localeCompare(formatDay(b));
 
 /** Python's `date.today()`: the local calendar day. */
 export const localDay = (epochMs: number): Day => {

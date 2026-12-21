@@ -32,7 +32,7 @@ const timestamp = (text: string) => {
 };
 
 /** `triggers.measure`: per node, how often lookup offered it and it was used soon after. */
-export function measurePrecision(rows: ReadonlyArray<EventRow>) {
+function measurePrecision(rows: ReadonlyArray<EventRow>) {
   const uses = new Map<string, number[]>();
   const push = (key: string, at: number) => {
     const list = uses.get(key);
