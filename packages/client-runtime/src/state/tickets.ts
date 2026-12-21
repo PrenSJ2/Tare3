@@ -6,6 +6,7 @@
 import {
   EnvironmentId,
   ProjectId,
+  TARE_ORCHESTRATOR_THREAD_TAG,
   ThreadId,
   ThreadIssueKey,
   ThreadTag,
@@ -27,8 +28,7 @@ import {
   type ThreadListStatusInput,
 } from "./threadStatus.ts";
 
-/** The tag that marks a project's orchestrator: its general conversation, tied to no ticket. */
-export const ORCHESTRATOR_THREAD_TAG = "orchestrator";
+export const ORCHESTRATOR_THREAD_TAG = TARE_ORCHESTRATOR_THREAD_TAG;
 
 export type TicketColumn = "backlog" | "ready" | "inProgress" | "review" | "done";
 
