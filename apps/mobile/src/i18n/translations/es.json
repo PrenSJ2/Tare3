@@ -14739,8 +14739,8 @@
   "8e371011c030c973": ["+", ["percent"], " % en ", ["duration"]],
   "69b9a667f6add019": ["Referencia en ", ["source"]],
   "19826ee70061f8f0": "Backlog",
-  "8497b2e9d6471d89": "Ready",
-  "f9c16677b11cd682": "In progress",
-  "9f44c3d4fdca3548": "Review",
-  "680ad1f864a922f0": "Done"
+  "8497b2e9d6471d89": "Listo",
+  "f9c16677b11cd682": "En curso",
+  "9f44c3d4fdca3548": "Revisión",
+  "680ad1f864a922f0": "Hecho"
 }
