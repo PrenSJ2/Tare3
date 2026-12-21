@@ -418,7 +418,7 @@ it.effect("signs a gateway server in through T3, then reopens the idle agent thr
   }),
 );
 
-it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the server in", () =>
+it.effect("keeps the agent's own sign-in when Labs is off or Tare3 can't sign the server in", () =>
   Effect.gen(function* () {
     for (const options of [{ enabled: false }, { enabled: true, t3CantSignIn: true }]) {
       yield* withHarness(options, ({ service, calls }) =>
@@ -718,7 +718,7 @@ it.effect("lists the environment's servers for the gateway without a secret", ()
   ),
 );
 
-it.effect("signs a server in and out from Settings, and only while T3 can serve it", () =>
+it.effect("signs a server in and out from Settings, and only while Tare3 can serve it", () =>
   Effect.gen(function* () {
     const logs = { server: McpServerName.make("logs") };
     yield* withToolsHarness(true, {}, ({ service, calls }) =>
