@@ -1,0 +1,486 @@
+import { useAtomValue } from "@effect/atom-react";
+import { tareMemoryRowState, tareMemoryRows } from "@t3tools/client-runtime/state/tare-library";
+import {
+  AuthOrchestrationOperateScope,
+  EDITORS,
+  EnvironmentId,
+  type TareMemoryEntry,
+  type TareProposal,
+} from "@t3tools/contracts";
+import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { part, plural, T, useGT } from "gt-react-native";
+import { useRef, useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AppBar } from "../../components/ui/AppBar";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { cn } from "../../lib/cn";
+import { useEnvironments } from "../../state/environments";
+import { useEnvironmentQuery } from "../../state/query";
+import { useEnvironmentScope } from "../../state/session";
+import { shellEnvironment } from "../../state/shell";
+import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import { useAtomCommand } from "../../state/use-atom-command";
+import { DetailFacts, DetailSection } from "./LibraryDetail";
+import { useLibraryDay, useWhere, type LibraryMemoryParams } from "./libraryPresentation";
+
+function Quote(props: { readonly text: string | null }) {
+  return props.text ? (
+    <View className="border-l-2 border-border py-0.5 pl-3">
+      <Text className="text-base italic leading-normal text-foreground-secondary">
+        “{props.text}”
+      </Text>
+    </View>
+  ) : (
+    <Text className="text-sm text-foreground-muted">
+      <T>tare kept no quote for this one.</T>
+    </Text>
+  );
+}
+
+/** A reason or a revision typed before a decision is sent; empty text cannot be sent. */
+function DecisionForm(props: {
+  readonly label: string;
+  readonly placeholder: string;
+  readonly confirmLabel: string;
+  readonly confirmTone?: "primary" | "danger";
+  readonly initial?: string;
+  readonly multiline?: boolean;
+  readonly notesLabel?: string;
+  readonly onCancel: () => void;
+  readonly onSubmit: (text: string, notes: string) => Promise<void>;
+}) {
+  const gt = useGT();
+  const [text, setText] = useState(props.initial ?? "");
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  // Taken in the handler itself: a second tap can land before the busy state renders.
+  const sending = useRef(false);
+  const submit = async () => {
+    if (sending.current || text.trim() === "") return;
+    sending.current = true;
+    setBusy(true);
+    await props.onSubmit(text, notes);
+    sending.current = false;
+    setBusy(false);
+  };
+  return (
+    <View className="gap-2">
+      <TextInput
+        autoFocus
+        multiline
+        value={text}
+        editable={!busy}
+        accessibilityLabel={props.label}
+        placeholder={props.placeholder}
+        onChangeText={setText}
+        className={cn(
+          "rounded-xl border border-input-border bg-input px-3 py-2 text-base text-foreground",
+          props.multiline ? "min-h-28" : "min-h-16",
+        )}
+        textAlignVertical="top"
+      />
+      {props.notesLabel === undefined ? null : (
+        <TextInput
+          multiline
+          value={notes}
+          editable={!busy}
+          accessibilityLabel={props.notesLabel}
+          placeholder={props.notesLabel}
+          onChangeText={setNotes}
+          className="min-h-16 rounded-xl border border-input-border bg-input px-3 py-2 text-base text-foreground"
+          textAlignVertical="top"
+        />
+      )}
+      <View className="flex-row gap-2">
+        <View className="flex-1">
+          <Button
+            fullWidth
+            tone={props.confirmTone ?? "primary"}
+            label={props.confirmLabel}
+            disabled={text.trim() === ""}
+            loading={busy}
+            onPress={() => void submit()}
+          />
+        </View>
+        <View className="flex-1">
+          <Button fullWidth label={gt`Cancel`} disabled={busy} onPress={props.onCancel} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function ReadOnlyNote() {
+  return (
+    <Text className="text-xs text-foreground-muted">
+      <T>This connection can read tare's memory but not decide on it.</T>
+    </Text>
+  );
+}
+
+function EntryDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: TareMemoryEntry;
+  readonly due: boolean;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, entry } = props;
+  const gt = useGT();
+  const where = useWhere();
+  const day = useLibraryDay();
+  const [archiving, setArchiving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
+  const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const openInEditor = useAtomCommand(shellEnvironment.openInEditor);
+  const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
+  const canOpen = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const { environments } = useEnvironments();
+  const machine = environments.find((candidate) => candidate.environmentId === environmentId);
+  const availableEditors = machine?.serverConfig?.availableEditors ?? [];
+  const editor = EDITORS.find((candidate) => availableEditors.includes(candidate.id))?.id ?? null;
+  const archived = entry.status === "archived";
+  const kind =
+    entry.kind === "finding"
+      ? gt({ context: "something tare learned" })`Finding`
+      : gt({ context: "a standing choice tare keeps" })`Preference`;
+  const meta = [
+    entry.source,
+    entry.savedOn ? day(entry.savedOn) : null,
+    entry.commit ? gt`commit ${{ commit: entry.commit }}` : null,
+  ].filter(Boolean);
+  const stillTrue = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    const result = await confirm({ environmentId, input: { name: entry.name } });
+    setConfirming(false);
+    if (result._tag === "Success") props.onDecided();
+  };
+  return (
+    <>
+      <View className="gap-1">
+        <Text className="text-sm text-foreground-muted">
+          {kind} · {where(entry.scope, entry.projects, entry.tools)}
+        </Text>
+        <Text className="font-t3-bold text-xl leading-snug text-foreground">{entry.summary}</Text>
+      </View>
+      <DetailSection title={gt`Why tare believes it`}>
+        <Quote text={entry.evidence} />
+        {meta.length > 0 ? (
+          <Text className="text-xs text-foreground-muted">{meta.join(" · ")}</Text>
+        ) : null}
+      </DetailSection>
+      {entry.statusNote ? (
+        <DetailSection title={archived ? gt`Why it was archived` : gt`What was seen`}>
+          <Text className="text-sm text-foreground">{entry.statusNote}</Text>
+        </DetailSection>
+      ) : null}
+      {entry.supersededBy ? (
+        <DetailSection title={gt`Replaced by`}>
+          <Text className="text-sm text-foreground">{entry.supersededBy}</Text>
+        </DetailSection>
+      ) : null}
+      <DetailFacts
+        facts={[
+          {
+            label: gt({ context: "where a memory entry is put in front of prompts" })`Applies`,
+            value:
+              entry.appliesWhen.length > 0
+                ? gt`When a prompt mentions ${{ terms: entry.appliesWhen.join(", ") }}`
+                : entry.tools.length > 0
+                  ? gt`Wherever ${{ tools: entry.tools.join(", ") }} are used`
+                  : where(entry.scope, entry.projects, entry.tools),
+          },
+          {
+            label: gt({ context: "how often it was used" })`Use`,
+            value: gt`${plural(
+              { count: entry.injected },
+              {
+                "=0": "Not put in front of a prompt yet",
+                one: part`Put in front of ${{ count: entry.injected }} prompt`,
+                other: part`Put in front of ${{ count: entry.injected }} prompts`,
+              },
+            )}`,
+          },
+          {
+            label: gt`Review`,
+            value: props.due
+              ? gt`Was due ${{ day: day(entry.reviewBy) }}`
+              : gt`Next look ${{ day: day(entry.reviewBy) }}`,
+            ...(props.due ? { tone: "warning" as const } : {}),
+          },
+          ...(entry.lastConfirmed
+            ? [{ label: gt`Last said to hold`, value: day(entry.lastConfirmed) }]
+            : []),
+        ]}
+      />
+      {archiving ? (
+        <DecisionForm
+          label={gt`Why archive it`}
+          placeholder={gt`Why it no longer holds`}
+          confirmLabel={gt`Archive`}
+          confirmTone="danger"
+          onCancel={() => setArchiving(false)}
+          onSubmit={async (reason) => {
+            const result = await archive({ environmentId, input: { name: entry.name, reason } });
+            if (result._tag === "Success") props.onDecided();
+          }}
+        />
+      ) : (
+        <View className="gap-2">
+          <Button
+            fullWidth
+            tone="primary"
+            label={archived ? gt`Restore` : gt`Still true`}
+            disabled={!canDecide}
+            loading={confirming}
+            onPress={() => void stillTrue()}
+          />
+          <View className="flex-row gap-2">
+            {editor === null || machine === undefined ? null : (
+              <View className="flex-1">
+                <Button
+                  fullWidth
+                  label={gt`Edit on ${{ machine: machine.label }}`}
+                  disabled={!canOpen}
+                  onPress={() =>
+                    void openInEditor({
+                      environmentId,
+                      input: { cwd: entry.path, position: {}, editor },
+                    })
+                  }
+                />
+              </View>
+            )}
+            {archived ? null : (
+              <View className="flex-1">
+                <Button
+                  fullWidth
+                  label={gt({ context: "verb" })`Archive`}
+                  disabled={!canDecide}
+                  onPress={() => setArchiving(true)}
+                />
+              </View>
+            )}
+          </View>
+        </View>
+      )}
+      {canDecide ? null : <ReadOnlyNote />}
+    </>
+  );
+}
+
+function ProposalDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly proposal: TareProposal;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, proposal } = props;
+  const gt = useGT();
+  const where = useWhere();
+  const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
+  const [keeping, setKeeping] = useState(false);
+  const keep = useAtomCommand(tareLibraryEnvironment.keep);
+  const keepRevised = useAtomCommand(tareLibraryEnvironment.keepRevised);
+  const reject = useAtomCommand(tareLibraryEnvironment.reject);
+  const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
+  const editable = proposal.kind === "finding" || proposal.kind === "preference";
+  const heading =
+    proposal.kind === "contest"
+      ? gt`Disputes ${{ target: proposal.target }}`
+      : proposal.kind === "supersede"
+        ? gt`Replaces ${{ target: proposal.target }}`
+        : proposal.kind === "preference"
+          ? gt`Proposed preference`
+          : gt`Proposed finding`;
+  const keepIt = async () => {
+    if (keeping) return;
+    setKeeping(true);
+    const result = await keep({ environmentId, input: { id: proposal.id } });
+    setKeeping(false);
+    if (result._tag === "Success") props.onDecided();
+  };
+  return (
+    <>
+      <View className="gap-1">
+        <Text className="text-sm text-foreground-muted">
+          {heading} · {where(proposal.scope, proposal.projects, proposal.tools)}
+          {proposal.by ? ` · ${proposal.by}` : ""}
+        </Text>
+        <Text className="font-t3-bold text-xl leading-snug text-foreground">{proposal.text}</Text>
+      </View>
+      <DetailSection title={gt`Why tare believes it`}>
+        <Quote text={proposal.excerpt || null} />
+        {proposal.source ? (
+          <Text className="text-xs text-foreground-muted">{proposal.source}</Text>
+        ) : null}
+      </DetailSection>
+      {proposal.why ? (
+        <DetailSection title={gt`Why it matters`}>
+          <Text className="text-sm text-foreground">{proposal.why}</Text>
+        </DetailSection>
+      ) : null}
+      {proposal.how ? (
+        <DetailSection title={gt`How to apply it`}>
+          <Text className="text-sm text-foreground">{proposal.how}</Text>
+        </DetailSection>
+      ) : null}
+      {proposal.when.length > 0 ? (
+        <DetailSection title={gt`Where it applies`}>
+          <Text className="text-sm text-foreground">
+            {gt`When a prompt mentions ${{ terms: proposal.when.join(", ") }}`}
+          </Text>
+        </DetailSection>
+      ) : null}
+      {proposal.unsupported.length > 0 ? (
+        <DetailSection title={gt`Not backed by the quote`}>
+          <Text className="text-sm text-warning-foreground">{proposal.unsupported.join(", ")}</Text>
+        </DetailSection>
+      ) : null}
+      {proposal.duplicateOf ? (
+        <DetailSection title={gt`Looks like`}>
+          <Text className="text-sm text-foreground">{proposal.duplicateOf}</Text>
+        </DetailSection>
+      ) : null}
+      {proposal.also.length > 0 ? (
+        <DetailSection title={gt`Also raised by`}>
+          {proposal.also.map((raise) => (
+            <Text key={raise.id} className="text-xs text-foreground-muted">
+              {raise.by || "session"} {raise.source.slice(0, 8)}: {raise.text}
+            </Text>
+          ))}
+        </DetailSection>
+      ) : null}
+      {mode === "edit" ? (
+        <DecisionForm
+          label={gt`What to keep`}
+          placeholder={gt`Say it in your own words`}
+          confirmLabel={gt`Keep`}
+          initial={proposal.text}
+          multiline
+          notesLabel={gt`Notes (optional)`}
+          onCancel={() => setMode("idle")}
+          onSubmit={async (text, notes) => {
+            const result = await keepRevised({
+              environmentId,
+              input: { id: proposal.id, text, notes },
+            });
+            if (result._tag === "Success") props.onDecided();
+          }}
+        />
+      ) : mode === "reject" ? (
+        <DecisionForm
+          label={gt`Why reject it`}
+          placeholder={gt`Why, so it is not proposed again`}
+          confirmLabel={gt`Reject`}
+          confirmTone="danger"
+          onCancel={() => setMode("idle")}
+          onSubmit={async (reason) => {
+            const result = await reject({ environmentId, input: { id: proposal.id, reason } });
+            if (result._tag === "Success") props.onDecided();
+          }}
+        />
+      ) : (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Button
+              fullWidth
+              tone="primary"
+              label={gt({ context: "verb, accept a proposal" })`Keep`}
+              disabled={!canDecide}
+              loading={keeping}
+              onPress={() => void keepIt()}
+            />
+          </View>
+          {editable ? (
+            <View className="flex-1">
+              <Button
+                fullWidth
+                label={gt({ context: "verb, change the words before keeping" })`Edit`}
+                disabled={!canDecide || keeping}
+                onPress={() => setMode("edit")}
+              />
+            </View>
+          ) : null}
+          <View className="flex-1">
+            <Button
+              fullWidth
+              label={gt({ context: "verb, decline a proposal" })`Reject`}
+              disabled={!canDecide || keeping}
+              onPress={() => setMode("reject")}
+            />
+          </View>
+        </View>
+      )}
+      {canDecide ? null : <ReadOnlyNote />}
+    </>
+  );
+}
+
+/** One memory entry or proposal, with the same decisions as the web Library. */
+export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMemoryParams>) {
+  const environmentId = EnvironmentId.make(route.params.environmentId);
+  const gt = useGT();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const memory = useEnvironmentQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
+  const row =
+    memory.data === null
+      ? undefined
+      : tareMemoryRows(memory.data).find((candidate) => candidate.key === route.params.item);
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+  };
+  return (
+    <View className="flex-1 bg-screen">
+      <AppBar
+        title={gt({ context: "page title, what tare has learned" })`Memory`}
+        onBack={goBack}
+      />
+      {memory.data === null ? (
+        <EmptyState
+          variant="plain"
+          title={
+            memory.error === null ? gt`Reading tare's memory…` : gt`Could not read tare's memory`
+          }
+          detail={memory.error ?? gt`One moment.`}
+        />
+      ) : row === undefined ? (
+        <EmptyState
+          variant="plain"
+          title={gt`This is no longer in memory`}
+          detail={gt`It was decided or removed since the list was read.`}
+        />
+      ) : (
+        <ScreenScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="gap-5 px-5 pt-3"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        >
+          {row.kind === "entry" ? (
+            <EntryDetail
+              key={row.key}
+              environmentId={environmentId}
+              entry={row.entry}
+              due={tareMemoryRowState(row) === "review-due"}
+              onDecided={goBack}
+            />
+          ) : (
+            <ProposalDetail
+              key={row.key}
+              environmentId={environmentId}
+              proposal={row.proposal}
+              onDecided={goBack}
+            />
+          )}
+        </ScreenScrollView>
+      )}
+    </View>
+  );
+}
