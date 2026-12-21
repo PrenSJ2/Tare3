@@ -219,7 +219,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       // T3 Code's own `t3` in ~/bin is not this app's and stays.
       const theirs = path.join(home, "bin", "t3");
       yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
-      yield* fs.writeFileString(theirs, "T3 Code\n");
+      yield* fs.writeFileString(theirs, "Tare3\n");
       const command = yield* commandIn({ home, env });
       // An existing install: first launch already ran, so only the rename swaps the command.
       yield* fs.writeFileString(path.join(home, ".t3", "userdata", "cli-command-first-launch"), "");
@@ -228,7 +228,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "tare3"));
       expect(yield* fs.exists(legacyLink)).toBe(false);
       expect(yield* fs.exists(legacyLauncher)).toBe(false);
-      expect(yield* fs.readFileString(theirs)).toBe("T3 Code\n");
+      expect(yield* fs.readFileString(theirs)).toBe("Tare3\n");
 
       // A tare3 it did not write blocks the swap, so the old command keeps working.
       const blockedHome = yield* fs.makeTempDirectoryScoped();
