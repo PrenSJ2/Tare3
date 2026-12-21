@@ -67,6 +67,8 @@ export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
 /** What `forQuery` reads of a conversation. */
 export interface TareThread {
   readonly tags?: ReadonlyArray<string> | undefined;
+  /** The project the conversation belongs to; it scopes the autonomy dial the conversation follows. */
+  readonly projectId?: string | undefined;
   readonly lineage?:
     | {
         readonly relationshipToParent: "fork" | "subagent" | null;
@@ -91,18 +93,24 @@ export function followsAutonomyDial(thread: TareThread): boolean {
 
 /**
  * `tare.term.start`'s environment: `TARE_PANEL_SESSION` puts the session on the dial at
- * `SessionStart`, the stop cap lets a long run carry on, `TARE_STATION=project` marks an
- * orchestrator. Off the dial the variable is blank, so an inherited one cannot join the session.
+ * `SessionStart` and `TARE_PANEL_SCOPE` says which project's dial it follows, the stop cap lets a
+ * long run carry on, `TARE_STATION=project` marks an orchestrator. Off the dial both panel
+ * variables are blank, so inherited ones can neither join the session nor lend it a scope.
  */
 export function tareSessionEnvironment(input: {
   readonly nativeThreadId: string;
+  readonly projectId: string | null;
   readonly orchestrator: boolean;
   readonly followsDial: boolean;
 }): Record<string, string> {
   return {
     ...(input.followsDial
-      ? { TARE_PANEL_SESSION: input.nativeThreadId, CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60" }
-      : { TARE_PANEL_SESSION: "" }),
+      ? {
+          TARE_PANEL_SESSION: input.nativeThreadId,
+          TARE_PANEL_SCOPE: input.projectId ?? "",
+          CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60",
+        }
+      : { TARE_PANEL_SESSION: "", TARE_PANEL_SCOPE: "" }),
     ...(input.orchestrator ? { TARE_STATION: "project" } : {}),
   };
 }
@@ -177,6 +185,7 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
       const orchestrator = isOrchestratorThread(input.thread);
       const environment = tareSessionEnvironment({
         nativeThreadId: input.nativeThreadId,
+        projectId: input.thread.projectId ?? null,
         orchestrator,
         followsDial: followsAutonomyDial(input.thread),
       });
@@ -208,6 +217,7 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
               ...NOTHING,
               environment: tareSessionEnvironment({
                 nativeThreadId: input.nativeThreadId,
+                projectId: input.thread.projectId ?? null,
                 orchestrator: isOrchestratorThread(input.thread),
                 followsDial: followsAutonomyDial(input.thread),
               }),

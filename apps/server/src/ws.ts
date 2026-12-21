@@ -3429,7 +3429,8 @@ const layerWsRpc = (
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
         const tareLibrary = yield* TareLibrary.TareLibrary;
-        // The Claude session tare's hooks know this conversation by: its active one, else its last.
+        // The Claude session tare's hooks know this conversation by (its active one, else its
+        // last), and the project scoping the dial it follows (`TARE_PANEL_SCOPE`).
         const tareAutonomySession = (threadId: ThreadId) =>
           threadManagement.getThreadRecords(threadId, ["providerThreads"]).pipe(
             Effect.map((projection) => {
@@ -3440,7 +3441,10 @@ const layerWsRpc = (
                 claude.find(
                   (candidate) => candidate.id === projection.thread.activeProviderThreadId,
                 ) ?? claude.at(-1);
-              return active?.nativeThreadRef?.nativeId ?? null;
+              return {
+                sessionId: active?.nativeThreadRef?.nativeId ?? null,
+                scope: projection.thread.projectId,
+              };
             }),
             Effect.mapError(
               (cause) =>
@@ -4770,8 +4774,12 @@ const layerWsRpc = (
             tareAutonomySession(input.threadId).pipe(Effect.flatMap(tareLibrary.readAutonomy)),
           [WS_METHODS.tareAutonomySetDial]: (input) =>
             tareAutonomySession(input.threadId).pipe(
-              Effect.tap((session) =>
-                tareLibrary.setAutonomyDial(input.level, session === null ? [] : [session]),
+              Effect.tap((thread) =>
+                tareLibrary.setAutonomyDial({
+                  level: input.level,
+                  join: thread.sessionId === null ? [] : [thread.sessionId],
+                  scope: thread.scope,
+                }),
               ),
               Effect.flatMap(tareLibrary.readAutonomy),
             ),

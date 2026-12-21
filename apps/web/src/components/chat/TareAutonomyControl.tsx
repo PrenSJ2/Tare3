@@ -34,10 +34,10 @@ const isLevel = (value: unknown): value is TareAutonomyLevel =>
   LEVELS.includes(value as TareAutonomyLevel);
 
 /**
- * tare's autonomy for this conversation: whether its `Stop` hook carries the conversation on when
- * it stops. Shown only where tare's hook is installed; the dial it turns is tare's own, shared by
- * every Tare3 conversation and by tare's other UIs. Hidden on conversations it does not act on:
- * another provider's, or one an agent started for itself (`tareAutonomyApplies`).
+ * tare's autonomy for this conversation: whether its `Stop` hook carries it on when it stops. The
+ * dial it turns is tare's own, scoped to this conversation's project. Shown only where tare's hook
+ * is installed, and hidden on conversations it does not act on: another provider's, or one an
+ * agent started for itself (`tareAutonomyApplies`).
  */
 export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -101,7 +101,7 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
           }}
         >
           <DropdownMenuLabel>
-            <T>tare autonomy, for every Tare3 conversation</T>
+            <T>tare autonomy, for this project</T>
           </DropdownMenuLabel>
           <DropdownMenuRadioItem value="normal" closeOnClick disabled={!canSet}>
             <span className="flex flex-col">

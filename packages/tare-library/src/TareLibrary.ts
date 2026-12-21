@@ -175,15 +175,23 @@ export class TareLibrary extends Context.Service<
       notes: string,
     ) => Effect.Effect<void, TareLibraryError>;
     readonly reject: (id: string, reason: string) => Effect.Effect<void, TareLibraryError>;
-    /** The dial, and `sessionId`'s level when given: what the `Stop` hook would act on now. */
-    readonly readAutonomy: (
-      sessionId: string | null,
-    ) => Effect.Effect<TareAutonomyState, TareLibraryError>;
-    /** Turn the dial (`autonomy.set_panel_level`), joining `join` to it as the console does. */
-    readonly setAutonomyDial: (
-      level: TareAutonomyLevel,
-      join: ReadonlyArray<string>,
-    ) => Effect.Effect<void, TareLibraryError>;
+    /**
+     * `scope`'s dial, and `sessionId`'s level when given: what the `Stop` hook would act on now.
+     * A null scope reads the dial every conversation with no project follows.
+     */
+    readonly readAutonomy: (input: {
+      readonly sessionId: string | null;
+      readonly scope: string | null;
+    }) => Effect.Effect<TareAutonomyState, TareLibraryError>;
+    /**
+     * Turn `scope`'s dial (`autonomy.set_panel_level`), joining `join` to the panel under that
+     * scope as the console does.
+     */
+    readonly setAutonomyDial: (input: {
+      readonly level: TareAutonomyLevel;
+      readonly join: ReadonlyArray<string>;
+      readonly scope: string | null;
+    }) => Effect.Effect<void, TareLibraryError>;
   }
 >()("@t3tools/tare-library/TareLibrary") {}
 
@@ -909,25 +917,29 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
     Effect.map((text) => Autonomy.parseAutonomyState(Option.getOrNull(text))),
   );
 
-  const readAutonomy = Effect.fn("TareLibrary.readAutonomy")(function* (sessionId: string | null) {
+  const readAutonomy = Effect.fn("TareLibrary.readAutonomy")(function* (input: {
+    readonly sessionId: string | null;
+    readonly scope: string | null;
+  }) {
     const state = yield* readAutonomyState;
     const settings = yield* readIfPresent(path.join(home, "settings.json"));
     return {
       installed: Autonomy.settingsRegisterAutonomyHook(Option.getOrNull(settings)),
-      dial: Autonomy.dialLevel(state),
-      thread: sessionId === null ? null : Autonomy.sessionAutonomy(state, sessionId),
+      dial: Autonomy.scopedDialLevel(state, input.scope).level,
+      thread: input.sessionId === null ? null : Autonomy.sessionAutonomy(state, input.sessionId),
     };
   }, mapIo("readAutonomy"));
 
   // The Python holds `autonomy.lock` (flock) around its read and write; Node has no flock, so this
   // reads as late as it can and replaces the file whole, as `_write_state` does.
-  const setAutonomyDial = Effect.fn("TareLibrary.setAutonomyDial")(function* (
-    level: TareAutonomyLevel,
-    join: ReadonlyArray<string>,
-  ) {
+  const setAutonomyDial = Effect.fn("TareLibrary.setAutonomyDial")(function* (input: {
+    readonly level: TareAutonomyLevel;
+    readonly join: ReadonlyArray<string>;
+    readonly scope: string | null;
+  }) {
     const nowSeconds = (yield* Clock.currentTimeMillis) / 1000;
     yield* fs.makeDirectory(path.dirname(autonomyPath), { recursive: true });
-    const next = Autonomy.withDialLevel(yield* readAutonomyState, level, join, nowSeconds);
+    const next = Autonomy.withDialLevel(yield* readAutonomyState, { ...input, nowSeconds });
     const scratch = `${autonomyPath}.tare3.tmp`;
     yield* fs.writeFileString(scratch, Autonomy.renderAutonomyState(next));
     yield* fs.rename(scratch, autonomyPath);

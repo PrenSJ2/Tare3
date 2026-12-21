@@ -205,8 +205,11 @@ export const TARE_ORCHESTRATOR_THREAD_TAG = "orchestrator";
 export const TareAutonomyLevel = Schema.Literals(["normal", "medium", "high"]);
 export type TareAutonomyLevel = typeof TareAutonomyLevel.Type;
 
-/** Set in the conversation itself (`/autonomy`), the dial it is on, or neither. */
-export const TareAutonomySource = Schema.Literals(["own", "dial", "none"]);
+/**
+ * Set in the conversation itself (`/autonomy`), its project's dial, the dial every conversation
+ * with no project follows, or neither.
+ */
+export const TareAutonomySource = Schema.Literals(["own", "project", "dial", "none"]);
 export type TareAutonomySource = typeof TareAutonomySource.Type;
 
 export const TareAutonomyThreadInput = Schema.Struct({ threadId: ThreadId });
@@ -222,7 +225,7 @@ export type TareAutonomySetDialInput = typeof TareAutonomySetDialInput.Type;
 export const TareAutonomyState = Schema.Struct({
   /** False when tare's autonomy hook is not registered with Claude Code, so no level acts. */
   installed: Schema.Boolean,
-  /** The level every Tare3 conversation on the dial carries on at. */
+  /** The level this conversation's project carries on at, which is what the control turns. */
   dial: TareAutonomyLevel,
   /** The conversation's own Claude session; null before it has one, or for other providers. */
   thread: Schema.NullOr(

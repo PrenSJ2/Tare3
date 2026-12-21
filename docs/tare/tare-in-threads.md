@@ -35,12 +35,14 @@ There are four exceptions:
 - **Plan mode.** The `Stop` hook still fires, but in plan mode the model can only plan, so carrying
   on only adds to the plan.
 
-These rows were checked against the code paths above. The env and session-id plumbing is covered by
-`apps/server/src/tare/TareThreads.test.ts`. The autonomy state round trip was run against the real
-Python hook in a scratch `SWARM_HOME`. Python then read a state written by TypeScript (`level_for`
-→ `medium`, from the dial). The real `python3 -m swarm.autonomy_hook SessionStart` with
-`TARE_PANEL_SESSION` set joined the session to the dial. A Python `set_level` followed by a
-TypeScript dial write kept the per-session levels.
+These rows were checked against the code paths above. The env, scope and session-id plumbing is
+covered by `apps/server/src/tare/TareThreads.test.ts`. The autonomy state round trip was run against
+the real Python hook in a scratch `SWARM_HOME`, in both directions and against both halves of the
+scoped dial. A state written by TypeScript for two projects read back as `high` for one and `normal`
+for the other under the scoped Python, and as `high` for both under the installed Python that has no
+scoping — the fallback described below. `swarm.autonomy_hook SessionStart` with `TARE_PANEL_SESSION`
+and `TARE_PANEL_SCOPE` set joined the session to the dial under its project, and TypeScript read
+that level back. A session the unscoped hook joined reads as the dial's, not a project's.
 
 ## Autonomy: one source of truth
 
@@ -48,19 +50,21 @@ tare's autonomy lives in `<claude home>/swarm/autonomy.json` (`SWARM_HOME` overr
 file is the only source of truth. Tare3 keeps no copy of its own. It reads and writes the file the way
 tare's console does:
 
-- Every Claude process Tare3 starts gets `TARE_PANEL_SESSION=<session id>` and
-  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=60`. These are the same values as the console's terminals
-  (`term.start`). tare's `SessionStart` hook therefore adds the conversation to `panel_sessions`, so
-  the conversation follows the **dial** (`panel_level`). With `high`, it is carried on in the same
-  conversation rather than by a detached supervisor.
+- Every Claude process Tare3 starts gets `TARE_PANEL_SESSION=<session id>`,
+  `TARE_PANEL_SCOPE=<project id>` and `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP=60`. The first and last are
+  the same values as the console's terminals (`term.start`). tare's `SessionStart` hook therefore
+  adds the conversation to `panel_sessions` and its project to `panel_scopes`, so the conversation
+  follows **its project's dial** (`panel_levels[project]`). With `high`, it is carried on in the
+  same conversation rather than by a detached supervisor.
 - A conversation an agent started for itself (a subagent, a delegated task, a workflow step) does
-  not follow the dial. Its process gets `TARE_PANEL_SESSION` blank, so even one the server inherited
-  cannot join it to the panel, and it stays at `normal` (`followsAutonomyDial` in
-  `apps/server/src/tare/TareThreads.ts`).
+  not follow the dial. Its process gets `TARE_PANEL_SESSION` and `TARE_PANEL_SCOPE` blank, so even
+  ones the server inherited can neither join it to the panel nor lend it a project's level, and it
+  stays at `normal` (`followsAutonomyDial` in `apps/server/src/tare/TareThreads.ts`).
 - The UI control (web: the thread header; mobile: the thread title menu) shows the conversation's
   effective level, which is `level_for(session)` in Python and `sessionAutonomy` in
-  `packages/tare-library/src/autonomy.ts`. Setting it moves the dial (`panel_level`) and joins the
-  conversation's session to the panel, which is what the console's `set_autonomy` does.
+  `packages/tare-library/src/autonomy.ts`. Setting it moves that project's dial and joins the
+  conversation's session to the panel under the project, which is what the console's `set_autonomy`
+  does without a project.
 - If a conversation sets its own level with `/autonomy`, that level wins until the next
   `SessionStart` clears it. The UI says so.
 - The control appears only when tare's autonomy hook is installed (`swarm-autonomy` among the
@@ -68,11 +72,26 @@ tare's console does:
   (`tareAutonomyApplies`). Codex and other providers do not run Claude Code's hooks, and child
   conversations stay at `normal`, so neither shows it.
 
-**Why the level is global, not per conversation.** tare has two kinds of level. A session's own
-level is cleared on every `SessionStart`, and an own `high` spawns a detached supervisor outside
-Tare3. The dial (`panel_level`) is one value shared by every panel session. Neither kind can hold a
-per-conversation or per-project level that survives a restart, so Tare3 sets the dial. Storing a
-level per conversation would need a change to tare's Python, which this work leaves alone.
+**Why the level is per project, not per conversation.** tare has two kinds of level. A session's
+own level (`levels[session]`, what `/autonomy` sets) is cleared on every `SessionStart`, and an own
+`high` spawns a detached supervisor outside Tare3, so it cannot hold a level that survives a
+restart. The dial can, and it is keyed by a scope the UI names: Tare3 passes the conversation's
+project id as `TARE_PANEL_SCOPE`, `SessionStart` records it in `panel_scopes[session]`, and the
+`Stop` hook reads `panel_levels[project]`. A conversation is still keyed by its session id; the
+project is a tag on it, which is what keeps keepgoing's footgun shut — a `claude` opened in that
+directory by hand is in neither dict and is `normal`, however the project's dial is set. Turning the
+dial for the project you are watching leaves every other project where it was.
+
+A level that is per _conversation_ rather than per project would still need a change to tare's
+Python, and nothing asks for one: a project is the unit the developer watches.
+
+**The unscoped dial, and older tare.** `panel_level` is still written alongside every scoped level,
+because a tare that predates `panel_levels` reads only that key and a scoped-only write would move
+the control while the hooks kept honouring the level before it. Nothing with a project reads
+`panel_level`: falling back to it would hand whichever project was turned up last to every project
+nobody has touched. It reaches only sessions with no project — tare's own console terminals, and
+Tare3 conversations whose process started before `TARE_PANEL_SCOPE` existed. tare's console dial is
+therefore still global; scoping it is a larger change in tare and is not part of this.
 
 **Writes.** The Python takes `flock` on `autonomy.lock`. Node has no `flock`, so Tare3 reads the file
 immediately before writing, keeps every key it does not own (`levels`, `sessions`, `plans`,

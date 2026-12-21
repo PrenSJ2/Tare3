@@ -19,8 +19,8 @@ const NO_THREAD = Atom.make(AsyncResult.initial<TareAutonomyState>());
 
 /**
  * tare's autonomy in the thread title menu: the level this conversation carries on at, and the
- * dial for every Tare3 conversation. Absent where tare's autonomy hook is not installed, and on
- * conversations it does not act on: another provider's, or one an agent started for itself.
+ * dial for its project. Absent where tare's autonomy hook is not installed, and on conversations
+ * it does not act on: another provider's, or one an agent started for itself.
  */
 export function useTareAutonomyMenuItem(
   environmentId: EnvironmentId,
@@ -79,6 +79,13 @@ export function useTareAutonomyMenuItem(
     title: gt`tare autonomy: ${{ level: label[level] }}`,
     icon: "arrow.clockwise",
     items: [
+      // The web control's menu label, as the only row that says which dial these levels turn.
+      {
+        id: "tare-autonomy:scope",
+        title: gt`tare autonomy, for this project`,
+        disabled: true,
+        onPress: () => undefined,
+      },
       ...LEVELS.map((value) => ({
         id: `tare-autonomy:${value}`,
         title: label[value],

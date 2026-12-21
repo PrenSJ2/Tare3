@@ -1,8 +1,8 @@
 /**
  * tare's autonomy dial, in the file the Python's hooks read (`swarm.autonomy`, under
- * `<claude home>/swarm/autonomy.json`). Tare3 is one of tare's UIs: its Claude conversations start
- * with `TARE_PANEL_SESSION` set, so their `SessionStart` hook puts them on the panel, and the
- * panel's level is the one the `Stop` hook honours for them.
+ * `<claude home>/swarm/autonomy.json`). A Tare3 conversation starts with `TARE_PANEL_SESSION` and
+ * `TARE_PANEL_SCOPE` set, so its `SessionStart` hook puts it on the panel under its project, and
+ * that project's level is the one the `Stop` hook honours for it.
  */
 import type { TareAutonomyLevel, TareAutonomySource } from "@t3tools/contracts";
 
@@ -31,14 +31,29 @@ export function parseAutonomyState(text: string | null): AutonomyState {
   }
 }
 
-/** `autonomy._panel`. */
+/** `autonomy._panel`: the dial sessions with no scope follow, and tare's own console. */
 export function dialLevel(state: AutonomyState): TareAutonomyLevel {
   return isLevel(state.panel_level) ? state.panel_level : "normal";
 }
 
 /**
+ * `autonomy._panel_for`, and which of the two dials it read. A scoped read does NOT fall back to
+ * `panel_level`: that key is written alongside every scoped level (see `withDialLevel`), so
+ * falling back to it would hand whichever project was turned up last to every project nobody has
+ * touched, which is the thing scoping exists to stop.
+ */
+export function scopedDialLevel(
+  state: AutonomyState,
+  scope: string | null,
+): { readonly level: TareAutonomyLevel; readonly from: "project" | "dial" } {
+  if (scope === null || scope === "") return { level: dialLevel(state), from: "dial" };
+  const scoped = record(state.panel_levels)[scope];
+  return { level: isLevel(scoped) ? scoped : "normal", from: "project" };
+}
+
+/**
  * `autonomy.level_for`, and where the level came from: one set for the session itself (`/autonomy`
- * typed in it), the panel's dial because the session is on the panel, or neither.
+ * typed in it), its project's dial, the dial every unscoped panel session follows, or neither.
  */
 export function sessionAutonomy(
   state: AutonomyState,
@@ -50,25 +65,37 @@ export function sessionAutonomy(
     return { level: isLevel(own) ? own : "normal", from: "own" };
   }
   if (sessionId !== "" && sessionId in record(state.panel_sessions)) {
-    return { level: dialLevel(state), from: "dial" };
+    // A session reaches a project's level only through its own `panel_scopes` entry, which only
+    // `SessionStart` writes: a `claude` opened in that project by hand is not on the panel at all.
+    const scope = record(state.panel_scopes)[sessionId];
+    return scopedDialLevel(state, typeof scope === "string" ? scope : null);
   }
   return { level: "normal", from: "none" };
 }
 
 /**
- * `autonomy.set_panel_level`, then `join_panel` for each session: the console joins the sessions
- * it holds when the dial turns, since one that started before the dial existed never announced
- * itself. Every other key is kept as read.
+ * `autonomy.set_panel_level` with a scope, then `join_panel` for each session: the console joins
+ * the sessions it holds when the dial turns, since one that started before the dial existed never
+ * announced itself. Every other key is kept as read.
  */
 export function withDialLevel(
   state: AutonomyState,
-  level: TareAutonomyLevel,
-  join: ReadonlyArray<string>,
-  nowSeconds: number,
+  input: {
+    readonly level: TareAutonomyLevel;
+    /** Sessions to put on the panel under `scope`, as the console's `set_autonomy` does. */
+    readonly join: ReadonlyArray<string>;
+    /** The project the level is for; null turns the dial every unscoped session follows. */
+    readonly scope: string | null;
+    readonly nowSeconds: number;
+  },
 ): AutonomyState {
   const held: Record<string, unknown> = { ...record(state.panel_sessions) };
-  for (const sessionId of join) {
-    if (sessionId !== "") held[sessionId] = nowSeconds;
+  const scopes: Record<string, unknown> = { ...record(state.panel_scopes) };
+  for (const sessionId of input.join) {
+    if (sessionId === "") continue;
+    held[sessionId] = input.nowSeconds;
+    if (input.scope === null) delete scopes[sessionId];
+    else scopes[sessionId] = input.scope;
   }
   const stamp = (id: string) => {
     const at = held[id];
@@ -77,10 +104,25 @@ export function withDialLevel(
   const kept = Object.keys(held)
     .toSorted((left, right) => stamp(left) - stamp(right))
     .slice(-PANEL_SESSIONS_KEPT);
+  // `panel_scopes` is trimmed with `panel_sessions`, and only written once something is scoped, so
+  // an unscoped dial leaves the file shaped as the Python wrote it.
+  const trimmed = Object.fromEntries(
+    kept.flatMap((id) => (typeof scopes[id] === "string" ? [[id, scopes[id]] as const] : [])),
+  );
   return {
     ...state,
-    panel_level: level,
+    // Both keys on purpose. A tare that predates `panel_levels` reads only `panel_level`, so a
+    // scoped-only write would move the control while the `Stop` hook kept honouring the old level.
+    // Once both halves are installed the scoped value wins and this one only reaches sessions that
+    // have no scope at all.
+    panel_level: input.level,
+    ...(input.scope === null
+      ? {}
+      : { panel_levels: { ...record(state.panel_levels), [input.scope]: input.level } }),
     panel_sessions: Object.fromEntries(kept.map((id) => [id, held[id]])),
+    ...(Object.keys(trimmed).length === 0 && !("panel_scopes" in state)
+      ? {}
+      : { panel_scopes: trimmed }),
   };
 }
 
