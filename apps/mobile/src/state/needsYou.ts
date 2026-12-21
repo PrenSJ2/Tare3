@@ -1,0 +1,23 @@
+import {
+  createNeedsYouAtoms,
+  createNeedsYouDecisions,
+  type NeedsYouDecisionSource,
+} from "@t3tools/client-runtime/state/needs-you";
+
+import { appAtomRegistry } from "./atom-registry";
+import { environmentProjects } from "./projects";
+import { environmentThreadDetails, environmentThreadShells } from "./threads";
+
+const decisions = createNeedsYouDecisions();
+
+/** For features that ask the developer to decide something (memory proposals, skill drafts). */
+export function registerNeedsYouDecisionSource(source: NeedsYouDecisionSource) {
+  return decisions.register(appAtomRegistry, source);
+}
+
+export const needsYou = createNeedsYouAtoms({
+  threadShellsAtom: environmentThreadShells.quietThreadShellsAtom,
+  pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
+  projectAtom: environmentProjects.projectAtom,
+  decisionsAtom: decisions.decisionsAtom,
+});

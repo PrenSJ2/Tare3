@@ -14496,5 +14496,36 @@
   "35191466396e93e0": ["+", ["percent"], " % nu"],
   "eb1790e015a8b351": ["+", ["percent"], " % Återställs strax"],
   "8e371011c030c973": ["+", ["percent"], " % om ", ["duration"]],
-  "69b9a667f6add019": ["Referens i ", ["source"]]
+  "69b9a667f6add019": ["Referens i ", ["source"]],
+  "dc082cc9313dec9a": "That answer did not reach the conversation.",
+  "56d964d94b4f631a": "Open",
+  "b72d4615af3ae746": "Reply",
+  "6b395a4284f1e196": "The agent is asking you something.",
+  "89728862267eb506": ["And ", ["count"], " more. Open the conversation to answer them all."],
+  "2809aeaf6482b9b8": "Your answer",
+  "0fd668abff8878a9": "Send",
+  "1394b425eeb0f345": "Cancel",
+  "9fcc9bbde4f3d71a": "Memory",
+  "3e5b30a3cac2e455": "Skill draft",
+  "6e9747a7752d1e92": "That did not go through.",
+  "2a1adc374948a52f": "Nothing needs you",
+  "efc205dfec93d12a": "Questions and requests from your conversations show here, most urgent first.",
+  "8ba143af14f2696b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " waiting across ", ["projects"], " projects"],
+        "other": [["count"], " waiting across ", ["projects"], " projects"]
+      }
+    ]
+  ],
+  "4154797b1c849db2": [
+    ["count", "plural", { "one": [["count"], " waiting"], "other": [["count"], " waiting"] }]
+  ],
+  "8aaa534ccd4c2e20": "The agent stopped before you answered. Open the conversation to carry on.",
+  "e62a056bb514cb58": "Waiting on you. Open the conversation to see what it needs.",
+  "0b72589dc3c880bd": "To decide",
+  "df155e5e9292fd03": "Memory proposals and skill drafts will show here.",
+  "8fc8cd7b12f75390": "Needs you"
 }
