@@ -355,8 +355,9 @@ function SkillDetail({ skill, indexed }: { readonly skill: TareSkill; readonly i
       ) : skill.state === "live" && skill.origin !== "plugin" ? (
         <p className="text-xs text-muted-foreground">
           <T>
-            Put it away with <Var>{"tare shelve"}</Var> in a terminal; tare finds shelved skills
-            when they are needed.
+            <Var>{"tare vault"}</Var> in a terminal shows which skills Claude never uses and would
+            be shelved; add <Var>{"--apply"}</Var> to shelve them. tare finds shelved skills when
+            they are needed.
           </T>
         </p>
       ) : null}

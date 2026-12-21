@@ -7,9 +7,12 @@ export type TareMemoryScope = typeof TareMemoryScope.Type;
 export const TareMemoryStatus = Schema.Literals(["active", "contested", "archived"]);
 export type TareMemoryStatus = typeof TareMemoryStatus.Type;
 
-/** A file name under `brain/findings` or `brain/preferences`, without `.md`. */
+/**
+ * A file name under `brain/findings` or `brain/preferences`, without `.md`. Hand-made files can
+ * have any name, so only a path separator, a leading dot or a control character is refused.
+ */
 export const TareMemoryName = Schema.String.check(
-  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/),
+  Schema.isPattern(/^[^./\\\p{Cc}][^/\\\p{Cc}]{0,199}$/u),
 );
 export type TareMemoryName = typeof TareMemoryName.Type;
 

@@ -297,7 +297,7 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
 
   /** `lifecycle.find`: a finding first, then a preference, by file name. */
   const findEntry = Effect.fn("TareLibrary.findEntry")(function* (operation: string, name: string) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes("..")) {
+    if (!/^[^./\\\p{Cc}][^/\\\p{Cc}]*$/u.test(name)) {
       return yield* fail(operation, "invalid", "That is not the name of a finding or preference.");
     }
     for (const dir of [findingsDir, prefsDir]) {

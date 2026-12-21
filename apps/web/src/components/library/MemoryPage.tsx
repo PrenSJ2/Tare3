@@ -11,7 +11,11 @@ import {
   type TareMemoryState,
 } from "@t3tools/client-runtime/state/tare-library";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
 import type { EditorId, EnvironmentId, TareMemoryEntry, TareProposal } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BrainIcon } from "lucide-react";
@@ -210,6 +214,25 @@ function useWhere() {
       : scope === "tool"
         ? tools.join(", ") || gt`Wherever its tools are used`
         : projects.join(", ") || gt`One project`;
+}
+
+/** A refused or failed decision says why; the server's reasons (a conflict, already decided) matter. */
+function useDecisionOutcome() {
+  const gt = useGT();
+  const m = useMessages();
+  return (result: AtomCommandResult<unknown, unknown>) => {
+    if (result._tag === "Success") return true;
+    if (!isAtomCommandInterrupted(result)) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Action failed`,
+          description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
+        }),
+      );
+    }
+    return false;
+  };
 }
 
 function StateBadge({
@@ -474,6 +497,7 @@ function EntryDetail({
   const [archiving, setArchiving] = useState(false);
   const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
   const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
   const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
   const kind =
@@ -557,8 +581,7 @@ function EntryDetail({
           confirmLabel={gt`Archive`}
           onCancel={() => setArchiving(false)}
           onSubmit={async (reason) =>
-            (await archive({ environmentId, input: { name: entry.name, reason } }))._tag ===
-            "Success"
+            decided(await archive({ environmentId, input: { name: entry.name, reason } }))
           }
         />
       ) : (
@@ -566,7 +589,9 @@ function EntryDetail({
           <Button
             size="sm"
             disabled={!canDecide}
-            onClick={() => void confirm({ environmentId, input: { name: entry.name } })}
+            onClick={async () => {
+              decided(await confirm({ environmentId, input: { name: entry.name } }));
+            }}
           >
             {entry.status === "archived" ? <T>Restore</T> : <T>Still true</T>}
           </Button>
@@ -618,6 +643,7 @@ function ProposalDetail({
   const keep = useAtomCommand(tareLibraryEnvironment.keep);
   const keepRevised = useAtomCommand(tareLibraryEnvironment.keepRevised);
   const reject = useAtomCommand(tareLibraryEnvironment.reject);
+  const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
   const editable = proposal.kind === "finding" || proposal.kind === "preference";
   const heading =
@@ -685,8 +711,7 @@ function ProposalDetail({
           notesLabel={gt`Notes (optional)`}
           onCancel={() => setMode("idle")}
           onSubmit={async (text, notes) =>
-            (await keepRevised({ environmentId, input: { id: proposal.id, text, notes } }))._tag ===
-            "Success"
+            decided(await keepRevised({ environmentId, input: { id: proposal.id, text, notes } }))
           }
         />
       ) : mode === "reject" ? (
@@ -696,7 +721,7 @@ function ProposalDetail({
           confirmLabel={gt`Reject`}
           onCancel={() => setMode("idle")}
           onSubmit={async (reason) =>
-            (await reject({ environmentId, input: { id: proposal.id, reason } }))._tag === "Success"
+            decided(await reject({ environmentId, input: { id: proposal.id, reason } }))
           }
         />
       ) : (
@@ -704,7 +729,9 @@ function ProposalDetail({
           <Button
             size="sm"
             disabled={!canDecide}
-            onClick={() => void keep({ environmentId, input: { id: proposal.id } })}
+            onClick={async () => {
+              decided(await keep({ environmentId, input: { id: proposal.id } }));
+            }}
           >
             <T context="verb, accept a proposal">Keep</T>
           </Button>

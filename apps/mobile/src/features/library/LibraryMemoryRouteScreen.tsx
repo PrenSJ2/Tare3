@@ -1,4 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
 import { tareMemoryRowState, tareMemoryRows } from "@t3tools/client-runtime/state/tare-library";
 import {
   AuthOrchestrationOperateScope,
@@ -8,7 +14,7 @@ import {
   type TareProposal,
 } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { part, plural, T, useGT } from "gt-react-native";
+import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import * as Dialog from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { cn } from "../../lib/cn";
@@ -115,6 +122,23 @@ function DecisionForm(props: {
   );
 }
 
+/** A refused or failed decision says why; the server's reasons (a conflict, already decided) matter. */
+function useDecisionOutcome() {
+  const gt = useGT();
+  const m = useMessages();
+  return (title: string, result: AtomCommandResult<unknown, unknown>) => {
+    if (result._tag === "Success") return true;
+    if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      Dialog.alert(
+        title,
+        (error instanceof Error ? errorDisplayMessage(error, m) : null) ?? gt`An error occurred.`,
+      );
+    }
+    return false;
+  };
+}
+
 function ReadOnlyNote() {
   return (
     <Text className="text-xs text-foreground-muted">
@@ -137,6 +161,7 @@ function EntryDetail(props: {
   const [confirming, setConfirming] = useState(false);
   const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
   const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const decided = useDecisionOutcome();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor);
   const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
   const canOpen = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -159,7 +184,7 @@ function EntryDetail(props: {
     setConfirming(true);
     const result = await confirm({ environmentId, input: { name: entry.name } });
     setConfirming(false);
-    if (result._tag === "Success") props.onDecided();
+    if (decided(archived ? gt`Restore` : gt`Still true`, result)) props.onDecided();
   };
   return (
     <>
@@ -228,7 +253,7 @@ function EntryDetail(props: {
           onCancel={() => setArchiving(false)}
           onSubmit={async (reason) => {
             const result = await archive({ environmentId, input: { name: entry.name, reason } });
-            if (result._tag === "Success") props.onDecided();
+            if (decided(gt`Archive`, result)) props.onDecided();
           }}
         />
       ) : (
@@ -288,6 +313,7 @@ function ProposalDetail(props: {
   const keep = useAtomCommand(tareLibraryEnvironment.keep);
   const keepRevised = useAtomCommand(tareLibraryEnvironment.keepRevised);
   const reject = useAtomCommand(tareLibraryEnvironment.reject);
+  const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
   const editable = proposal.kind === "finding" || proposal.kind === "preference";
   const heading =
@@ -303,7 +329,7 @@ function ProposalDetail(props: {
     setKeeping(true);
     const result = await keep({ environmentId, input: { id: proposal.id } });
     setKeeping(false);
-    if (result._tag === "Success") props.onDecided();
+    if (decided(gt({ context: "verb, accept a proposal" })`Keep`, result)) props.onDecided();
   };
   return (
     <>
@@ -370,7 +396,7 @@ function ProposalDetail(props: {
               environmentId,
               input: { id: proposal.id, text, notes },
             });
-            if (result._tag === "Success") props.onDecided();
+            if (decided(gt`Keep`, result)) props.onDecided();
           }}
         />
       ) : mode === "reject" ? (
@@ -382,7 +408,7 @@ function ProposalDetail(props: {
           onCancel={() => setMode("idle")}
           onSubmit={async (reason) => {
             const result = await reject({ environmentId, input: { id: proposal.id, reason } });
-            if (result._tag === "Success") props.onDecided();
+            if (decided(gt`Reject`, result)) props.onDecided();
           }}
         />
       ) : (

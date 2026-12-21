@@ -18640,13 +18640,17 @@
     },
     " in a terminal."
   ],
-  "6cbf90b30806007b": [
-    "Put it away with ",
+  "9c74a9aeebaaad2f": [
     {
       "i": 1,
       "v": "v"
     },
-    " in a terminal; tare finds shelved skills when they are needed."
+    " in a terminal shows which skills Claude never uses and would be shelved; add ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " to shelve them. tare finds shelved skills when they are needed."
   ],
   "7c0512387c3a42ea": "安定版",
   "3476687eaa175b32": "Nightly",
