@@ -194,22 +194,28 @@ function hostOptionsFor(
     ...(chosen !== undefined && !hosts.has(chosen)
       ? [{ value: chosen, label: chosen, Icon: Plug2Icon }]
       : []),
-    ...[...hosts.values()].map((tracker) => ({
-      value: tracker.host,
-      label:
-        hosts.size > 1 && issueTrackerPresentation(tracker.tracker).providerName === tracker.host
-          ? tracker.host
-          : `${issueTrackerPresentation(tracker.tracker).providerName} (${tracker.host})`,
-      Icon: issueTrackerPresentation(tracker.tracker).Icon,
-      ...(tracker.configured
-        ? {}
-        : {
-            unavailable:
-              tracker.detail === null
-                ? resolve(msg("Unavailable"))
-                : issueTrackerDetailText(tracker.detail, resolve),
-          }),
-    })),
+    ...[...hosts.values()].map((tracker) => {
+      const presentation = issueTrackerPresentation(tracker.tracker, resolve);
+      return {
+        value: tracker.host,
+        label:
+          // tare: local tickets have no host worth naming.
+          tracker.tracker === "local"
+            ? presentation.providerName
+            : hosts.size > 1 && presentation.providerName === tracker.host
+              ? tracker.host
+              : `${presentation.providerName} (${tracker.host})`,
+        Icon: presentation.Icon,
+        ...(tracker.configured
+          ? {}
+          : {
+              unavailable:
+                tracker.detail === null
+                  ? resolve(msg("Unavailable"))
+                  : issueTrackerDetailText(tracker.detail, resolve),
+            }),
+      };
+    }),
   ];
 }
 
@@ -655,7 +661,7 @@ export function IssuesPage() {
         </div>
       ) : null}
       {groups.map((group) => {
-        const presentation = issueTrackerPresentation(group.tracker.tracker);
+        const presentation = issueTrackerPresentation(group.tracker.tracker, resolve);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
           <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
@@ -663,7 +669,8 @@ export function IssuesPage() {
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>
               <span className="min-w-0 truncate font-normal">
-                {presentation.providerName.toLowerCase() !== group.tracker.host
+                {group.tracker.tracker !== "local" &&
+                presentation.providerName.toLowerCase() !== group.tracker.host
                   ? `· ${group.tracker.host} `
                   : null}
                 ·{" "}

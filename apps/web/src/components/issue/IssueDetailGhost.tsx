@@ -20,7 +20,7 @@ import { IssueStateGlyph, issueTrackerPresentation } from "./issuePresentation";
 export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
   const gt = useGT();
   const messages = useMessages();
-  const tracker = seed ? issueTrackerPresentation(seed.tracker) : null;
+  const tracker = seed ? issueTrackerPresentation(seed.tracker, messages) : null;
   return (
     <div
       role="status"
@@ -41,14 +41,17 @@ export function IssueDetailGhost({ seed }: { seed?: IssueListEntry | null }) {
               <tracker.Icon aria-hidden className="mr-1 inline size-3 align-[-2px]" />
               {seed.scope}
             </span>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label={gt`Open on ${{ provider: tracker.providerName }}`}
-              render={<a href={seed.url} target="_blank" rel="noopener noreferrer" />}
-            >
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
-            </Button>
+            {/* tare: a local ticket's file:// link goes nowhere in a browser. */}
+            {seed.tracker !== "local" ? (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={gt`Open on ${{ provider: tracker.providerName }}`}
+                render={<a href={seed.url} target="_blank" rel="noopener noreferrer" />}
+              >
+                <ExternalLinkIcon aria-hidden className="size-3.5" />
+              </Button>
+            ) : null}
           </PullRequestDetailTitleRow>
           {/* Leaves room for the edit button, so the title wraps the same once loaded. */}
           <h2 className="pr-7 text-base font-semibold leading-snug" dir={textDirection(seed.title)}>
