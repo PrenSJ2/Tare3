@@ -12926,6 +12926,16 @@
   "008cfd4cecc13fd4": ["Detener el flujo de trabajo ", ["label"]],
   "c601a451642efad7": ["Deteniendo el agente ", ["label"]],
   "30fce0881e60f363": ["Detener el agente ", ["label"]],
+  "ca2c02f7d1fb5f07": "Normal",
+  "454151a01fb184c1": "Medium",
+  "caec68b4debc7800": "High",
+  "a74a6e3ab9ae5ddb": "Stops when it stops",
+  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
+  "2d205da65a7638af": "Carries on as you while you are away",
+  "48edcfc488572811": "This conversation set its own level with /autonomy.",
+  "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
+  "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
   "721cb639ea5ceb9c": "Agente gestionado por el proveedor. Su trabajo aparece en la transcripción.",
   "80c7d5ba3fa1bc47": "Abre el hilo de este agente",
   "1d6d80b2f96bbc4e": ["Abre una vista de solo lectura del hilo de este agente en ", ["label"]],
@@ -13466,16 +13476,6 @@
   "13d3fca9c92aad0f": "En todas partes",
   "5a8c3e0f1c53f321": "Dondequiera que se usen sus herramientas",
   "78fe01805ad3aaa1": "Un proyecto",
-  "bd862e2901e43c32": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " conversación"],
-        "other": [["count"], " conversaciones"]
-      }
-    ]
-  ],
   "7097c7d210167d35": ["vencido desde el ", ["day"]],
   "7d97caf9fe01ab02": "en disputa",
   "3688b098313869f5": "reemplazado",
@@ -14916,11 +14916,39 @@
     ]
   ],
   "4154797b1c849db2": [
-    ["count", "plural", { "one": [["count"], " waiting"], "other": [["count"], " waiting"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " waiting"],
+        "other": [["count"], " waiting"]
+      }
+    ]
   ],
   "8aaa534ccd4c2e20": "The agent stopped before you answered. Open the conversation to carry on.",
   "e62a056bb514cb58": "Waiting on you. Open the conversation to see what it needs.",
   "0b72589dc3c880bd": "To decide",
   "df155e5e9292fd03": "Memory proposals and skill drafts will show here.",
+  "1d572ad7e1018e7c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " memory proposal waits for you"],
+        "other": [["count"], " memory proposals wait for you"]
+      }
+    ]
+  ],
+  "e179711a9b5c7bb1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " saved memory is due for review"],
+        "other": [["count"], " saved memories are due for review"]
+      }
+    ]
+  ],
+  "edc9a4696a9654c8": "Review",
   "8fc8cd7b12f75390": "Needs you"
 }

@@ -1,0 +1,54 @@
+import { useAtomValue } from "@effect/atom-react";
+import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
+import { useNavigate } from "@tanstack/react-router";
+import { Atom, AsyncResult } from "effect/reactivity";
+import { part, plural, useGT } from "gt-react";
+import { useEffect } from "react";
+
+import { registerNeedsYouDecisionSource } from "~/state/needsYou";
+import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
+import { tareLibraryEnvironment } from "~/state/tareLibrary";
+
+/**
+ * tare's `tare memory: …` line in Needs you's "To decide": the proposals waiting and the entries
+ * due for review, each opening the Library on what needs a look. Mounted with the badge.
+ */
+export function TareMemoryNeedsYouSource() {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const environmentId = useAtomValue(primaryEnvironmentIdAtom);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers with the app-wide Needs you registry, and removes itself
+  useEffect(() => {
+    if (environmentId === null) return;
+    const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
+    const decisionsAtom = Atom.make((get) =>
+      tareMemoryNeedsYouDecisions({
+        attention: AsyncResult.getOrElse(get(attention), () => null),
+        proposalsText: (count) =>
+          gt`${plural(
+            { count },
+            {
+              one: part`${{ count }} memory proposal waits for you`,
+              other: part`${{ count }} memory proposals wait for you`,
+            },
+          )}`,
+        dueText: (count) =>
+          gt`${plural(
+            { count },
+            {
+              one: part`${{ count }} saved memory is due for review`,
+              other: part`${{ count }} saved memories are due for review`,
+            },
+          )}`,
+        openLabel: gt({ context: "button, opens memory in the Library" })`Review`,
+        open: () =>
+          navigate({
+            to: "/library/memory",
+            search: { env: environmentId, filter: "needs-a-look" },
+          }),
+      }),
+    );
+    return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });
+  }, [environmentId, gt, navigate]);
+  return null;
+}

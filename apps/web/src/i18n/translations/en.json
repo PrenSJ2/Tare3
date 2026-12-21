@@ -10288,6 +10288,17 @@
   "bfec903268f98568": "failed",
   "f89100d54ae622a7": "cancelled",
   "80c1884a08d542b2": "interrupted",
+  "ca2c02f7d1fb5f07": "Normal",
+  "454151a01fb184c1": "Medium",
+  "caec68b4debc7800": "High",
+  "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
+  "64c934e2f0bf085b": "tare autonomy, for every Tare3 conversation",
+  "728e0478bea9d647": "Stops when it stops",
+  "7851968e95ed9951": "A supervisor reviews each stop and carries on",
+  "c4cb97ff3d63580c": "Carries on as you while you are away",
+  "bf86097957b91f6b": "This conversation set its own level with /autonomy. Type /autonomy normal in it to follow the dial again.",
+  "933d8f6e8107f356": "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
+  "dbcba86207b4a37c": "In plan mode, carrying on only adds to the plan.",
   "a004925201ea5f96": ["Terminal excerpt, ", ["label"]],
   "f983c86e40757526": ["Line ", ["lineStart"]],
   "5ab46cb99970414f": "Captured terminal output",
@@ -23885,7 +23896,13 @@
   "176c41f2c4a4400a": "List each project's orchestrator and tickets in the sidebar, with each ticket's conversations under it. Turn off for the thread list, or the boring sidebar in Labs.",
   "6a8fac5792c2e8c4": "tare board orchestrator tickets issues projects sidebar layout",
   "199e02196be309f8": ["Board for ", ["project"]],
-  "5a15990f2dda1822": ["Board for ", { "i": 1, "v": "v" }],
+  "5a15990f2dda1822": [
+    "Board for ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "529411c05fe86ab5": "Could not create the ticket",
   "95010e0cd8638770": "New ticket",
   "685f9e4f8a6f62c8": "A ticket can start with just a title. Add a brief when you know what done looks like.",
@@ -23899,11 +23916,23 @@
   "28f2abd3f0a994a1": "Start a conversation",
   "e46393da68b0ad55": "Board",
   "c71176467fc32830": "Ask the orchestrator",
-  "108c6c9cbe554c00": [{ "i": 1, "v": "v" }, " has no tracker this machine can file tickets in."],
+  "108c6c9cbe554c00": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " has no tracker this machine can file tickets in."
+  ],
   "b4b06ce1d4464c35": ["Open ", ["ticket"]],
   "59332512081ff2c6": "Other conversations",
   "f6756a5fc7ac0877": "Open ticket",
-  "c2fa49b888764b6f": ["Start a conversation on ", { "i": 1, "v": "v" }],
+  "c2fa49b888764b6f": [
+    "Start a conversation on ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "be33c4c4b410d750": "Orchestrator",
   "015dbcf82c72e588": "Start",
   "cfabf3f8789b1423": ["Could not move the ticket to ", ["state"]],
@@ -23934,5 +23963,26 @@
   "4f63123179e98a9a": "Send",
   "e62a056bb514cb58": "Waiting on you. Open the conversation to see what it needs.",
   "ce5255daa2d6b367": ["Needs you, ", ["count"], " waiting"],
-  "c41bce5084d7b5e3": "Needs you"
+  "c41bce5084d7b5e3": "Needs you",
+  "1d572ad7e1018e7c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " memory proposal waits for you"],
+        "other": [["count"], " memory proposals wait for you"]
+      }
+    ]
+  ],
+  "e179711a9b5c7bb1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " saved memory is due for review"],
+        "other": [["count"], " saved memories are due for review"]
+      }
+    ]
+  ],
+  "edc9a4696a9654c8": "Review"
 }

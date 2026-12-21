@@ -1,0 +1,50 @@
+import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
+import { Atom, AsyncResult } from "effect/reactivity";
+import { part, plural, useGT } from "gt-react-native";
+import { useEffect } from "react";
+
+import { useEnvironments } from "../../state/environments";
+import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContext";
+import { registerNeedsYouDecisionSource } from "../../state/needsYou";
+import { tareLibraryEnvironment } from "../../state/tareLibrary";
+
+/**
+ * tare's `tare memory: …` line in Needs you's "To decide", for the first environment, as the
+ * Library opens on. Mounted with the tabs, so the badge counts it.
+ */
+export function TareMemoryNeedsYouSource() {
+  const gt = useGT();
+  const { environments } = useEnvironments();
+  const environmentId = environments[0]?.environmentId ?? null;
+  const controls = useWorkspaceTabControls();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers with the app-wide Needs you registry, and removes itself
+  useEffect(() => {
+    if (environmentId === null) return;
+    const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
+    const decisionsAtom = Atom.make((get) =>
+      tareMemoryNeedsYouDecisions({
+        attention: AsyncResult.getOrElse(get(attention), () => null),
+        proposalsText: (count) =>
+          gt`${plural(
+            { count },
+            {
+              one: part`${{ count }} memory proposal waits for you`,
+              other: part`${{ count }} memory proposals wait for you`,
+            },
+          )}`,
+        dueText: (count) =>
+          gt`${plural(
+            { count },
+            {
+              one: part`${{ count }} saved memory is due for review`,
+              other: part`${{ count }} saved memories are due for review`,
+            },
+          )}`,
+        openLabel: gt({ context: "button, opens memory in the Library" })`Review`,
+        open: async () => controls?.dispatch({ type: "select", tab: "library" }),
+      }),
+    );
+    return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });
+  }, [environmentId, gt, controls]);
+  return null;
+}

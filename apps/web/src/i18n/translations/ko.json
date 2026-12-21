@@ -9817,6 +9817,17 @@
   "bfec903268f98568": "실패",
   "f89100d54ae622a7": "취소됨",
   "80c1884a08d542b2": "중단됨",
+  "ca2c02f7d1fb5f07": "Normal",
+  "454151a01fb184c1": "Medium",
+  "caec68b4debc7800": "High",
+  "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
+  "64c934e2f0bf085b": "tare autonomy, for every Tare3 conversation",
+  "728e0478bea9d647": "Stops when it stops",
+  "7851968e95ed9951": "A supervisor reviews each stop and carries on",
+  "c4cb97ff3d63580c": "Carries on as you while you are away",
+  "bf86097957b91f6b": "This conversation set its own level with /autonomy. Type /autonomy normal in it to follow the dial again.",
+  "933d8f6e8107f356": "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
+  "dbcba86207b4a37c": "In plan mode, carrying on only adds to the plan.",
   "a004925201ea5f96": ["터미널 발췌, ", ["label"]],
   "f983c86e40757526": [["lineStart"], "행"],
   "5ab46cb99970414f": "캡처한 터미널 출력",
@@ -22960,7 +22971,13 @@
   "176c41f2c4a4400a": "사이드바에 각 프로젝트의 오케스트레이터와 티켓을 보여 주고, 각 티켓의 대화를 그 아래에 표시합니다. 끄면 스레드 목록이 나오며, 실험 기능에서 단순 사이드바를 선택할 수 있습니다.",
   "6a8fac5792c2e8c4": "tare 보드 오케스트레이터 티켓 이슈 프로젝트 사이드바 레이아웃",
   "199e02196be309f8": [["project"], " 보드"],
-  "5a15990f2dda1822": [{ "i": 1, "v": "v" }, " 보드"],
+  "5a15990f2dda1822": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 보드"
+  ],
   "529411c05fe86ab5": "티켓을 만들 수 없습니다",
   "95010e0cd8638770": "새 티켓",
   "685f9e4f8a6f62c8": "티켓은 제목만으로 시작할 수 있습니다. 완료 기준을 알게 되면 지침을 추가하세요.",
@@ -22975,13 +22992,22 @@
   "e46393da68b0ad55": "보드",
   "c71176467fc32830": "오케스트레이터에게 묻기",
   "108c6c9cbe554c00": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "에는 이 컴퓨터에서 티켓을 만들 수 있는 트래커가 없습니다."
   ],
   "b4b06ce1d4464c35": [["ticket"], " 열기"],
   "59332512081ff2c6": "기타 대화",
   "f6756a5fc7ac0877": "티켓 열기",
-  "c2fa49b888764b6f": [{ "i": 1, "v": "v" }, "에 대한 대화 시작"],
+  "c2fa49b888764b6f": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에 대한 대화 시작"
+  ],
   "be33c4c4b410d750": "오케스트레이터",
   "015dbcf82c72e588": "시작",
   "cfabf3f8789b1423": ["티켓을 ", ["state"], "(으)로 이동할 수 없습니다"],
@@ -23012,5 +23038,26 @@
   "4f63123179e98a9a": "Send",
   "e62a056bb514cb58": "Waiting on you. Open the conversation to see what it needs.",
   "ce5255daa2d6b367": ["Needs you, ", ["count"], " waiting"],
-  "c41bce5084d7b5e3": "Needs you"
+  "c41bce5084d7b5e3": "Needs you",
+  "1d572ad7e1018e7c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " memory proposal waits for you"],
+        "other": [["count"], " memory proposals wait for you"]
+      }
+    ]
+  ],
+  "e179711a9b5c7bb1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " saved memory is due for review"],
+        "other": [["count"], " saved memories are due for review"]
+      }
+    ]
+  ],
+  "edc9a4696a9654c8": "Review"
 }
