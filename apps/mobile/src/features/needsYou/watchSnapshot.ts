@@ -1,0 +1,295 @@
+import type { ProviderApprovalDecision, ProviderUserInputAnswers } from "@t3tools/contracts";
+import {
+  needsYouQuickReply,
+  needsYouQuickReplyAnswers,
+  type NeedsYouDecision,
+  type NeedsYouDecisionAction,
+  type NeedsYouEntry,
+} from "@t3tools/client-runtime/state/needs-you";
+import { approvalTextParts } from "@t3tools/client-runtime/state/thread-requests";
+
+/**
+ * What the phone sends the Apple Watch: Needs you, already translated and cut to fit. The watch
+ * app (apps/mobile/watch/Shared/NeedsYouSnapshot.swift) decodes this shape; bump `v` on any
+ * change it could not read.
+ */
+export const WATCH_SNAPSHOT_VERSION = 1;
+
+/** WatchConnectivity carries tens of kilobytes; these keep a snapshot well under that. */
+export const WATCH_MAX_ITEMS = 24;
+export const WATCH_MAX_TEXT = 280;
+const WATCH_MAX_LABEL = 40;
+const WATCH_MAX_TITLE = 120;
+// The phone's list shows up to four picks inline; more read better in the conversation.
+const WATCH_MAX_OPTIONS = 4;
+
+export type WatchActionTone = "primary" | "secondary";
+
+export interface WatchAction {
+  /** `approve:<decision>`, `option:<n>` (the nth pick), `text` (a typed line) or `decide:<id>`. */
+  readonly id: string;
+  readonly label: string;
+  readonly tone: WatchActionTone;
+}
+
+export interface WatchItem {
+  /** The phone's row key; replies name it. */
+  readonly id: string;
+  readonly kind: "approval" | "question" | "waiting" | "decision";
+  readonly project: string | null;
+  readonly title: string;
+  readonly text: string;
+  /** ISO stamp of when it started waiting. */
+  readonly since: string;
+  /** A tool call the agent is blocked on. */
+  readonly urgent: boolean;
+  readonly actions: ReadonlyArray<WatchAction>;
+  /** Why the actions are missing, or what went wrong with the last answer from the watch. */
+  readonly note: string | null;
+}
+
+export interface WatchSnapshot {
+  readonly v: typeof WATCH_SNAPSHOT_VERSION;
+  /** Everything waiting, including what did not fit in `items`. */
+  readonly count: number;
+  readonly items: ReadonlyArray<WatchItem>;
+}
+
+/** Copy the snapshot needs, translated by the caller. */
+export interface WatchSnapshotLabels {
+  readonly allowOnce: string;
+  readonly decline: string;
+  readonly reply: string;
+  readonly waiting: string;
+  readonly askingSomething: string;
+  readonly agentStopped: string;
+  readonly openOnPhone: string;
+  readonly cannotRespond: string;
+  readonly pushHooksQuestion: string;
+  readonly memory: string;
+  readonly skillDraft: string;
+}
+
+export interface WatchSnapshotInput {
+  readonly entries: ReadonlyArray<NeedsYouEntry>;
+  readonly decisions: ReadonlyArray<NeedsYouDecision>;
+  readonly labels: WatchSnapshotLabels;
+  /** Whether this phone may answer in the entry's environment. */
+  readonly canRespond: (entry: NeedsYouEntry) => boolean;
+  /** The last failed answer from the watch, by item id. */
+  readonly failures?: ReadonlyMap<string, string>;
+}
+
+const clip = (text: string, max: number) => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
+};
+
+function entryTitle(entry: NeedsYouEntry): string {
+  return entry.issue ? `${entry.issue.displayKey} ${entry.issue.title}` : entry.threadTitle;
+}
+
+function approvalItem(
+  entry: Extract<NeedsYouEntry, { kind: "approval" }>,
+  labels: WatchSnapshotLabels,
+  canRespond: boolean,
+) {
+  const { approval } = entry;
+  const text = approval.pushHooks
+    ? labels.pushHooksQuestion
+    : approvalTextParts(approval.detail || approval.requestKind)
+        .parts.map((part) => part.text)
+        .join("");
+  const live = approval.responseCapability === "live";
+  const options = (
+    approval.options ?? [
+      { decision: "accept" as const, label: labels.allowOnce },
+      { decision: "decline" as const, label: labels.decline },
+    ]
+  ).filter((option) => option.decision === "accept" || option.decision === "decline");
+  const actions: WatchAction[] =
+    live && canRespond
+      ? options.map((option) => ({
+          id: `approve:${option.decision}`,
+          label: clip(option.label, WATCH_MAX_LABEL),
+          tone: option.decision === "accept" ? "primary" : "secondary",
+        }))
+      : [];
+  const note = !live ? labels.agentStopped : !canRespond ? labels.cannotRespond : null;
+  return { text, actions, note };
+}
+
+function questionItem(
+  entry: Extract<NeedsYouEntry, { kind: "question" }>,
+  labels: WatchSnapshotLabels,
+  canRespond: boolean,
+) {
+  const quick = needsYouQuickReply(entry.request);
+  const text = quick?.question ?? entry.request.questions[0]?.question ?? labels.askingSomething;
+  const actions: WatchAction[] = [];
+  if (canRespond && quick !== null) {
+    if (quick.options.length <= WATCH_MAX_OPTIONS) {
+      quick.options.forEach((option, index) =>
+        actions.push({
+          id: `option:${index}`,
+          label: clip(option.label, WATCH_MAX_LABEL),
+          tone: "secondary",
+        }),
+      );
+    }
+    if (quick.acceptsText) actions.push({ id: "text", label: labels.reply, tone: "primary" });
+  }
+  const note = !canRespond
+    ? labels.cannotRespond
+    : actions.length === 0
+      ? labels.openOnPhone
+      : null;
+  return { text, actions, note };
+}
+
+function entryItem(
+  entry: NeedsYouEntry,
+  input: WatchSnapshotInput,
+): Omit<WatchItem, "note"> & { note: string | null } {
+  const canRespond = input.canRespond(entry);
+  const body =
+    entry.kind === "approval"
+      ? approvalItem(entry, input.labels, canRespond)
+      : entry.kind === "question"
+        ? questionItem(entry, input.labels, canRespond)
+        : { text: input.labels.waiting, actions: [], note: null };
+  return {
+    id: entry.key,
+    kind: entry.kind,
+    project: entry.projectTitle,
+    title: clip(entryTitle(entry), WATCH_MAX_TITLE),
+    since: entry.waitingSince,
+    urgent: entry.urgency === 0,
+    ...body,
+    text: clip(body.text, WATCH_MAX_TEXT),
+  };
+}
+
+function decisionItem(decision: NeedsYouDecision, labels: WatchSnapshotLabels) {
+  return {
+    id: decision.key,
+    kind: "decision" as const,
+    project: decision.where,
+    title: decision.kind === "memory" ? labels.memory : labels.skillDraft,
+    text: clip(decision.text, WATCH_MAX_TEXT),
+    since: decision.raisedAt,
+    urgent: false,
+    actions: decision.actions.map((action): WatchAction => ({
+      id: `decide:${action.id}`,
+      label: clip(action.label, WATCH_MAX_LABEL),
+      tone: action.primary ? "primary" : "secondary",
+    })),
+    note: null,
+  };
+}
+
+/** Needs you as the watch shows it: conversations first, most urgent first, then decisions. */
+export function encodeWatchSnapshot(input: WatchSnapshotInput): WatchSnapshot {
+  const all = [
+    ...input.entries.map((entry) => entryItem(entry, input)),
+    ...input.decisions.map((decision) => decisionItem(decision, input.labels)),
+  ];
+  return {
+    v: WATCH_SNAPSHOT_VERSION,
+    count: all.length,
+    items: all.slice(0, WATCH_MAX_ITEMS).map((item) => {
+      const failure = input.failures?.get(item.id);
+      return failure === undefined ? item : { ...item, note: clip(failure, WATCH_MAX_TEXT) };
+    }),
+  };
+}
+
+/**
+ * The JSON the watch receives, stamped with when it was sent. Compare snapshots before stamping:
+ * the stamp alone is no reason to send again.
+ */
+export function serializeWatchSnapshot(snapshot: WatchSnapshot, sentAt: Date): string {
+  return JSON.stringify({ ...snapshot, sentAt: sentAt.toISOString() });
+}
+
+/** What the watch sends back: an action from an item, and the typed line for `text`. */
+export interface WatchReply {
+  readonly itemId: string;
+  readonly actionId: string;
+  readonly text?: string;
+}
+
+/** Null for anything that is not a reply this version of the app understands. */
+export function decodeWatchReply(raw: string): WatchReply | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof value !== "object" || value === null) return null;
+  const { v, itemId, actionId, text } = value as Record<string, unknown>;
+  if (v !== WATCH_SNAPSHOT_VERSION) return null;
+  if (typeof itemId !== "string" || typeof actionId !== "string") return null;
+  if (text !== undefined && typeof text !== "string") return null;
+  return text === undefined ? { itemId, actionId } : { itemId, actionId, text };
+}
+
+/** A watch reply turned into what the phone's own buttons would do. */
+export type WatchCommand =
+  | {
+      readonly kind: "approval";
+      readonly entry: Extract<NeedsYouEntry, { kind: "approval" }>;
+      readonly decision: ProviderApprovalDecision;
+    }
+  | {
+      readonly kind: "answer";
+      readonly entry: Extract<NeedsYouEntry, { kind: "question" }>;
+      readonly answers: ProviderUserInputAnswers;
+    }
+  | { readonly kind: "decision"; readonly action: NeedsYouDecisionAction };
+
+/**
+ * Resolves a reply against Needs you as it is now, not as the watch saw it: an item answered
+ * elsewhere in the meantime, or an action no longer offered, comes back null.
+ */
+export function resolveWatchReply(
+  reply: WatchReply,
+  state: {
+    readonly entries: ReadonlyArray<NeedsYouEntry>;
+    readonly decisions: ReadonlyArray<NeedsYouDecision>;
+  },
+): WatchCommand | null {
+  const entry = state.entries.find((candidate) => candidate.key === reply.itemId);
+  if (entry?.kind === "approval") {
+    const decision = reply.actionId.startsWith("approve:")
+      ? reply.actionId.slice("approve:".length)
+      : null;
+    if (decision !== "accept" && decision !== "decline") return null;
+    if (entry.approval.responseCapability !== "live") return null;
+    const offered = entry.approval.options;
+    if (offered !== undefined && !offered.some((option) => option.decision === decision)) {
+      return null;
+    }
+    return { kind: "approval", entry, decision };
+  }
+  if (entry?.kind === "question") {
+    const quick = needsYouQuickReply(entry.request);
+    if (quick === null) return null;
+    let answer: { option: string } | { text: string } | null = null;
+    if (reply.actionId === "text" && quick.acceptsText && reply.text !== undefined) {
+      answer = { text: reply.text };
+    } else if (reply.actionId.startsWith("option:")) {
+      const option = quick.options[Number(reply.actionId.slice("option:".length))];
+      if (option !== undefined) answer = { option: option.value };
+    }
+    const answers = answer === null ? null : needsYouQuickReplyAnswers(entry.request, answer);
+    return answers === null ? null : { kind: "answer", entry, answers };
+  }
+  if (entry !== undefined) return null;
+  const decision = state.decisions.find((candidate) => candidate.key === reply.itemId);
+  const action = reply.actionId.startsWith("decide:")
+    ? decision?.actions.find((candidate) => `decide:${candidate.id}` === reply.actionId)
+    : undefined;
+  return action === undefined ? null : { kind: "decision", action };
+}
