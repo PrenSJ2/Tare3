@@ -140,6 +140,17 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
+  TareLibraryError,
+  TareLibraryListInput,
+  TareMemoryArchiveInput,
+  TareMemoryList,
+  TareMemoryRef,
+  TareProposalRef,
+  TareProposalRejectInput,
+  TareProposalReviseInput,
+  TareSkillList,
+} from "./tareLibrary.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -563,6 +574,13 @@ export const WS_METHODS = {
   filesystemGetMetadata: "filesystem.getMetadata",
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
+  tareLibraryMemory: "tareLibrary.memory",
+  tareLibrarySkills: "tareLibrary.skills",
+  tareLibraryConfirm: "tareLibrary.confirm",
+  tareLibraryArchive: "tareLibrary.archive",
+  tareLibraryKeep: "tareLibrary.keep",
+  tareLibraryKeepRevised: "tareLibrary.keepRevised",
+  tareLibraryReject: "tareLibrary.reject",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1952,6 +1970,51 @@ const WsAgentSessionsScanRpc = Rpc.make(WS_METHODS.agentSessionsScan, {
   error: Schema.Union([AgentSessionScanError, EnvironmentAuthorizationError]),
 });
 
+const TareLibraryRpcError = Schema.Union([TareLibraryError, EnvironmentAuthorizationError]);
+
+/** What tare has learned, with the proposals waiting on the developer. */
+const WsTareLibraryMemoryRpc = Rpc.make(WS_METHODS.tareLibraryMemory, {
+  payload: TareLibraryListInput,
+  success: TareMemoryList,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
+  payload: TareLibraryListInput,
+  success: TareSkillList,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryConfirmRpc = Rpc.make(WS_METHODS.tareLibraryConfirm, {
+  payload: TareMemoryRef,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryArchiveRpc = Rpc.make(WS_METHODS.tareLibraryArchive, {
+  payload: TareMemoryArchiveInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryKeepRpc = Rpc.make(WS_METHODS.tareLibraryKeep, {
+  payload: TareProposalRef,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryKeepRevisedRpc = Rpc.make(WS_METHODS.tareLibraryKeepRevised, {
+  payload: TareProposalReviseInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryRejectRpc = Rpc.make(WS_METHODS.tareLibraryReject, {
+  payload: TareProposalRejectInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
 const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   payload: AgentSessionImportInput,
   success: AgentSessionImportResult,
@@ -2965,6 +3028,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsFilesystemGetMetadataRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
+  WsTareLibraryMemoryRpc,
+  WsTareLibrarySkillsRpc,
+  WsTareLibraryConfirmRpc,
+  WsTareLibraryArchiveRpc,
+  WsTareLibraryKeepRpc,
+  WsTareLibraryKeepRevisedRpc,
+  WsTareLibraryRejectRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

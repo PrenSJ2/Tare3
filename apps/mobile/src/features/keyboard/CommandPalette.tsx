@@ -405,6 +405,13 @@ export function CommandPalette(props: {
         run: () => openSettings(navigation, "SettingsUsage"),
       },
       {
+        key: "library",
+        kind: "action",
+        title: gt({ context: "command, opens tare's memory and skills" })`Library`,
+        searchTerms: ["memory", "skills", "tare", "preferences"],
+        run: () => selectTab("library"),
+      },
+      {
         key: "archive",
         kind: "action",
         title: gt`Archived threads`,

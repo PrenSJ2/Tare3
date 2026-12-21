@@ -1,0 +1,368 @@
+import {
+  filterTareMemoryRows,
+  filterTareSkills,
+  groupTareMemoryRows,
+  groupTareSkills,
+  tareMemoryRows,
+  type TareMemoryGroupKey,
+  type TareSkillGroupKey,
+} from "@t3tools/client-runtime/state/tare-library";
+import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
+import { StackActions, useNavigation } from "@react-navigation/native";
+import type { AsyncResult, Atom } from "effect/reactivity";
+import { msg, useGT, useMessages, type Msg } from "gt-react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { Pressable, ScrollView, View, type TextInputInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AppText as Text } from "../../components/ui/AppText";
+import { Chip } from "../../components/ui/Chip";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { RefreshControl } from "../../components/ui/RefreshControl";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { SearchField } from "../../components/ui/SearchField";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { cn } from "../../lib/cn";
+import { useEnvironments } from "../../state/environments";
+import { useEnvironmentQuery } from "../../state/query";
+import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import {
+  useMemoryRowLine,
+  useSkillKind,
+  useSkillUse,
+  type LibraryView,
+} from "./libraryPresentation";
+
+const VIEWS = [
+  { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
+  { value: "skills", label: msg({ context: "page title, skills and agents" })`Skills` },
+] as const satisfies ReadonlyArray<{ readonly value: LibraryView; readonly label: string | Msg }>;
+
+const MEMORY_GROUP_TITLES: Readonly<Record<TareMemoryGroupKey, string | Msg>> = {
+  due: msg("Due for review"),
+  waiting: msg("Waiting for you"),
+  preferences: msg({ context: "standing choices tare keeps" })`Preferences`,
+  findings: msg({ context: "things tare learned" })`Findings`,
+  "set-aside": msg("Archived and replaced"),
+};
+
+const SKILL_GROUP_TITLES: Readonly<Record<TareSkillGroupKey, string | Msg>> = {
+  "needs-a-fix": msg("Offered, rarely used"),
+  drafts: msg("Drafted by tare"),
+  "used-most": msg("Used most"),
+  live: msg({ context: "skills Claude can use now" })`Ready to use`,
+  shelved: msg({ context: "skills put away" })`Shelved`,
+};
+
+/** Groups that ask something of the developer; their count is drawn in the warning colour. */
+const ASKING: ReadonlySet<string> = new Set(["due", "waiting", "needs-a-fix", "drafts"]);
+
+function LibraryRow(props: {
+  readonly title: string;
+  readonly line: string;
+  readonly tone?: "warning";
+  readonly onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${props.title}, ${props.line}`}
+      className="gap-1 border-b border-border-subtle px-5 py-3 active:bg-subtle"
+      onPress={props.onPress}
+    >
+      <Text className="text-base text-foreground" numberOfLines={3}>
+        {props.title}
+      </Text>
+      {props.line === "" ? null : (
+        <Text
+          className={cn(
+            "text-xs",
+            props.tone === "warning" ? "text-warning-foreground" : "text-foreground-muted",
+          )}
+          numberOfLines={2}
+        >
+          {props.line}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+function Group(props: {
+  readonly groupKey: string;
+  readonly title: string;
+  readonly count: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <View>
+      <View className="flex-row items-baseline justify-between px-5 pb-1 pt-5">
+        <Text className="font-t3-medium text-xs uppercase tracking-wide text-foreground-muted">
+          {props.title}
+        </Text>
+        <Text
+          className={cn(
+            "text-xs",
+            ASKING.has(props.groupKey) ? "text-warning-foreground" : "text-foreground-muted",
+          )}
+        >
+          {props.count}
+        </Text>
+      </View>
+      {props.children}
+    </View>
+  );
+}
+
+function MemoryList(props: { readonly environmentId: EnvironmentId; readonly query: string }) {
+  const navigation = useNavigation();
+  const gt = useGT();
+  const m = useMessages();
+  const line = useMemoryRowLine();
+  const memory = useEnvironmentQuery(
+    tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
+  );
+  if (memory.data === null) {
+    return (
+      <EmptyState
+        variant="plain"
+        title={
+          memory.error === null ? gt`Reading tare's memory…` : gt`Could not read tare's memory`
+        }
+        detail={memory.error ?? gt`One moment.`}
+        {...(memory.error === null ? {} : { actionLabel: gt`Retry`, onAction: memory.refresh })}
+      />
+    );
+  }
+  const groups = groupTareMemoryRows(
+    filterTareMemoryRows(tareMemoryRows(memory.data), { kind: "all" }, props.query),
+  );
+  if (groups.length === 0) {
+    return props.query.trim() === "" ? (
+      <EmptyState
+        variant="plain"
+        title={gt`Nothing in memory yet`}
+        detail={gt`What tare learns from your sessions, and what it proposes to keep, shows up here.`}
+      />
+    ) : (
+      <EmptyState
+        variant="plain"
+        title={gt`No matches`}
+        detail={gt`Nothing in memory mentions that.`}
+      />
+    );
+  }
+  return (
+    <>
+      {groups.map((group) => (
+        <Group
+          key={group.key}
+          groupKey={group.key}
+          title={m(MEMORY_GROUP_TITLES[group.key])}
+          count={group.rows.length}
+        >
+          {group.rows.map((row) => (
+            <LibraryRow
+              key={row.key}
+              title={row.kind === "entry" ? row.entry.summary : row.proposal.text}
+              line={line(row)}
+              onPress={() =>
+                navigation.dispatch(
+                  StackActions.push("LibraryMemory", {
+                    environmentId: props.environmentId,
+                    item: row.key,
+                  }),
+                )
+              }
+            />
+          ))}
+        </Group>
+      ))}
+    </>
+  );
+}
+
+function SkillsList(props: { readonly environmentId: EnvironmentId; readonly query: string }) {
+  const navigation = useNavigation();
+  const gt = useGT();
+  const m = useMessages();
+  const kindLabel = useSkillKind();
+  const describeUse = useSkillUse();
+  const [showShelved, setShowShelved] = useState(false);
+  const skills = useEnvironmentQuery(
+    tareLibraryEnvironment.skills({ environmentId: props.environmentId, input: {} }),
+  );
+  if (skills.data === null) {
+    return (
+      <EmptyState
+        variant="plain"
+        title={skills.error === null ? gt`Reading skills…` : gt`Could not read skills`}
+        detail={skills.error ?? gt`One moment.`}
+        {...(skills.error === null ? {} : { actionLabel: gt`Retry`, onAction: skills.refresh })}
+      />
+    );
+  }
+  const { indexed } = skills.data;
+  const searching = props.query.trim() !== "";
+  const groups = groupTareSkills(filterTareSkills(skills.data.skills, "all", props.query));
+  if (groups.length === 0) {
+    return searching ? (
+      <EmptyState
+        variant="plain"
+        title={gt`No matches`}
+        detail={gt`No skill or agent mentions that.`}
+      />
+    ) : (
+      <EmptyState
+        variant="plain"
+        title={gt`No skills found`}
+        detail={gt`Skills and agents Claude Code can use on this machine show up here.`}
+      />
+    );
+  }
+  const rowLine = (skill: TareSkill) =>
+    [
+      kindLabel(skill),
+      describeUse(skill, indexed),
+      skill.needsFix ? gt`description too broad` : null,
+    ]
+      .filter((piece) => piece !== null && piece !== "")
+      .join(" · ");
+  const openSkill = (skill: TareSkill) =>
+    navigation.dispatch(
+      StackActions.push("LibrarySkill", {
+        environmentId: props.environmentId,
+        skillId: skill.id,
+      }),
+    );
+  return (
+    <>
+      {indexed ? null : (
+        <Text className="px-5 pt-3 text-xs text-foreground-muted">
+          {gt`tare has not indexed this machine yet, so use is unknown.`}
+        </Text>
+      )}
+      {groups.map((group) => {
+        // Shelved skills are many and rarely wanted; a search still finds them.
+        const folded = group.key === "shelved" && !searching && !showShelved;
+        return (
+          <Group
+            key={group.key}
+            groupKey={group.key}
+            title={m(SKILL_GROUP_TITLES[group.key])}
+            count={group.skills.length}
+          >
+            {folded ? (
+              <LibraryRow
+                title={gt`Show shelved skills and agents`}
+                line={gt`tare finds shelved skills when they are needed.`}
+                onPress={() => setShowShelved(true)}
+              />
+            ) : (
+              group.skills.map((skill) => (
+                <LibraryRow
+                  key={skill.id}
+                  title={skill.name}
+                  line={rowLine(skill)}
+                  {...(skill.needsFix ? { tone: "warning" as const } : {})}
+                  onPress={() => openSkill(skill)}
+                />
+              ))
+            )}
+          </Group>
+        );
+      })}
+    </>
+  );
+}
+
+/** The Library tab: what tare remembers and the skills Claude is offered, on one machine. */
+export function LibraryScreen() {
+  const gt = useGT();
+  const m = useMessages();
+  const insets = useSafeAreaInsets();
+  const { environments, isReady } = useEnvironments();
+  const [view, setView] = useState<LibraryView>("memory");
+  const [queries, setQueries] = useState<Readonly<Record<LibraryView, string>>>({
+    memory: "",
+    skills: "",
+  });
+  const [picked, setPicked] = useState<EnvironmentId | null>(null);
+  const searchRef = useRef<TextInputInstance>(null);
+  const environment =
+    environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
+  const refreshTarget: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | null = environment
+    ? view === "memory"
+      ? tareLibraryEnvironment.memory({ environmentId: environment.environmentId, input: {} })
+      : tareLibraryEnvironment.skills({ environmentId: environment.environmentId, input: {} })
+    : null;
+  const refreshing = useEnvironmentQuery(refreshTarget);
+  if (environment === undefined) {
+    return isReady ? (
+      <EmptyState
+        variant="plain"
+        title={gt`No environment connected`}
+        detail={gt`Connect an environment to see what tare remembers on it.`}
+      />
+    ) : null;
+  }
+  const query = queries[view];
+  return (
+    <ScreenScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing.isPending && refreshing.data !== null}
+          onRefresh={refreshing.refresh}
+        />
+      }
+    >
+      <View className="gap-3 px-5 pb-1 pt-3">
+        <SegmentedControl
+          options={VIEWS.map((option) => ({ ...option, label: m(option.label) }))}
+          selected={view}
+          onSelect={setView}
+          role="tab"
+        />
+        <View className="flex-row">
+          <SearchField
+            inputRef={searchRef}
+            autoFocus={false}
+            accessibilityLabel={gt`Search the library`}
+            clearAccessibilityLabel={gt`Clear search`}
+            placeholder={
+              view === "memory" ? gt`Search facts and preferences` : gt`Search skills and agents`
+            }
+            value={query}
+            onChangeText={(text) => setQueries((current) => ({ ...current, [view]: text }))}
+            onClear={() => setQueries((current) => ({ ...current, [view]: "" }))}
+          />
+        </View>
+      </View>
+      {environments.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-5 pt-2"
+        >
+          {environments.map((candidate) => (
+            <Chip
+              key={candidate.environmentId}
+              label={candidate.label}
+              selected={candidate.environmentId === environment.environmentId}
+              onPress={() => setPicked(candidate.environmentId)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+      {view === "memory" ? (
+        <MemoryList environmentId={environment.environmentId} query={query} />
+      ) : (
+        <SkillsList environmentId={environment.environmentId} query={query} />
+      )}
+    </ScreenScrollView>
+  );
+}

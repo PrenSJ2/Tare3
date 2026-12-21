@@ -353,6 +353,7 @@ import {
   withUsageLimitsCommands,
 } from "@t3tools/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
+import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import { requestUrl } from "./requestUrl.ts";
@@ -3425,6 +3426,7 @@ const layerWsRpc = (
         const repositoryIdentityResolver =
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
+        const tareLibrary = yield* TareLibrary.TareLibrary;
         const agentSessionImporter = yield* AgentSessionImporter.AgentSessionImporter;
         const checkpointDiffQuery = yield* CheckpointDiffQuery.CheckpointDiffQuery;
         const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
@@ -4729,6 +4731,14 @@ const layerWsRpc = (
           [WS_METHODS.attachmentsCreateUploadUrl]: (input) => issueAttachmentUploadUrl(input),
           [WS_METHODS.attachmentsDelete]: (input) => deletePendingAttachment(input.attachmentId),
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
+          [WS_METHODS.tareLibraryMemory]: () => tareLibrary.listMemory,
+          [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
+          [WS_METHODS.tareLibraryConfirm]: (input) => tareLibrary.confirm(input.name),
+          [WS_METHODS.tareLibraryArchive]: (input) => tareLibrary.archive(input.name, input.reason),
+          [WS_METHODS.tareLibraryKeep]: (input) => tareLibrary.keep(input.id),
+          [WS_METHODS.tareLibraryKeepRevised]: (input) =>
+            tareLibrary.keepRevised(input.id, input.text, input.notes),
+          [WS_METHODS.tareLibraryReject]: (input) => tareLibrary.reject(input.id, input.reason),
           [WS_METHODS.agentSessionsImport]: (input) =>
             agentSessionImporter.importRecentAgentThreads(input),
           [WS_METHODS.assetsCreateUrl]:

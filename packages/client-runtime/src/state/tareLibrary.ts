@@ -1,0 +1,305 @@
+import {
+  WS_METHODS,
+  type EnvironmentId,
+  type TareMemoryEntry,
+  type TareMemoryList,
+  type TareProposal,
+  type TareSkill,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import type { Atom } from "effect/reactivity";
+
+import type { EnvironmentRegistry } from "../connection/registry.ts";
+import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
+
+export function createTareLibraryEnvironmentAtoms<R, E>(
+  runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
+) {
+  const memory = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:memory",
+    tag: WS_METHODS.tareLibraryMemory,
+    staleTimeMs: 10_000,
+    idleTtlMs: 5 * 60_000,
+  });
+  const skills = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:skills",
+    tag: WS_METHODS.tareLibrarySkills,
+    staleTimeMs: 30_000,
+    idleTtlMs: 5 * 60_000,
+  });
+  // Every decision changes the memory list, so it is read again however the decision ended.
+  const rereadMemory = (
+    target: { readonly environmentId: EnvironmentId },
+    registry: { readonly refresh: (atom: Atom.Atom<unknown>) => void },
+  ) =>
+    Effect.sync(() => registry.refresh(memory({ environmentId: target.environmentId, input: {} })));
+  return {
+    memory,
+    skills,
+    confirm: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-library:confirm",
+      tag: WS_METHODS.tareLibraryConfirm,
+      onSettled: rereadMemory,
+    }),
+    archive: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-library:archive",
+      tag: WS_METHODS.tareLibraryArchive,
+      onSettled: rereadMemory,
+    }),
+    keep: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-library:keep",
+      tag: WS_METHODS.tareLibraryKeep,
+      onSettled: rereadMemory,
+    }),
+    keepRevised: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-library:keep-revised",
+      tag: WS_METHODS.tareLibraryKeepRevised,
+      onSettled: rereadMemory,
+    }),
+    reject: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-library:reject",
+      tag: WS_METHODS.tareLibraryReject,
+      onSettled: rereadMemory,
+    }),
+  };
+}
+
+/** One row of the Memory table: something tare keeps, or a proposal waiting on the developer. */
+export type TareMemoryRow =
+  | { readonly kind: "entry"; readonly key: string; readonly entry: TareMemoryEntry }
+  | { readonly kind: "proposal"; readonly key: string; readonly proposal: TareProposal };
+
+/** Why a row needs the developer, if it does; the order a row is shown in. */
+export type TareMemoryState =
+  | "proposed"
+  | "contested"
+  | "review-due"
+  | "active"
+  | "superseded"
+  | "archived";
+
+export function tareMemoryRowState(row: TareMemoryRow): TareMemoryState {
+  if (row.kind === "proposal") return "proposed";
+  const { entry } = row;
+  if (entry.status === "archived") return "archived";
+  if (entry.supersededBy !== null) return "superseded";
+  if (entry.status === "contested") return "contested";
+  return entry.due ? "review-due" : "active";
+}
+
+const NEEDS_A_LOOK: ReadonlySet<TareMemoryState> = new Set(["proposed", "contested", "review-due"]);
+const STATE_ORDER: ReadonlyArray<TareMemoryState> = [
+  "proposed",
+  "contested",
+  "review-due",
+  "active",
+  "superseded",
+  "archived",
+];
+
+export type TareMemoryFilter =
+  | { readonly kind: "all" }
+  | { readonly kind: "needs-a-look" }
+  | { readonly kind: "everywhere" }
+  | { readonly kind: "project"; readonly project: string };
+
+export const tareMemoryFilterKey = (filter: TareMemoryFilter) =>
+  filter.kind === "project" ? `project:${filter.project}` : filter.kind;
+
+export function tareMemoryFilterFromKey(key: string | undefined): TareMemoryFilter {
+  if (key === "needs-a-look" || key === "everywhere" || key === "all") return { kind: key };
+  if (key?.startsWith("project:") && key.length > "project:".length) {
+    return { kind: "project", project: key.slice("project:".length) };
+  }
+  return { kind: "all" };
+}
+
+export function tareMemoryRows(list: TareMemoryList): ReadonlyArray<TareMemoryRow> {
+  const rows: TareMemoryRow[] = [
+    ...list.proposals.map((proposal) => ({
+      kind: "proposal" as const,
+      key: `proposal:${proposal.id}`,
+      proposal,
+    })),
+    ...list.entries.map((entry) => ({ kind: "entry" as const, key: `entry:${entry.name}`, entry })),
+  ];
+  return rows
+    .map((row, index) => ({ row, index, rank: STATE_ORDER.indexOf(tareMemoryRowState(row)) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ row }) => row);
+}
+
+const rowScope = (row: TareMemoryRow) =>
+  row.kind === "entry" ? row.entry.scope : row.proposal.scope;
+const rowProjects = (row: TareMemoryRow) =>
+  row.kind === "entry" ? row.entry.projects : row.proposal.projects;
+const rowText = (row: TareMemoryRow) =>
+  row.kind === "entry"
+    ? [row.entry.summary, row.entry.body, row.entry.name, ...row.entry.appliesWhen].join("\n")
+    : [row.proposal.text, row.proposal.why, row.proposal.how, ...row.proposal.when].join("\n");
+
+/** The projects named anywhere in the library, for one chip each, most-used first. */
+export function tareMemoryProjects(rows: ReadonlyArray<TareMemoryRow>): ReadonlyArray<string> {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (rowScope(row) !== "project") continue;
+    for (const project of rowProjects(row)) counts.set(project, (counts.get(project) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([project]) => project);
+}
+
+export const tareMemoryNeedsALook = (row: TareMemoryRow) =>
+  NEEDS_A_LOOK.has(tareMemoryRowState(row));
+
+export function filterTareMemoryRows(
+  rows: ReadonlyArray<TareMemoryRow>,
+  filter: TareMemoryFilter,
+  query: string,
+): ReadonlyArray<TareMemoryRow> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter((row) => {
+    if (filter.kind === "needs-a-look" && !tareMemoryNeedsALook(row)) return false;
+    if (filter.kind === "everywhere" && rowScope(row) !== "universal") return false;
+    if (
+      filter.kind === "project" &&
+      !(rowScope(row) === "project" && rowProjects(row).includes(filter.project))
+    ) {
+      return false;
+    }
+    if (words.length === 0) return true;
+    const text = rowText(row).toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
+export type TareSkillFilter = "all" | "needs-a-fix" | "live" | "shelved" | "drafts";
+
+export const tareSkillFilterFromKey = (key: string | undefined): TareSkillFilter =>
+  key === "needs-a-fix" || key === "live" || key === "shelved" || key === "drafts" ? key : "all";
+
+export function filterTareSkills(
+  skills: ReadonlyArray<TareSkill>,
+  filter: TareSkillFilter,
+  query: string,
+): ReadonlyArray<TareSkill> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return skills
+    .filter((skill) => {
+      if (filter === "needs-a-fix" && !skill.needsFix) return false;
+      if (filter === "live" && skill.state !== "live") return false;
+      if (filter === "shelved" && skill.state !== "shelved") return false;
+      if (filter === "drafts" && skill.state !== "draft") return false;
+      if (words.length === 0) return true;
+      const text = `${skill.name}\n${skill.description}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    })
+    .sort(
+      (a, b) =>
+        Number(b.needsFix) - Number(a.needsFix) ||
+        Number(b.state === "draft") - Number(a.state === "draft") ||
+        Number(a.state === "shelved") - Number(b.state === "shelved") ||
+        b.invocations - a.invocations ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+/** The phone's Memory list: what needs the developer first, then what tare keeps, then the rest. */
+export type TareMemoryGroupKey = "due" | "waiting" | "preferences" | "findings" | "set-aside";
+
+export interface TareMemoryGroup {
+  readonly key: TareMemoryGroupKey;
+  readonly rows: ReadonlyArray<TareMemoryRow>;
+}
+
+const MEMORY_GROUP_ORDER: ReadonlyArray<TareMemoryGroupKey> = [
+  "due",
+  "waiting",
+  "preferences",
+  "findings",
+  "set-aside",
+];
+
+function tareMemoryGroupOf(row: TareMemoryRow): TareMemoryGroupKey {
+  switch (tareMemoryRowState(row)) {
+    case "proposed":
+      return "waiting";
+    case "contested":
+    case "review-due":
+      return "due";
+    case "active":
+      return row.kind === "entry" && row.entry.kind === "preference" ? "preferences" : "findings";
+    case "superseded":
+    case "archived":
+      return "set-aside";
+  }
+}
+
+/** Rows in the order `tareMemoryRows` gives them, split into the groups that have any. */
+export function groupTareMemoryRows(
+  rows: ReadonlyArray<TareMemoryRow>,
+): ReadonlyArray<TareMemoryGroup> {
+  return MEMORY_GROUP_ORDER.map((key) => ({
+    key,
+    rows: rows.filter((row) => tareMemoryGroupOf(row) === key),
+  })).filter((group) => group.rows.length > 0);
+}
+
+/** The phone's Skills list: what wants fixing or deciding, then what is used, then the shelf. */
+export type TareSkillGroupKey = "needs-a-fix" | "drafts" | "used-most" | "live" | "shelved";
+
+export interface TareSkillGroup {
+  readonly key: TareSkillGroupKey;
+  readonly skills: ReadonlyArray<TareSkill>;
+}
+
+const SKILL_GROUP_ORDER: ReadonlyArray<TareSkillGroupKey> = [
+  "needs-a-fix",
+  "drafts",
+  "used-most",
+  "live",
+  "shelved",
+];
+
+function tareSkillGroupOf(skill: TareSkill): TareSkillGroupKey {
+  if (skill.needsFix) return "needs-a-fix";
+  if (skill.state === "draft") return "drafts";
+  if (skill.state === "shelved") return "shelved";
+  return skill.invocations > 0 ? "used-most" : "live";
+}
+
+export function groupTareSkills(skills: ReadonlyArray<TareSkill>): ReadonlyArray<TareSkillGroup> {
+  return SKILL_GROUP_ORDER.map((key) => ({
+    key,
+    skills: skills
+      .filter((skill) => tareSkillGroupOf(skill) === key)
+      .sort(
+        (a, b) =>
+          (key === "used-most" ? b.invocations - a.invocations : 0) || a.name.localeCompare(b.name),
+      ),
+  })).filter((group) => group.skills.length > 0);
+}
+
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A `YYYY-MM-DD` day (or `YYYY-MM`) as `locale` writes it; the raw text otherwise. */
+export function formatTareLibraryDay(day: string, locale?: string): string {
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(day);
+  if (match === null) return day;
+  const month = Number(match[2]);
+  const date = Number(match[3] ?? "1");
+  if (month < 1 || month > 12 || date < 1 || date > 31) return day;
+  const key = locale ?? "";
+  let formatter = dayFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    dayFormatters.set(key, formatter);
+  }
+  return formatter.format(Date.UTC(Number(match[1]), month - 1, date));
+}

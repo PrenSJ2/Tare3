@@ -448,6 +448,10 @@
       "types": "./src/state/tickets.ts",
       "default": "./src/state/tickets.ts"
     },
+    "./state/tare-library": {
+      "types": "./src/state/tareLibrary.ts",
+      "default": "./src/state/tareLibrary.ts"
+    },
     "./state/pull-requests": {
       "types": "./src/state/pullRequests.ts",
       "default": "./src/state/pullRequests.ts"
