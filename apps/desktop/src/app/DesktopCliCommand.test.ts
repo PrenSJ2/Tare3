@@ -204,6 +204,61 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
     }),
   );
 
+  it.effect("swaps the t3 command it wrote before the rename for tare3", () =>
+    Effect.gen(function* () {
+      const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const legacyLauncher = path.join(home, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(legacyLauncher), { recursive: true });
+      yield* fs.writeFileString(legacyLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const legacyLink = path.join(home, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(legacyLink), { recursive: true });
+      yield* fs.symlink(legacyLauncher, legacyLink);
+      // T3 Code's own `t3` in ~/bin is not this app's and stays.
+      const theirs = path.join(home, "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
+      yield* fs.writeFileString(theirs, "T3 Code\n");
+      const command = yield* commandIn({ home, env });
+      // An existing install: first launch already ran, so only the rename swaps the command.
+      yield* fs.writeFileString(path.join(home, ".t3", "userdata", "cli-command-first-launch"), "");
+      yield* command.installOnFirstLaunch;
+      const link = path.join(home, ".local", "bin", "tare3");
+      expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "tare3"));
+      expect(yield* fs.exists(legacyLink)).toBe(false);
+      expect(yield* fs.exists(legacyLauncher)).toBe(false);
+      expect(yield* fs.readFileString(theirs)).toBe("T3 Code\n");
+
+      // A tare3 it did not write blocks the swap, so the old command keeps working.
+      const blockedHome = yield* fs.makeTempDirectoryScoped();
+      const blockedLauncher = path.join(blockedHome, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(blockedLauncher), { recursive: true });
+      yield* fs.writeFileString(blockedLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const blockedLink = path.join(blockedHome, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(blockedLink), { recursive: true });
+      yield* fs.symlink(blockedLauncher, blockedLink);
+      for (const directory of [".local/bin", "bin"]) {
+        yield* fs.makeDirectory(path.join(blockedHome, directory), { recursive: true });
+        yield* fs.writeFileString(path.join(blockedHome, directory, "tare3"), "someone's\n");
+      }
+      yield* (yield* commandIn({ home: blockedHome, env })).installOnFirstLaunch;
+      expect(yield* fs.readLink(blockedLink)).toBe(blockedLauncher);
+      expect(yield* fs.exists(blockedLauncher)).toBe(true);
+
+      // Remove in Settings takes an old link of its own too.
+      const oldHome = yield* fs.makeTempDirectoryScoped();
+      const oldLauncher = path.join(oldHome, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(oldLauncher), { recursive: true });
+      yield* fs.writeFileString(oldLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const oldLink = path.join(oldHome, "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(oldLink), { recursive: true });
+      yield* fs.symlink(oldLauncher, oldLink);
+      yield* (yield* commandIn({ home: oldHome, env })).uninstall;
+      expect(Option.isNone(yield* fs.readLink(oldLink).pipe(Effect.option))).toBe(true);
+    }),
+  );
+
   it.effect("never replaces or removes a t3 it did not create", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };

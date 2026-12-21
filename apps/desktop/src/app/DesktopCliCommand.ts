@@ -256,7 +256,10 @@ export class DesktopCliCommand extends Context.Service<
     readonly uninstall: Effect.Effect<DesktopCliCommandState, DesktopCliCommandError>;
     /** Adds the installed command's folder to PATH in the user's shell startup file. */
     readonly addToPath: Effect.Effect<DesktopCliCommandState, DesktopCliCommandError>;
-    /** Installs the command on a fresh install's first launch; removing it in Settings sticks. */
+    /**
+     * Installs the command on a fresh install's first launch; removing it in Settings sticks. Every
+     * launch also swaps a `t3` command this app wrote before the rename for `tare3`.
+     */
     readonly installOnFirstLaunch: Effect.Effect<void>;
   }
 >()("@t3tools/desktop/app/DesktopCliCommand") {}
@@ -279,6 +282,8 @@ export const make = Effect.gen(function* () {
   // Written before PATH changes, so a retry can claim an entry whose record failed.
   const pendingPathMarker = path.join(environment.stateDir, "cli-command-path-entry-pending");
   const firstLaunchMarker = path.join(environment.stateDir, "cli-command-first-launch");
+  // What this app wrote before the command was renamed to `tare3`.
+  const legacyLauncher = path.join(binDirectory, windows ? "t3.cmd" : "t3");
 
   const fail = (message: string) => new DesktopCliCommandError({ message });
   const exists = (target: string) => fs.exists(target).pipe(Effect.orElseSucceed(() => false));
@@ -386,6 +391,20 @@ export const make = Effect.gen(function* () {
     const first = yield* firstOnPath;
     if (Option.isNone(first) || (yield* runsOurLauncher(first.value))) return Option.none<string>();
     return first;
+  });
+
+  /** This app's `t3` links from before the rename: marked, and leading to this home's old launcher. */
+  const legacyLinks = Effect.gen(function* () {
+    const links: Array<string> = [];
+    if (windows) return links;
+    for (const directory of knownLocations(environment.homeDirectory, environment.platform)) {
+      const link = path.join(directory, "t3");
+      const target = yield* fs.readLink(link).pipe(Effect.option);
+      if (Option.getOrUndefined(target) === legacyLauncher && (yield* isOurLink(link))) {
+        links.push(link);
+      }
+    }
+    return links;
   });
 
   /** A link to this home's launcher; another home's link is marked too. */
@@ -690,8 +709,44 @@ export const make = Effect.gen(function* () {
         yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
       }
     }
+    for (const link of yield* legacyLinks) {
+      yield* fs.remove(link).pipe(Effect.mapError(() => fail(`Could not remove ${link}.`)));
+    }
     return yield* state;
   }).pipe(Effect.withSpan("desktop.cliCommand.uninstall"));
+
+  /**
+   * Retires the `t3` command this app wrote before the rename, which shadows T3 Code's own `t3`.
+   * Its links give way only once a `tare3` link is in place, so the command never just vanishes.
+   */
+  const retireLegacyCommand = Effect.gen(function* () {
+    if (!environment.isPackaged) return;
+    const links = yield* legacyLinks;
+    if (links.length > 0) {
+      // In WSL-only mode install acts in the distro, so these host links would lose their command.
+      if (Option.isSome(yield* wslDistro)) return;
+      const installed = yield* install;
+      if (installed.installedPath === null) return;
+      for (const link of links) yield* fs.remove(link);
+      yield* logInfo("replaced the old t3 command with tare3", {
+        removed: links,
+        installedPath: installed.installedPath,
+      });
+    }
+    // The old launcher goes once the new one is written beside it.
+    if (!(yield* exists(legacyLauncher))) return;
+    yield* ensureLauncher;
+    const content = yield* fs.readFileString(legacyLauncher);
+    if (!content.includes(DesktopCliShim.MARKER)) return;
+    yield* fs.remove(legacyLauncher);
+    yield* logInfo("removed the old t3 launcher", { legacyLauncher });
+  }).pipe(
+    Effect.catch((error) =>
+      logWarning("kept the old t3 command", {
+        reason: error._tag === "DesktopCliCommandError" ? error.message : error._tag,
+      }),
+    ),
+  );
 
   // One at a time, so Settings and onboarding cannot both append the line.
   const addToPathPermit = yield* Semaphore.make(1);
@@ -721,6 +776,7 @@ export const make = Effect.gen(function* () {
 
   const installOnFirstLaunch: DesktopCliCommand["Service"]["installOnFirstLaunch"] = Effect.gen(
     function* () {
+      yield* retireLegacyCommand;
       if (!environment.isPackaged || (yield* exists(firstLaunchMarker))) return;
       // Mark first so a failed or removed install is never retried behind the user's back.
       yield* fs.writeFileString(firstLaunchMarker, "");
