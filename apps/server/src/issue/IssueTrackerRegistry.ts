@@ -43,8 +43,14 @@ const STANDALONE_TRACKERS = new Map([
   [IssueTrackerKind.make("jira"), () => import("@t3tools/issue-tracker-jira/server/driver")],
 ]);
 
+/** tare: tickets kept in the project itself, for a project with no tracker of its own. */
+export const LOCAL_TRACKER = IssueTrackerKind.make("local");
+
 const make = Effect.gen(function* () {
   const drivers = yield* BuiltInDrivers.SourceControlDrivers;
+  const local = yield* Effect.promise(
+    () => import("@t3tools/issue-tracker-local/server/driver"),
+  ).pipe(Effect.flatMap((module) => module.make));
   const standaloneKinds = [...STANDALONE_TRACKERS.keys()];
   const trackers = yield* Cache.makeWith(
     (kind: IssueTrackerKind) =>
@@ -57,11 +63,13 @@ const make = Effect.gen(function* () {
   );
   return IssueTrackerRegistry.of({
     get: Effect.fn("IssueTrackerRegistry.get")((kind) =>
-      STANDALONE_TRACKERS.has(kind)
-        ? Cache.get(trackers, kind)
-        : drivers
-            .get(SourceControlProviderKind.make(kind))
-            .pipe(Effect.map((instance) => instance?.issues ?? null)),
+      kind === LOCAL_TRACKER
+        ? Effect.succeed(local)
+        : STANDALONE_TRACKERS.has(kind)
+          ? Cache.get(trackers, kind)
+          : drivers
+              .get(SourceControlProviderKind.make(kind))
+              .pipe(Effect.map((instance) => instance?.issues ?? null)),
     ),
     standalone: Effect.forEach(standaloneKinds, (kind) => Cache.get(trackers, kind)),
     standaloneKinds,

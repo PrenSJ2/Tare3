@@ -555,6 +555,8 @@ describe("IssueService", () => {
           configured: false,
           capabilities: null,
         }),
+        // tare: the project with no remote keeps local tickets.
+        expect.objectContaining({ host: "local", tracker: "local", projectCount: 1 }),
       ]);
 
       // Narrowing to one host still names every tracker, so the client can switch between them.
@@ -569,6 +571,7 @@ describe("IssueService", () => {
       expect(narrowed.trackers.map((tracker) => tracker.host)).toEqual([
         "github.com",
         "gitlab.com",
+        "local",
       ]);
 
       // A continuation only reads the scopes it names.
@@ -764,6 +767,7 @@ describe("IssueService with a standalone tracker", () => {
       ).toEqual([
         ["github", "github.com", 2],
         ["linear", "linear.app", 1],
+        ["local", "local", 1],
       ]);
       expect(result.scopes).toContainEqual({
         projectId: "web",
@@ -838,7 +842,8 @@ describe("IssueService with a standalone tracker", () => {
       const unbound = yield* makeService({ projects, trackers });
       const after = yield* unbound.list({ state: "open" });
       expect(listed).toEqual(["github github.com acme/web"]);
-      expect(after.trackers.map((tracker) => tracker.tracker)).toEqual(["github"]);
+      // tare: unbound and with no remote, the project falls back to local tickets.
+      expect(after.trackers.map((tracker) => tracker.tracker)).toEqual(["github", "local"]);
       const noProjectRef = { ...linearRef, projectId: "notes" as ProjectId };
       expect(yield* unbound.detail(noProjectRef)).toMatchObject({
         projectId: "notes",

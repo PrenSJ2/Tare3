@@ -285,10 +285,23 @@ const make = Effect.gen(function* () {
       ? Effect.succeed(project.repositoryIdentity)
       : repositoryIdentities.resolve(project.workspaceRoot).pipe(Effect.orElseSucceed(() => null))
     ).pipe(
-      Effect.zipWith(resolveStandaloneBindings(binding), (repositoryIdentity, standalone) => [
-        ...standalone,
-        ...resolveGitHostBindings({ ...project, repositoryIdentity }),
-      ]),
+      Effect.zipWith(resolveStandaloneBindings(binding), (repositoryIdentity, standalone) => {
+        const found = [
+          ...standalone,
+          ...resolveGitHostBindings({ ...project, repositoryIdentity }),
+        ];
+        // tare: a project with no tracker keeps its tickets in its own folder.
+        return found.length > 0
+          ? found
+          : [
+              {
+                tracker: IssueTrackerRegistry.LOCAL_TRACKER,
+                host: "local",
+                scope: "tickets",
+                accountId: null,
+              },
+            ];
+      }),
     );
 
   const listProjects = (filter: {
