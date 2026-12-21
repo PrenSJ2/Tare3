@@ -1,162 +1,110 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import { ServerNpmReleaseError } from "@t3tools/contracts";
-import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
 import * as Fiber from "effect/Fiber";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import * as ProcessRunner from "../processRunner.ts";
 import * as NpmRelease from "./npmRelease.ts";
 
-const version = "0.1.5-nightly.20261030.1";
-const output = (stdout: string, code = 0): ProcessRunner.ProcessRunOutput => ({
-  stdout,
-  stderr: "",
-  code: ChildProcessSpawner.ExitCode(code),
-  timedOut: false,
-  stdoutTruncated: false,
-  stderrTruncated: false,
-  stdoutInvalidUtf8: false,
-  stderrInvalidUtf8: false,
-});
-
-const noPublicRegistry = HttpClient.make(() =>
-  Effect.die("a configured npm lookup must not fall back to public npm"),
-);
-// A fake npm on PATH decides whether npm counts as installed.
-const makeService = Effect.fnUntraced(function* (
-  run: ProcessRunner.ProcessRunner["Service"]["run"],
-  publicRegistry: HttpClient.HttpClient = noPublicRegistry,
-  npmInstalled = true,
-) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const npmBin = yield* fs.makeTempDirectoryScoped({ prefix: "t3-npm-release-" });
-  for (const name of ["npm", "npm.cmd"]) {
-    yield* fs.writeFileString(path.join(npmBin, name), "", { mode: 0o755 });
-  }
-  return yield* NpmRelease.make().pipe(
-    Effect.provideService(ProcessRunner.ProcessRunner, { run }),
-    Effect.provideService(HttpClient.HttpClient, publicRegistry),
-    Effect.provideService(HostProcess.Environment, {
-      PATH: npmInstalled ? npmBin : "",
-      PATHEXT: ".CMD",
-    }),
+const nightly = "0.1.5-nightly.20261030.1";
+const stable = "0.1.4";
+const index = (tags: ReadonlyArray<string | { tag: string; draft: boolean }>) =>
+  JSON.stringify(
+    tags.map((tag) =>
+      typeof tag === "string" ? { tag_name: tag } : { tag_name: tag.tag, draft: tag.draft },
+    ),
   );
-}, Effect.provide(NodeServices.layer));
+
+const makeService = (respond: (url: string) => Response | "stall") =>
+  Effect.gen(function* () {
+    const urls: string[] = [];
+    const service = yield* NpmRelease.make().pipe(
+      Effect.provideService(
+        HttpClient.HttpClient,
+        HttpClient.make((request) => {
+          urls.push(request.url);
+          const response = respond(request.url);
+          return response === "stall"
+            ? Effect.never
+            : Effect.succeed(HttpClientResponse.fromWeb(request, response));
+        }),
+      ),
+    );
+    return { service, urls };
+  });
+
+const page = (url: string) => Number(new URL(url).searchParams.get("page"));
 
 it.effect.each([
-  {
-    spec: version,
-    stdout: JSON.stringify({ version, t3code: { databaseMigration: 42 } }),
-    migration: 42,
-  },
-  {
-    spec: "nightly",
-    stdout: JSON.stringify([{ version, t3code: { databaseMigration: 42 } }]),
-    migration: 42,
-  },
-  { spec: "latest", stdout: JSON.stringify(version), migration: undefined },
-])("reads $spec through npm and retains migration compatibility metadata", (fixture) =>
+  { spec: "latest", version: stable },
+  { spec: "nightly", version: nightly },
+  { spec: stable, version: stable },
+])("reads $spec from Tare3's GitHub releases, never npm", (fixture) =>
   Effect.gen(function* () {
-    const calls: ProcessRunner.ProcessRunInput[] = [];
-    const service = yield* makeService((input) => {
-      calls.push(input);
-      return Effect.succeed(output(fixture.stdout));
-    });
-    const expected = {
-      version,
-      ...(fixture.migration === undefined ? {} : { databaseMigration: fixture.migration }),
-    };
-    expect(yield* service.get({ spec: fixture.spec })).toEqual(expected);
-    expect(yield* service.get({ spec: fixture.spec })).toEqual(expected);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({
-      command: expect.stringMatching(/[/\\]npm(?:\.cmd)?$/i),
-      args: ["view", "--global", "--json", `t3@${fixture.spec}`, "version", "t3code"],
-      maxOutputBytes: 256 * 1024,
-    });
+    const { service, urls } = yield* makeService(
+      (url) => new Response(page(url) === 1 ? index([`v${nightly}`, `v${stable}`]) : "[]"),
+    );
+    expect(yield* service.get({ spec: fixture.spec })).toEqual({ version: fixture.version });
+    expect(yield* service.get({ spec: fixture.spec })).toEqual({ version: fixture.version });
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toMatch(/^https:\/\/api\.github\.com\/repos\/PrenSJ2\/Tare3\/releases\?/);
+    expect(urls.some((url) => url.includes("npmjs"))).toBe(false);
     yield* TestClock.adjust("1 minute");
-    expect(yield* service.get({ spec: fixture.spec })).toEqual(expected);
-    expect(calls).toHaveLength(2);
+    yield* service.get({ spec: fixture.spec });
+    expect(urls).toHaveLength(2);
   }),
 );
 
-it.effect("treats a registry 404 as unpublished without trying another registry", () =>
+it.effect("pages until the track has a release, and skips drafts", () =>
   Effect.gen(function* () {
-    const service = yield* makeService(() =>
-      Effect.succeed(output('{"error":{"code":"E404"}}', 1)),
+    const { service, urls } = yield* makeService((url) =>
+      page(url) === 1
+        ? new Response(index([`v${nightly}`, { tag: `v${stable}`, draft: true }]))
+        : page(url) === 2
+          ? new Response(index(["v0.1.3"]))
+          : new Response("[]"),
     );
-    expect(yield* service.get({ spec: version })).toBeNull();
+    expect(yield* service.get({ spec: "latest" })).toEqual({ version: "0.1.3" });
+    expect(yield* service.get({ spec: stable })).toBeNull();
+    expect(urls.map(page)).toEqual([1, 2, 1, 2, 3]);
   }),
 );
 
-const spawnFailure = () =>
-  Effect.fail(
-    new ProcessRunner.ProcessSpawnError({
-      command: "npm",
-      argumentCount: 6,
-      cause: new Error("EACCES"),
-    }),
-  );
-
-it.effect.each([
-  output('{"error":{"code":"E401","detail":"sensitive"}}', 1),
-  "spawn failure",
-] as const)("reports an unavailable lookup rather than an unpublished release: %j", (result) =>
+it.effect("treats a missing repository or empty index as unpublished", () =>
   Effect.gen(function* () {
-    const service = yield* makeService(() =>
-      result === "spawn failure" ? spawnFailure() : Effect.succeed(result),
-    );
-    const found = yield* service.get({ spec: version }).pipe(Effect.result);
+    const missing = yield* makeService(() => new Response("{}", { status: 404 }));
+    expect(yield* missing.service.get({ spec: "latest" })).toBeNull();
+    const empty = yield* makeService(() => new Response("[]"));
+    expect(yield* empty.service.get({ spec: "nightly" })).toBeNull();
+  }),
+);
+
+it.effect("reports an unavailable lookup rather than an unpublished release", () =>
+  Effect.gen(function* () {
+    const limited = yield* makeService(() => new Response("sensitive", { status: 403 }));
+    const found = yield* limited.service.get({ spec: "latest" }).pipe(Effect.result);
     expect(Result.isFailure(found)).toBe(true);
     if (Result.isFailure(found)) {
       expect(found.failure).toBeInstanceOf(ServerNpmReleaseError);
       expect(found.failure.message).not.toContain("sensitive");
     }
-  }),
-);
-
-it.effect("falls back to public npm only when npm is not installed", () =>
-  Effect.gen(function* () {
-    const urls: string[] = [];
-    const service = yield* makeService(
-      () => Effect.die("npm is not installed"),
-      HttpClient.make((request) => {
-        urls.push(request.url);
-        const response = request.url.endsWith("/nightly")
-          ? new Response(JSON.stringify({ version, t3code: { databaseMigration: 42 } }))
-          : request.url.endsWith("/latest")
-            ? new Response(new ReadableStream())
-            : new Response("{}", { status: 404 });
-        return Effect.succeed(HttpClientResponse.fromWeb(request, response));
-      }),
-      false,
-    );
-    expect(yield* service.get({ spec: "nightly" })).toEqual({ version, databaseMigration: 42 });
-    expect(yield* service.get({ spec: "9.9.9" })).toBeNull();
-    const stalled = yield* service.get({ spec: "latest" }).pipe(Effect.result, Effect.forkChild);
+    const stalledService = yield* makeService(() => "stall");
+    const stalled = yield* stalledService.service
+      .get({ spec: "latest" })
+      .pipe(Effect.result, Effect.forkChild);
     yield* TestClock.adjust("15 seconds");
     expect(Result.isFailure(yield* Fiber.join(stalled))).toBe(true);
-    expect(urls).toEqual([
-      "https://registry.npmjs.org/t3/nightly",
-      "https://registry.npmjs.org/t3/9.9.9",
-      "https://registry.npmjs.org/t3/latest",
-    ]);
   }),
 );
 
 it.effect.each(["--registry=https://example.com"])(
-  "rejects invalid release specs before spawning npm: %s",
+  "rejects invalid release specs before any request: %s",
   (spec) =>
     Effect.gen(function* () {
-      const service = yield* makeService(() => Effect.die("invalid specs must not spawn npm"));
+      const { service, urls } = yield* makeService(() => new Response("[]"));
       expect(Result.isFailure(yield* service.get({ spec }).pipe(Effect.result))).toBe(true);
+      expect(urls).toEqual([]);
     }),
 );
