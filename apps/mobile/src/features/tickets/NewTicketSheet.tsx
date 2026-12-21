@@ -84,7 +84,6 @@ export function NewTicketSheet({ route }: StaticScreenProps<NewTicketParams>) {
       environmentId,
       projectTitle: params.projectTitle,
       ticket: detail.value,
-      state: detail.value.state,
     });
   };
 

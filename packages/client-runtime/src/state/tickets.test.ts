@@ -10,8 +10,10 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  applyThreadMark,
   bindDraftThreadMark,
   groupProjectTickets,
+  localTicketPath,
   ORCHESTRATOR_THREAD_TAG,
   summarizeProjectTickets,
   ticketColumn,
@@ -20,6 +22,8 @@ import {
   ticketStateBesideColumn,
   withDraftThreadMark,
   type DraftThreadMark,
+  type PendingThreadMark,
+  type ThreadMarkEffects,
 } from "./tickets.ts";
 
 const LOCAL_STATES: ReadonlyArray<IssueState> = [
@@ -164,6 +168,113 @@ describe("groupProjectTickets", () => {
       ["p1", 0],
       ["p2", 1],
     ]);
+  });
+});
+
+describe("groupProjectTickets with drafts", () => {
+  it("files a ticket's unsent draft under it without starting the ticket", () => {
+    const waiting = ticket("1", open);
+    const unlisted = ticket("7", open);
+    const grouped = groupProjectTickets({
+      entries: [waiting],
+      threads: [],
+      drafts: [
+        { draftId: "d1", issue: link(waiting) },
+        { draftId: "d2", issue: link(unlisted) },
+      ],
+    });
+    const groups = grouped.columns.flatMap(({ column, tickets }) =>
+      tickets.map((group) => [column, group.ticket.key, group.drafts.map((d) => d.draftId)]),
+    );
+    // A plain open issue with only a draft is still backlog: nothing has been sent on it.
+    expect(groups).toEqual([
+      ["backlog", "1", ["d1"]],
+      ["backlog", "7", ["d2"]],
+    ]);
+    expect(grouped.other).toEqual([]);
+  });
+});
+
+describe("applyThreadMark", () => {
+  const issue: NonNullable<PendingThreadMark["issue"]> = (() => {
+    const {
+      source: _source,
+      linkedAt: _linkedAt,
+      ...rest
+    } = link(ticket("1", LOCAL_STATES[0]!, { tracker: "local" }));
+    return rest;
+  })();
+  const effects = (overrides: Partial<ThreadMarkEffects> = {}) => {
+    const calls: string[] = [];
+    const all: ThreadMarkEffects = {
+      setTag: async (tag) => (calls.push(`tag:${tag}`), true),
+      linkIssue: async () => (calls.push("link"), true),
+      readTicket: async () => (
+        calls.push("read"),
+        { state: LOCAL_STATES[0]!, states: LOCAL_STATES }
+      ),
+      moveTicket: async (_issue, state) => (calls.push(`move:${state}`), true),
+      ...overrides,
+    };
+    return { calls, all };
+  };
+
+  it("links the sent conversation, then moves its waiting ticket to In progress", async () => {
+    const { calls, all } = effects();
+    await expect(applyThreadMark({ issue }, all)).resolves.toEqual({
+      applied: true,
+      startedAs: "In progress",
+      moved: true,
+    });
+    expect(calls).toEqual(["link", "read", "move:In progress"]);
+  });
+
+  it("moves nothing when the link did not take, so the mark is tried again", async () => {
+    const { calls, all } = effects({ linkIssue: async () => false });
+    await expect(applyThreadMark({ issue }, all)).resolves.toEqual({ applied: false });
+    expect(calls).toEqual([]);
+  });
+
+  it("leaves a ticket already under way where it is", async () => {
+    const { calls, all } = effects({
+      readTicket: async () => ({ state: LOCAL_STATES[3]!, states: LOCAL_STATES }),
+    });
+    await expect(applyThreadMark({ issue }, all)).resolves.toEqual({
+      applied: true,
+      startedAs: null,
+      moved: false,
+    });
+    expect(calls).toEqual(["link"]);
+  });
+
+  it("tags an orchestrator without reading any ticket", async () => {
+    const { calls, all } = effects();
+    await applyThreadMark({ tag: ORCHESTRATOR_THREAD_TAG as PendingThreadMark["tag"] }, all);
+    expect(calls).toEqual([`tag:${ORCHESTRATOR_THREAD_TAG}`]);
+  });
+
+  it("reports a move the tracker refused", async () => {
+    const { all } = effects({ moveTicket: async () => false });
+    await expect(applyThreadMark({ issue }, all)).resolves.toEqual({
+      applied: true,
+      startedAs: "In progress",
+      moved: false,
+    });
+  });
+});
+
+describe("localTicketPath", () => {
+  it("reads the file behind a local ticket's link", () => {
+    expect(
+      localTicketPath({ tracker: "local", url: "file:///Users/me/My App/.tare/tickets/3.md" }),
+    ).toBe("/Users/me/My App/.tare/tickets/3.md");
+  });
+
+  it("leaves every other link alone", () => {
+    expect(
+      localTicketPath({ tracker: "github", url: "https://github.com/acme/app/issues/3" }),
+    ).toBeNull();
+    expect(localTicketPath({ tracker: "local", url: "https://example.com/3" })).toBeNull();
   });
 });
 

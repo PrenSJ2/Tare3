@@ -1,23 +1,18 @@
 import { StackActions, type StackActionType } from "@react-navigation/native";
-import {
-  executeAtomQuery,
-  runAtomCommand,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
   ORCHESTRATOR_THREAD_TAG,
   ticketConversationPrompt,
-  ticketStartState,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
-import { ThreadTag, type EnvironmentId, type IssueState, type ProjectId } from "@t3tools/contracts";
+import { ThreadTag, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
 import { msg } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import type { MessageResolver } from "../../i18n/messages";
 import { uuidv4 } from "../../lib/uuid";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { issueEnvironment, refreshIssueLists } from "../../state/issues";
+import { issueEnvironment } from "../../state/issues";
 import {
   composerDraftsAtom,
   createNewTaskDraft,
@@ -105,8 +100,8 @@ export async function openProjectOrchestrator(input: {
 
 /**
  * Starts a conversation on a ticket: a new draft in the ticket's project holding the ticket's
- * title and brief, linked to the ticket once it is sent. A ticket still waiting in Backlog or
- * Ready moves to In progress now, since someone has picked it up.
+ * title and brief, linked to the ticket once it is sent. The ticket moves to In progress on that
+ * first send (`TicketThreadMarks`), not now: opening a draft starts nothing.
  */
 export async function startTicketConversation(input: {
   readonly navigation: Navigation;
@@ -114,8 +109,6 @@ export async function startTicketConversation(input: {
   readonly environmentId: EnvironmentId;
   readonly projectTitle: string;
   readonly ticket: TicketRef;
-  /** Where the ticket stands, if known; its detail is read to know where it can move. */
-  readonly state: IssueState | null;
 }) {
   const { environmentId, ticket, messages } = input;
   const reference = {
@@ -152,22 +145,4 @@ export async function startTicketConversation(input: {
     },
   });
   openDraft(input.navigation, project, draftKey);
-  const state = detail?.state ?? input.state;
-  const next = detail && state ? ticketStartState(state, detail.states) : null;
-  if (next === null) return;
-  const moved = await runAtomCommand(
-    appAtomRegistry,
-    issueEnvironment.setState,
-    { environmentId, input: { ...reference, state: next } },
-    { reportFailure: false },
-  );
-  if (moved._tag === "Failure") {
-    const failure = squashAtomCommandFailure(moved);
-    Dialog.alert(
-      messages(msg`Could not move the ticket to ${{ state: next }}`),
-      failure instanceof Error ? failure.message : undefined,
-    );
-    return;
-  }
-  refreshIssueLists(environmentId);
 }

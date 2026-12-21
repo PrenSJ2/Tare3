@@ -97,10 +97,8 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                 onClick={() =>
                   void startTicketConversation({
                     router,
-                    messages: m,
                     environmentId,
                     ticket: ticket.ticket,
-                    state: ticket.entry?.state ?? null,
                   })
                 }
               />

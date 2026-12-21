@@ -1,13 +1,20 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
+  applyThreadMark,
   isOrchestratorThread,
   ORCHESTRATOR_THREAD_TAG,
   ticketConversationPrompt,
-  ticketStartState,
+  type PendingThreadMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
-import { ThreadTag, type IssueState, type ScopedProjectRef } from "@t3tools/contracts";
+import {
+  ThreadTag,
+  threadIssueKeyOf,
+  type EnvironmentId,
+  type ScopedProjectRef,
+  type ThreadId,
+} from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
@@ -18,6 +25,7 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { readThreadShells } from "~/state/entities";
 import { issueEnvironment, refreshIssueLists } from "~/state/issues";
 import { addPendingThreadMark, readPendingThreadMarks } from "~/state/pendingThreadMarks";
+import { threadEnvironment } from "~/state/threads";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
 import { issuesSearchFromUrl } from "../issue/issuesSearch.logic";
@@ -25,6 +33,13 @@ import { issuesSearchFromUrl } from "../issue/issuesSearch.logic";
 import { toastManager } from "../ui/toast";
 
 const ORCHESTRATOR_TAG = ThreadTag.make(ORCHESTRATOR_THREAD_TAG);
+
+/**
+ * The orchestrator's draft and each ticket's are kept apart from the project's ordinary draft, so
+ * New thread never opens an empty one of them and turns it into a plain conversation.
+ */
+const ORCHESTRATOR_DRAFT_SLOT = "tare:orchestrator";
+const ticketDraftSlot = (ticket: TicketRef) => `tare:ticket:${threadIssueKeyOf(ticket)}`;
 
 function liveDraft(draftId: string) {
   const session = useComposerDraftStore.getState().getDraftSession(DraftId.make(draftId));
@@ -66,7 +81,9 @@ export async function openProjectOrchestrator(router: AnyRouter, projectRef: Sco
     await router.navigate({ to: "/draft/$draftId", params: { draftId: found.draftId } });
     return;
   }
-  const opened = await createNewThreadHandler(router)(projectRef);
+  const opened = await createNewThreadHandler(router)(projectRef, {
+    slot: ORCHESTRATOR_DRAFT_SLOT,
+  });
   if (opened === null) return;
   addPendingThreadMark({
     environmentId: projectRef.environmentId,
@@ -79,19 +96,16 @@ export async function openProjectOrchestrator(router: AnyRouter, projectRef: Sco
 }
 
 /**
- * Starts a conversation on a ticket: a new thread in the ticket's project whose composer holds the
- * ticket's title and brief, linked to the ticket once it is sent. A ticket still waiting in
- * Backlog or Ready moves to In progress now, since someone has picked it up.
+ * Starts a conversation on a ticket: a draft in the ticket's project whose composer holds the
+ * ticket's title and brief. The draft is the ticket's at once, so it shows under the ticket; the
+ * server link, and the ticket's move to In progress, wait for its first send (`finishThreadMark`).
  */
 export async function startTicketConversation(input: {
   readonly router: AnyRouter;
-  readonly messages: MessageResolver;
   readonly environmentId: ScopedProjectRef["environmentId"];
   readonly ticket: TicketRef;
-  /** Where the ticket stands, if known; its detail is read to know where it can move. */
-  readonly state: IssueState | null;
 }) {
-  const { environmentId, ticket, messages } = input;
+  const { environmentId, ticket } = input;
   const reference = {
     projectId: ticket.projectId,
     tracker: ticket.tracker,
@@ -108,6 +122,7 @@ export async function startTicketConversation(input: {
   const projectRef = { environmentId, projectId: ticket.projectId };
   const opened = await createNewThreadHandler(input.router)(projectRef, {
     prompt: ticketConversationPrompt({ ...ticket, body: detail?.body ?? null }),
+    slot: ticketDraftSlot(ticket),
   });
   if (opened === null) return;
   addPendingThreadMark({
@@ -127,23 +142,71 @@ export async function startTicketConversation(input: {
       title: ticket.title,
     },
   });
-  const state = detail?.state ?? input.state;
-  const next = detail && state ? ticketStartState(state, detail.states) : null;
-  if (next === null) return;
-  const moved = await runAtomCommand(
-    appAtomRegistry,
-    issueEnvironment.setState,
-    { environmentId, input: { ...reference, state: next } },
-    { reportFailure: false },
-  );
-  if (moved._tag === "Failure") {
+}
+
+/**
+ * Once a marked draft's first send has created its thread: tags it or links it to its ticket,
+ * and moves the ticket to In progress now that a message has been sent on it. Returns false when
+ * the tag or link did not take, so the mark stays and is tried again. A failure is reported by
+ * the command itself.
+ */
+export async function finishThreadMark(
+  mark: Pick<PendingThreadMark, "tag" | "issue"> & {
+    readonly environmentId: EnvironmentId;
+    readonly threadId: ThreadId;
+  },
+  messages: MessageResolver,
+): Promise<boolean> {
+  const { environmentId, threadId } = mark;
+  const outcome = await applyThreadMark(mark, {
+    setTag: async (tag) =>
+      (
+        await runAtomCommand(appAtomRegistry, threadEnvironment.setTag, {
+          environmentId,
+          input: { threadId, tag, tagged: true },
+        })
+      )._tag !== "Failure",
+    linkIssue: async (issue) =>
+      (
+        await runAtomCommand(appAtomRegistry, threadEnvironment.linkIssue, {
+          environmentId,
+          input: { threadId, ...issue, source: "manual" },
+        })
+      )._tag !== "Failure",
+    readTicket: async (issue) => {
+      const result = await executeAtomQuery(
+        appAtomRegistry,
+        issueEnvironment.detail({ environmentId, input: ticketReference(issue) }),
+        { reportFailure: false },
+      );
+      return result._tag === "Success"
+        ? { state: result.value.state, states: result.value.states }
+        : null;
+    },
+    moveTicket: async (issue, state) =>
+      (
+        await runAtomCommand(
+          appAtomRegistry,
+          issueEnvironment.setState,
+          { environmentId, input: { ...ticketReference(issue), state } },
+          { reportFailure: false },
+        )
+      )._tag !== "Failure",
+  });
+  if (!outcome.applied) return false;
+  if (outcome.startedAs !== null && !outcome.moved) {
     toastManager.add({
       type: "error",
-      title: messages(msg`Could not move the ticket to ${{ state: next }}`),
+      title: messages(msg`Could not move the ticket to ${{ state: outcome.startedAs }}`),
     });
-    return;
   }
-  refreshIssueLists(environmentId);
+  if (mark.issue !== undefined) refreshIssueLists(environmentId);
+  return true;
+}
+
+function ticketReference(ticket: Omit<TicketRef, "url" | "displayKey" | "title">) {
+  const { projectId, tracker, host, scope, key } = ticket;
+  return { projectId, tracker, host, scope, key };
 }
 
 /** Opens a ticket on the Issues page, with its detail beside the list. */

@@ -47,7 +47,6 @@ export function TicketConversationActions(props: {
       environmentId,
       projectTitle: project?.title ?? issue.scope,
       ticket: issue,
-      state: issue.state,
     });
     setStarting(false);
   };
