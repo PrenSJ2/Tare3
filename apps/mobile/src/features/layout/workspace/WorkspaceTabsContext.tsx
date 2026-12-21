@@ -4,6 +4,7 @@ import { createContext, use, useMemo, useState, type Dispatch, type ReactNode } 
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
 import { TareMemoryNeedsYouSource } from "../../needsYou/TareMemoryNeedsYouSource";
+import { WatchNeedsYouBridge } from "../../needsYou/WatchNeedsYouBridge";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import {
   isSharedSlotTab,
@@ -134,6 +135,7 @@ export function WorkspaceTabsProvider(props: {
   return (
     <WorkspaceTabsContext value={context}>
       <TareMemoryNeedsYouSource />
+      <WatchNeedsYouBridge />
       {props.children}
     </WorkspaceTabsContext>
   );

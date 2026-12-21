@@ -1,0 +1,38 @@
+# Tare3 for Apple Watch
+
+Needs you on the wrist: the count, each thing waiting (project, title, the question or that it is
+waiting for you), and the answers the phone offers for it. A complication shows the count.
+
+It is part of the iPhone app, not a separate project. `plugins/withWatchApp.cjs` copies these
+folders into `ios/` at prebuild and adds two targets to the iPhone app's Xcode project, embedded
+in the iPhone app:
+
+| Folder                   | Target                   | Bundle id                                     |
+| ------------------------ | ------------------------ | --------------------------------------------- |
+| `TareWatch/`             | `TareWatch` (watchOS 10) | `<iPhone bundle id>.watchkitapp`              |
+| `TareWatchComplication/` | `TareWatchComplication`  | `<iPhone bundle id>.watchkitapp.complication` |
+| `Shared/`                | both                     |                                               |
+
+Both sign with team 4579TV9PFJ and share the App Group `group.<iPhone bundle id>` (the widgets'
+group) so the complication can read the last snapshot. Personal Team builds leave the watch out.
+
+## How data moves
+
+- The phone (`src/features/needsYou/WatchNeedsYouBridge.tsx`) encodes Needs you with
+  `watchSnapshot.ts` and sends it through `modules/t3-watch-connectivity` as the WatchConnectivity
+  application context, only while a paired watch has the app.
+- An answer on the watch goes back as a message, or queued user info when the phone is not
+  reachable. The phone resolves it against Needs you as it is then and runs the same command the
+  phone's own button runs; a failure shows on the watch's row with the next snapshot.
+
+## Build and try it
+
+```sh
+APP_VARIANT=development EXPO_NO_GIT_STATUS=1 npx expo prebuild --platform ios --no-install
+xcodebuild -project ios/Tare3Dev.xcodeproj -scheme TareWatch -sdk watchsimulator CODE_SIGNING_ALLOWED=NO build
+```
+
+Launch it in a watch simulator with `-TareWatchSampleData YES` (Debug builds) to see made-up rows
+without a phone. The app icon is rendered from `assets/tare3` by `vp run icons:export:tare3`.
+
+The watch app's own copy is English only for now.

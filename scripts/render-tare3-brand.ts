@@ -102,6 +102,16 @@ await write(
   `<svg width="${MARK_VIEW.size}" height="${MARK_VIEW.size}" viewBox="${MARK_VIEW.x} ${MARK_VIEW.y} ${MARK_VIEW.size} ${MARK_VIEW.size}" fill="none" xmlns="http://www.w3.org/2000/svg">${recolor(markBody, { t: "#000000", dots: "#000000" })}</svg>\n`,
 );
 
+// Apple Watch: one opaque 1024 icon the system masks to a circle, so the mark keeps clear of the rim.
+await write(
+  "apps/mobile/watch/TareWatch/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  await sharp(await png(markOnCanvas({ size: 1024, fraction: 0.6, background: NAVY }), 1024))
+    .removeAlpha()
+    .png()
+    .toBuffer(),
+);
+await write("apps/mobile/watch/TareWatch/Assets.xcassets/TareMark.imageset/mark.svg", markSource);
+
 // Welcome art: 640 × 380 illustration units at 3×. Frame 0 (the launch splash) draws the horizon
 // at 0.28 opacity, the mark and the spark; see packages/client-runtime/src/welcomeMotion.ts.
 const UNIT = 3;
