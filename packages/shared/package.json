@@ -594,6 +594,10 @@
       "types": "./src/cliRelease.ts",
       "import": "./src/cliRelease.ts"
     },
+    "./tare3Project": {
+      "types": "./src/tare3Project.ts",
+      "import": "./src/tare3Project.ts"
+    },
     "./diffCutLines": {
       "types": "./src/diffCutLines.ts",
       "import": "./src/diffCutLines.ts"

@@ -1,4 +1,5 @@
 import type { DesktopAppBranding } from "@t3tools/contracts";
+import { TARE3_RELEASES_URL, tare3DocUrl } from "@t3tools/shared/tare3Project";
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,
@@ -30,6 +31,6 @@ export const APP_DISPLAY_NAME =
   injectedDesktopAppBranding?.displayName ??
   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
 export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
-export const DESKTOP_DOWNLOAD_URL = "https://t3.codes/download";
-// Redirects to the App Store or Google Play to match the phone that opens it.
-export const MOBILE_APP_URL = "https://t3.codes/mobile";
+export const DESKTOP_DOWNLOAD_URL = TARE3_RELEASES_URL;
+// Tare3 publishes no store app; the phone gets the guide to building and installing it.
+export const MOBILE_APP_URL = tare3DocUrl("docs/tare/services.md#mobile-app");
