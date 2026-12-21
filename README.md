@@ -1,3 +1,5 @@
+<img src="assets/tare3/wordmark.png" alt="tare³" width="220">
+
 # Tare3
 
 **An unofficial fork based on the [T3 Code](https://github.com/pingdotgg/t3code) source code.** Tare3 is not affiliated with, endorsed by, or maintained by T3 Tools, Inc. "T3 Code" is their trademark; this project uses its MIT-licensed source code only.
@@ -28,7 +30,7 @@ Tare3 keeps what makes T3 Code good: it drives the agents you are already signed
 | Memory and Skills library                           | Planned     |
 | Learner, autonomy levels, per-project orchestrators | Planned     |
 | Apple Watch app                                     | Planned     |
-| Own name and icons across the apps                  | Planned     |
+| Own name and icons across the apps                  | Done        |
 
 ## Development
 
@@ -39,7 +41,7 @@ vp i
 vp run dev
 ```
 
-Keep Tare3's data apart from any T3 Code install: pass `--home-dir` to the dev runner.
+Tare3 keeps its data in `~/.tare3` (set `T3CODE_HOME` or pass `--home-dir` to use another folder), and installs as its own app (`dev.tare.tare3`, links on `tare3://`), so it never shares data or an app identity with a T3 Code install.
 
 ## Licence
 

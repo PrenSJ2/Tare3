@@ -387,7 +387,7 @@ export const waitForReachability = Effect.fn("cloud.cli.wait_for_reachability")(
   yield* Console.error(
     formatAlertBox(
       last === null
-        ? "✕ Could not check T3 Connect\n  The T3 server on this machine did not answer.\n  Fix: run `t3 service status`, then `t3 connect status`."
+        ? "✕ Could not check T3 Connect\n  The Tare3 server on this machine did not answer.\n  Fix: run `t3 service status`, then `t3 connect status`."
         : formatReachabilityFailure(last),
     ),
   );
@@ -671,7 +671,7 @@ const connectLinkCommand = Command.make("link", {
             ? "publish agent activity (no managed tunnel)"
             : "make this machine reachable";
           const next = Option.isSome(running)
-            ? `A T3 Code server is already running. Restart it to ${purpose}: run \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`
+            ? `A Tare3 server is already running. Restart it to ${purpose}: run \`${yield* resolveHostCliHint("service restart", flags.baseDir)}\` for the background service, or stop the server and start it again.`
             : flags.publishOnly
               ? `Start T3 to ${purpose}.`
               : `Start the server with \`${yield* resolveHostCliHint("serve", flags.baseDir)}\` to ${purpose}.`;
@@ -709,7 +709,7 @@ const mcpUrlCommand = Command.make("url", {
       if (Option.isNone(running)) {
         return yield* new CliError.UserError({
           cause: "server-not-running",
-          userMessage: `No running T3 Code server uses ${config.baseDir}. Start T3 Code, then retry.`,
+          userMessage: `No running Tare3 server uses ${config.baseDir}. Start Tare3, then retry.`,
         });
       }
       const { origin, connectTunnel } = running.value;
@@ -725,7 +725,7 @@ const mcpUrlCommand = Command.make("url", {
           (cause) =>
             new CliError.UserError({
               cause,
-              userMessage: "Could not reach the running T3 Code server.",
+              userMessage: "Could not reach the running Tare3 server.",
             }),
         ),
       );
