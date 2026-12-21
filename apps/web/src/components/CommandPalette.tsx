@@ -74,6 +74,7 @@ import {
   FolderGit2Icon,
   FolderIcon,
   FolderPlusIcon,
+  InboxIcon,
   MessageSquareDashedIcon,
   LinkIcon,
   MessageSquareIcon,
@@ -2116,6 +2117,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:needs-you",
+    searchTerms: ["needs you", "waiting", "approvals", "questions", "inbox", "decide"],
+    title: gt`Open Needs you`,
+    icon: <InboxIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/needs-you" });
+    },
+  });
 
   actionItems.push({
     kind: "action",
