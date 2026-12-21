@@ -17,6 +17,7 @@ import {
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as NetService from "@t3tools/shared/Net";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -1386,6 +1387,14 @@ it.effect("offers agent feedback tools only while the setting is on, to every cl
                 request.headers.authorization === "Bearer cliToken" ? cliScope : undefined,
               ),
           }),
+        ),
+        // Feedback rides on analytics, so the tools exist only where a destination is set.
+        Layer.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnv({
+              env: { T3CODE_TELEMETRY_HOST: "http://localhost", T3CODE_TELEMETRY_KEY: "test" },
+            }),
+          ),
         ),
       );
       yield* HttpRouter.serve(serverLayer, { disableListenLog: true, disableLogger: true }).pipe(

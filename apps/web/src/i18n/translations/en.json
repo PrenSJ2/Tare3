@@ -9076,7 +9076,6 @@
   "8911e168161fd65e": "Desktop WSL state is unavailable.",
   "540fd44cfe628730": "Failed to load WSL state.",
   "857a246a038cdef7": "The project did not appear in the desktop app.",
-  "408c27891222a45e": [["organization"], " turned off product usage data."],
   "004b2b37fbbf025e": ["Managed by ", ["organization"], "."],
   "32fc030f2962f0cf": "Connect to this server to check releases.",
   "14cba9a2080ebbc9": "This server does not support registry lookups. Update it before switching tracks.",
@@ -13094,27 +13093,7 @@
   ],
   "e91952ce5869d80c": "now",
   "216ab7514aea1d61": "Start without an agent",
-  "ec0c05e04b41010b": [
-    "Tare3 collects pseudonymous product usage data to improve the app. To opt out, see the",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "privacy policy"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Back",
-  "b33f35083757b42c": [
-    "See the",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "privacy policy"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Turn on",
   "867aad9fa51d58df": "Set up all",
   "d45aa3e45e1f98e3": [
@@ -19208,8 +19187,7 @@
   "4caaafb5bd6e5556": "Legal",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "How we handle your data, including the pseudonymous product usage data Tare3 collects.",
-  "839480a750be0623": ["How we handle your data. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "Tare3 sends no product usage data to T3 or anyone else unless you set up your own destination.",
   "f1709c0254bcb50f": "Notices for dependencies, assets, and optional tools used by Tare3.",
   "e39a57514be028e9": "Review",
   "3a15f27a8e7f81b5": [
@@ -19337,7 +19315,7 @@
   "5fe5a45199fa9c07": "No text generation providers available.",
   "99ceba64591c9257": "View diagnostics",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "View policy",
+  "61e1f62a3bf8ac7f": "View details",
   "6d59e1e516e53d17": "View licenses",
   "717fd012104018c8": "Archived",
   "d797fbfe831c7e34": "Open all environments",

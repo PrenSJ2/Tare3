@@ -1,6 +1,8 @@
-// T3 ingest retains events and deduplicates retries by UUID.
+// Tare3 compiles in no analytics destination: events go nowhere unless the user configures an
+// ingest (`T3CODE_TELEMETRY_HOST` and `T3CODE_TELEMETRY_KEY`) and turns analytics on
+// (`T3CODE_TELEMETRY_ENABLED=true`). An ingest retains events and deduplicates retries by UUID.
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isCiEnvironment, isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
+import { isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
 import type { ClientOs } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -69,10 +71,12 @@ function retryDelayMs(failures: number, random: number): number {
 
 const TelemetryEnvConfig = Config.all({
   ingestKey: Config.String("T3CODE_TELEMETRY_KEY").pipe(
-    Config.withDefault("phc_XOWci4oZP4VvLiEyrFqkFjP4CZn55mjYYBMREK5Wd6m"),
+    Config.withDefault(""),
+    Config.map((value) => value.trim()),
   ),
   ingestHost: Config.String("T3CODE_TELEMETRY_HOST").pipe(
-    Config.withDefault("https://ingest.t3.codes"),
+    Config.withDefault(""),
+    Config.map((value) => value.trim().replace(/\/+$/u, "")),
   ),
   enabled: Config.Boolean("T3CODE_TELEMETRY_ENABLED").pipe(Config.option),
   flushBatchSize: Config.Number("T3CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
@@ -146,20 +150,31 @@ function serverOsFromNodePlatform(platform: string): ClientOs {
   }
 }
 
-/** @public */
+/**
+ * Whether the user configured somewhere to send analytics. Tare3 ships none, so analytics and the
+ * agent feedback that rides on them stay on this machine until one is set.
+ */
+export const hasTelemetryDestination: Effect.Effect<boolean> = TelemetryEnvConfig.pipe(
+  Effect.map(({ ingestHost, ingestKey }) => ingestHost !== "" && ingestKey !== ""),
+  Effect.orElseSucceed(() => false),
+);
+
 /** @public */
 export const make = Effect.gen(function* () {
   const telemetryConfig = yield* TelemetryEnvConfig;
   const hostEnvironment = yield* HostProcess.Environment;
   const awaitingShellConsent = hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1";
-  const enabledByDefault = !isCiEnvironment(hostEnvironment);
+  const hasDestination = telemetryConfig.ingestHost !== "" && telemetryConfig.ingestKey !== "";
+  // Off unless the user turns it on with `T3CODE_TELEMETRY_ENABLED=true`.
+  const enabledByDefault = false;
   const enabledAtStartup = Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);
   // A managed policy can switch analytics off over the environment, never on.
   const policyAllows =
     ManagedPolicy.deniedBy(yield* ManagedPolicy.ManagedPolicy, "telemetry") === undefined;
   // The desktop's startup preference can come from the previous login shell's cache.
   const telemetryEnabled = Effect.suspend(() => {
-    if (!policyAllows || isDoNotTrackSet(hostEnvironment)) return Effect.succeed(false);
+    if (!hasDestination || !policyAllows || isDoNotTrackSet(hostEnvironment))
+      return Effect.succeed(false);
     if (!awaitingShellConsent) return Effect.succeed(enabledAtStartup);
     if (hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1")
       return Effect.succeed(false);

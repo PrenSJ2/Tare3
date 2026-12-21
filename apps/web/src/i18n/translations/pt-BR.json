@@ -9259,7 +9259,6 @@
   "8911e168161fd65e": "O estado do WSL do desktop não está disponível.",
   "540fd44cfe628730": "Falha ao carregar o estado do WSL.",
   "857a246a038cdef7": "O projeto não apareceu no app para desktop.",
-  "408c27891222a45e": [["organization"], " desativou os dados de uso do produto."],
   "004b2b37fbbf025e": ["Gerenciado por ", ["organization"], "."],
   "32fc030f2962f0cf": "Conecte-se a este servidor para verificar as versões.",
   "14cba9a2080ebbc9": "Este servidor não permite consultas ao registro. Atualize-o antes de trocar de canal.",
@@ -13344,27 +13343,7 @@
   ],
   "e91952ce5869d80c": "agora",
   "216ab7514aea1d61": "Começar sem agente",
-  "ec0c05e04b41010b": [
-    "O Tare3 coleta dados de uso do produto pseudonimizados para melhorar o app. Para recusar, consulte a",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidade"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Voltar",
-  "b33f35083757b42c": [
-    "Consulte a",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidade"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Ativar",
   "867aad9fa51d58df": "Configurar todos",
   "d45aa3e45e1f98e3": [
@@ -19462,8 +19441,7 @@
   "4caaafb5bd6e5556": "Jurídico",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "Como tratamos seus dados, incluindo os dados de uso do produto pseudonimizados que o Tare3 coleta.",
-  "839480a750be0623": ["Como tratamos seus dados. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "O Tare3 não envia dados de uso para a T3 nem para mais ninguém, a menos que você configure seu próprio destino.",
   "f1709c0254bcb50f": "Avisos de dependências, recursos e ferramentas opcionais usados pelo Tare3.",
   "e39a57514be028e9": "Revisar",
   "3a15f27a8e7f81b5": [
@@ -19591,7 +19569,7 @@
   "5fe5a45199fa9c07": "Nenhum provedor de geração de texto disponível.",
   "99ceba64591c9257": "Ver diagnóstico",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "Ver política",
+  "61e1f62a3bf8ac7f": "Ver detalhes",
   "6d59e1e516e53d17": "Ver licenças",
   "717fd012104018c8": "Arquivado",
   "d797fbfe831c7e34": "Abrir todos os ambientes",
