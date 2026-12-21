@@ -6672,11 +6672,6 @@
   "c987a6d0235cc6c4": "此设备无法访问 T3 Connect",
   "8f820ec6dbabefd2": ["此设备无法访问 ", ["host"], " 的隧道"],
   "5ec39810fe974f5c": ["T3 Connect 无法访问 ", ["host"], " 的隧道"],
-  "bb54c41bcdcd711b": [
-    "请在 ",
-    ["host"],
-    " 上查看“设置 > 共享与访问”，或运行 `t3 connect status`。"
-  ],
   "ccfb2894cf646947": "请将此设备连接到互联网。Tare3 会自动重新连接。",
   "b236229f30556350": "请稍等。Tare3 会自动重试。",
   "be782ab21c7dc1ff": "如果一直没有进展，请在此设备上重新加载或重启 Tare3。",
@@ -6688,10 +6683,10 @@
     " 的设备。"
   ],
   "da67210520c11ad7": ["在已连接到 ", ["host"], " 的设备上，打开“设置 > 共享与访问”，批准此设备。"],
-  "f3e316ff9ac84c8f": [
+  "9757ce0bef5be0f9": [
     "或在 ",
     ["host"],
-    " 上运行 `t3 auth connect-device approve ",
+    " 上运行 `tare3 auth connect-device approve ",
     ["code"],
     "`。"
   ],
@@ -10401,10 +10396,10 @@
   "ce40c21be0818962": "复制追踪 ID",
   "c084c4ddc415080e": ["复制追踪 ID ", ["traceId"]],
   "5cfe84c84ebab779": ["连接到 ", ["environment"]],
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "在 ",
     ["environment"],
-    " 的设置 → 共享与访问中或使用 `t3 auth pairing create` 创建配对码，然后在此输入。"
+    " 的设置 → 共享与访问中或使用 `tare3 auth pairing create` 创建配对码，然后在此输入。"
   ],
   "7faad0b047fe4aa9": "扫描二维码",
   "5aecefdf7630f733": "轻点以扫描",
@@ -12913,6 +12908,11 @@
   "99764ff16fb386f2": ["此设备没有访问 ", ["host"], " 的权限"],
   "fa0ac262c5ef4dcd": [["host"], " 上的 Tare3 未接受此设备"],
   "c5be4cb13d7a0610": [["host"], " 上的 Tare3 没有响应"],
+  "a0eae787bad2824b": [
+    "请在 ",
+    ["host"],
+    " 上查看“设置 > 共享与访问”，或运行 `tare3 connect status`。"
+  ],
   "f121312ffb55e385": [
     "此设备在 ",
     ["host"],

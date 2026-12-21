@@ -7295,11 +7295,6 @@
   "c987a6d0235cc6c4": "Dieses Gerät kann T3 Connect nicht erreichen",
   "8f820ec6dbabefd2": ["Dieses Gerät kann den Tunnel von ", ["host"], " nicht erreichen"],
   "5ec39810fe974f5c": ["T3 Connect konnte den Tunnel von ", ["host"], " nicht erreichen"],
-  "bb54c41bcdcd711b": [
-    "Prüfe auf ",
-    ["host"],
-    " Einstellungen > Freigabe & Zugriff oder führe `t3 connect status` aus."
-  ],
   "ccfb2894cf646947": "Verbinde dieses Gerät mit dem Internet. Tare3 verbindet sich von selbst neu.",
   "b236229f30556350": "Warte einen Moment. Tare3 versucht es von selbst erneut.",
   "be782ab21c7dc1ff": "Wenn es weiter wartet, lade Tare3 auf diesem Gerät neu oder starte es neu.",
@@ -7315,8 +7310,8 @@
     ["host"],
     " verbunden ist, Einstellungen > Freigabe & Zugriff und genehmige dieses Gerät."
   ],
-  "f3e316ff9ac84c8f": [
-    "Oder führe `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "Oder führe `tare3 auth connect-device approve ",
     ["code"],
     "` auf ",
     ["host"],
@@ -11415,10 +11410,10 @@
   "ce40c21be0818962": "Kopiert die Trace-ID",
   "c084c4ddc415080e": ["Trace-ID ", ["traceId"], " kopieren"],
   "5cfe84c84ebab779": ["Mit ", ["environment"], " verbinden"],
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Erstelle auf ",
     ["environment"],
-    " einen Kopplungscode, in dessen Einstellungen → Freigabe & Zugriff oder mit `t3 auth pairing create`, und gib ihn hier ein."
+    " einen Kopplungscode, in dessen Einstellungen → Freigabe & Zugriff oder mit `tare3 auth pairing create`, und gib ihn hier ein."
   ],
   "7faad0b047fe4aa9": "QR-Code scannen",
   "5aecefdf7630f733": "Zum Scannen tippen",
@@ -14087,6 +14082,11 @@
   "99764ff16fb386f2": ["Dieses Gerät hat keine Berechtigung für den Zugriff auf ", ["host"]],
   "fa0ac262c5ef4dcd": ["Tare3 auf ", ["host"], " hat dieses Gerät nicht akzeptiert"],
   "c5be4cb13d7a0610": ["Tare3 auf ", ["host"], " hat nicht geantwortet"],
+  "a0eae787bad2824b": [
+    "Prüfe auf ",
+    ["host"],
+    " Einstellungen > Freigabe & Zugriff oder führe `tare3 connect status` aus."
+  ],
   "f121312ffb55e385": [
     "Die Sitzung dieses Geräts auf ",
     ["host"],

@@ -543,7 +543,7 @@ describe("mobile task permissions", () => {
     );
   });
 
-  // `t3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
+  // `tare3` in a folder makes one empty thread there on Codex, whether or not Codex is installed.
   it("sends an empty thread's first message to an installed agent when its stored one is missing", async () => {
     state.grantedEnvironments.add("secondary");
     const claude = ProviderInstanceId.make("claudeAgent");
