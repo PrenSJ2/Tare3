@@ -49,9 +49,9 @@
   "66f1d0dd90164791": "Tare3 använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "17fea7ea2940062f": "Faller tillbaka på Windows-backend så att Tare3 kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "bbd3dab1cf78d55a": "En annan Tare3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens T3-hemkatalog till varje kommando. Öppna sedan Tare3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
-  "9531e78846760fa9": [
-    "En annan Tare3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `",
+  "12d9e26c3f683990": "En annan Tare3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `tare3 update`. Om den äldre startaren inte kan uppdatera kör du `tare3 service uninstall` och installerar eventuellt om med `tare3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `tare3` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens T3-hemkatalog till varje kommando. Öppna sedan Tare3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs.",
+  "6f3abffbe828b0a9": [
+    "En annan Tare3-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `tare3 update`. Om den äldre startaren inte kan uppdatera kör du `tare3 service uninstall` och installerar eventuellt om med `tare3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `tare3` saknas eller är inaktuellt, och skicka med `",
     ["flag"],
     "` till varje kommando. Öppna sedan Tare3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
@@ -75,8 +75,8 @@
     ["command"],
     "` och öppna Tare3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "a4a820215399b2bd": [
-    "En annan Tare3-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "e2d6df39b5b92f3f": [
+    "En annan Tare3-server (till exempel `tare3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -84,8 +84,8 @@
     ["version"],
     "). Om en Tare3-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna Tare3 igen. Du kan också ange en separat T3CODE_HOME och parkoppla med servern som körs."
   ],
-  "6539764cb0b86926": [
-    "En annan Tare3-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "a8e60a6bfbb661d3": [
+    "En annan Tare3-server (till exempel `tare3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
     ["pid"],
     ", port ",
     ["port"],

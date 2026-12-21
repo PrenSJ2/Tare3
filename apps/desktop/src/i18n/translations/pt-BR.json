@@ -45,9 +45,9 @@
   "66f1d0dd90164791": "O Tare3 vai usar o backend do Windows nesta execução e tentar o WSL de novo na próxima vez que o app iniciar.",
   "1d2cdba7f33a334f": "O backend do WSL não pôde iniciar",
   "17fea7ea2940062f": "Usando o backend do Windows para que o Tare3 possa abrir. Reative o backend do WSL em Configurações > Compartilhamento e acesso quando a distro do WSL for corrigida.",
-  "bbd3dab1cf78d55a": "Outro servidor do Tare3, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `--base-dir` com o Tare3 home do serviço em cada comando. Depois, reabra o Tare3. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução.",
-  "9531e78846760fa9": [
-    "Outro servidor do Tare3, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `t3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `t3 service uninstall` e, se quiser, reinstale com `t3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `t3` estiver ausente ou desatualizado e passe `",
+  "12d9e26c3f683990": "Outro servidor do Tare3, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `tare3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `tare3 service uninstall` e, se quiser, reinstale com `tare3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `tare3` estiver ausente ou desatualizado e passe `--base-dir` com o Tare3 home do serviço em cada comando. Depois, reabra o Tare3. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução.",
+  "6f3abffbe828b0a9": [
+    "Outro servidor do Tare3, como o serviço em segundo plano, está usando este diretório de dados, ou um serviço em segundo plano mais antigo está configurado para ele. Pare esse servidor ou tente `tare3 update`. Se o inicializador mais antigo não conseguir atualizar, execute `tare3 service uninstall` e, se quiser, reinstale com `tare3 service install` a partir de uma CLI atual. Use `npx t3@latest` se o `tare3` estiver ausente ou desatualizado e passe `",
     ["flag"],
     "` em cada comando. Depois, reabra o Tare3. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
   ],
@@ -71,8 +71,8 @@
     ["command"],
     "` e reabra o Tare3. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
   ],
-  "a4a820215399b2bd": [
-    "Outro servidor do Tare3 (por exemplo, `t3 serve` ou um iniciado por SSH) está usando este Tare3 home (PID ",
+  "e2d6df39b5b92f3f": [
+    "Outro servidor do Tare3 (por exemplo, `tare3 serve` ou um iniciado por SSH) está usando este Tare3 home (PID ",
     ["pid"],
     ", porta ",
     ["port"],
@@ -80,8 +80,8 @@
     ["version"],
     "). Se um app do Tare3 em outra máquina o iniciou por SSH, esse app o reinicia: remova ou desconecte esse ambiente SSH lá ou feche esse app. Depois, pare o servidor e reabra o Tare3. Você também pode definir um T3CODE_HOME separado e parear com o servidor em execução."
   ],
-  "6539764cb0b86926": [
-    "Outro servidor do Tare3 (por exemplo, `t3 serve` ou um iniciado por SSH) está usando este Tare3 home (PID ",
+  "a8e60a6bfbb661d3": [
+    "Outro servidor do Tare3 (por exemplo, `tare3 serve` ou um iniciado por SSH) está usando este Tare3 home (PID ",
     ["pid"],
     ", porta ",
     ["port"],

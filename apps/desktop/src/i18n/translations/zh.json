@@ -40,9 +40,9 @@
   "66f1d0dd90164791": "本次启动 Tare3 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "17fea7ea2940062f": "正在回退到 Windows 后端，以便打开 Tare3。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
-  "bbd3dab1cf78d55a": "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
-  "9531e78846760fa9": [
-    "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `t3 update`。如果旧版启动器无法更新，请运行 `t3 service uninstall`，并可使用当前 CLI 运行 `t3 service install` 重新安装。如果 `t3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
+  "12d9e26c3f683990": "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
+  "6f3abffbe828b0a9": [
+    "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
     ["flag"],
     "`。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。"
   ],
@@ -66,8 +66,8 @@
     ["command"],
     "` 停止它，然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "a4a820215399b2bd": [
-    "另一个 Tare3 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "e2d6df39b5b92f3f": [
+    "另一个 Tare3 服务器（例如 `tare3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],
@@ -75,8 +75,8 @@
     ["version"],
     "）。如果是另一台机器上的 Tare3 应用通过 SSH 启动了它，该应用会重新启动它：请在那里移除或断开该 SSH 环境，或退出该应用。然后停止该服务器，并重新打开 Tare3。你也可以设置单独的 T3CODE_HOME 并与正在运行的服务器配对。"
   ],
-  "6539764cb0b86926": [
-    "另一个 Tare3 服务器（例如 `t3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
+  "a8e60a6bfbb661d3": [
+    "另一个 Tare3 服务器（例如 `tare3 serve`，或通过 SSH 启动的服务器）正在使用此 T3 主目录（PID ",
     ["pid"],
     "，端口 ",
     ["port"],

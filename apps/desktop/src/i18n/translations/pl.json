@@ -45,9 +45,9 @@
   "66f1d0dd90164791": "Przy tym uruchomieniu Tare3 użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "17fea7ea2940062f": "Przechodzimy na backend Windows, aby Tare3 mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "bbd3dab1cf78d55a": "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem.",
-  "9531e78846760fa9": [
-    "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `t3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `t3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `t3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `t3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
+  "12d9e26c3f683990": "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem.",
+  "6f3abffbe828b0a9": [
+    "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
     ["flag"],
     "`. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
@@ -71,8 +71,8 @@
     ["command"],
     "`, a następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "a4a820215399b2bd": [
-    "Inny serwer Tare3 (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "e2d6df39b5b92f3f": [
+    "Inny serwer Tare3 (na przykład `tare3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
@@ -80,8 +80,8 @@
     ["version"],
     "). Jeśli aplikacja Tare3 na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
-  "6539764cb0b86926": [
-    "Inny serwer Tare3 (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "a8e60a6bfbb661d3": [
+    "Inny serwer Tare3 (na przykład `tare3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
     ["pid"],
     ", port ",
     ["port"],
