@@ -19,7 +19,14 @@ export type WorkspaceSearchMode = "resting" | "active" | "expanded";
 
 /** Settings, Chats, pull requests and issues pair a list with a detail column; the others are one page. */
 export function workspaceUsesColumns(tab: WorkspaceTab, settingsOpen = false) {
-  return settingsOpen || (tab !== "usage" && tab !== "workflows" && tab !== "library");
+  return settingsOpen || !isSinglePageTab(tab);
+}
+
+/** Tabs that are one page with no search of their own. */
+export function isSinglePageTab(
+  tab: WorkspaceSearchTab,
+): tab is "usage" | "workflows" | "needsYou" | "library" {
+  return tab === "usage" || tab === "workflows" || tab === "needsYou" || tab === "library";
 }
 
 export interface WorkspaceTabState {
@@ -61,6 +68,7 @@ export function initialWorkspaceTabsState(
     selectionRevision: 0,
     tabs: {
       threads: emptyTab(),
+      needsYou: emptyTab(),
       pullRequests: emptyTab(),
       issues: emptyTab(),
       workflows: emptyTab(),
@@ -92,7 +100,7 @@ export function workspaceTabsReducer(
           selectionRevision: state.selectionRevision + 1,
         };
   const tab = action.tab ?? state.selectedTab;
-  if (tab === "usage" || tab === "workflows" || tab === "library") return state;
+  if (isSinglePageTab(tab)) return state;
   const current = state.tabs[tab];
   let next: WorkspaceTabState;
   switch (action.type) {

@@ -8,22 +8,27 @@ describe("navigation tab order", () => {
       "threads",
       "pullRequests",
     );
-    expect(visibleNavigationTabs(undefined, hidden)).toEqual(["threads", "issues", "library"]);
+    expect(visibleNavigationTabs(undefined, hidden)).toEqual([
+      "threads",
+      "needsYou",
+      "issues",
+      "library",
+    ]);
     const activeHidden = effectiveHiddenNavigationTabs(["issues"], "issues", "issues");
     expect(visibleNavigationTabs(undefined, activeHidden)).toEqual([
       "threads",
+      "needsYou",
       "pullRequests",
       "usage",
-      "library",
     ]);
     expect(
       visibleNavigationTabs(
         undefined,
         effectiveHiddenNavigationTabs(["issues", "pullRequests"], "threads", "issues"),
       ),
-    ).toEqual(["threads", "usage", "library"]);
+    ).toEqual(["threads", "needsYou", "usage", "library"]);
     expect(
       visibleNavigationTabs(undefined, effectiveHiddenNavigationTabs([], "threads", "issues")),
-    ).toEqual(["threads", "issues", "usage", "library"]);
+    ).toEqual(["threads", "needsYou", "issues", "usage", "library"]);
   });
 });
