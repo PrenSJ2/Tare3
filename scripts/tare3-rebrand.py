@@ -36,10 +36,13 @@ SOURCE_ROOTS = [
     "apps/mobile/app.config.test.ts",
     "apps/desktop/src",
     "apps/desktop/scripts",
+    "apps/desktop/gnome-extension",
     "apps/server/src",
     "packages/client-runtime/src",
     "packages/shared/src",
     "packages/contracts/src",
+    # Provider packages: only USER_FACING_PHRASES (they are EXCLUDED below).
+    *sorted(path.relative_to(ROOT).as_posix() + "/src" for path in (ROOT / "packages").glob("provider-*")),
 ]
 EXCLUDED = [
     "apps/server/src/mcp/",
@@ -53,6 +56,7 @@ EXCLUDED = [
     "apps/server/src/triage/",
     "apps/server/src/speech/",
     "apps/server/src/peer/handoff/",
+    "packages/provider-",
     "packages/shared/src/speech",
     "packages/shared/src/paletteSearch",
     # Providers title MCP calls "T3 Code <tool>"; the test feeds that server name in.
@@ -64,16 +68,81 @@ EXCLUDED = [
 EXTENSIONS = {".ts", ".tsx", ".mjs", ".cjs", ".js", ".kt", ".swift", ".html", ".webmanifest", ".json", ".plist", ".xml"}
 CATALOG_APPS = ["apps/web", "apps/mobile", "apps/desktop"]
 
-BRAND_NOUNS = r"threads?|tools|home|homes|server|servers|environment|environments|install|app|desktop app|process"
+BRAND_NOUNS = (
+    r"threads?|tools|home|homes|server|servers|Server|environment|environments|install|app|desktop app"
+    r"|desktop|process|system footprint|operations|worktree|backend|project file"
+)
+# Tool-sentence keys join labels with a literal "\n", which hides the word boundary before "T3".
+BEFORE_T3 = r"(?:\b|(?<=\\n))"
 RULES = [
     # "based on the T3 Code source code" is the attribution TRADEMARK.md requires; keep it.
     (re.compile(r"T3 Code(?! source code)"), "Tare3"),
-    (re.compile(rf"\bT3 ({BRAND_NOUNS})\b"), r"Tare3 \1"),
+    (re.compile(rf"{BEFORE_T3}T3 ({BRAND_NOUNS})\b"), r"Tare3 \1"),
+    # The app as the subject of a sentence: "T3 could not ...", "T3 is installing ...".
+    (re.compile(r"\bT3 (?=(?:could|can|cannot|is installing|stops|requests)\b)"), "Tare3 "),
+    # The app as an object: "Open T3", "Restart T3 to ...", "more in T3". T3's own services stay.
+    (
+        re.compile(r"\b(Open|Start|Restart|Run|run|in) T3\b(?! (?:Connect|Chat|team|account|Account|Tools))"),
+        r"\1 Tare3",
+    ),
+]
+# User-facing copy inside the folders EXCLUDED above (provider statuses and errors, sign-in
+# pages, handoff refusals): only these exact phrases change there, so model-facing text is untouched.
+USER_FACING_PHRASES = [
+    "this T3 Code release",
+    "in T3 Code settings",
+    "Return to T3 Code",
+    "Returning to T3 Code",
+    "· T3 Code</title>",
+    "<title>T3 Code</title>",
+    "which T3 Code cannot show",
+    "sessions run from T3 Code",
+    "T3 Code couldn't",
+    "T3 Code can't",
+    "T3 Code cannot",
+    "T3 Code could not",
+    "T3 Code did not",
+    "T3 Code still detects",
+    "editors, not T3 Code.",
+    "machine running T3 Code",
+    "installation in T3 Code",
+    "sign-in in T3 Code",
+    "installed in T3 Code",
+    "Update T3 Code on the other machine",
+    "T3 could not confirm",
+    "Restart T3 and retry",
+    "a T3 thread for the ACP session",
+    "the imported T3 thread",
+    "label: `T3 Code (",
+    "T3 Code will detect",
+    "T3 Code runs ",
+    "to run in T3 Code.",
+    "on this T3 server host",
+    "rollback in T3 Code.",
+    "native forks in T3 Code.",
+    "is not supported by T3 Code.",
+    "instead of T3's managed prefix",
+    # Not excluded, but too narrow for a general rule ("T3 tool" is model-facing elsewhere).
+    "a T3 tool that failed",
+    "Name=T3%20Code&",
+    "name=T3%20Code&",
+    '"shrink-0 text-3xs text-muted-foreground">T3</span>',
+]
+PHRASE_RULES = [
+    (phrase, re.sub(r"T3(?: Code|%20Code)?(?! source code)", "Tare3", phrase))
+    for phrase in USER_FACING_PHRASES
 ]
 COMMENT_LINE = re.compile(r"^\s*(//|/\*|\*|\{/\*|<!--)")
 
 
+def rename_phrases(text: str) -> str:
+    for phrase, replacement in PHRASE_RULES:
+        text = text.replace(phrase, replacement)
+    return text
+
+
 def rename(text: str) -> str:
+    text = rename_phrases(text)
     for pattern, replacement in RULES:
         text = pattern.sub(replacement, text)
     return text
@@ -89,7 +158,11 @@ def rename_tree(value):
     return value
 
 
+NEVER = ["/i18n/translations/", "/node_modules/"]
+
+
 def source_files():
+    """Yield (file, excluded): excluded files only get the USER_FACING_PHRASES."""
     for root in SOURCE_ROOTS:
         path = ROOT / root
         candidates = [path] if path.is_file() else sorted(path.rglob("*")) if path.exists() else []
@@ -97,17 +170,18 @@ def source_files():
             relative = file.relative_to(ROOT).as_posix()
             if not file.is_file() or file.suffix not in EXTENSIONS:
                 continue
-            if any(part in f"/{relative}" for part in EXCLUDED):
+            if any(part in f"/{relative}" for part in NEVER):
                 continue
-            yield file
+            yield file, any(part in f"/{relative}" for part in EXCLUDED)
 
 
 def rewrite_sources(check: bool) -> list[str]:
     changed = []
-    for file in source_files():
+    for file, excluded in source_files():
         original = file.read_text(encoding="utf-8")
         lines = original.splitlines(keepends=True)
-        updated = "".join(line if COMMENT_LINE.match(line) else rename(line) for line in lines)
+        rewrite = rename_phrases if excluded else rename
+        updated = "".join(line if COMMENT_LINE.match(line) else rewrite(line) for line in lines)
         if updated != original:
             changed.append(file.relative_to(ROOT).as_posix())
             if not check:

@@ -198,7 +198,7 @@ it.effect.each([
     expected: { thread: [OAUTH_URL], host: [OAUTH_URL], printed: [onHost(OAUTH_URL)] },
   },
   {
-    label: "opens on this host when T3 cannot",
+    label: "opens on this host when Tare3 cannot",
     env: { T3CODE_THREAD_ID: "thread-1", BROWSER: "/t3/bin/t3-browser", Browser: "x" },
     url: OAUTH_URL,
     thread: "fails" as const,
