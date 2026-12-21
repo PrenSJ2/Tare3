@@ -1,0 +1,906 @@
+/**
+ * tare's memory and skills, in the files the Python tare keeps under `~/.claude` (`format.ts`).
+ * Node has no `flock`: a decision is one `O_APPEND` line and pins are replaced by rename. Shelving
+ * moves skills through tare's git-backed vault and SQLite index, so it stays with the Python.
+ */
+import type {
+  TareMemoryEntry,
+  TareMemoryList,
+  TareProposal,
+  TareSkill,
+  TareSkillList,
+} from "@t3tools/contracts";
+import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import type * as PlatformError from "effect/PlatformError";
+
+import * as Format from "./format.ts";
+import { readSkillUse, type SkillUse } from "./tareIndex.ts";
+
+const KINDS = ["finding", "preference", "supersede", "contest"] as const;
+const RECENT_MS = 30 * 24 * 60 * 60_000;
+const MIN_OFFERS = 3;
+
+export interface TareLibraryOptions {
+  /** The Claude Code config directory: `TARE_HOME`, else `~/.claude`, as `paths.claude_home`. */
+  readonly claudeHome: string;
+}
+
+/** A journal line read as `proposals.Proposal`, its decision applied. */
+interface Proposal {
+  id: string;
+  kind: string;
+  text: string;
+  at: number;
+  when: string[];
+  scope: string;
+  projects: string[];
+  tools: string[];
+  tags: string[];
+  why: string;
+  how: string;
+  target: string;
+  source: string;
+  excerpt: string;
+  by: string;
+  duplicate_of: string;
+  status: string;
+  reason: string;
+  written: string;
+  unsupported: string[];
+  evidence_sha: string;
+  commit: string;
+  files: Record<string, string>;
+  merged_into: string;
+  also: Array<{ id: string; text: string; by: string; source: string; excerpt: string }>;
+}
+
+const str = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback);
+const strings = (value: unknown) =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+
+function readProposal(raw: Record<string, unknown>): Proposal | null {
+  // `Proposal(**raw)` in the Python fails without these, so such a line never reaches anyone.
+  if (typeof raw.id !== "string" || typeof raw.kind !== "string" || typeof raw.text !== "string") {
+    return null;
+  }
+  const files =
+    raw.files && typeof raw.files === "object" && !Array.isArray(raw.files)
+      ? Object.fromEntries(
+          Object.entries(raw.files).filter((e): e is [string, string] => typeof e[1] === "string"),
+        )
+      : {};
+  return {
+    id: raw.id,
+    kind: raw.kind,
+    text: raw.text,
+    at: typeof raw.at === "number" ? raw.at : 0,
+    when: strings(raw.when),
+    scope: str(raw.scope, "project"),
+    projects: strings(raw.projects),
+    tools: strings(raw.tools),
+    tags: strings(raw.tags),
+    why: str(raw.why),
+    how: str(raw.how),
+    target: str(raw.target),
+    source: str(raw.source),
+    excerpt: str(raw.excerpt),
+    by: str(raw.by),
+    duplicate_of: str(raw.duplicate_of),
+    status: str(raw.status, "pending"),
+    reason: str(raw.reason),
+    written: str(raw.written),
+    unsupported: strings(raw.unsupported),
+    evidence_sha: str(raw.evidence_sha),
+    commit: str(raw.commit),
+    files,
+    merged_into: str(raw.merged_into),
+    also: [],
+  };
+}
+
+/** `proposals._read`: one JSON object per line; a torn or foreign line is skipped. */
+const readJsonLines = (text: string) =>
+  text.split(/\r?\n|\r/).flatMap((line) => {
+    const value = Format.parseJsonObject(line);
+    return value ? [value] : [];
+  });
+
+const toProposalView = (p: Proposal): TareProposal => ({
+  id: p.id,
+  kind: (KINDS as ReadonlyArray<string>).includes(p.kind)
+    ? (p.kind as TareProposal["kind"])
+    : "finding",
+  text: p.text,
+  at: p.at,
+  when: p.when,
+  scope: p.scope,
+  projects: p.projects,
+  tools: p.tools,
+  why: p.why,
+  how: p.how,
+  target: p.target,
+  source: p.source,
+  excerpt: p.excerpt,
+  by: p.by,
+  duplicateOf: p.duplicate_of,
+  unsupported: p.unsupported,
+  also: p.also,
+});
+
+/** A SKILL.md's or agent's `name` and `description`, folded YAML included. */
+function readCapabilityFront(text: string) {
+  const split = Format.splitFrontmatter(text);
+  if (!split) return { name: "", description: "" };
+  const name = Format.prefsScalar(split.front, "name").replace(/^["']|["']$/g, "");
+  let description = Format.prefsScalar(split.front, "description");
+  if (/^[>|][+-]?$/.test(description)) {
+    const lines = split.front.split("\n");
+    const at = lines.findIndex((line) => line.startsWith("description:"));
+    const folded: string[] = [];
+    for (const line of lines.slice(at + 1)) {
+      if (!/^\s/.test(line)) break;
+      folded.push(line.trim());
+    }
+    description = folded.join(" ");
+  }
+  return { name, description: description.replace(/^["']|["']$/g, "").trim() };
+}
+
+export class TareLibrary extends Context.Service<
+  TareLibrary,
+  {
+    /** Findings and preferences on disk, with the proposals waiting for a decision. */
+    readonly listMemory: Effect.Effect<TareMemoryList, TareLibraryError>;
+    readonly listProposals: Effect.Effect<ReadonlyArray<TareProposal>, TareLibraryError>;
+    readonly listSkills: Effect.Effect<TareSkillList, TareLibraryError>;
+    /** Still true: active again, dated, review pushed on, pin dropped (`lifecycle.confirm`). */
+    readonly confirm: (name: string) => Effect.Effect<void, TareLibraryError>;
+    readonly archive: (name: string, reason: string) => Effect.Effect<void, TareLibraryError>;
+    /** Write what a proposal says (`proposals.accept`). */
+    readonly keep: (id: string) => Effect.Effect<void, TareLibraryError>;
+    /** Keep it in the developer's words (`proposals.revise`). */
+    readonly keepRevised: (
+      id: string,
+      text: string,
+      notes: string,
+    ) => Effect.Effect<void, TareLibraryError>;
+    readonly reject: (id: string, reason: string) => Effect.Effect<void, TareLibraryError>;
+  }
+>()("@t3tools/tare-library/TareLibrary") {}
+
+const fail = (operation: string, reason: TareLibraryError["reason"], detail: string) =>
+  new TareLibraryError({ operation, reason, detail });
+
+const io = (operation: string) => (cause: unknown) =>
+  new TareLibraryError({
+    operation,
+    reason: "io",
+    detail: "tare's files could not be read or written.",
+    cause,
+  });
+
+export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibraryOptions) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const home = options.claudeHome;
+  const brainDir = path.join(home, "brain");
+  const findingsDir = path.join(brainDir, "findings");
+  const prefsDir = path.join(brainDir, "preferences");
+  const journalPath = path.join(brainDir, "proposals.jsonl");
+  const decisionsPath = path.join(brainDir, "decisions.jsonl");
+  const tareDir = path.join(home, "tare");
+  const pinsPath = path.join(tareDir, "pins.json");
+
+  const readIfPresent = (file: string) =>
+    fs.readFileString(file).pipe(
+      Effect.asSome,
+      Effect.catchTags({
+        PlatformError: (error) =>
+          error.reason._tag === "NotFound" ? Effect.succeedNone : Effect.fail(error),
+      }),
+    );
+
+  const listMarkdown = (dir: string) =>
+    fs.readDirectory(dir).pipe(
+      Effect.map((names) => names.filter((name) => name.endsWith(".md")).toSorted()),
+      Effect.catchTags({
+        PlatformError: (error) =>
+          error.reason._tag === "NotFound" ? Effect.succeed([] as string[]) : Effect.fail(error),
+      }),
+    );
+
+  const fileDay = (file: string, fallback: number) =>
+    fs.stat(file).pipe(
+      Effect.map((info) =>
+        Format.localDay(
+          Option.match(info.mtime, { onNone: () => fallback, onSome: (at) => at.getTime() }),
+        ),
+      ),
+      Effect.orElseSucceed(() => Format.localDay(fallback)),
+    );
+
+  const today = Clock.currentTimeMillis.pipe(Effect.map(Format.localDay));
+
+  const allProposals = Effect.gen(function* () {
+    const decided = new Map<string, Record<string, unknown>>();
+    for (const d of readJsonLines(
+      Option.getOrElse(yield* readIfPresent(decisionsPath), () => ""),
+    )) {
+      if (typeof d.id === "string") decided.set(d.id, d);
+    }
+    const journal = Option.getOrElse(yield* readIfPresent(journalPath), () => "");
+    return readJsonLines(journal).flatMap((raw) => {
+      const p = readProposal(raw);
+      if (!p) return [];
+      const d = decided.get(p.id);
+      if (d) {
+        p.status = str(d.status, p.status);
+        p.reason = str(d.reason);
+        p.written = str(d.written);
+        if (typeof d.text === "string" && d.text) p.text = d.text;
+      }
+      return [p];
+    });
+  });
+
+  /** `proposals.pending`: one card per subject, folded proposals riding on their card. */
+  const pendingCards = (all: ReadonlyArray<Proposal>) => {
+    const waiting = all.filter((p) => p.status === "pending").map((p) => ({ ...p, also: [] }));
+    const cards = new Map<string, Proposal>();
+    for (const p of waiting) if (!p.merged_into) cards.set(p.id, p);
+    for (const p of waiting) {
+      const head = cards.get(p.merged_into);
+      if (head) {
+        head.also.push({ id: p.id, text: p.text, by: p.by, source: p.source, excerpt: p.excerpt });
+      } else if (p.merged_into) {
+        p.merged_into = "";
+        cards.set(p.id, p);
+      }
+    }
+    return [...cards.values()];
+  };
+
+  const getProposal = Effect.fn("TareLibrary.getProposal")(function* (
+    operation: string,
+    ref: string,
+  ) {
+    const wanted = ref.trim();
+    const all = yield* allProposals;
+    const hits = wanted ? all.filter((p) => p.id.startsWith(wanted)) : [];
+    if (hits.length !== 1) {
+      return yield* fail(
+        operation,
+        hits.length === 0 ? "not-found" : "invalid",
+        hits.length === 0
+          ? "No proposal has that id."
+          : `That id matches ${hits.length} proposals; give more of it.`,
+      );
+    }
+    return { proposal: hits[0]!, all };
+  });
+
+  const appendDecision = (record: Record<string, unknown>) =>
+    fs
+      .makeDirectory(brainDir, { recursive: true })
+      .pipe(
+        Effect.andThen(
+          fs.writeFileString(decisionsPath, `${Format.pythonJson(record)}\n`, { flag: "a" }),
+        ),
+      );
+
+  /** `lifecycle.find`: a finding first, then a preference, by file name. */
+  const findEntry = Effect.fn("TareLibrary.findEntry")(function* (operation: string, name: string) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.includes("..")) {
+      return yield* fail(operation, "invalid", "That is not the name of a finding or preference.");
+    }
+    for (const dir of [findingsDir, prefsDir]) {
+      const file = path.join(dir, `${name}.md`);
+      if (yield* fs.exists(file)) return file;
+    }
+    return yield* fail(operation, "not-found", `No finding or preference is called ${name}.`);
+  });
+
+  const updatePins = Effect.fn("TareLibrary.updatePins")(function* (
+    change: (pins: Record<string, unknown>) => void,
+  ) {
+    yield* fs.makeDirectory(tareDir, { recursive: true });
+    // The Python opens this to flock it; it is created (empty) the same way here.
+    yield* fs.writeFileString(path.join(tareDir, "pins.lock"), "");
+    const current = yield* readIfPresent(pinsPath);
+    const pins = Option.isSome(current) ? (Format.parseJsonObject(current.value) ?? {}) : {};
+    change(pins);
+    const tmp = path.join(tareDir, "pins.tmp");
+    yield* fs.writeFileString(tmp, Format.pythonJsonIndented(pins));
+    yield* fs.rename(tmp, pinsPath);
+  });
+
+  /** `lifecycle.set_status`. */
+  const setStatus = Effect.fn("TareLibrary.setStatus")(function* (
+    operation: string,
+    name: string,
+    status: "active" | "contested" | "archived",
+    note: string,
+  ) {
+    const file = yield* findEntry(operation, name);
+    let text = yield* fs.readFileString(file);
+    text = Format.setFrontmatterKey(text, "status", status);
+    text = Format.setFrontmatterKey(text, "status_note", status !== "active" ? note : "");
+    if (status === "active") {
+      const day = yield* today;
+      text = Format.setFrontmatterKey(text, "last_confirmed", Format.formatDay(day));
+      const scope = /^scope:\s*(\w+)/m.exec(text)?.[1] ?? "project";
+      text = Format.setFrontmatterKey(text, "review_by", Format.reviewAfter(scope, day));
+    }
+    yield* fs.writeFileString(file, text);
+    return file;
+  });
+
+  /** `prefs.remember`, as `proposals.accept` calls it: validated, merged, or refused. */
+  const remember = Effect.fn("TareLibrary.remember")(function* (
+    operation: string,
+    p: Proposal,
+    text: string,
+  ) {
+    const body = text.trim();
+    if (!body) return yield* fail(operation, "invalid", "A preference needs the choice itself.");
+    const terms = Format.cleanTerms(p.when);
+    if (terms.length === 0) {
+      return yield* fail(operation, "invalid", "A preference needs a term saying when it applies.");
+    }
+    const unmatchable = terms.filter((t) => !Format.termCanMatch(t));
+    if (unmatchable.length > 0) {
+      return yield* fail(
+        operation,
+        "invalid",
+        `No letters or digits to match on in: ${unmatchable.join(", ")}`,
+      );
+    }
+    if (!(Format.SCOPES as ReadonlyArray<string>).includes(p.scope)) {
+      return yield* fail(operation, "invalid", `Scope must be universal, tool or project.`);
+    }
+    const toolNames = Format.cleanTerms(p.tools);
+    const projectNames = Format.cleanTerms(p.projects);
+    const short = [...terms, ...(p.scope === "tool" ? toolNames : [])].filter(
+      (t) => t.replace(/[^A-Za-z0-9]/g, "").length < Format.MIN_TERM_CHARS,
+    );
+    if (short.length > 0) {
+      return yield* fail(
+        operation,
+        "invalid",
+        `Too short to tell from an ordinary word: ${short.join(", ")}`,
+      );
+    }
+    if (p.scope === "project" && projectNames.length === 0) {
+      return yield* fail(
+        operation,
+        "invalid",
+        "A project-scoped preference has to name its project.",
+      );
+    }
+    const slug = Format.preferenceSlug(body);
+    if (!slug) return yield* fail(operation, "invalid", "Could not derive a name for it.");
+    const file = path.join(prefsDir, `${slug}.md`);
+    const original = yield* readIfPresent(file);
+    if (Option.isSome(original)) {
+      const existing = Format.parsePreference(slug, original.value);
+      if (!existing) {
+        return yield* fail(operation, "conflict", `${slug}.md exists and is not a preference.`);
+      }
+      if (existing.body.trim() !== body) {
+        return yield* fail(
+          operation,
+          "conflict",
+          `A different preference is already saved as ${slug}. Edit that one instead.`,
+        );
+      }
+      const differs: string[] = [];
+      if (p.scope !== existing.scope) differs.push(`scope is ${existing.scope}, not ${p.scope}`);
+      for (const [label, asked, have] of [
+        ["tools", toolNames, existing.tools],
+        ["projects", projectNames, existing.projects],
+      ] as const) {
+        const added = asked.filter((a) => !have.some((h) => h.toLowerCase() === a.toLowerCase()));
+        if (added.length > 0 && differs.length === 0) {
+          differs.push(`${label} are [${have.join(", ")}], without ${added.join(", ")}`);
+        }
+      }
+      if (differs.length > 0) {
+        return yield* fail(
+          operation,
+          "conflict",
+          `This choice is already saved as ${slug} and applies differently: its ${differs.join("; its ")}.`,
+        );
+      }
+      const merged = Format.cleanTerms([...existing.appliesWhen, ...terms]);
+      if (merged.join("\u0000") !== existing.appliesWhen.join("\u0000")) {
+        yield* fs.writeFileString(file, Format.replaceAppliesWhen(original.value, merged));
+      }
+      return file;
+    }
+    yield* fs.makeDirectory(prefsDir, { recursive: true });
+    const now = yield* Clock.currentTimeMillis;
+    yield* fs.writeFileString(
+      file,
+      Format.renderPreferenceFile({
+        name: slug,
+        scope: p.scope,
+        appliesWhen: terms,
+        tools: toolNames,
+        projects: projectNames,
+        learned: Format.utcMonth(now),
+        source: p.source.replace(/\s+/g, " ").trim(),
+        body,
+      }),
+    );
+    return file;
+  });
+
+  /** `proposals._receipt`: date a preference's evidence and pin the files the claim names. */
+  const receipt = Effect.fn("TareLibrary.receipt")(function* (file: string, p: Proposal) {
+    const day = yield* today;
+    if (p.kind === "preference") {
+      let text = yield* fs.readFileString(file);
+      if (p.evidence_sha) text = Format.setFrontmatterKey(text, "evidence_sha", p.evidence_sha);
+      if (p.commit) text = Format.setFrontmatterKey(text, "commit", p.commit);
+      text = Format.setFrontmatterKey(text, "review_by", Format.reviewAfter(p.scope, day));
+      yield* fs.writeFileString(file, text);
+    }
+    const files = Object.fromEntries(Object.entries(p.files).filter(([, blob]) => blob));
+    const stem = path.basename(file, ".md");
+    if (!stem || Object.keys(files).length === 0) return;
+    const now = yield* Clock.currentTimeMillis;
+    yield* updatePins((pins) => {
+      pins[stem] = { files, commit: p.commit, at: Format.utcIsoSeconds(now) };
+    });
+  });
+
+  const writeFinding = Effect.fn("TareLibrary.writeFinding")(function* (
+    operation: string,
+    p: Proposal,
+  ) {
+    const name = Format.findingSlug(p.text);
+    const file = path.join(findingsDir, `${name}.md`);
+    if (!name) return yield* fail(operation, "invalid", "Could not derive a name for it.");
+    if (yield* fs.exists(file)) {
+      return yield* fail(operation, "conflict", `A finding is already saved as ${name}.`);
+    }
+    const day = yield* today;
+    yield* fs.makeDirectory(findingsDir, { recursive: true });
+    yield* fs.writeFileString(
+      file,
+      Format.renderFindingFile({
+        name,
+        scope: p.scope,
+        tools: p.tools,
+        projects: p.projects,
+        tags: p.tags,
+        source: p.source,
+        accepted: Format.formatDay(day),
+        reviewBy: Format.reviewAfter(p.scope, day),
+        evidenceSha: p.evidence_sha,
+        commit: p.commit,
+        text: p.text,
+        why: p.why,
+        how: p.how,
+        excerpt: p.excerpt,
+      }),
+    );
+    return file;
+  });
+
+  const supersede = Effect.fn("TareLibrary.supersede")(function* (
+    operation: string,
+    target: string,
+    by: string,
+  ) {
+    const file = yield* findEntry(operation, target);
+    const text = yield* fs.readFileString(file);
+    yield* fs.writeFileString(file, Format.setSuperseded(text, by));
+    return file;
+  });
+
+  /** `proposals.accept`, with `revision` when the developer kept it in their own words. */
+  const accept = Effect.fn("TareLibrary.accept")(function* (
+    operation: string,
+    p: Proposal,
+    all: ReadonlyArray<Proposal>,
+    revision?: { readonly text: string; readonly notes: string; readonly original: string },
+  ) {
+    if (p.status !== "pending") {
+      return yield* fail(operation, "decided", `That proposal was already ${p.status}.`);
+    }
+    if (p.merged_into) {
+      return yield* fail(
+        operation,
+        "decided",
+        `That proposal is part of ${p.merged_into.slice(0, 8)}; decide that one.`,
+      );
+    }
+    let written: string;
+    if (p.kind === "finding") {
+      written = yield* writeFinding(operation, p);
+    } else if (p.kind === "preference") {
+      const text =
+        p.text +
+        (p.why ? `\n\n**Why:** ${p.why}` : "") +
+        (p.how ? `\n\n**How to apply:** ${p.how}` : "");
+      written = yield* remember(operation, p, text);
+    } else if (p.kind === "contest") {
+      written = yield* setStatus(operation, p.target, "contested", p.text);
+    } else if (p.kind === "supersede") {
+      written = yield* supersede(operation, p.target, p.text.trim());
+    } else {
+      return yield* fail(operation, "invalid", `tare does not know a ${p.kind} proposal.`);
+    }
+    if (p.kind === "finding" || p.kind === "preference") {
+      // The Python writes the entry first and lets a failed pin go: it is taken on first use.
+      yield* receipt(written, p).pipe(Effect.ignore);
+    }
+    const at = new Format.PyFloat((yield* Clock.currentTimeMillis) / 1000);
+    yield* appendDecision({ id: p.id, status: "accepted", at, written, ...revision });
+    for (const q of all) {
+      if (q.status === "pending" && q.merged_into === p.id) {
+        yield* appendDecision({
+          id: q.id,
+          status: "accepted",
+          at,
+          written,
+          reason: `with ${p.id.slice(0, 8)}`,
+        });
+      }
+    }
+  });
+
+  const listProposals = allProposals.pipe(
+    Effect.map((all) => pendingCards(all).map(toProposalView)),
+    Effect.mapError(io("listProposals")),
+    Effect.withSpan("TareLibrary.listProposals"),
+  );
+
+  const listMemory = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    const day = Format.localDay(now);
+    const all = yield* allProposals;
+    const evidenceFromProposal = new Map<string, Proposal>();
+    for (const p of all) {
+      if (p.status === "accepted" && p.written && p.excerpt) {
+        evidenceFromProposal.set(path.basename(p.written, ".md"), p);
+      }
+    }
+    const injected = new Map<string, { total: number; recent: number }>();
+    const log = Option.getOrElse(
+      yield* readIfPresent(path.join(tareDir, "injections.jsonl")),
+      () => "",
+    );
+    for (const line of readJsonLines(log)) {
+      const at = Date.parse(str(line.at));
+      for (const name of strings(line.names)) {
+        const count = injected.get(name) ?? { total: 0, recent: 0 };
+        count.total += 1;
+        if (!Number.isNaN(at) && now - at <= RECENT_MS) count.recent += 1;
+        injected.set(name, count);
+      }
+    }
+    const entries: TareMemoryEntry[] = [];
+    for (const [dir, kind] of [
+      [findingsDir, "finding"],
+      [prefsDir, "preference"],
+    ] as const) {
+      for (const fileName of yield* listMarkdown(dir)) {
+        const file = path.join(dir, fileName);
+        const text = yield* fs.readFileString(file).pipe(Effect.option);
+        if (Option.isNone(text)) continue;
+        const stem = fileName.slice(0, -3);
+        const item =
+          kind === "finding"
+            ? Format.parseFinding(stem, text.value)
+            : Format.parsePreference(stem, text.value);
+        if (!item) continue;
+        const reviewBy = Format.reviewDate(item, yield* fileDay(file, now));
+        const proposal = evidenceFromProposal.get(stem);
+        const counts = injected.get(item.name) ?? { total: 0, recent: 0 };
+        const status = (["active", "contested", "archived"] as const).find(
+          (s) => s === item.status,
+        );
+        entries.push({
+          // Actions find an entry by its file name, which is also what the Python matches.
+          name: stem,
+          kind,
+          summary: item.summary,
+          body: item.body,
+          scope: item.scope,
+          projects: item.projects,
+          tools: item.tools,
+          appliesWhen: item.kind === "preference" ? item.appliesWhen : [],
+          status: status ?? "active",
+          statusNote: item.statusNote,
+          confidence: item.kind === "finding" ? item.confidence : null,
+          supersededBy: item.supersededBy,
+          evidence:
+            (item.kind === "finding" ? Format.evidenceInBody(item.body) : null) ??
+            proposal?.excerpt ??
+            null,
+          source: item.source || proposal?.source || "",
+          commit: item.commit || proposal?.commit || null,
+          savedOn: (item.kind === "finding" ? item.accepted : "") || item.learned || null,
+          lastConfirmed: item.lastConfirmed || null,
+          reviewBy,
+          due: item.status !== "archived" && reviewBy <= Format.formatDay(day),
+          injected: counts.total,
+          injectedRecently: counts.recent,
+        });
+      }
+    }
+    return { entries, proposals: pendingCards(all).map(toProposalView) };
+  }).pipe(Effect.mapError(io("listMemory")), Effect.withSpan("TareLibrary.listMemory"));
+
+  const readCapability = (file: string) =>
+    fs.readFileString(file).pipe(
+      Effect.map((text) => ({
+        ...readCapabilityFront(text),
+        drafted: text.includes("Drafted by tare"),
+      })),
+      Effect.option,
+    );
+
+  const skillDirs = (dir: string) =>
+    fs.readDirectory(dir).pipe(Effect.orElseSucceed(() => [] as string[]));
+
+  const listSkills = Effect.gen(function* () {
+    const found: Array<
+      Omit<TareSkill, "offered" | "usedAfterOffer" | "invocations" | "lastUsed" | "needsFix">
+    > = [];
+    const add = Effect.fn("TareLibrary.addCapability")(function* (input: {
+      readonly file: string;
+      readonly fallbackName: string;
+      readonly kind: "skill" | "agent";
+      readonly origin: TareSkill["origin"];
+      readonly plugin: string | null;
+      readonly pluginKey: string | null;
+      readonly state: TareSkill["state"];
+    }) {
+      const read = yield* readCapability(input.file);
+      if (Option.isNone(read)) return;
+      const name = read.value.name || input.fallbackName;
+      found.push({
+        id: `${input.kind}:${input.pluginKey ? `${input.pluginKey}:` : ""}${name}`,
+        name: input.plugin ? `${input.plugin}:${name}` : name,
+        kind: input.kind,
+        origin: input.origin,
+        plugin: input.plugin,
+        state: input.state,
+        description: read.value.description,
+        path: input.file,
+        draftedByTare: input.origin === "draft" || read.value.drafted,
+      });
+    });
+
+    for (const dir of (yield* skillDirs(path.join(home, "skills"))).toSorted()) {
+      const file = path.join(home, "skills", dir, "SKILL.md");
+      if (yield* fs.exists(file)) {
+        yield* add({
+          file,
+          fallbackName: dir,
+          kind: "skill",
+          origin: "user",
+          plugin: null,
+          pluginKey: null,
+          state: "live",
+        });
+      }
+    }
+    for (const entry of (yield* skillDirs(path.join(home, "agents"))).toSorted()) {
+      if (!entry.endsWith(".md")) continue;
+      yield* add({
+        file: path.join(home, "agents", entry),
+        fallbackName: entry.slice(0, -3),
+        kind: "agent",
+        origin: "user",
+        plugin: null,
+        pluginKey: null,
+        state: "live",
+      });
+    }
+
+    const settings = yield* readJsonObject(path.join(home, "settings.json"));
+    const enabled = (settings.enabledPlugins ?? {}) as Record<string, unknown>;
+    const installed = yield* readJsonObject(path.join(home, "plugins", "installed_plugins.json"));
+    const plugins = (installed.plugins ?? {}) as Record<string, unknown>;
+    for (const key of Object.keys(plugins).toSorted()) {
+      const installs = plugins[key];
+      const first = Array.isArray(installs) ? (installs[0] as Record<string, unknown>) : undefined;
+      const installPath = str(first?.installPath);
+      if (!installPath) continue;
+      const plugin = key.split("@")[0] ?? key;
+      const state = enabled[key] === false ? "shelved" : "live";
+      const skillsRoot = path.join(installPath, "skills");
+      const listed = yield* fs
+        .readDirectory(skillsRoot, { recursive: true })
+        .pipe(Effect.orElseSucceed(() => [] as string[]));
+      for (const relative of listed.toSorted()) {
+        if (path.basename(relative) !== "SKILL.md" || relative.includes("node_modules")) continue;
+        yield* add({
+          file: path.join(skillsRoot, relative),
+          fallbackName: path.basename(path.dirname(path.join(skillsRoot, relative))),
+          kind: "skill",
+          origin: "plugin",
+          plugin,
+          pluginKey: key,
+          state,
+        });
+      }
+      for (const entry of (yield* skillDirs(path.join(installPath, "agents"))).toSorted()) {
+        if (!entry.endsWith(".md")) continue;
+        yield* add({
+          file: path.join(installPath, "agents", entry),
+          fallbackName: entry.slice(0, -3),
+          kind: "agent",
+          origin: "plugin",
+          plugin,
+          pluginKey: key,
+          state,
+        });
+      }
+    }
+
+    const manifest = yield* readJsonObject(path.join(home, "vault", "manifest.json"));
+    for (const [vaultKind, kind] of [
+      ["skills", "skill"],
+      ["agents", "agent"],
+    ] as const) {
+      const keys = (manifest[vaultKind] ?? {}) as Record<string, { restored?: unknown }>;
+      for (const key of Object.keys(keys).toSorted()) {
+        if (keys[key]?.restored === true) continue;
+        yield* add({
+          file:
+            kind === "skill"
+              ? path.join(home, "vault", "skills", key, "SKILL.md")
+              : path.join(home, "vault", "agents", `${key}.md`),
+          fallbackName: key,
+          kind,
+          origin: "user",
+          plugin: null,
+          pluginKey: null,
+          state: "shelved",
+        });
+      }
+    }
+
+    const draftsDir = path.join(tareDir, "skill-drafts");
+    for (const dir of (yield* skillDirs(draftsDir)).toSorted()) {
+      yield* add({
+        file: path.join(draftsDir, dir, "SKILL.md"),
+        fallbackName: dir,
+        kind: "skill",
+        origin: "draft",
+        plugin: null,
+        pluginKey: null,
+        state: "draft",
+      });
+    }
+
+    const dbPath = yield* indexPath;
+    const use: ReadonlyMap<string, SkillUse> = Option.isSome(dbPath)
+      ? yield* Effect.try({
+          try: () => readSkillUse(dbPath.value),
+          catch: io("listSkills"),
+        }).pipe(Effect.orElseSucceed(() => new Map<string, SkillUse>()))
+      : new Map<string, SkillUse>();
+    const skills = found.map((skill): TareSkill => {
+      const counts = use.get(skill.id);
+      const offered = counts?.offered ?? 0;
+      const usedAfterOffer = counts?.usedAfterOffer ?? 0;
+      return {
+        ...skill,
+        offered,
+        usedAfterOffer,
+        invocations: counts?.invocations ?? 0,
+        lastUsed: counts?.lastUsed ?? null,
+        needsFix:
+          skill.state === "live" && offered >= MIN_OFFERS && usedAfterOffer / offered < 1 / 3,
+      };
+    });
+    return { skills, indexed: Option.isSome(dbPath) };
+  }).pipe(Effect.mapError(io("listSkills")), Effect.withSpan("TareLibrary.listSkills"));
+
+  /** `paths.db_path`: `tare.db`, or the older `harness.db` when it is the only one. */
+  const indexPath = Effect.gen(function* () {
+    const current = path.join(home, "tare.db");
+    if (yield* fs.exists(current)) return Option.some(current);
+    const old = path.join(home, "harness.db");
+    return (yield* fs.exists(old)) ? Option.some(old) : Option.none<string>();
+  });
+
+  function readJsonObject(file: string) {
+    return readIfPresent(file).pipe(
+      Effect.map((text) => (Option.isSome(text) ? (Format.parseJsonObject(text.value) ?? {}) : {})),
+      Effect.orElseSucceed((): Record<string, unknown> => ({})),
+    );
+  }
+
+  const mapIo =
+    (operation: string) =>
+    <A, R>(effect: Effect.Effect<A, TareLibraryError | PlatformError.PlatformError, R>) =>
+      effect.pipe(
+        Effect.mapError((error) => (isTareLibraryError(error) ? error : io(operation)(error))),
+      );
+
+  const confirm = Effect.fn("TareLibrary.confirm")(function* (name: string) {
+    yield* setStatus("confirm", name, "active", "");
+    yield* updatePins((pins) => {
+      delete pins[name];
+    }).pipe(Effect.ignore);
+  }, mapIo("confirm"));
+
+  const archive = Effect.fn("TareLibrary.archive")(function* (name: string, reason: string) {
+    if (!reason.trim()) return yield* fail("archive", "invalid", "Say why it is archived.");
+    yield* setStatus("archive", name, "archived", reason);
+  }, mapIo("archive"));
+
+  const keep = Effect.fn("TareLibrary.keep")(function* (id: string) {
+    const { proposal, all } = yield* getProposal("keep", id);
+    yield* accept("keep", proposal, all);
+  }, mapIo("keep"));
+
+  const keepRevised = Effect.fn("TareLibrary.keepRevised")(function* (
+    id: string,
+    text: string,
+    notes: string,
+  ) {
+    const revised = Format.collapse(text);
+    if (!revised) return yield* fail("keepRevised", "invalid", "Give the text to keep.");
+    const { proposal, all } = yield* getProposal("keepRevised", id);
+    if (proposal.status !== "pending") {
+      return yield* fail("keepRevised", "decided", `That proposal was already ${proposal.status}.`);
+    }
+    const original = proposal.text;
+    yield* accept("keepRevised", { ...proposal, text: revised }, all, {
+      text: revised,
+      notes: Format.collapse(notes),
+      original,
+    });
+  }, mapIo("keepRevised"));
+
+  const reject = Effect.fn("TareLibrary.reject")(function* (id: string, reason: string) {
+    const { proposal, all } = yield* getProposal("reject", id);
+    if (proposal.status !== "pending") {
+      return yield* fail("reject", "decided", `That proposal was already ${proposal.status}.`);
+    }
+    if (proposal.merged_into) {
+      return yield* fail(
+        "reject",
+        "decided",
+        `That proposal is part of ${proposal.merged_into.slice(0, 8)}; decide that one.`,
+      );
+    }
+    const why = Format.collapse(reason);
+    if (!why) return yield* fail("reject", "invalid", "Say why, so it is not proposed again.");
+    const at = new Format.PyFloat((yield* Clock.currentTimeMillis) / 1000);
+    yield* appendDecision({ id: proposal.id, status: "rejected", at, reason: why });
+    for (const q of all) {
+      if (q.status === "pending" && q.merged_into === proposal.id) {
+        yield* appendDecision({ id: q.id, status: "rejected", at, reason: why });
+      }
+    }
+  }, mapIo("reject"));
+
+  return TareLibrary.of({
+    listMemory,
+    listProposals,
+    listSkills,
+    confirm,
+    archive,
+    keep,
+    keepRevised,
+    reject,
+  });
+});
+
+export const layer = (options: TareLibraryOptions) => Layer.effect(TareLibrary, make(options));

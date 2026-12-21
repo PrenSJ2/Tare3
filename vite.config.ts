@@ -416,6 +416,8 @@ export default defineConfig({
       "apps/mobile-nitro/Modules/T3Highlights/lexer/Vendor/**",
       "apps/mobile-nitro/Modules/T3Highlights/lexer/generated/**",
       "*.icon/**",
+      // Written by the Python tare; tests compare them byte for byte.
+      "packages/tare-library/test/fixtures/**",
     ],
     sortPackageJson: {},
     overrides: [

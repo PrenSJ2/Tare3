@@ -1,0 +1,101 @@
+{
+  "pending": [
+    {
+      "id": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "finding",
+      "text": "Production sends use the SES set nearbound-ses-production.",
+      "also": [
+        "02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "id": "03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "preference",
+      "text": "Websites are built with SST and deployed to AWS.",
+      "also": []
+    },
+    {
+      "id": "04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "preference",
+      "text": "Use uv for Python, never pip.",
+      "also": []
+    },
+    {
+      "id": "05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "contest",
+      "text": "the guard now checks 14 tools",
+      "also": []
+    },
+    {
+      "id": "06aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "supersede",
+      "text": "login-shell-finds-old-tare-v2",
+      "also": []
+    },
+    {
+      "id": "07aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "finding",
+      "text": "The NVR backup is the second copy.",
+      "also": []
+    }
+  ],
+  "findings": [
+    {
+      "name": "cache-fallback-hides-outage",
+      "scope": "universal",
+      "summary": "A job that falls back to its cache and exits 0 reports success for as long as the cache holds.",
+      "projects": [
+        "cctv"
+      ],
+      "status": "active",
+      "review": "2027-12-21"
+    },
+    {
+      "name": "login-shell-finds-old-tare",
+      "scope": "project",
+      "summary": "A login shell finds the old tare in Homebrew first; reinstall with uv tool and check `which -a tare`.",
+      "projects": [
+        "tare"
+      ],
+      "status": "active",
+      "review": "2026-11-12"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "sign-only-with-team-4579tv9pfj",
+      "scope": "project",
+      "summary": "Sign only with team 4579TV9PFJ.",
+      "applies_when": [
+        "codesign",
+        "signing"
+      ],
+      "projects": [
+        "tare",
+        "visi"
+      ],
+      "review": "2027-03-01"
+    },
+    {
+      "name": "use-uv-for-python-never-pip",
+      "scope": "universal",
+      "summary": "Use uv for Python, never pip.",
+      "applies_when": [
+        "python",
+        "pip install"
+      ],
+      "projects": [],
+      "review": "2027-12-01"
+    }
+  ],
+  "ids": {
+    "find": "01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fold": "02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "pref": "03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "merge": "04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contest": "05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "super": "06aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "rev": "07aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "old": "08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
