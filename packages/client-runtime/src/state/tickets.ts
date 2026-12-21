@@ -42,7 +42,7 @@ export const TICKET_BOARD_COLUMNS: ReadonlyArray<TicketColumn> = [
 ];
 
 /** Top to bottom in a sidebar: what is moving first, what is finished last. */
-export const TICKET_SIDEBAR_COLUMNS: ReadonlyArray<TicketColumn> = [
+const TICKET_SIDEBAR_COLUMNS: ReadonlyArray<TicketColumn> = [
   "inProgress",
   "review",
   "ready",
@@ -110,7 +110,7 @@ export type TicketRef = Pick<
  * A ticket's identity. Local tickets are numbered per project, so two projects' T-1 are different
  * tickets even though their tracker, host and scope match.
  */
-export function ticketIdentity(ticket: Omit<TicketRef, "url" | "displayKey" | "title">): string {
+function ticketIdentity(ticket: Omit<TicketRef, "url" | "displayKey" | "title">): string {
   const key = threadIssueKeyOf(ticket);
   return ticket.tracker === "local" ? `${key}\u0000${ticket.projectId}` : key;
 }

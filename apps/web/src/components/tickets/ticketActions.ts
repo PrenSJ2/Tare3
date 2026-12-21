@@ -32,7 +32,7 @@ function liveDraft(draftId: string) {
 }
 
 /** The project's orchestrator thread, or the draft that will become it. */
-export function findProjectOrchestrator(projectRef: ScopedProjectRef) {
+function findProjectOrchestrator(projectRef: ScopedProjectRef) {
   const thread = readThreadShells().find(
     (shell) =>
       shell.environmentId === projectRef.environmentId &&
