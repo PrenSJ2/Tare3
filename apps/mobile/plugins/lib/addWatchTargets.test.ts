@@ -73,7 +73,7 @@ it("adds the watch app and complication, embedded in the iPhone app, once", () =
   expect(settings).toHaveLength(4);
   expect(new Set(settings.map((entry) => entry.DEVELOPMENT_TEAM))).toEqual(new Set(["4579TV9PFJ"]));
   expect(new Set(settings.map((entry) => unquote(entry.PRODUCT_BUNDLE_IDENTIFIER)))).toEqual(
-    new Set(["dev.tare.tare3.watchkitapp", "dev.tare.tare3.watchkitapp.complication"]),
+    new Set(["dev.tare.tare3.watchkitapp", "dev.tare.tare3.watchkitapp.needsyou"]),
   );
   expect(settings.every((entry) => entry.WATCHOS_DEPLOYMENT_TARGET === "10.0")).toBe(true);
 

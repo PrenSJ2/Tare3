@@ -277,7 +277,7 @@ function addWatchTargets(proj, opts) {
       LD_RUNPATH_SEARCH_PATHS: quote(
         "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks",
       ),
-      PRODUCT_BUNDLE_IDENTIFIER: quote(`${opts.bundleIdentifier}.complication`),
+      PRODUCT_BUNDLE_IDENTIFIER: quote(`${opts.bundleIdentifier}.needsyou`),
     },
   );
 

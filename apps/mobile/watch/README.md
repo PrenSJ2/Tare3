@@ -7,11 +7,11 @@ It is part of the iPhone app, not a separate project. `plugins/withWatchApp.cjs`
 folders into `ios/` at prebuild and adds two targets to the iPhone app's Xcode project, embedded
 in the iPhone app:
 
-| Folder                   | Target                   | Bundle id                                     |
-| ------------------------ | ------------------------ | --------------------------------------------- |
-| `TareWatch/`             | `TareWatch` (watchOS 10) | `<iPhone bundle id>.watchkitapp`              |
-| `TareWatchComplication/` | `TareWatchComplication`  | `<iPhone bundle id>.watchkitapp.complication` |
-| `Shared/`                | both                     |                                               |
+| Folder                   | Target                   | Bundle id                                 |
+| ------------------------ | ------------------------ | ----------------------------------------- |
+| `TareWatch/`             | `TareWatch` (watchOS 10) | `<iPhone bundle id>.watchkitapp`          |
+| `TareWatchComplication/` | `TareWatchComplication`  | `<iPhone bundle id>.watchkitapp.needsyou` |
+| `Shared/`                | both                     |                                           |
 
 Both sign with team 4579TV9PFJ and share the App Group `group.<iPhone bundle id>` (the widgets'
 group) so the complication can read the last snapshot. Personal Team builds leave the watch out.
@@ -36,3 +36,6 @@ Launch it in a watch simulator with `-TareWatchSampleData YES` (Debug builds) to
 without a phone. The app icon is rendered from `assets/tare3` by `vp run icons:export:tare3`.
 
 The watch app's own copy is English only for now.
+
+The complication's id ends in `.needsyou`, not `.complication`: Apple refused to register
+`dev.tare.tare3.watchkitapp.complication` for team 4579TV9PFJ ("not available").
