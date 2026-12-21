@@ -204,3 +204,102 @@ export function filterTareSkills(
         a.name.localeCompare(b.name),
     );
 }
+
+/** The phone's Memory list: what needs the developer first, then what tare keeps, then the rest. */
+export type TareMemoryGroupKey = "due" | "waiting" | "preferences" | "findings" | "set-aside";
+
+export interface TareMemoryGroup {
+  readonly key: TareMemoryGroupKey;
+  readonly rows: ReadonlyArray<TareMemoryRow>;
+}
+
+const MEMORY_GROUP_ORDER: ReadonlyArray<TareMemoryGroupKey> = [
+  "due",
+  "waiting",
+  "preferences",
+  "findings",
+  "set-aside",
+];
+
+function tareMemoryGroupOf(row: TareMemoryRow): TareMemoryGroupKey {
+  switch (tareMemoryRowState(row)) {
+    case "proposed":
+      return "waiting";
+    case "contested":
+    case "review-due":
+      return "due";
+    case "active":
+      return row.kind === "entry" && row.entry.kind === "preference" ? "preferences" : "findings";
+    case "superseded":
+    case "archived":
+      return "set-aside";
+  }
+}
+
+/** Rows in the order `tareMemoryRows` gives them, split into the groups that have any. */
+export function groupTareMemoryRows(
+  rows: ReadonlyArray<TareMemoryRow>,
+): ReadonlyArray<TareMemoryGroup> {
+  return MEMORY_GROUP_ORDER.map((key) => ({
+    key,
+    rows: rows.filter((row) => tareMemoryGroupOf(row) === key),
+  })).filter((group) => group.rows.length > 0);
+}
+
+/** The phone's Skills list: what wants fixing or deciding, then what is used, then the shelf. */
+export type TareSkillGroupKey = "needs-a-fix" | "drafts" | "used-most" | "live" | "shelved";
+
+export interface TareSkillGroup {
+  readonly key: TareSkillGroupKey;
+  readonly skills: ReadonlyArray<TareSkill>;
+}
+
+const SKILL_GROUP_ORDER: ReadonlyArray<TareSkillGroupKey> = [
+  "needs-a-fix",
+  "drafts",
+  "used-most",
+  "live",
+  "shelved",
+];
+
+function tareSkillGroupOf(skill: TareSkill): TareSkillGroupKey {
+  if (skill.needsFix) return "needs-a-fix";
+  if (skill.state === "draft") return "drafts";
+  if (skill.state === "shelved") return "shelved";
+  return skill.invocations > 0 ? "used-most" : "live";
+}
+
+export function groupTareSkills(skills: ReadonlyArray<TareSkill>): ReadonlyArray<TareSkillGroup> {
+  return SKILL_GROUP_ORDER.map((key) => ({
+    key,
+    skills: skills
+      .filter((skill) => tareSkillGroupOf(skill) === key)
+      .sort(
+        (a, b) =>
+          (key === "used-most" ? b.invocations - a.invocations : 0) || a.name.localeCompare(b.name),
+      ),
+  })).filter((group) => group.skills.length > 0);
+}
+
+const dayFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A `YYYY-MM-DD` day (or `YYYY-MM`) as `locale` writes it; the raw text otherwise. */
+export function formatTareLibraryDay(day: string, locale?: string): string {
+  const match = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(day);
+  if (match === null) return day;
+  const month = Number(match[2]);
+  const date = Number(match[3] ?? "1");
+  if (month < 1 || month > 12 || date < 1 || date > 31) return day;
+  const key = locale ?? "";
+  let formatter = dayFormatters.get(key);
+  if (formatter === undefined) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    dayFormatters.set(key, formatter);
+  }
+  return formatter.format(Date.UTC(Number(match[1]), month - 1, date));
+}
