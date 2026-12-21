@@ -14,7 +14,7 @@ test(
     await screen.getByText("Terminal work", { exact: false }).first().waitFor({ timeout: 120_000 });
 
     const openSettings = async (page: string) => {
-      await device.openLink(`t3code-dev://settings/${page}`, { app: "com.t3tools.t3code.dev" });
+      await device.openLink(`tare3-dev://settings/${page}`, { app: "dev.tare.tare3.dev" });
       await device.alert("accept").catch(() => {});
     };
     await openSettings("language");

@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.com.t3tools.t3code",
-          "ARK85ZXQ4Z.com.t3tools.t3code.preview",
-          "ARK85ZXQ4Z.com.t3tools.t3code.dev"
+          "4579TV9PFJ.dev.tare.tare3",
+          "4579TV9PFJ.dev.tare.tare3.preview",
+          "4579TV9PFJ.dev.tare.tare3.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

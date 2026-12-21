@@ -35,6 +35,12 @@ export function SettingsAboutRouteScreen() {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <AppSettingsSection />
+        <Text className="px-1 text-xs text-foreground-muted">
+          <T>
+            Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with,
+            endorsed by, or maintained by T3 Tools, Inc.
+          </T>
+        </Text>
       </ScrollView>
     </SettingsScreen>
   );

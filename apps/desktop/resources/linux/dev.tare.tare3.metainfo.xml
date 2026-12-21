@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.tare.tare3</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Tare3</name>
+  <summary>Tickets-first control plane for Claude Code</summary>
+  <developer id="dev.tare">
+    <name>Tare3</name>
+  </developer>
+  <description>
+    <p>
+      Tare3 is a tickets-first control plane for Claude Code: projects, tickets and the
+      Claude Code threads that work on them, on desktop, web and mobile.
+    </p>
+    <p>
+      An unofficial fork based on the T3 Code source code. Not affiliated with, endorsed by,
+      or maintained by T3 Tools, Inc.
+    </p>
+  </description>
+  <launchable type="desktop-id">tare3.desktop</launchable>
+  <icon type="stock">tare3</icon>
+  <provides>
+    <binary>tare3</binary>
+  </provides>
+  <categories>
+    <category>Development</category>
+  </categories>
+  <url type="homepage">https://github.com/PrenSJ2/Tare3</url>
+  <url type="bugtracker">https://github.com/PrenSJ2/Tare3/issues</url>
+  <url type="vcs-browser">https://github.com/PrenSJ2/Tare3</url>
+</component>
