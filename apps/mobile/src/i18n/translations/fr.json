@@ -11647,6 +11647,9 @@
   "916ef61df1b2381a": "Réessayer de charger plus de tickets",
   "ceb3277ddbff1866": "Charger plus de tickets",
   "c0a2d58ea50122a3": "Le gestionnaire de tickets l’a refusé.",
+  "7f8a501b87de7dac": "Désactiver projets et tickets d’abord",
+  "c68bd27284c78ed2": "Activer projets et tickets d’abord",
+  "fce679c6487f1cf4": "Projets et tickets d’abord",
   "f101ed3586e8039c": "Fermer la palette de commandes",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
   "dbc0288da29ce1d4": "Recherche dans les messages…",
@@ -12440,6 +12443,7 @@
   "1c86fec6cd534e04": ["Déplacer ", ["item"], " plus tard"],
   "7a9aecbb0df4bf6b": ["Déplacer ", ["item"], " vers ", ["line"]],
   "2c1b72057929c0eb": ["Retirer ", ["item"]],
+  "aebe021b1e378986": "Projets et tickets d’abord ouvre l’onglet des fils sur vos projets, chacun avec son orchestrateur et ses tickets. La recherche trouve toujours les fils.",
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "a39859173ceced06": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la liste quand ils ont besoin de vous. Tant que l’option est activée, les fils actifs sont triés par date et ne peuvent pas être déplacés.",
@@ -13326,8 +13330,92 @@
   "dccefaab6417df17": "Sortie du script de configuration",
   "b90e87f4b7125237": "Détails",
   "6f4b0e797341e214": "Configuration en arrière-plan",
+  "a7f4988d1558d36e": ["Conservé dans ", ["project"]],
+  "adbf37382b47f049": ["Envoyé vers ", ["source"], " · ", ["scope"]],
+  "f73f3c6efae36449": "Nouveau ticket",
+  "a4c844c64cf011ca": "Création…",
+  "39940d57d2b9b1e1": "Créer",
+  "13cf753e9a333e76": "Titre du ticket",
+  "f75765cde83c2aac": "Titre",
+  "eb298e53cafbfa1d": "Consignes pour l’agent",
+  "4dd9ddd923bf92f4": "Consignes pour l’agent : à quoi ressemble le travail terminé",
+  "b82f49af50ab7896": "Démarrer une conversation maintenant",
+  "4b4347a583a51a97": "Vous attend",
+  "6a3fbfc7ba0b0d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Vous attend · ", ["count"], " conversation"],
+        "other": ["Vous attend · ", ["count"], " conversations"]
+      }
+    ]
+  ],
+  "eefe874758fca6fe": "En cours",
+  "825f7f316f98b916": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["En cours · ", ["count"], " conversation"],
+        "other": ["En cours · ", ["count"], " conversations"]
+      }
+    ]
+  ],
+  "bd862e2901e43c32": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversation"],
+        "other": [["count"], " conversations"]
+      }
+    ]
+  ],
+  "f313f3a00bc29ebc": ["Ticket ", ["key"], ", ", ["title"]],
+  "2efc7caf51011416": "Pas encore de conversation",
+  "79bb11a03ea300fc": "Aucun gestionnaire de tickets",
+  "c53cf922bbc50cfd": "Tickets locaux",
+  "e39eb4e9f386bb8e": ["Tickets depuis ", ["source"], " · ", ["scope"]],
+  "9f74e4475905fad7": "Actualiser les tickets",
+  "0d40e7c213812bd1": "Ouvrir l’orchestrateur du projet",
+  "603d96806f736d1c": "Orchestrateur du projet",
+  "1bf5fbbf24130993": [
+    "Parlez de ",
+    ["project"],
+    " dans son ensemble, planifiez, créez des tickets"
+  ],
+  "d56bbee9ff587c2b": "Chargement des tickets…",
+  "1b8557f10b715142": ["Rien dans ", ["column"]],
+  "123b437d23265d63": "Démarrez une conversation sur un ticket prêt, ou demandez à l’orchestrateur quoi faire ensuite.",
+  "a1c65fa2d99406f4": "Les tickets apparaissent ici à mesure qu’ils avancent sur le tableau.",
+  "59332512081ff2c6": "Autres conversations",
+  "06b6aab7b2116acc": [
+    ["project"],
+    " n’a aucun gestionnaire où cet appareil peut créer des tickets."
+  ],
+  "9d05421baf6e6d4b": "Local",
+  "348af08b0abfeedd": "Ajouter un projet",
+  "756f51dcfcc78d48": [["count"], " en cours"],
+  "7e9597ce9230a6f0": [["count"], " en revue"],
+  "e697bbad1db9f49c": [["count"], " prêts"],
+  "b1468e51144dea98": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ticket ouvert"],
+        "other": [["count"], " tickets ouverts"]
+      }
+    ]
+  ],
+  "3d2fc90224859d21": "Aucun ticket ouvert",
+  "c828596699e362bf": ["Nouvelle conversation sur ", ["ticket"]],
+  "27c37f21c2dad3fc": ["Déplacer vers ", ["state"]],
+  "1e210c4c72ad6818": "Impossible de démarrer la conversation",
   "96e3b0357ff09b65": ["Tapez plutôt ", ["command"], "."],
   "bd3eb121e41826a9": "Les brouillons n’ont pas pu être chargés.",
+  "cfabf3f8789b1423": ["Impossible de déplacer le ticket vers ", ["state"]],
   "2fb50136186574af": "Tri",
   "ca910cc23088a216": "Impossible de télécharger la mise à jour.",
   "2c04f3c4fc32a199": "Impossible d’enregistrer l’état en attente.",
@@ -14698,5 +14786,10 @@
   "35191466396e93e0": ["+", ["percent"], " % maintenant"],
   "eb1790e015a8b351": ["+", ["percent"], " % Réinitialisation imminente"],
   "8e371011c030c973": ["+", ["percent"], " % dans ", ["duration"]],
-  "69b9a667f6add019": ["Référence dans ", ["source"]]
+  "69b9a667f6add019": ["Référence dans ", ["source"]],
+  "19826ee70061f8f0": "Backlog",
+  "8497b2e9d6471d89": "Prêt",
+  "f9c16677b11cd682": "En cours",
+  "9f44c3d4fdca3548": "Revue",
+  "680ad1f864a922f0": "Terminé"
 }

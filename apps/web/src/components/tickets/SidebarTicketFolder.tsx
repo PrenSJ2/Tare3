@@ -1,0 +1,262 @@
+import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import {
+  groupProjectTickets,
+  isOrchestratorThread,
+  TICKET_COLUMN_LABELS,
+  type TicketColumn,
+  type TicketGroup,
+} from "@t3tools/client-runtime/state/tickets";
+import { useRouter } from "@tanstack/react-router";
+import { ChevronDownIcon, MessageSquarePlusIcon, BotIcon, TicketIcon } from "lucide-react";
+import { T, useGT, useMessages, Var } from "gt-react";
+import * as Schema from "effect/Schema";
+import type { ReactNode } from "react";
+
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { cn } from "~/lib/utils";
+
+import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
+import { Button } from "../ui/button";
+import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { openProjectOrchestrator, openTicket, startTicketConversation } from "./ticketActions";
+import { TICKET_DOT_CLASS_NAME } from "./ticketPresentation";
+import { useTicketListing } from "./useTicketListing";
+
+const TOGGLED_KEY = "tare3:sidebar:toggled-tickets:v1";
+const ToggledKeys = Schema.Array(Schema.String);
+const NO_KEYS: ReadonlyArray<string> = [];
+
+const ROW_CLASS_NAME =
+  "flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-(--sidebar-row-content-inset) text-left text-sm outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+function threadKeyOf(thread: Pick<EnvironmentThreadShell, "environmentId" | "id">) {
+  return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+}
+
+/**
+ * A project folder drawn as its ticket board: the orchestrator first, then each ticket by where it
+ * stands with its conversations under it, and the conversations tied to no ticket last.
+ */
+export function SidebarTicketFolder(props: {
+  group: SidebarProjectSnapshot;
+  folderRow: string;
+  /** The folder's live conversations, in sidebar order. */
+  threads: readonly EnvironmentThreadShell[];
+  /** Every conversation of the folder's projects, wherever the sidebar lists it. */
+  projectThreads: readonly EnvironmentThreadShell[];
+  routeThreadKey: string | null;
+  renderThreadRow: (thread: EnvironmentThreadShell) => ReactNode;
+}) {
+  const { group, folderRow, routeThreadKey } = props;
+  const gt = useGT();
+  const m = useMessages();
+  const router = useRouter();
+  const listing = useTicketListing();
+  const [toggled, setToggled] = useLocalStorage(TOGGLED_KEY, NO_KEYS, ToggledKeys);
+  const grouped = groupProjectTickets({
+    entries: listing.entriesFor(group.memberProjectRefs),
+    threads: props.threads,
+  });
+  const projectRef = { environmentId: group.environmentId, projectId: group.id };
+  const orchestrator =
+    grouped.orchestrator ??
+    props.projectThreads.find(
+      (thread) =>
+        thread.archivedAt === null &&
+        isOrchestratorThread(thread) &&
+        group.memberProjectRefs.some(
+          (ref) => ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
+        ),
+    ) ??
+    null;
+  const toggleKey = (key: string) => `${group.projectKey}\u0000${key}`;
+  const isToggled = (key: string) => toggled.includes(toggleKey(key));
+  const toggle = (key: string) => {
+    const full = toggleKey(key);
+    setToggled((current) =>
+      current.includes(full) ? current.filter((k) => k !== full) : [...current, full].slice(-500),
+    );
+  };
+  const holdsRoute = (threads: readonly EnvironmentThreadShell[]) =>
+    routeThreadKey !== null && threads.some((thread) => threadKeyOf(thread) === routeThreadKey);
+
+  const drawn = new Set<string>();
+  const renderTicket = (ticket: TicketGroup<EnvironmentThreadShell>, column: TicketColumn) => {
+    const rowId = `${folderRow}:ticket:${ticket.identity.replaceAll("\u0000", ":")}`;
+    const hasThreads = ticket.threads.length > 0;
+    // A ticket being worked on shows its conversations; the rest wait to be opened.
+    const openByDefault = hasThreads && (column === "inProgress" || column === "review");
+    const expanded =
+      hasThreads && (openByDefault !== isToggled(ticket.identity) || holdsRoute(ticket.threads));
+    const environmentId =
+      group.memberProjectRefs.find((ref) => ref.projectId === ticket.ticket.projectId)
+        ?.environmentId ?? group.environmentId;
+    const start = () =>
+      void startTicketConversation({
+        router,
+        messages: m,
+        environmentId,
+        ticket: ticket.ticket,
+        state: ticket.entry?.state ?? null,
+      });
+    const label = `${ticket.ticket.displayKey} ${ticket.ticket.title}`;
+    const out: ReactNode[] = [
+      <li key={rowId} className="group/ticket relative list-none">
+        <button
+          type="button"
+          data-sidebar-row={rowId}
+          data-sidebar-parent={folderRow}
+          aria-expanded={hasThreads ? expanded : undefined}
+          onClick={() =>
+            hasThreads
+              ? toggle(ticket.identity)
+              : void openTicket(router, environmentId, ticket.ticket)
+          }
+          className={cn(ROW_CLASS_NAME, "pe-14 text-sidebar-foreground/85")}
+        >
+          <span
+            aria-hidden
+            className={cn("size-1.5 shrink-0 rounded-full", TICKET_DOT_CLASS_NAME[column])}
+          />
+          <span className="shrink-0 text-xs tabular-nums text-sidebar-muted-foreground">
+            {ticket.ticket.displayKey}
+          </span>
+          <span className="min-w-0 flex-1 truncate">{ticket.ticket.title}</span>
+          {hasThreads ? (
+            <ChevronDownIcon
+              aria-hidden
+              className={cn(
+                "size-3 shrink-0 text-sidebar-muted-foreground transition-transform",
+                !expanded && "-rotate-90",
+              )}
+            />
+          ) : null}
+        </button>
+        <span className="absolute inset-y-0 right-5 flex items-center gap-0.5 opacity-0 focus-within:opacity-100 group-hover/ticket:opacity-100 pointer-coarse:opacity-100">
+          <SharedTooltipTrigger
+            render={
+              <Button
+                data-sidebar-action-for={rowId}
+                size="icon-xs"
+                variant="ghost-muted"
+                aria-label={gt`Open ${{ ticket: label }}`}
+                onClick={() => void openTicket(router, environmentId, ticket.ticket)}
+              />
+            }
+            label={<T>Open ticket</T>}
+          >
+            <TicketIcon aria-hidden />
+          </SharedTooltipTrigger>
+          <SharedTooltipTrigger
+            render={
+              <Button
+                data-sidebar-action-for={rowId}
+                size="icon-xs"
+                variant="ghost-muted"
+                aria-label={gt`Start a conversation on ${{ ticket: label }}`}
+                onClick={start}
+              />
+            }
+            label={
+              <T>
+                Start a conversation on <Var>{ticket.ticket.displayKey}</Var>
+              </T>
+            }
+          >
+            <MessageSquarePlusIcon aria-hidden />
+          </SharedTooltipTrigger>
+        </span>
+      </li>,
+    ];
+    if (expanded) {
+      for (const thread of ticket.threads) {
+        // A conversation on two tickets is listed under the first; a row can be drawn once.
+        const key = threadKeyOf(thread);
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        out.push(
+          <li key={`${rowId}:${threadKeyOf(thread)}`} className="list-none ps-3">
+            <ul>{props.renderThreadRow(thread)}</ul>
+          </li>,
+        );
+      }
+    }
+    return out;
+  };
+
+  const rows: ReactNode[] = [];
+  const orchestratorActive = orchestrator !== null && threadKeyOf(orchestrator) === routeThreadKey;
+  rows.push(
+    <li key="orchestrator" className="list-none">
+      <button
+        type="button"
+        data-sidebar-row={`${folderRow}:orchestrator`}
+        data-sidebar-parent={folderRow}
+        aria-current={orchestratorActive ? "page" : undefined}
+        onClick={() => void openProjectOrchestrator(router, projectRef)}
+        className={cn(
+          ROW_CLASS_NAME,
+          orchestratorActive
+            ? "bg-sidebar-row-active text-sidebar-foreground"
+            : "text-sidebar-foreground/85",
+        )}
+      >
+        <BotIcon aria-hidden className="size-3.5 shrink-0 text-info" />
+        <span className="min-w-0 flex-1 truncate">
+          <T context="the project's general conversation">Orchestrator</T>
+        </span>
+        {orchestrator === null ? (
+          <span className="shrink-0 text-xs text-sidebar-muted-foreground">
+            <T context="starts the orchestrator conversation">Start</T>
+          </span>
+        ) : null}
+      </button>
+    </li>,
+  );
+
+  for (const { column, tickets } of grouped.columns) {
+    if (tickets.length === 0) continue;
+    const columnKey = `column:${column}`;
+    // Done starts folded; the rest start open. A toggle flips the default.
+    const expanded =
+      (column !== "done") !== isToggled(columnKey) || tickets.some((t) => holdsRoute(t.threads));
+    rows.push(
+      <li key={columnKey} className="list-none ps-1">
+        <CollapsibleSectionHeader
+          data-sidebar-row={`${folderRow}:${columnKey}`}
+          data-sidebar-parent={folderRow}
+          expanded={expanded}
+          onClick={() => toggle(columnKey)}
+          accessory={<span className="font-normal tabular-nums">{tickets.length}</span>}
+        >
+          {m(TICKET_COLUMN_LABELS[column])}
+        </CollapsibleSectionHeader>
+      </li>,
+    );
+    if (!expanded) continue;
+    for (const ticket of tickets) {
+      rows.push(...renderTicket(ticket, column));
+    }
+  }
+
+  if (grouped.other.length > 0) {
+    const expanded = !isToggled("other") || holdsRoute(grouped.other);
+    rows.push(
+      <li key="other" className="list-none ps-1">
+        <CollapsibleSectionHeader
+          data-sidebar-row={`${folderRow}:other`}
+          data-sidebar-parent={folderRow}
+          expanded={expanded}
+          onClick={() => toggle("other")}
+          accessory={<span className="font-normal tabular-nums">{grouped.other.length}</span>}
+        >
+          {gt`Other conversations`}
+        </CollapsibleSectionHeader>
+      </li>,
+    );
+    if (expanded) for (const thread of grouped.other) rows.push(props.renderThreadRow(thread));
+  }
+  return rows;
+}

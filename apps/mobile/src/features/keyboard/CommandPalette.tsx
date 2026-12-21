@@ -263,6 +263,11 @@ export function CommandPalette(props: {
       ? prefs.value.boringSidebarEnabled === true
       : null,
   );
+  const ticketsHomeEnabled = useAtomValue(mobilePreferencesAtom, (prefs) =>
+    AsyncResult.isSuccess(prefs) && prefs.value.labsWarningAccepted
+      ? prefs.value.ticketsHomeEnabled !== false
+      : null,
+  );
   const environments = useWorkspaceEnvironments();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const [query, setQuery] = useState("");
@@ -419,6 +424,17 @@ export function CommandPalette(props: {
           gt`Boring sidebar (group by project)`,
         ],
         run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
+      });
+    }
+    if (ticketsHomeEnabled !== null) {
+      actions.push({
+        key: "toggleTicketsHome",
+        kind: "action",
+        title: ticketsHomeEnabled
+          ? gt`Turn off projects and tickets first`
+          : gt`Turn on projects and tickets first`,
+        searchTerms: ["tickets", "projects", "orchestrator", gt`Projects and tickets first`],
+        run: () => void savePreferences({ ticketsHomeEnabled: !ticketsHomeEnabled }),
       });
     }
     if (canTriage) {
@@ -585,6 +601,7 @@ export function CommandPalette(props: {
     activeThread,
     activeThreadRef,
     boringSidebarEnabled,
+    ticketsHomeEnabled,
     savePreferences,
     environments.length,
     canTriage,

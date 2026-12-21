@@ -16,7 +16,7 @@ import { sortSettledThreads } from "@t3tools/client-runtime/state/thread-sort";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
-  DEFAULT_CLIENT_SETTINGS,
+  DEFAULT_CLIENT_SETTINGS as CONTRACT_DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   IssueTrackerKind,
   ProjectId,
@@ -63,6 +63,11 @@ import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
 
+// These cover T3's own layouts; Tare3 turns the tickets sidebar on by default.
+const DEFAULT_CLIENT_SETTINGS = {
+  ...CONTRACT_DEFAULT_CLIENT_SETTINGS,
+  ticketsSidebarEnabled: false,
+};
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
   const actual = await original();
   return { ...actual, useOlderSettledShelf: vi.fn(actual.useOlderSettledShelf) };
@@ -215,6 +220,9 @@ it("hides and restores an environment's threads and drafts from the project pick
 
 it("offers a way back when the environment filter hides every thread", async () => {
   using stack = new DisposableStack();
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   const ui = useUiStateStore.getState();
   stack.defer(() => useUiStateStore.setState(ui, true));
   const local = project("web");
@@ -1534,6 +1542,9 @@ describe("sidebar thread group collapse", () => {
   // regression: #51884 toggling a group in Snoozed collapsed the same group in Active above it
   it("expands a group in Snoozed without collapsing it in Active", async () => {
     using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
     for (const key of ["t3code:sidebar:collapsed-groups", "t3code:sidebar:snoozed-expanded"]) {
       const previous = window.localStorage.getItem(key);
       stack.defer(() =>

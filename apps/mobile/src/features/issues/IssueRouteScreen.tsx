@@ -66,6 +66,7 @@ import { ReactionPills } from "../pull-requests/PullRequestReactions";
 import { PullRequestSectionHeading } from "../pull-requests/PullRequestSectionHeading";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
 import { usePullRequestConnected } from "../pull-requests/usePullRequestConnected";
+import { TicketConversationActions } from "../tickets/TicketConversationActions";
 import { IssueCommentComposer } from "./IssueCommentComposer";
 import { issueIdentity, issueParamsKey, issueTarget, type IssueParams } from "./issueParams";
 import {
@@ -745,6 +746,13 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                           />
                         ) : undefined
                       }
+                    />
+                    <TicketConversationActions
+                      environmentId={params.environmentId}
+                      issue={detail}
+                      states={access?.states ?? []}
+                      moving={busy === "state"}
+                      onMove={moveTo}
                     />
                     {detail.linkedPullRequests.length > 0 ? (
                       <LinkedPullRequests params={params} links={detail.linkedPullRequests} />

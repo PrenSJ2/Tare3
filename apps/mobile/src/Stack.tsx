@@ -45,6 +45,8 @@ import { IssueEditScreen } from "./features/issues/IssueEditScreen";
 import { IssueLabelsScreen } from "./features/issues/IssueLabelsScreen";
 import { IssueFilterSearchScreen } from "./features/issues/IssueFilterSearchScreen";
 import { IssueRouteScreen } from "./features/issues/IssueRouteScreen";
+import { NewTicketSheet } from "./features/tickets/NewTicketSheet";
+import { ProjectTicketsScreen } from "./features/tickets/ProjectTicketsScreen";
 import {
   RenderErrorBoundary,
   RenderFailureView,
@@ -682,6 +684,16 @@ const RootStackConfig = createWorkspaceStackNavigator({
     IssueFilterSearch: createNativeStackScreen({
       screen: IssueFilterSearchScreen,
       options: SEARCH_SHEET_ROUTE,
+    }),
+    // Tare3: a project as its orchestrator and tickets, and filing the next ticket.
+    Project: createNativeStackScreen({
+      screen: ProjectTicketsScreen,
+      linking: "projects/:environmentId/:projectId",
+      options: pageRoute({ duoMinimize: "never" }),
+    }),
+    NewTicket: createNativeStackScreen({
+      screen: NewTicketSheet,
+      options: sheetRoute({ detent: 0.75, androidFit: true }),
     }),
     Thread: createNativeStackScreen({
       screen: ThreadRouteScreen,

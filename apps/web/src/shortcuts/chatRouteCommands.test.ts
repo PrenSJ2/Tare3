@@ -40,6 +40,7 @@ describe("new thread commands", () => {
     using _settings = vi.spyOn(settings, "getClientSettings").mockReturnValue({
       ...DEFAULT_CLIENT_SETTINGS,
       boringSidebarEnabled: scenario.mode === "boring",
+      ticketsSidebarEnabled: false,
     });
     using _projects = vi
       .spyOn(entities, "readProjects")
@@ -79,7 +80,7 @@ describe("new thread commands", () => {
   it("starts in the project the sidebar is filtered to without opening the picker", () => {
     using _settings = vi
       .spyOn(settings, "getClientSettings")
-      .mockReturnValue(DEFAULT_CLIENT_SETTINGS);
+      .mockReturnValue({ ...DEFAULT_CLIENT_SETTINGS, ticketsSidebarEnabled: false });
     using _projects = vi
       .spyOn(entities, "readProjects")
       .mockReturnValue([project("active"), project("idle")]);

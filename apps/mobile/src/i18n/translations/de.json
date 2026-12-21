@@ -11626,6 +11626,9 @@
   "916ef61df1b2381a": "Laden weiterer Issues wiederholen",
   "ceb3277ddbff1866": "Weitere Issues laden",
   "c0a2d58ea50122a3": "Der Tracker hat es abgelehnt.",
+  "7f8a501b87de7dac": "Projekte und Tickets zuerst ausschalten",
+  "c68bd27284c78ed2": "Projekte und Tickets zuerst einschalten",
+  "fce679c6487f1cf4": "Projekte und Tickets zuerst",
   "f101ed3586e8039c": "Befehlspalette schließen",
   "fc080539514cc277": "Befehle, Projekte und Threads durchsuchen",
   "dbc0288da29ce1d4": "Nachrichten werden durchsucht…",
@@ -12410,6 +12413,7 @@
   "1c86fec6cd534e04": [["item"], " nach hinten verschieben"],
   "7a9aecbb0df4bf6b": [["item"], " nach ", ["line"], " verschieben"],
   "2c1b72057929c0eb": [["item"], " entfernen"],
+  "aebe021b1e378986": "Projekte und Tickets zuerst öffnet den Threads-Tab mit deinen Projekten, jeweils mit Orchestrator und Tickets. Die Suche findet weiterhin Threads.",
   "c8c52fccfab3ed12": "Inaktive Tage",
   "bd1801b4c1402c9f": "Standards für automatisches Erledigen unterscheiden sich",
   "a39859173ceced06": "Laufende und überwachende Threads im Bereich „In Arbeit“ bündeln. Sie rücken in der Liste wieder nach oben, sobald sie dich brauchen. Solange das aktiv ist, werden aktive Threads nach Zeit sortiert und können nicht verschoben werden.",
@@ -13319,8 +13323,88 @@
   "dccefaab6417df17": "Ausgabe des Setup-Skripts",
   "b90e87f4b7125237": "Details",
   "6f4b0e797341e214": "Einrichtung im Hintergrund",
+  "a7f4988d1558d36e": ["Bleibt in ", ["project"]],
+  "adbf37382b47f049": ["Geht an ", ["source"], " · ", ["scope"]],
+  "f73f3c6efae36449": "Neues Ticket",
+  "a4c844c64cf011ca": "Wird angelegt…",
+  "39940d57d2b9b1e1": "Anlegen",
+  "13cf753e9a333e76": "Tickettitel",
+  "f75765cde83c2aac": "Titel",
+  "eb298e53cafbfa1d": "Briefing für den Agenten",
+  "4dd9ddd923bf92f4": "Briefing für den Agenten: woran man erkennt, dass es fertig ist",
+  "b82f49af50ab7896": "Jetzt eine Unterhaltung starten",
+  "4b4347a583a51a97": "Braucht dich",
+  "6a3fbfc7ba0b0d99": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Braucht dich · ", ["count"], " Unterhaltung"],
+        "other": ["Braucht dich · ", ["count"], " Unterhaltungen"]
+      }
+    ]
+  ],
+  "eefe874758fca6fe": "Arbeitet",
+  "825f7f316f98b916": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Arbeitet · ", ["count"], " Unterhaltung"],
+        "other": ["Arbeitet · ", ["count"], " Unterhaltungen"]
+      }
+    ]
+  ],
+  "bd862e2901e43c32": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Unterhaltung"],
+        "other": [["count"], " Unterhaltungen"]
+      }
+    ]
+  ],
+  "f313f3a00bc29ebc": ["Ticket ", ["key"], ", ", ["title"]],
+  "2efc7caf51011416": "Noch keine Unterhaltungen",
+  "79bb11a03ea300fc": "Kein Ticket-Tracker",
+  "c53cf922bbc50cfd": "Lokale Tickets",
+  "e39eb4e9f386bb8e": ["Tickets von ", ["source"], " · ", ["scope"]],
+  "9f74e4475905fad7": "Tickets aktualisieren",
+  "0d40e7c213812bd1": "Projekt-Orchestrator öffnen",
+  "603d96806f736d1c": "Projekt-Orchestrator",
+  "1bf5fbbf24130993": ["Sprich über ", ["project"], " als Ganzes, plane, lege Tickets an"],
+  "d56bbee9ff587c2b": "Tickets werden geladen…",
+  "1b8557f10b715142": ["Nichts in ", ["column"]],
+  "123b437d23265d63": "Starte eine Unterhaltung zu einem bereiten Ticket oder frag den Orchestrator, was als Nächstes ansteht.",
+  "a1c65fa2d99406f4": "Tickets erscheinen hier, während sie über das Board wandern.",
+  "59332512081ff2c6": "Andere Unterhaltungen",
+  "06b6aab7b2116acc": [
+    ["project"],
+    " hat keinen Tracker, in dem dieses Gerät Tickets anlegen kann."
+  ],
+  "9d05421baf6e6d4b": "Lokal",
+  "348af08b0abfeedd": "Projekt hinzufügen",
+  "756f51dcfcc78d48": [["count"], " in Arbeit"],
+  "7e9597ce9230a6f0": [["count"], " im Review"],
+  "e697bbad1db9f49c": [["count"], " bereit"],
+  "b1468e51144dea98": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offenes Ticket"],
+        "other": [["count"], " offene Tickets"]
+      }
+    ]
+  ],
+  "3d2fc90224859d21": "Keine offenen Tickets",
+  "c828596699e362bf": ["Neue Unterhaltung zu ", ["ticket"]],
+  "27c37f21c2dad3fc": ["Verschieben nach ", ["state"]],
+  "1e210c4c72ad6818": "Unterhaltung konnte nicht gestartet werden",
   "96e3b0357ff09b65": ["Gib stattdessen ", ["command"], " ein."],
   "bd3eb121e41826a9": "Entwürfe konnten nicht geladen werden.",
+  "cfabf3f8789b1423": ["Ticket konnte nicht nach ", ["state"], " verschoben werden"],
   "2fb50136186574af": "Triage",
   "ca910cc23088a216": "Das Update konnte nicht heruntergeladen werden.",
   "2c04f3c4fc32a199": "Ausstehender Zustand konnte nicht gespeichert werden.",
@@ -14686,5 +14770,10 @@
   "35191466396e93e0": ["+", ["percent"], " % jetzt"],
   "eb1790e015a8b351": ["+", ["percent"], " % Wird gleich zurückgesetzt"],
   "8e371011c030c973": ["+", ["percent"], " % in ", ["duration"]],
-  "69b9a667f6add019": ["Referenz in ", ["source"]]
+  "69b9a667f6add019": ["Referenz in ", ["source"]],
+  "19826ee70061f8f0": "Backlog",
+  "8497b2e9d6471d89": "Bereit",
+  "f9c16677b11cd682": "In Arbeit",
+  "9f44c3d4fdca3548": "Review",
+  "680ad1f864a922f0": "Erledigt"
 }

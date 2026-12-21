@@ -1,4 +1,5 @@
 import { ThreadSwipePreferences } from "@t3tools/client-runtime/state/thread-list";
+import { DraftThreadMark } from "@t3tools/client-runtime/state/tickets";
 import { ReadAloudSettings } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -218,6 +219,10 @@ export interface Preferences {
   readonly workspaceSelections?: WorkspaceSelections;
   readonly pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
   readonly issueSavedViews?: ReadonlyArray<IssueSavedView>;
+  /** Tare3: unset means on; the threads tab opens on projects and their tickets. */
+  readonly ticketsHomeEnabled?: boolean;
+  /** Tare3: what each ticket or orchestrator draft becomes once its first send makes a thread. */
+  readonly ticketThreadMarks?: ReadonlyArray<DraftThreadMark>;
 }
 
 export class MobilePreferencesLoadError extends Schema.TaggedError<MobilePreferencesLoadError>()(
@@ -260,6 +265,7 @@ export class MobilePreferencesStore extends Context.Service<
 >()("@t3tools/mobile/persistence/mobile-preferences/MobilePreferencesStore") {}
 
 const isReadAloudSettings = Schema.is(ReadAloudSettings);
+const isDraftThreadMark = Schema.is(DraftThreadMark);
 const isToolCallVisibility = Schema.is(ToolCallVisibility);
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
 
@@ -331,6 +337,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     workspaceSelections?: WorkspaceSelections;
     pullRequestSavedViews?: ReadonlyArray<PullRequestSavedView>;
     issueSavedViews?: ReadonlyArray<IssueSavedView>;
+    ticketsHomeEnabled?: boolean;
+    ticketThreadMarks?: ReadonlyArray<DraftThreadMark>;
   } = {};
 
   if (isReadAloudSettings(parsed.readAloud)) preferences.readAloud = parsed.readAloud;
@@ -588,6 +596,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (Array.isArray(parsed.issueSavedViews)) {
     preferences.issueSavedViews = parsed.issueSavedViews.filter(isIssueSavedView);
+  }
+  if (typeof parsed.ticketsHomeEnabled === "boolean") {
+    preferences.ticketsHomeEnabled = parsed.ticketsHomeEnabled;
+  }
+  if (Array.isArray(parsed.ticketThreadMarks)) {
+    preferences.ticketThreadMarks = parsed.ticketThreadMarks.filter(isDraftThreadMark);
   }
   return preferences;
 }
