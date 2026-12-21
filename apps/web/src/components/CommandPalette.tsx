@@ -546,6 +546,7 @@ function OpenCommandPaletteDialog(props: {
   const boringSidebarEnabled = useClientSettings((settings) =>
     settings.labsWarningAccepted ? settings.boringSidebarEnabled : null,
   );
+  const ticketsSidebarEnabled = useClientSettings((settings) => settings.ticketsSidebarEnabled);
   const moveWorkspace = useAtomCommand(projectEnvironment.moveThreadWorkspace, {
     reportFailure: false,
   });
@@ -2014,6 +2015,15 @@ function OpenCommandPaletteDialog(props: {
   actionItems.push(changeAppearanceItem);
 
   actionItems.push(themeEditorItem);
+
+  actionItems.push({
+    kind: "action",
+    value: "action:toggle-tickets-sidebar",
+    title: ticketsSidebarEnabled ? gt`Turn off tickets sidebar` : gt`Turn on tickets sidebar`,
+    searchTerms: ["toggle tickets sidebar", "tare board", gt`Tickets sidebar`],
+    icon: <FolderIcon className={ITEM_ICON_CLASS} />,
+    run: () => updateClientSettings({ ticketsSidebarEnabled: !ticketsSidebarEnabled }),
+  });
 
   if (boringSidebarEnabled !== null) {
     actionItems.push({

@@ -555,6 +555,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("usage quota rate limit reset recover continue")],
   },
   {
+    id: "tickets-sidebar",
+    title: msg("Tickets sidebar"),
+    to: "/settings/general",
+    searchTerms: [msg("tare board orchestrator tickets issues projects sidebar layout")],
+  },
+  {
     id: "working-shelf",
     title: msg("Working section"),
     to: "/settings/general",

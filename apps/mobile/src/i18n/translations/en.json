@@ -14410,5 +14410,10 @@
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
   "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
-  "69b9a667f6add019": ["Reference in ", ["source"]]
+  "69b9a667f6add019": ["Reference in ", ["source"]],
+  "19826ee70061f8f0": "Backlog",
+  "8497b2e9d6471d89": "Ready",
+  "f9c16677b11cd682": "In progress",
+  "9f44c3d4fdca3548": "Review",
+  "680ad1f864a922f0": "Done"
 }

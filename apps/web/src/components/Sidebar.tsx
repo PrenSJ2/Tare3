@@ -301,6 +301,8 @@ import {
   SidebarProjectFolderHeader,
   sidebarFolderRowId,
 } from "./sidebar/SidebarProjectFolderHeader";
+import { SidebarTicketFolder } from "./tickets/SidebarTicketFolder";
+import { openProjectBoard } from "./tickets/ticketActions";
 import {
   SidebarDragBoundary,
   SidebarSectionHeader,
@@ -1106,7 +1108,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
-  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const ticketsSidebarEnabled = useClientSettings((settings) => settings.ticketsSidebarEnabled);
+  // Tare3's ticket board is drawn inside the boring sidebar's project folders.
+  const boringSidebarEnabled =
+    useClientSettings((settings) => settings.boringSidebarEnabled) || ticketsSidebarEnabled;
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
   );
@@ -1398,6 +1403,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     setDraggedProjectKey(null);
   });
+  const openBoard = useStableCallback((group: SidebarProjectSnapshot) => {
+    if (isMobile) setOpenMobile(false);
+    void openProjectBoard(router, group);
+  });
   const startThreadInProjectFolder = useStableCallback((group: SidebarProjectSnapshot) => {
     if (isMobile) setOpenMobile(false);
     const [entry] = buildSidebarProjectPickerEntries({
@@ -1510,8 +1519,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : scopedProjectGroups
       : null,
+    // A ticket board has its orchestrator and tickets to show even with no conversation running.
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      scopedProjectGroups.length > 0 ||
+      (!group.archived && (group.pinned || ticketsSidebarEnabled)),
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -4323,9 +4334,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onDropProject={dropProject}
                               onToggle={toggleProjectFolder}
                               onNewThread={startThreadInProjectFolder}
+                              onOpenBoard={ticketsSidebarEnabled ? openBoard : undefined}
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
+                          if (ticketsSidebarEnabled && !folder.collapsed) {
+                            items.push(
+                              <SidebarTicketFolder
+                                key={`project-tickets:${folder.group.projectKey}`}
+                                group={folder.group}
+                                folderRow={folderRow}
+                                threads={[...folder.threads, ...folder.hiddenThreads]}
+                                projectThreads={threads}
+                                routeThreadKey={routeRowThreadKey}
+                                renderThreadRow={(thread) =>
+                                  renderThreadRow(thread, "active", folderRow)
+                                }
+                              />,
+                            );
+                            continue;
+                          }
                           for (const thread of folder.threads) {
                             items.push(renderThreadRow(thread, "active", folderRow));
                           }
