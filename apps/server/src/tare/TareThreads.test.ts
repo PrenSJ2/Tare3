@@ -49,6 +49,7 @@ describe("TareThreads", () => {
       expect(additions).toEqual({
         environment: { TARE_PANEL_SESSION: SESSION, CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60" },
         mcpServers: {},
+        disallowedTools: [],
         instructions: "",
       });
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
@@ -66,6 +67,8 @@ describe("TareThreads", () => {
       expect(additions.mcpServers).toEqual({
         tare: { type: "stdio", command: tareBin, args: ["mcp"], env: { TARE_STATION: "project" } },
       });
+      // Its autonomy cap reads tare's router, not this conversation.
+      expect(additions.disallowedTools).toEqual(["mcp__tare__start"]);
       expect(additions.instructions).toContain("# You are the orchestrator of acme");
       expect(additions.instructions).toContain("- T-1 [In progress] Ship the beta");
       expect(additions.instructions).not.toContain("Old idea");
@@ -83,6 +86,7 @@ describe("TareThreads", () => {
         nativeThreadId: SESSION,
       });
       expect(additions.mcpServers).toEqual({});
+      expect(additions.disallowedTools).toEqual([]);
       expect(additions.instructions).toContain("# You are the orchestrator of acme");
       expect(additions.instructions).not.toContain("propose_memory");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),

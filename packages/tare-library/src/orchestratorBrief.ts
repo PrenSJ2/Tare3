@@ -114,6 +114,10 @@ export function projectRole(project: string, tareTools: boolean): string {
     "Use tare's `note` tool for working context that should outlive today; the newest notes come " +
       "back each time this conversation starts. Something every session should know is proposed " +
       "with `propose_memory`, with the evidence; the developer accepts or rejects it.",
+    "",
+    "tare's `status` and `read` show its other sessions. Never answer a permission prompt for " +
+      "another session. Before you `send` a decision on the developer's behalf, say what you " +
+      "will send and wait for a yes, unless they already told you to decide.",
   ].join("\n");
 }
 

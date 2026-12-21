@@ -39,13 +39,26 @@ export interface TareStdioServer {
 export interface TareQueryAdditions {
   readonly environment: Readonly<Record<string, string>>;
   readonly mcpServers: Readonly<Record<string, TareStdioServer>>;
+  readonly disallowedTools: ReadonlyArray<string>;
   /** Appended to the system prompt; empty when the thread is not an orchestrator. */
   readonly instructions: string;
 }
 
 export const TARE_MCP_SERVER = "tare";
 
-const NOTHING: TareQueryAdditions = { environment: {}, mcpServers: {}, instructions: "" };
+/**
+ * `start` caps a new session's autonomy at the level of tare's router (`orchestrator._cap` reads
+ * the router's `session.json`), and at `high` when no router has run, so it would let a Tare3
+ * orchestrator start sessions above the developer's dial. T3's own thread tools start work here.
+ */
+export const TARE_MCP_DENIED_TOOLS: ReadonlyArray<string> = [`mcp__${TARE_MCP_SERVER}__start`];
+
+const NOTHING: TareQueryAdditions = {
+  environment: {},
+  mcpServers: {},
+  disallowedTools: [],
+  instructions: "",
+};
 
 export function isOrchestratorThread(thread: {
   readonly tags?: ReadonlyArray<string> | undefined;
@@ -155,6 +168,7 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
               },
             }
           : {},
+        disallowedTools: tareTools ? TARE_MCP_DENIED_TOOLS : [],
         instructions: yield* brief(input.cwd, tareTools),
       };
       return additions;

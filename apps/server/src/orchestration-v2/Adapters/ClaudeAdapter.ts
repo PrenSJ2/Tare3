@@ -15702,6 +15702,9 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 ? {}
                 : { mcpServers: mcpOverrides.mcpServers }),
             ...(tare?.instructions ? { tareInstructions: tare.instructions } : {}),
+            ...(tare && tare.disallowedTools.length > 0
+              ? { disallowedTools: tare.disallowedTools }
+              : {}),
             browserToolsAvailable: mcpSession?.capabilities?.has("preview") === true,
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
             homeWidgetsAvailable: Option.exists(

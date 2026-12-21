@@ -123,7 +123,14 @@ The brief does not include the following:
   directory. A worktree path therefore gets the worktree's folder name, which may not match tare's
   project tag for notes and `ready`.
 
-tare's MCP tools are not pre-approved. T3's runtime mode governs them like any other tool. The brief
+tare's `start` tool is withheld (`disallowedTools`). It caps a new session's autonomy at the level
+of tare's router (`orchestrator._cap` reads the router's `session.json`), and at `high` when no router
+has run, so it would let an orchestrator start a tare session above the developer's dial. Tare3's
+orchestrator starts work with T3's own thread tools instead. The brief carries the router's rules for
+`send`: never answer another session's permission prompt, and say what will be sent and wait for a
+yes before deciding on the developer's behalf.
+
+tare's other MCP tools are not pre-approved. T3's runtime mode governs them like any other tool. The brief
 is built when the process opens, so a long-running orchestrator sees it refreshed only when T3 starts
 a new process.
 
