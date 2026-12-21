@@ -464,3 +464,38 @@ export function tareAutonomyFit(input: {
   }
   return "fits";
 }
+
+const CLAUDE_DRIVER = "claudeAgent";
+
+/**
+ * Whether tare's autonomy acts on a conversation, so the control is worth showing. It acts only
+ * through Claude Code's hooks, so on Claude conversations; and a conversation an agent started for
+ * itself (a subagent, a delegated task, a workflow step) stays at normal off the dial, so it has
+ * no control either. A conversation whose provider is not known yet shows none.
+ */
+export function tareAutonomyApplies(input: {
+  readonly thread: {
+    readonly lineage: {
+      readonly relationshipToParent: "fork" | "subagent" | null;
+      readonly workflowStep?: boolean | undefined;
+    };
+    readonly delegatedFrom?: unknown;
+    readonly modelSelection: { readonly instanceId: string };
+    readonly runtime?: { readonly providerInstanceId: string } | null | undefined;
+  };
+  readonly providers:
+    | ReadonlyArray<{ readonly instanceId: string; readonly driver: string }>
+    | undefined;
+}): boolean {
+  const { thread } = input;
+  if (
+    thread.lineage.relationshipToParent === "subagent" ||
+    thread.lineage.workflowStep === true ||
+    thread.delegatedFrom != null
+  ) {
+    return false;
+  }
+  const instanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
+  const provider = input.providers?.find((candidate) => candidate.instanceId === instanceId);
+  return provider?.driver === CLAUDE_DRIVER;
+}

@@ -1,7 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
-import type { EnvironmentId, TareAutonomyLevel, TareAutonomyState } from "@t3tools/contracts";
+import { tareAutonomyApplies, tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
+import type {
+  EnvironmentId,
+  ServerProvider,
+  TareAutonomyLevel,
+  TareAutonomyState,
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT } from "gt-react-native";
 
@@ -14,11 +19,24 @@ const NO_THREAD = Atom.make(AsyncResult.initial<TareAutonomyState>());
 
 /**
  * tare's autonomy in the thread title menu: the level this conversation carries on at, and the
- * dial for every Tare3 conversation. Absent where tare's autonomy hook is not installed.
+ * dial for every Tare3 conversation. Absent where tare's autonomy hook is not installed, and on
+ * conversations it does not act on: another provider's, or one an agent started for itself.
  */
 export function useTareAutonomyMenuItem(
   environmentId: EnvironmentId,
-  thread: Pick<EnvironmentThreadShell, "id" | "runtimeMode" | "interactionMode"> | undefined,
+  thread:
+    | Pick<
+        EnvironmentThreadShell,
+        | "id"
+        | "runtimeMode"
+        | "interactionMode"
+        | "lineage"
+        | "delegatedFrom"
+        | "modelSelection"
+        | "runtime"
+      >
+    | undefined,
+  providers: ReadonlyArray<ServerProvider> | undefined,
 ): AppBarMenuItem | null {
   const gt = useGT();
   const result = useAtomValue(
@@ -30,6 +48,7 @@ export function useTareAutonomyMenuItem(
   const setDial = useAtomCommand(tareLibraryEnvironment.setAutonomyDial);
   const state = AsyncResult.getOrElse(result, () => null);
   if (thread === undefined || state === null || !state.installed) return null;
+  if (!tareAutonomyApplies({ thread, providers })) return null;
 
   const label = {
     normal: gt({ context: "autonomy level" })`Normal`,
