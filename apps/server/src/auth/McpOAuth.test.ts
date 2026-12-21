@@ -8,6 +8,7 @@ import {
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Etag from "effect/http/Etag";
@@ -50,6 +51,7 @@ const notLinked: McpOAuthHttp.McpOAuthCloudLinkState = {
 const makeLayerRoutes = (
   capture: (auth: EnvironmentAuth.EnvironmentAuth["Service"]) => void,
   linkState: McpOAuthHttp.McpOAuthCloudLinkState,
+  hostedAppUrl?: string,
 ) =>
   Layer.mergeAll(
     Layer.effectDiscard(
@@ -61,6 +63,13 @@ const makeLayerRoutes = (
         McpOAuthHttp.layerWithLinkState(() => Effect.succeed(linkState)).pipe(
           Layer.provide(McpOAuth.layer),
           Layer.provide(ServerSettings.layerTest()),
+          Layer.provide(
+            ConfigProvider.layer(
+              ConfigProvider.fromEnv({
+                env: hostedAppUrl === undefined ? {} : { T3CODE_HOSTED_APP_URL: hostedAppUrl },
+              }),
+            ),
+          ),
         ),
       ),
       Layer.provide(AuthHttp.layerAuthenticatedAuth),
@@ -99,13 +108,18 @@ type Handler = (request: Request) => Effect.Effect<Response>;
 const withRoutes = <A, E>(
   use: (handler: Handler, auth: EnvironmentAuth.EnvironmentAuth["Service"]) => Effect.Effect<A, E>,
   linkState = notLinked,
+  hostedAppUrl?: string,
 ) =>
   Effect.gen(function* () {
     const clock = yield* Clock.Clock;
     let routerAuth: EnvironmentAuth.EnvironmentAuth["Service"] | undefined;
-    const layerRoutes = makeLayerRoutes((auth) => {
-      routerAuth = auth;
-    }, linkState).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
+    const layerRoutes = makeLayerRoutes(
+      (auth) => {
+        routerAuth = auth;
+      },
+      linkState,
+      hostedAppUrl,
+    ).pipe(Layer.provideMerge(Layer.succeed(Clock.Clock, clock)));
     return yield* Effect.acquireUseRelease(
       Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
       (web) =>
@@ -723,7 +737,11 @@ it.effect(
   "sends an app sign-in on the linked tunnel to the hosted app, and a link to its own page",
   () =>
     Effect.gen(function* () {
-      const handoff = (tunnelHostname: string, peerLink = false) =>
+      const handoff = (
+        tunnelHostname: string,
+        peerLink = false,
+        hostedAppUrl: string | null = "https://hosted.example.test",
+      ) =>
         withRoutes(
           (handler) =>
             Effect.gen(function* () {
@@ -746,11 +764,14 @@ it.effect(
               return { location: response.headers.get("location")!, query: query.toString() };
             }),
           { ...notLinked, linked: true, tunnelHostname },
+          hostedAppUrl ?? undefined,
         );
 
       const onTunnel = yield* handoff("box.example.ts.net");
       const hosted = new URL(onTunnel.location);
-      expect(`${hosted.origin}${hosted.pathname}`).toBe("https://app.t3.codes/approve-agent");
+      expect(`${hosted.origin}${hosted.pathname}`).toBe(
+        "https://hosted.example.test/approve-agent",
+      );
       expect(hosted.searchParams.get("environment")).toEqual(expect.any(String));
       hosted.searchParams.delete("environment");
       expect(hosted.searchParams.toString()).toBe(onTunnel.query);
@@ -759,6 +780,9 @@ it.effect(
       expect(elsewhere.location).toBe(`/connect-agent?${elsewhere.query}`);
       const peerLink = yield* handoff("box.example.ts.net", true);
       expect(peerLink.location).toBe(`/connect-agent?${peerLink.query}`);
+      // Without a hosted app of the user's own, the sign-in stays on this server's page.
+      const noHostedApp = yield* handoff("box.example.ts.net", false, null);
+      expect(noHostedApp.location).toBe(`/connect-agent?${noHostedApp.query}`);
     }),
 );
 

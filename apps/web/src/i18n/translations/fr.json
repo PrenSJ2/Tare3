@@ -9281,7 +9281,6 @@
   "8911e168161fd65e": "L’état WSL de l’app desktop n’est pas disponible.",
   "540fd44cfe628730": "Échec du chargement de l’état WSL.",
   "857a246a038cdef7": "Le projet n’est pas apparu dans l’app desktop.",
-  "408c27891222a45e": [["organization"], " a désactivé les données d’utilisation du produit."],
   "004b2b37fbbf025e": ["Géré par ", ["organization"], "."],
   "32fc030f2962f0cf": "Connectez-vous à ce serveur pour vérifier les versions.",
   "14cba9a2080ebbc9": "Ce serveur ne prend pas en charge les recherches dans le registre. Mettez-le à jour avant de changer de canal.",
@@ -13382,27 +13381,7 @@
   ],
   "e91952ce5869d80c": "maintenant",
   "216ab7514aea1d61": "Commencer sans agent",
-  "ec0c05e04b41010b": [
-    "Tare3 collecte des données d’utilisation du produit pseudonymisées pour améliorer l’app. Pour vous désinscrire, consultez la",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "politique de confidentialité"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Retour",
-  "b33f35083757b42c": [
-    "Consultez la",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "politique de confidentialité"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Activer",
   "867aad9fa51d58df": "Tout configurer",
   "d45aa3e45e1f98e3": [
@@ -19536,8 +19515,7 @@
   "4caaafb5bd6e5556": "Mentions légales",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "Comment nous traitons vos données, y compris les données d’utilisation du produit pseudonymisées collectées par Tare3.",
-  "839480a750be0623": ["Comment nous traitons vos données. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "Tare3 n’envoie aucune donnée d’utilisation à T3 ni à personne d’autre, sauf si vous configurez votre propre destination.",
   "f1709c0254bcb50f": "Mentions relatives aux dépendances, ressources et outils facultatifs utilisés par Tare3.",
   "e39a57514be028e9": "Consulter",
   "3a15f27a8e7f81b5": [
@@ -19665,7 +19643,7 @@
   "5fe5a45199fa9c07": "Aucun fournisseur de génération de texte disponible.",
   "99ceba64591c9257": "Voir les diagnostics",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "Voir la politique",
+  "61e1f62a3bf8ac7f": "Voir les détails",
   "6d59e1e516e53d17": "Voir les licences",
   "717fd012104018c8": "Archivé",
   "d797fbfe831c7e34": "Ouvrir tous les environnements",

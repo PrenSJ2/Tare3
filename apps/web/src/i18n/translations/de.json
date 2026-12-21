@@ -9305,7 +9305,6 @@
   "8911e168161fd65e": "Der WSL-Status des Desktops ist nicht verfügbar.",
   "540fd44cfe628730": "Der WSL-Status konnte nicht geladen werden.",
   "857a246a038cdef7": "Das Projekt ist nicht in der Desktop-App erschienen.",
-  "408c27891222a45e": [["organization"], " hat Produktnutzungsdaten deaktiviert."],
   "004b2b37fbbf025e": ["Verwaltet von ", ["organization"], "."],
   "32fc030f2962f0cf": "Verbinde dich mit diesem Server, um nach Releases zu suchen.",
   "14cba9a2080ebbc9": "Dieser Server unterstützt keine Registry-Abfragen. Aktualisiere ihn, bevor du den Kanal wechselst.",
@@ -13447,27 +13446,7 @@
   ],
   "e91952ce5869d80c": "jetzt",
   "216ab7514aea1d61": "Ohne Agenten starten",
-  "ec0c05e04b41010b": [
-    "Tare3 erfasst pseudonyme Produktnutzungsdaten, um die App zu verbessern. Wie du widersprichst, steht in der",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Zurück",
-  "b33f35083757b42c": [
-    "Siehe",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Aktivieren",
   "867aad9fa51d58df": "Alle einrichten",
   "d45aa3e45e1f98e3": [
@@ -19497,8 +19476,7 @@
   "4caaafb5bd6e5556": "Rechtliches",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "Wie wir mit deinen Daten umgehen, einschließlich der pseudonymen Produktnutzungsdaten, die Tare3 erfasst.",
-  "839480a750be0623": ["Wie wir mit deinen Daten umgehen. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "Tare3 sendet keine Nutzungsdaten an T3 oder sonst jemanden, außer du richtest ein eigenes Ziel ein.",
   "f1709c0254bcb50f": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die Tare3 verwendet.",
   "e39a57514be028e9": "Review",
   "3a15f27a8e7f81b5": [
@@ -19626,7 +19604,7 @@
   "5fe5a45199fa9c07": "Keine Anbieter für Textgenerierung verfügbar.",
   "99ceba64591c9257": "Diagnose anzeigen",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "Richtlinie anzeigen",
+  "61e1f62a3bf8ac7f": "Details ansehen",
   "6d59e1e516e53d17": "Lizenzen anzeigen",
   "717fd012104018c8": "Archiviert",
   "d797fbfe831c7e34": "Alle Umgebungen öffnen",

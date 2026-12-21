@@ -10203,11 +10203,6 @@
   "8911e168161fd65e": "Stan WSL desktopa jest niedostępny.",
   "540fd44cfe628730": "Nie udało się wczytać stanu WSL.",
   "857a246a038cdef7": "Projekt nie pojawił się w aplikacji desktopowej.",
-  "408c27891222a45e": [
-    "Organizacja ",
-    ["organization"],
-    " wyłączyła zbieranie danych o użytkowaniu produktu."
-  ],
   "004b2b37fbbf025e": ["Zarządzane przez ", ["organization"], "."],
   "32fc030f2962f0cf": "Połącz się z tym serwerem, aby sprawdzić wydania.",
   "14cba9a2080ebbc9": "Ten serwer nie obsługuje sprawdzania rejestru. Zaktualizuj go przed przełączeniem torów.",
@@ -14457,27 +14452,7 @@
   ],
   "e91952ce5869d80c": "teraz",
   "216ab7514aea1d61": "Rozpocznij bez agenta",
-  "ec0c05e04b41010b": [
-    "Tare3 zbiera pseudonimowe dane o użytkowaniu produktu, aby ulepszać aplikację. Jak z tego zrezygnować, opisuje",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "polityka prywatności"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Wstecz",
-  "b33f35083757b42c": [
-    "Zobacz",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "politykę prywatności"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Włącz",
   "867aad9fa51d58df": "Skonfiguruj wszystkie",
   "d45aa3e45e1f98e3": [
@@ -20917,8 +20892,7 @@
   "4caaafb5bd6e5556": "Informacje prawne",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "Jak postępujemy z Twoimi danymi, w tym z pseudonimowymi danymi o użytkowaniu produktu, które zbiera Tare3.",
-  "839480a750be0623": ["Jak przetwarzamy Twoje dane. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "Tare3 nie wysyła danych o użyciu do T3 ani nikogo innego, chyba że skonfigurujesz własne miejsce docelowe.",
   "f1709c0254bcb50f": "Uwagi o zależnościach, zasobach i opcjonalnych narzędziach używanych przez Tare3.",
   "e39a57514be028e9": "Przegląd",
   "3a15f27a8e7f81b5": [
@@ -21046,7 +21020,7 @@
   "5fe5a45199fa9c07": "Brak dostępnych dostawców generowania tekstu.",
   "99ceba64591c9257": "Wyświetl diagnostykę",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "Wyświetl politykę",
+  "61e1f62a3bf8ac7f": "Zobacz szczegóły",
   "6d59e1e516e53d17": "Wyświetl licencje",
   "717fd012104018c8": "Zarchiwizowane",
   "d797fbfe831c7e34": "Otwórz wszystkie środowiska",

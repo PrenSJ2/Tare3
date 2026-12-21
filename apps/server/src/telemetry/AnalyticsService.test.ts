@@ -187,7 +187,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
           delete env.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING;
           yield* analytics.record("test.opted-out");
           yield* analytics.flush;
+          // Unset is off: Tare3 sends nothing unless the user turns analytics on.
           delete env.T3CODE_TELEMETRY_ENABLED;
+          yield* analytics.record("test.default-off");
+          yield* analytics.flush;
+          env.T3CODE_TELEMETRY_ENABLED = "true";
           yield* analytics.record("test.allowed");
           yield* analytics.flush;
         }),
@@ -430,5 +434,57 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
 
       assert.deepEqual(capturedPaths, []);
     }),
+  );
+
+  it.effect(
+    "compiles in no destination: nothing is sent, even when turned on, until one is set",
+    () =>
+      Effect.gen(function* () {
+        const destination = (env: Record<string, unknown>) =>
+          AnalyticsService.hasTelemetryDestination.pipe(
+            Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
+          );
+        assert.isFalse(yield* destination({}));
+        assert.isFalse(yield* destination({ T3CODE_TELEMETRY_HOST: "http://localhost" }));
+        assert.isTrue(
+          yield* destination({
+            T3CODE_TELEMETRY_HOST: "http://localhost",
+            T3CODE_TELEMETRY_KEY: "phc_test_key",
+          }),
+        );
+
+        const layerServerConfig = ServerConfig.ServerConfig.layerTest(process.cwd(), {
+          prefix: "t3-telemetry-no-destination-",
+        });
+        const requests: Array<string> = [];
+        const layerRuntime = AnalyticsService.layer.pipe(
+          Layer.provideMerge(layerServerConfig),
+          Layer.provide(
+            ConfigProvider.layer(ConfigProvider.fromUnknown({ T3CODE_TELEMETRY_ENABLED: true })),
+          ),
+          Layer.provide(
+            Layer.mergeAll(
+              Layer.succeed(HostProcess.Platform, "linux"),
+              Layer.succeed(HostProcess.Architecture, "arm64"),
+              ManagedPolicy.layerTest(),
+              Layer.succeed(
+                HttpClient.HttpClient,
+                HttpClient.make((request) => {
+                  requests.push(request.url);
+                  return Effect.die("no request is expected");
+                }),
+              ),
+            ),
+          ),
+        );
+        const sent = yield* Effect.gen(function* () {
+          const analytics = yield* AnalyticsService.AnalyticsService;
+          const queued = yield* analytics.record("test.no-destination");
+          yield* analytics.flush;
+          return queued;
+        }).pipe(Effect.provide(layerRuntime));
+        assert.isFalse(sent);
+        assert.deepEqual(requests, []);
+      }),
   );
 });

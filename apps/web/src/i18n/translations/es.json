@@ -9219,7 +9219,6 @@
   "8911e168161fd65e": "El estado de WSL del escritorio no está disponible.",
   "540fd44cfe628730": "No se pudo cargar el estado de WSL.",
   "857a246a038cdef7": "El proyecto no apareció en la app de escritorio.",
-  "408c27891222a45e": [["organization"], " desactivó los datos de uso del producto."],
   "004b2b37fbbf025e": ["Gestionado por ", ["organization"], "."],
   "32fc030f2962f0cf": "Conéctate a este servidor para comprobar las versiones.",
   "14cba9a2080ebbc9": "Este servidor no permite consultas al registro. Actualízalo antes de cambiar de canal.",
@@ -13310,27 +13309,7 @@
   ],
   "e91952ce5869d80c": "ahora",
   "216ab7514aea1d61": "Empezar sin agente",
-  "ec0c05e04b41010b": [
-    "Tare3 recopila datos de uso del producto seudonimizados para mejorar la app. Para desactivarlo, consulta la",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidad"
-    },
-    "."
-  ],
   "3ea437f214bc0c1d": "Volver",
-  "b33f35083757b42c": [
-    "Consulta la",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "política de privacidad"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Activar",
   "867aad9fa51d58df": "Configurar todos",
   "d45aa3e45e1f98e3": [
@@ -19435,8 +19414,7 @@
   "4caaafb5bd6e5556": "Legal",
   "cb0d652b9dbe7e33": "Unofficial fork",
   "ea1df0f8193655a1": "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
-  "b4f3123b70f5db02": "Cómo tratamos tus datos, incluidos los datos de uso del producto seudonimizados que recopila Tare3.",
-  "839480a750be0623": ["Cómo tratamos tus datos. ", ["telemetryOff"]],
+  "50b7f07ae176032d": "Tare3 no envía datos de uso a T3 ni a nadie más, salvo que configures tu propio destino.",
   "f1709c0254bcb50f": "Avisos de las dependencias, recursos y herramientas opcionales que usa Tare3.",
   "e39a57514be028e9": "Revisar",
   "3a15f27a8e7f81b5": [
@@ -19564,7 +19542,7 @@
   "5fe5a45199fa9c07": "No hay proveedores de generación de texto disponibles.",
   "99ceba64591c9257": "Ver diagnóstico",
   "e398e4f5da6b8d8c": "View source",
-  "66647e8c8123a51f": "Ver política",
+  "61e1f62a3bf8ac7f": "Ver detalles",
   "6d59e1e516e53d17": "Ver licencias",
   "717fd012104018c8": "Archivado",
   "d797fbfe831c7e34": "Abrir todos los entornos",

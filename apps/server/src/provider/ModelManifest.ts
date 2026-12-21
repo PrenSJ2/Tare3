@@ -24,9 +24,10 @@ import {
   resolveProviderCompatibility,
 } from "./providerCompatibility.ts";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
+import { tare3RawFileUrl } from "@t3tools/shared/tare3Project";
 
-const MODEL_MANIFEST_URL =
-  "https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/provider/model-manifest.json";
+// Tare3's own copy of the manifest; T3's repository is never read.
+const MODEL_MANIFEST_URL = tare3RawFileUrl("apps/server/src/provider/model-manifest.json");
 
 const MANIFEST_TTL_MS = 60 * 60 * 1000;
 

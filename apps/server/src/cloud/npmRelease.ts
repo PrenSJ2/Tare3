@@ -1,32 +1,31 @@
+// Answers `server.getNpmRelease`. T3 publishes its server as the npm package `t3`, but Tare3 does not
+// publish to npm: its builds live on PrenSJ2/Tare3's GitHub releases, which `t3 update` installs
+// from. So the newest release on a track is read from that release index, never from npm.
 import {
   ServerNpmReleaseError,
   ServerNpmReleaseInput,
   type ServerNpmRelease,
 } from "@t3tools/contracts";
-import { npmReleaseDatabaseMigration } from "@t3tools/shared/cliRelease";
-import { resolveCommandPath } from "@t3tools/shared/shell";
+import { cliReleaseIndexPageUrl, newestCliReleaseVersion } from "@t3tools/shared/cliRelease";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
-import { HttpClient } from "effect/http";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
-import * as ProcessRunner from "../processRunner.ts";
-
-const Version = Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/));
-const Manifest = Schema.Struct({ version: Version, t3code: Schema.optionalKey(Schema.Unknown) });
-// npm prints a bare version string when the release has no `t3code` field.
-const decodeManifest = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Union([Manifest, Schema.Tuple([Manifest]), Version])),
+const ReleaseIndex = Schema.Array(
+  Schema.Struct({
+    tag_name: Schema.String,
+    draft: Schema.optional(Schema.Boolean),
+  }),
 );
-const decodeError = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ error: Schema.Struct({ code: Schema.String }) })),
-);
+const decodeReleaseIndex = Schema.decodeUnknownEffect(Schema.fromJsonString(ReleaseIndex));
 const decodeInput = Schema.decodeUnknownEffect(ServerNpmReleaseInput);
+
+const RELEASE_INDEX_MAX_PAGES = 10;
+const RELEASE_INDEX_TIMEOUT = Duration.seconds(15);
 
 export class NpmRelease extends Context.Service<
   NpmRelease,
@@ -37,83 +36,61 @@ export class NpmRelease extends Context.Service<
   }
 >()("t3/cloud/npmRelease") {}
 
-function toRelease(spec: string, json: string) {
-  const decoded = Option.getOrUndefined(decodeManifest(json));
-  const manifest =
-    typeof decoded === "string"
-      ? { version: decoded }
-      : decoded && ("version" in decoded ? decoded : decoded[0]);
-  if (!manifest || (spec !== "latest" && spec !== "nightly" && manifest.version !== spec)) {
-    return Effect.fail(
-      new ServerNpmReleaseError({ reason: "npm returned invalid release metadata." }),
-    );
-  }
-  const databaseMigration = npmReleaseDatabaseMigration(manifest);
-  return Effect.succeed({
-    version: manifest.version,
-    ...(databaseMigration === undefined ? {} : { databaseMigration }),
-  });
-}
+/** The release `spec` names: the newest on a track, or one exact version. */
+const findRelease = (
+  releases: ReadonlyArray<{ readonly tag_name: string; readonly draft?: boolean | undefined }>,
+  spec: string,
+): string | undefined => {
+  if (spec === "latest") return newestCliReleaseVersion(releases, "stable");
+  if (spec === "nightly") return newestCliReleaseVersion(releases, "nightly");
+  return releases.some((release) => release.draft !== true && release.tag_name === `v${spec}`)
+    ? spec
+    : undefined;
+};
 
 export const make = Effect.fn("NpmRelease.make")(function* () {
-  const runner = yield* ProcessRunner.ProcessRunner;
   const http = yield* HttpClient.HttpClient;
-  const lookupPublic = Effect.fn("NpmRelease.lookupPublic")(function* (spec: string) {
-    const unreachable = new ServerNpmReleaseError({
-      reason: "npm is not installed and the public npm registry could not be reached.",
-    });
-    const json = yield* Effect.gen(function* () {
-      const response = yield* http.get(`https://registry.npmjs.org/t3/${spec}`);
-      if (response.status === 404) return Option.none<string>();
-      if (response.status < 200 || response.status >= 300) return yield* unreachable;
-      return Option.some(yield* response.text);
-    }).pipe(
-      Effect.timeout(Duration.seconds(15)),
-      Effect.mapError(() => unreachable),
-    );
-    return Option.isNone(json) ? null : yield* toRelease(spec, json.value);
+  const unreachable = new ServerNpmReleaseError({
+    reason: "Tare3's GitHub releases could not be reached.",
   });
-  // npm loads the whole package history per lookup, so a burst of specs must not spawn one each.
-  const npmPermits = yield* Semaphore.make(2);
+  const malformed = new ServerNpmReleaseError({
+    reason: "Tare3's release index had an unexpected shape.",
+  });
+  const readPage = Effect.fn("NpmRelease.readPage")(function* (page: number) {
+    const response = yield* http
+      .execute(
+        HttpClientRequest.get(cliReleaseIndexPageUrl(page)).pipe(
+          HttpClientRequest.setHeader("Accept", "application/vnd.github+json"),
+        ),
+      )
+      .pipe(Effect.mapError(() => unreachable));
+    // A repository without releases (or not visible) has nothing to offer.
+    if (response.status === 404) return [];
+    if (response.status < 200 || response.status >= 300) return yield* unreachable;
+    const body = yield* response.text.pipe(Effect.mapError(() => unreachable));
+    return yield* decodeReleaseIndex(body).pipe(
+      Effect.tapError((error) => Effect.logInfo("Tare3 release index was malformed", { error })),
+      Effect.mapError(() => malformed),
+    );
+  });
   const cache = yield* Cache.make({
     capacity: 32,
     timeToLive: Duration.minutes(1),
-    lookup: Effect.fn("NpmRelease.lookup")(function* (spec: string) {
-      // Without npm there is no configured registry to honor, so use the public one.
-      const npmPath = yield* resolveCommandPath("npm");
-      if (npmPath === null) return yield* lookupPublic(spec);
-      const output = yield* npmPermits
-        .withPermits(1)(
-          runner.run({
-            command: npmPath,
-            // Named fields keep the output small; the full package document grows with every release.
-            args: ["view", "--global", "--json", `t3@${spec}`, "version", "t3code"],
-            timeout: Duration.seconds(15),
-            maxOutputBytes: 256 * 1024,
-          }),
-        )
-        .pipe(
-          Effect.tapError((error) =>
-            Effect.logInfo("npm release lookup failed", { tag: error._tag }),
-          ),
-          Effect.mapError(
-            () => new ServerNpmReleaseError({ reason: "npm could not complete the lookup." }),
-          ),
-        );
-      if (output.timedOut || output.stdoutTruncated || output.stdoutInvalidUtf8) {
-        return yield* new ServerNpmReleaseError({ reason: "npm returned an incomplete response." });
-      }
-      if (output.code !== 0) {
-        const error = Option.getOrUndefined(decodeError(output.stdout));
-        if (error?.error.code === "E404") return null;
-        yield* Effect.logInfo("npm release lookup failed", {
-          exitCode: output.code,
-          npmErrorCode: error?.error.code,
-        });
-        return yield* new ServerNpmReleaseError({ reason: "npm could not read release metadata." });
-      }
-      return yield* toRelease(spec, output.stdout);
-    }),
+    lookup: Effect.fn("NpmRelease.lookup")(
+      function* (spec: string) {
+        for (let page = 1; page <= RELEASE_INDEX_MAX_PAGES; page += 1) {
+          const releases = yield* readPage(page);
+          const version = findRelease(releases, spec);
+          if (version !== undefined) return { version } satisfies ServerNpmRelease;
+          if (releases.length === 0) break;
+        }
+        return null;
+      },
+      Effect.timeoutOrElse({
+        duration: RELEASE_INDEX_TIMEOUT,
+        orElse: () => Effect.fail(unreachable),
+      }),
+    ),
   });
   return NpmRelease.of({
     get: Effect.fn("NpmRelease.get")(function* (input) {
@@ -128,4 +105,4 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
   });
 });
 
-export const layer = Layer.effect(NpmRelease, make()).pipe(Layer.provide(ProcessRunner.layer));
+export const layer = Layer.effect(NpmRelease, make());
