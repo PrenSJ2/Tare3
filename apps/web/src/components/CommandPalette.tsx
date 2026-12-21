@@ -88,6 +88,7 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  LibraryIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
@@ -2116,6 +2117,29 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push(
+    {
+      kind: "action",
+      value: "action:library-memory",
+      searchTerms: ["library", "memory", "tare", "findings", "preferences", "proposals", "learned"],
+      title: gt`Open memory`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/memory" });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:library-skills",
+      searchTerms: ["library", "skills", "agents", "plugins", "shelved", "tare"],
+      title: gt`Open skills`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/skills" });
+      },
+    },
+  );
 
   actionItems.push({
     kind: "action",

@@ -6724,6 +6724,8 @@
   "6e63446be265174c": "Abrir issues",
   "c239ef746faef305": "Usar T3 Code en otra app (MCP)",
   "c4a57796810f295b": "Abrir flujos de trabajo",
+  "e6ed2d60342d8ba9": "Open memory",
+  "6a725327493f7e12": "Open skills",
   "cb786d50180baabf": "Abrir uso",
   "43bf8f748f083289": "Enfocar la siguiente área de trabajo",
   "b67bb846c01caafa": "Enfocar el área de trabajo anterior",
@@ -8404,7 +8406,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8413,7 +8419,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -12919,6 +12929,8 @@
   "c9cae7bac5f42342": "Cargar más",
   "54f59582f641cbaf": "Issues",
   "5e187b57c02408b8": "Issues asignadas a mí",
+  "dc4d7b176261ecee": "Library breadcrumb",
+  "4a60f0faf05b4ef1": "Machine",
   "d10b9053652c352a": "App",
   "e97ae06dbdd1bb66": "Acceso",
   "11940688ec3a7047": "Conectar",
@@ -13633,7 +13645,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -13904,6 +13926,22 @@
       }
     ]
   ],
+  "5ff7fe90bd67f768": "Finding",
+  "7d33e9c17c8f8a92": "Preference",
+  "c31b4aacb35b6ff5": ["commit ", ["commit"]],
+  "745143cd19ef7e1a": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": "Not put in front of a prompt yet",
+        "one": ["Put in front of ", ["count"], " prompt"],
+        "other": ["Put in front of ", ["count"], " prompts"]
+      }
+    ]
+  ],
+  "54306d188c5aef6b": "Why archive it",
+  "d68f43f7f1e108e3": "Why it no longer holds",
   "050b22cc7940fd2c": "Cambiar el tamaño de los archivos de código de la PR",
   "c55f7505a683844c": [
     "Archivos de la ",
@@ -15291,7 +15329,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15324,10 +15369,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -16020,7 +16079,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -18050,6 +18118,68 @@
   "107ff5d9c23c6c12": "Fijar",
   "d2c450be66287f70": "Los proyectos fijados aparecen primero en los selectores de proyectos.",
   "3da73251e71a30f9": "Archivados",
+  "f0c0984e82216433": "Could not open the file",
+  "05c29d15bcf65424": ["Disputes ", ["target"]],
+  "08d848831ff172ab": ["Replaces ", ["target"]],
+  "101681c041873a23": "Proposed preference",
+  "6ca648a88e513442": "Proposed finding",
+  "c0f36f9829665dbf": "What to keep",
+  "79553570815e9233": "Say it in your own words",
+  "a51e035ce74eef1f": "Keep",
+  "fb8f92452fa6a60b": "Notes (optional)",
+  "bc225512a087daf6": "Why reject it",
+  "9f7de1a4d5066165": "Why, so it is not proposed again",
+  "f574e91662aef3a8": "Reject",
+  "fa587649c0e6691c": "Nothing here yet",
+  "78f6a93c19c1b88b": "What tare learns from your conversations shows up here once you keep it, with the words it came from.",
+  "b915eec4da91f5d6": "All",
+  "d8b45653aaafe2a6": [
+    "Needs a look ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0b90f0575d3f840b": "Everywhere",
+  "c011c10f2fed1158": "Reading tare's memory…",
+  "382a5e202cb39c03": "proposed",
+  "7be8525e31b0ebf9": "disputed",
+  "be5ffaa432068506": "review overdue",
+  "a84a1c678b4c8b6c": "replaced",
+  "d5890ed0aada2c03": "archived",
+  "bd0e1d5b415a66bf": [
+    "review ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "def21a22d5233f93": "What tare knows",
+  "25860781f4102941": "Where",
+  "a09ec8401a2297a5": "Use",
+  "4256eab4e8a71480": "State",
+  "6e8103ce3148ef88": "tare kept no quote for this one.",
+  "48cb297eafd12380": "Why tare believes it",
+  "b8616e218e18ef85": "Why it was archived",
+  "36e11888fa102b81": "What was seen",
+  "cd0859404043b65f": "Replaced by",
+  "9d3084d36bc39812": "Where it applies",
+  "f2b836d8c76c6b7e": [
+    "When a prompt mentions ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e4f0a8c1aa7331f6": [
+    "Wherever ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " are used"
+  ],
+  "ef46af564eeff71c": "Use",
   "cae1a7e34f4bb4f7": "Oculto en los selectores de proyectos. Se conservan los hilos y archivos.",
   "ae211d5b43d0bd29": "Oculta el proyecto en los selectores de proyectos. Se conservan los hilos y archivos.",
   "40149cfc72f02040": "No se pudo archivar el proyecto",
@@ -19321,6 +19451,98 @@
   "839480a750be0623": ["Cómo tratamos tus datos. ", ["telemetryOff"]],
   "54519fa37a8ba2b2": "Avisos de las dependencias, recursos y herramientas opcionales que usa T3 Code.",
   "e39a57514be028e9": "Revisar",
+  "3a15f27a8e7f81b5": [
+    "Was due ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "4022064edc516c2c": [
+    "Next look ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "46f56e28e65dfe8f": [
+    "Last said to hold ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "4fc630d6b2bf647f": "Restore",
+  "6e8fabf52aa4278a": "Still true",
+  "6bb82d6dc0fa81c7": "Edit",
+  "009f04442b199b35": "Archive",
+  "5d2a84dc1955480e": "Why it matters",
+  "377724ccd08fe6bd": "How to apply it",
+  "068b640c3c9492f3": "Not backed by the quote",
+  "cb538ea3e1469f64": "Looks like",
+  "9b712aa2a2962170": "Also raised by",
+  "eb417e1a79b4bfa4": "Keep",
+  "d8dc48ed70135f26": "Edit",
+  "0447b5eaffd16ba3": "Reject",
+  "461163db10ee7b15": "draft by tare",
+  "f05a9c56a9512583": "shelved",
+  "0a863de1f1fc0359": "plugin",
+  "16f65b04510e54ac": "agent",
+  "bf74dd61edef6f58": "live",
+  "7680d6ef299361bc": ["offered ", ["offered"], " · used ", ["used"]],
+  "0a62701c066fc19e": "No skills found",
+  "52fdb24eac9bd018": "Skills and agents Claude Code can use on this machine show up here.",
+  "2007f7f24d9cd824": "All",
+  "8e91ebf71d2212b1": [
+    "Needs a fix ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "c6bd2d1e98aed08e": "Live",
+  "6b48fb1fdeb68e60": "Shelved",
+  "9500c0e281d8b81b": [
+    "Drafts ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b5bab5010f0aa08e": "Reading skills…",
+  "7b7de0713d0e51c3": "description too broad",
+  "d8d5a1783890c1bc": "waiting for you",
+  "40a7a9f9247890ac": "healthy",
+  "593e709a100d0154": "Skill",
+  "3d5507293dd6d086": "Kind",
+  "b9c336fc952f30f9": "Agent",
+  "cefaf0a7c38e2105": "Skill",
+  "599e3a01a4516ff9": "No description.",
+  "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
+  "4458778de65cabc2": [
+    "Last used ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
+  "4527674d5a700491": [
+    "Bring it back with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " in a terminal."
+  ],
+  "6cbf90b30806007b": [
+    "Put it away with ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " in a terminal; tare finds shelved skills when they are needed."
+  ],
   "7c0512387c3a42ea": "Estable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Última",
@@ -21482,6 +21704,7 @@
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
   "18600b36873c0a35": "Inicio de T3 Code",
+  "52b2cc6ef3104112": "Library",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22487,6 +22710,35 @@
   "7f9ba1635ae9dda1": "Ejecuciones de flujos de trabajo",
   "7782481f5c90d8ae": "Preguntas que esperan tu respuesta",
   "929542200fbf35bf": "Filtrar",
+  "d545afed7ac8afae": "Library",
+  "60223edcfcc04b5a": "Memory",
+  "4cd7adbe824a6854": "Skills",
+  "5451a5e5d02d1d47": "Skills",
+  "293c6176b1218906": "Memory",
+  "13d3fca9c92aad0f": "Everywhere",
+  "5a8c3e0f1c53f321": "Wherever its tools are used",
+  "78fe01805ad3aaa1": "One project",
+  "ca0ee795ea447470": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["used ", ["count"], " time in 30 days"],
+        "other": ["used ", ["count"], " times in 30 days"]
+      }
+    ]
+  ],
+  "aa22edee13991951": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["used ", ["count"], " time"],
+        "other": ["used ", ["count"], " times"]
+      }
+    ]
+  ],
+  "80169c6962cf6fec": "not used",
   "6ab17ee6d574224b": "Filtrar ejecuciones",
   "d3f471b112c784d1": "Filtrar preguntas",
   "7a14fd27fb7d2023": "Flujo de trabajo",
@@ -23735,8 +23987,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
@@ -23760,11 +24025,21 @@
     " en la configuración de Control de versiones."
   ],
   "a21254b9f28477f8": ["Cuenta de ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Predeterminada (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Predeterminada (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Predeterminada",
   "9074ac3bf0bf490a": [
     "Este inicio de sesión ya no está activo, así que ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa la cuenta predeterminada."
   ],
   "4e1b110c75783939": "Quitar anulación",

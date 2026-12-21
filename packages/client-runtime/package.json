@@ -444,6 +444,10 @@
       "types": "./src/state/issues.ts",
       "default": "./src/state/issues.ts"
     },
+    "./state/tare-library": {
+      "types": "./src/state/tareLibrary.ts",
+      "default": "./src/state/tareLibrary.ts"
+    },
     "./state/pull-requests": {
       "types": "./src/state/pullRequests.ts",
       "default": "./src/state/pullRequests.ts"

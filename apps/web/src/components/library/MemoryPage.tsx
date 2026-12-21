@@ -1,0 +1,733 @@
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import {
+  filterTareMemoryRows,
+  tareMemoryFilterFromKey,
+  tareMemoryFilterKey,
+  tareMemoryNeedsALook,
+  tareMemoryProjects,
+  tareMemoryRowState,
+  tareMemoryRows,
+  type TareMemoryRow,
+  type TareMemoryState,
+} from "@t3tools/client-runtime/state/tare-library";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import type { EditorId, EnvironmentId, TareMemoryEntry, TareProposal } from "@t3tools/contracts";
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { BrainIcon } from "lucide-react";
+import { AsyncResult } from "effect/reactivity";
+import { plural, part, T, useGT, useMessages, Var } from "gt-react";
+import { useContext, useState, type ReactNode } from "react";
+
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "~/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "~/components/ui/table";
+import { Textarea } from "~/components/ui/textarea";
+import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { useOpenInPreferredEditor } from "~/editorPreferences";
+import { formatEnvironmentQueryError } from "~/state/query";
+import { tareLibraryEnvironment } from "~/state/tareLibrary";
+import { useAtomCommand } from "~/state/use-atom-command";
+
+import { formatLibraryDay } from "./libraryFormat";
+import { LibraryShell, useLibraryEnvironment, type LibraryChip } from "./LibraryShell";
+import type { LibrarySearch } from "./librarySearch";
+
+export function MemoryPage() {
+  const search = useSearch({ from: "/_chat/library/memory" });
+  const navigate = useNavigate({ from: "/library/memory" });
+  const { environmentId, environments } = useLibraryEnvironment(search);
+  const onSearchChange = (patch: Partial<LibrarySearch>) =>
+    void navigate({ search: { ...search, ...patch }, replace: true });
+  if (environmentId === null) {
+    return (
+      <LibraryShell
+        view="memory"
+        search={search}
+        environmentId={null}
+        environments={environments}
+        chips={[]}
+        filter="all"
+        onSearchChange={onSearchChange}
+        table={<LibraryEmpty />}
+        detail={null}
+      />
+    );
+  }
+  const availableEditors =
+    environments.find((e) => e.environmentId === environmentId)?.serverConfig?.availableEditors ??
+    [];
+  return (
+    <MemoryLibrary
+      environmentId={environmentId}
+      environments={environments}
+      availableEditors={availableEditors}
+      search={search}
+      onSearchChange={onSearchChange}
+    />
+  );
+}
+
+function LibraryEmpty({ children }: { readonly children?: ReactNode }) {
+  return (
+    <Empty>
+      <EmptyMedia variant="icon">
+        <BrainIcon />
+      </EmptyMedia>
+      <EmptyHeader>
+        <EmptyTitle>
+          <T>Nothing here yet</T>
+        </EmptyTitle>
+        <EmptyDescription>
+          <T>
+            What tare learns from your conversations shows up here once you keep it, with the words
+            it came from.
+          </T>
+        </EmptyDescription>
+      </EmptyHeader>
+      {children ? <EmptyContent>{children}</EmptyContent> : null}
+    </Empty>
+  );
+}
+
+function MemoryLibrary({
+  environmentId,
+  environments,
+  availableEditors,
+  search,
+  onSearchChange,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly environments: ReturnType<typeof useLibraryEnvironment>["environments"];
+  readonly availableEditors: readonly EditorId[];
+  readonly search: LibrarySearch;
+  readonly onSearchChange: (patch: Partial<LibrarySearch>) => void;
+}) {
+  const resolve = useMessages();
+  const registry = useContext(RegistryContext);
+  const query = tareLibraryEnvironment.memory({ environmentId, input: {} });
+  const result = useAtomValue(query);
+  const list = AsyncResult.getOrElse(result, () => null);
+  const rows = list ? tareMemoryRows(list) : [];
+  const filter = tareMemoryFilterFromKey(search.filter);
+  const shown = filterTareMemoryRows(rows, filter, search.q ?? "");
+  const selected = shown.find((row) => row.key === search.item) ?? shown[0] ?? null;
+  const needsALook = rows.filter(tareMemoryNeedsALook).length;
+  const chips: LibraryChip[] = [
+    { key: "all", label: <T context="filter chip, every entry">All</T> },
+    {
+      key: "needs-a-look",
+      label: (
+        <T>
+          Needs a look <Var>{needsALook}</Var>
+        </T>
+      ),
+    },
+    ...tareMemoryProjects(rows)
+      .slice(0, 6)
+      .map((project) => ({ key: `project:${project}`, label: project })),
+    {
+      key: "everywhere",
+      label: <T context="filter chip, entries for every project">Everywhere</T>,
+    },
+  ];
+  const table =
+    list === null ? (
+      result._tag === "Failure" ? (
+        <LibraryEmpty>
+          <p className="text-sm text-destructive">
+            {formatEnvironmentQueryError(result.cause, resolve)}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => registry.refresh(query)}>
+            <T>Retry</T>
+          </Button>
+        </LibraryEmpty>
+      ) : (
+        <p className="p-4 text-sm text-muted-foreground">
+          <T>Reading tare's memory…</T>
+        </p>
+      )
+    ) : shown.length === 0 ? (
+      <LibraryEmpty />
+    ) : (
+      <MemoryTable
+        rows={shown}
+        selectedKey={selected?.key ?? null}
+        onSelect={(key) => onSearchChange({ item: key })}
+      />
+    );
+  return (
+    <LibraryShell
+      view="memory"
+      search={search}
+      environmentId={environmentId}
+      environments={environments}
+      chips={chips}
+      filter={tareMemoryFilterKey(filter)}
+      onSearchChange={onSearchChange}
+      table={table}
+      detail={
+        selected === null ? null : selected.kind === "entry" ? (
+          <EntryDetail
+            key={selected.key}
+            environmentId={environmentId}
+            availableEditors={availableEditors}
+            entry={selected.entry}
+            state={tareMemoryRowState(selected)}
+          />
+        ) : (
+          <ProposalDetail
+            key={selected.key}
+            environmentId={environmentId}
+            proposal={selected.proposal}
+          />
+        )
+      }
+    />
+  );
+}
+
+function useWhere() {
+  const gt = useGT();
+  return (scope: string, projects: ReadonlyArray<string>, tools: ReadonlyArray<string>) =>
+    scope === "universal"
+      ? gt({ context: "applies in every project" })`Everywhere`
+      : scope === "tool"
+        ? tools.join(", ") || gt`Wherever its tools are used`
+        : projects.join(", ") || gt`One project`;
+}
+
+function StateBadge({
+  state,
+  reviewBy,
+}: {
+  readonly state: TareMemoryState;
+  readonly reviewBy?: string;
+}) {
+  switch (state) {
+    case "proposed":
+      return (
+        <Badge variant="info">
+          <T context="memory state, waiting for the developer">proposed</T>
+        </Badge>
+      );
+    case "contested":
+      return (
+        <Badge variant="warning">
+          <T context="memory state, a session saw it fail">disputed</T>
+        </Badge>
+      );
+    case "review-due":
+      return (
+        <Badge variant="warning">
+          <T>review overdue</T>
+        </Badge>
+      );
+    case "superseded":
+      return (
+        <Badge variant="outline">
+          <T context="memory state, another entry took its place">replaced</T>
+        </Badge>
+      );
+    case "archived":
+      return (
+        <Badge variant="outline">
+          <T context="memory state">archived</T>
+        </Badge>
+      );
+    case "active":
+      return (
+        <span className="text-xs text-muted-foreground">
+          <T>
+            review <Var>{formatLibraryDay(reviewBy ?? "")}</Var>
+          </T>
+        </span>
+      );
+  }
+}
+
+function MemoryTable({
+  rows,
+  selectedKey,
+  onSelect,
+}: {
+  readonly rows: ReadonlyArray<TareMemoryRow>;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string) => void;
+}) {
+  const gt = useGT();
+  const where = useWhere();
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>
+            <T>What tare knows</T>
+          </TableHead>
+          <TableHead className="w-36">
+            <T context="table column, the projects an entry applies in">Where</T>
+          </TableHead>
+          <TableHead className="w-40">
+            <T context="table column, how often it was used">Use</T>
+          </TableHead>
+          <TableHead className="w-36">
+            <T context="table column">State</T>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => {
+          const entry = row.kind === "entry" ? row.entry : null;
+          const proposal = row.kind === "proposal" ? row.proposal : null;
+          const raised = (proposal?.also.length ?? 0) + 1;
+          return (
+            <TableRow
+              key={row.key}
+              data-state={row.key === selectedKey ? "selected" : undefined}
+              className="cursor-pointer"
+              onClick={() => onSelect(row.key)}
+            >
+              <TableCell className="whitespace-normal">
+                <button
+                  type="button"
+                  className="text-left leading-snug outline-none focus-visible:underline"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSelect(row.key);
+                  }}
+                >
+                  {entry ? entry.summary : proposal?.text}
+                </button>
+              </TableCell>
+              <TableCell>
+                <span className="text-muted-foreground">
+                  {entry
+                    ? where(entry.scope, entry.projects, entry.tools)
+                    : where(
+                        proposal?.scope ?? "project",
+                        proposal?.projects ?? [],
+                        proposal?.tools ?? [],
+                      )}
+                </span>
+              </TableCell>
+              <TableCell>
+                <span className="text-muted-foreground">
+                  {entry
+                    ? entry.injectedRecently > 0
+                      ? gt`${plural(
+                          { count: entry.injectedRecently },
+                          {
+                            one: part`used ${{ count: entry.injectedRecently }} time in 30 days`,
+                            other: part`used ${{ count: entry.injectedRecently }} times in 30 days`,
+                          },
+                        )}`
+                      : entry.injected > 0
+                        ? gt`${plural(
+                            { count: entry.injected },
+                            {
+                              one: part`used ${{ count: entry.injected }} time`,
+                              other: part`used ${{ count: entry.injected }} times`,
+                            },
+                          )}`
+                        : gt`not used`
+                    : gt`${plural(
+                        { count: raised },
+                        {
+                          one: part`${{ count: raised }} conversation`,
+                          other: part`${{ count: raised }} conversations`,
+                        },
+                      )}`}
+                </span>
+              </TableCell>
+              <TableCell>
+                <StateBadge
+                  state={tareMemoryRowState(row)}
+                  {...(entry ? { reviewBy: entry.reviewBy } : {})}
+                />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}
+
+function Quote({ text }: { readonly text: string | null }) {
+  return text ? (
+    <blockquote className="border-l-2 border-border py-0.5 pl-3 text-sm leading-relaxed text-foreground">
+      “{text}”
+    </blockquote>
+  ) : (
+    <p className="text-sm text-muted-foreground">
+      <T>tare kept no quote for this one.</T>
+    </p>
+  );
+}
+
+function DetailSection({
+  title,
+  children,
+}: {
+  readonly title: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      <div className="text-sm">{children}</div>
+    </section>
+  );
+}
+
+function ReasonForm({
+  label,
+  placeholder,
+  confirmLabel,
+  initial = "",
+  multiline,
+  notesLabel,
+  onCancel,
+  onSubmit,
+}: {
+  readonly label: string;
+  readonly placeholder: string;
+  readonly confirmLabel: string;
+  readonly initial?: string;
+  readonly multiline?: boolean;
+  readonly notesLabel?: string;
+  readonly onCancel: () => void;
+  readonly onSubmit: (text: string, notes: string) => Promise<boolean>;
+}) {
+  const [text, setText] = useState(initial);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!text.trim() || busy) return;
+        setBusy(true);
+        const done = await onSubmit(text, notes);
+        setBusy(false);
+        if (done) onCancel();
+      }}
+    >
+      <Textarea
+        aria-label={label}
+        placeholder={placeholder}
+        value={text}
+        rows={multiline ? 4 : 2}
+        onChange={(event) => setText(event.target.value)}
+      />
+      {notesLabel ? (
+        <Textarea
+          aria-label={notesLabel}
+          placeholder={notesLabel}
+          value={notes}
+          rows={2}
+          onChange={(event) => setNotes(event.target.value)}
+        />
+      ) : null}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={!text.trim() || busy}>
+          {confirmLabel}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+          <T>Cancel</T>
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EntryDetail({
+  environmentId,
+  availableEditors,
+  entry,
+  state,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly availableEditors: readonly EditorId[];
+  readonly entry: TareMemoryEntry;
+  readonly state: TareMemoryState;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const where = useWhere();
+  const [archiving, setArchiving] = useState(false);
+  const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
+  const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
+  const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
+  const kind =
+    entry.kind === "finding"
+      ? gt({ context: "something tare learned" })`Finding`
+      : gt({ context: "a standing choice tare keeps" })`Preference`;
+  const meta = [
+    entry.source,
+    entry.savedOn ? formatLibraryDay(entry.savedOn) : null,
+    entry.commit ? gt`commit ${{ commit: entry.commit }}` : null,
+  ].filter(Boolean);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-muted-foreground">
+          {kind} · {where(entry.scope, entry.projects, entry.tools)}
+        </p>
+        <h2 className="text-base leading-snug font-medium">{entry.summary}</h2>
+      </div>
+      <DetailSection title={<T>Why tare believes it</T>}>
+        <Quote text={entry.evidence} />
+        {meta.length > 0 ? (
+          <p className="mt-1 text-xs text-muted-foreground">{meta.join(" · ")}</p>
+        ) : null}
+      </DetailSection>
+      {entry.statusNote ? (
+        <DetailSection
+          title={entry.status === "archived" ? <T>Why it was archived</T> : <T>What was seen</T>}
+        >
+          {entry.statusNote}
+        </DetailSection>
+      ) : null}
+      {entry.supersededBy ? (
+        <DetailSection title={<T>Replaced by</T>}>{entry.supersededBy}</DetailSection>
+      ) : null}
+      <DetailSection title={<T>Where it applies</T>}>
+        {entry.appliesWhen.length > 0 ? (
+          <T>
+            When a prompt mentions <Var>{entry.appliesWhen.join(", ")}</Var>
+          </T>
+        ) : entry.tools.length > 0 ? (
+          <T>
+            Wherever <Var>{entry.tools.join(", ")}</Var> are used
+          </T>
+        ) : (
+          where(entry.scope, entry.projects, entry.tools)
+        )}
+      </DetailSection>
+      <DetailSection title={<T context="how often it was used">Use</T>}>
+        {gt`${plural(
+          { count: entry.injected },
+          {
+            "=0": "Not put in front of a prompt yet",
+            one: part`Put in front of ${{ count: entry.injected }} prompt`,
+            other: part`Put in front of ${{ count: entry.injected }} prompts`,
+          },
+        )}`}
+      </DetailSection>
+      <DetailSection title={<T>Review</T>}>
+        {state === "review-due" ? (
+          <T>
+            Was due <Var>{formatLibraryDay(entry.reviewBy)}</Var>
+          </T>
+        ) : (
+          <T>
+            Next look <Var>{formatLibraryDay(entry.reviewBy)}</Var>
+          </T>
+        )}
+        {entry.lastConfirmed ? (
+          <p className="text-xs text-muted-foreground">
+            <T>
+              Last said to hold <Var>{formatLibraryDay(entry.lastConfirmed)}</Var>
+            </T>
+          </p>
+        ) : null}
+      </DetailSection>
+      {archiving ? (
+        <ReasonForm
+          label={gt`Why archive it`}
+          placeholder={gt`Why it no longer holds`}
+          confirmLabel={gt`Archive`}
+          onCancel={() => setArchiving(false)}
+          onSubmit={async (reason) =>
+            (await archive({ environmentId, input: { name: entry.name, reason } }))._tag ===
+            "Success"
+          }
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            disabled={!canDecide}
+            onClick={() => void confirm({ environmentId, input: { name: entry.name } })}
+          >
+            {entry.status === "archived" ? <T>Restore</T> : <T>Still true</T>}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={availableEditors.length === 0}
+            onClick={async () => {
+              const result = await openInEditor(entry.path, { exactPath: true });
+              if (result._tag === "Success") return;
+              toastManager.add(
+                stackedThreadToast({
+                  type: "error",
+                  title: gt`Could not open the file`,
+                  description:
+                    thrownErrorMessage(squashAtomCommandFailure(result), m) ?? entry.path,
+                }),
+              );
+            }}
+          >
+            <T context="verb, opens the file in an editor">Edit</T>
+          </Button>
+          {entry.status === "archived" ? null : (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!canDecide}
+              onClick={() => setArchiving(true)}
+            >
+              <T context="verb">Archive</T>
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProposalDetail({
+  environmentId,
+  proposal,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly proposal: TareProposal;
+}) {
+  const gt = useGT();
+  const where = useWhere();
+  const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
+  const keep = useAtomCommand(tareLibraryEnvironment.keep);
+  const keepRevised = useAtomCommand(tareLibraryEnvironment.keepRevised);
+  const reject = useAtomCommand(tareLibraryEnvironment.reject);
+  const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
+  const editable = proposal.kind === "finding" || proposal.kind === "preference";
+  const heading =
+    proposal.kind === "contest"
+      ? gt`Disputes ${{ target: proposal.target }}`
+      : proposal.kind === "supersede"
+        ? gt`Replaces ${{ target: proposal.target }}`
+        : proposal.kind === "preference"
+          ? gt`Proposed preference`
+          : gt`Proposed finding`;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-muted-foreground">
+          {heading} · {where(proposal.scope, proposal.projects, proposal.tools)}
+          {proposal.by ? ` · ${proposal.by}` : ""}
+        </p>
+        <h2 className="text-base leading-snug font-medium">{proposal.text}</h2>
+      </div>
+      <DetailSection title={<T>Why tare believes it</T>}>
+        <Quote text={proposal.excerpt || null} />
+        {proposal.source ? (
+          <p className="mt-1 text-xs text-muted-foreground">{proposal.source}</p>
+        ) : null}
+      </DetailSection>
+      {proposal.why ? (
+        <DetailSection title={<T>Why it matters</T>}>{proposal.why}</DetailSection>
+      ) : null}
+      {proposal.how ? (
+        <DetailSection title={<T>How to apply it</T>}>{proposal.how}</DetailSection>
+      ) : null}
+      {proposal.when.length > 0 ? (
+        <DetailSection title={<T>Where it applies</T>}>
+          <T>
+            When a prompt mentions <Var>{proposal.when.join(", ")}</Var>
+          </T>
+        </DetailSection>
+      ) : null}
+      {proposal.unsupported.length > 0 ? (
+        <DetailSection title={<T>Not backed by the quote</T>}>
+          <span className="text-warning-foreground">{proposal.unsupported.join(", ")}</span>
+        </DetailSection>
+      ) : null}
+      {proposal.duplicateOf ? (
+        <DetailSection title={<T>Looks like</T>}>{proposal.duplicateOf}</DetailSection>
+      ) : null}
+      {proposal.also.length > 0 ? (
+        <DetailSection title={<T>Also raised by</T>}>
+          <ul className="flex flex-col gap-1">
+            {proposal.also.map((raise) => (
+              <li key={raise.id} className="text-xs text-muted-foreground">
+                {raise.by || "session"} {raise.source.slice(0, 8)}: {raise.text}
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      ) : null}
+      {mode === "edit" ? (
+        <ReasonForm
+          label={gt`What to keep`}
+          placeholder={gt`Say it in your own words`}
+          confirmLabel={gt`Keep`}
+          initial={proposal.text}
+          multiline
+          notesLabel={gt`Notes (optional)`}
+          onCancel={() => setMode("idle")}
+          onSubmit={async (text, notes) =>
+            (await keepRevised({ environmentId, input: { id: proposal.id, text, notes } }))._tag ===
+            "Success"
+          }
+        />
+      ) : mode === "reject" ? (
+        <ReasonForm
+          label={gt`Why reject it`}
+          placeholder={gt`Why, so it is not proposed again`}
+          confirmLabel={gt`Reject`}
+          onCancel={() => setMode("idle")}
+          onSubmit={async (reason) =>
+            (await reject({ environmentId, input: { id: proposal.id, reason } }))._tag === "Success"
+          }
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            disabled={!canDecide}
+            onClick={() => void keep({ environmentId, input: { id: proposal.id } })}
+          >
+            <T context="verb, accept a proposal">Keep</T>
+          </Button>
+          {editable ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!canDecide}
+              onClick={() => setMode("edit")}
+            >
+              <T context="verb, change the words before keeping">Edit</T>
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!canDecide}
+            onClick={() => setMode("reject")}
+          >
+            <T context="verb, decline a proposal">Reject</T>
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

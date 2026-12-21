@@ -16,6 +16,7 @@ export type TareMemoryName = typeof TareMemoryName.Type;
 export const TareMemoryEntry = Schema.Struct({
   name: Schema.String,
   kind: Schema.Literals(["finding", "preference"]),
+  path: Schema.String,
   /** The claim itself: the body's first paragraph. */
   summary: Schema.String,
   body: Schema.String,

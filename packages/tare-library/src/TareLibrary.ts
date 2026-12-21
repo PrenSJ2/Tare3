@@ -613,6 +613,7 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
           // Actions find an entry by its file name, which is also what the Python matches.
           name: stem,
           kind,
+          path: file,
           summary: item.summary,
           body: item.body,
           scope: item.scope,
