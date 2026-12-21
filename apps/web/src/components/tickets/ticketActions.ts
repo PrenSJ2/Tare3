@@ -240,7 +240,10 @@ function ticketReference(ticket: Omit<TicketRef, "url" | "displayKey" | "title">
   return { projectId, tracker, host, scope, key };
 }
 
-/** Opens a ticket on the Issues page, with its detail beside the list. */
+/**
+ * Opens a ticket on the Issues page, with its detail beside the list. The list is narrowed to the
+ * ticket's own project: the reader came from that project's folder, not from every project's.
+ */
 export function openTicket(
   router: AnyRouter,
   environmentId: ScopedProjectRef["environmentId"],
@@ -250,6 +253,8 @@ export function openTicket(
     to: "/issues",
     search: issuesSearchFromUrl({
       status: "all",
+      projectId: ticket.projectId,
+      environmentId,
       selectedEnvironmentId: environmentId,
       selectedProjectId: ticket.projectId,
       selectedHost: ticket.host,

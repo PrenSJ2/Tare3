@@ -73,6 +73,7 @@ import {
 } from "~/components/pullRequest/PullRequestListFilters";
 import { type MessageResolver, type Unresolved } from "~/i18n/messages";
 import { resolveFilterOptions } from "../pullRequest/pullRequestListOptions";
+import { findScopedProject, resolveProjectScope } from "../pullRequest/pullRequestList.logic";
 import { IssueFiltersMenu } from "./IssueListFilterPickers";
 import { issueFilterProjects, issueListTargets, issueProjectKeys } from "./issuesSearch.logic";
 import { ISSUE_SAVED_VIEWS } from "./issueSavedViews";
@@ -80,7 +81,11 @@ import { SavedViewsMenu } from "~/components/SavedViewsMenu";
 import { PullRequestCompactFilterMenu } from "../pullRequest/PullRequestCompactFilterMenu";
 import { PullRequestsUnavailableState } from "~/components/pullRequest/PullRequestsUnavailableState";
 import { RightPanelTabs, type RightPanelTabsHandle } from "~/components/RightPanelTabs";
-import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
+import {
+  WorkspaceBreadcrumb,
+  WorkspaceBreadcrumbItem,
+  WorkspaceBreadcrumbSeparator,
+} from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
 import { PanelLayoutControls } from "~/components/chat/PanelLayoutControls";
@@ -117,7 +122,7 @@ import {
 } from "~/rightPanelStore";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { useProjects } from "~/state/entities";
+import { useAllEnvironmentShellsBootstrapped, useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
 import { environmentSummaries } from "~/state/presentation";
@@ -126,6 +131,13 @@ import { primaryServerKeybindingsAtom } from "~/state/server";
 import { TYPE_TO_FOCUS_FLOATING_LAYER_SELECTOR } from "~/components/chat/composerFocusRedirect";
 
 export interface IssuesSearch extends IssueListPreferences {
+  /**
+   * Narrows the list to one project, as opening a ticket from its sidebar folder or board does.
+   * Apart from `hideProjects`, which it overrides, and never remembered: a scope is where the
+   * reader came from, not a filter they chose.
+   */
+  readonly projectId?: ProjectId | undefined;
+  readonly environmentId?: EnvironmentId | undefined;
   readonly selectedEnvironmentId?: EnvironmentId | undefined;
   readonly selectedProjectId?: ProjectId | undefined;
   /** Part of the panel tab's identity, so a link reopens the tab a row press opened. */
@@ -239,13 +251,25 @@ export function IssuesPage() {
     ),
     environmentLabels,
   );
-  const hiddenProjects = issueProjectKeys(search.hideProjects);
+  // A scope the reader navigated into, kept while the project list is still arriving so a
+  // reconnect does not flash every project's issues before narrowing again.
+  const projectsKnown = useAllEnvironmentShellsBootstrapped();
+  const scopedProjectId = resolveProjectScope(search.projectId, filterProjects, projectsKnown);
+  const scopedProject = findScopedProject(filterProjects, search.environmentId, scopedProjectId);
+  const scoped = scopedProjectId !== undefined;
+  // The scope is the stronger statement: hiding projects would only empty a list of one.
+  const hiddenProjects = scoped ? EMPTY_SET : issueProjectKeys(search.hideProjects);
+  const scopedEnvironments =
+    scopedProject === undefined
+      ? capableEnvironments
+      : capableEnvironments.filter((e) => e.environmentId === scopedProject.environmentId);
 
   const debouncedQuery = useDebouncedValue(search.q ?? "", 300);
   const listInput: IssueListInput = {
     state: search.status,
     involvement: search.who,
     limit: PAGE_SIZE,
+    ...(scopedProjectId ? { projectId: scopedProjectId } : {}),
     ...(search.host ? { host: search.host } : {}),
     ...(debouncedQuery ? { query: debouncedQuery } : {}),
     ...(search.label?.length ? { labels: search.label } : {}),
@@ -255,14 +279,16 @@ export function IssuesPage() {
   const everyProjectHidden =
     filterProjects.length > 0 &&
     filterProjects.every((project) => hiddenProjects.has(pullRequestProjectKey(project)));
-  const eligibleTargets = everyProjectHidden
-    ? []
-    : issueListTargets(
-        capableEnvironments.map((e) => e.environmentId),
-        filterProjects,
-        search.hideProjects,
-        listInput,
-      );
+  const eligibleTargets = scoped
+    ? scopedEnvironments.map((e) => ({ environmentId: e.environmentId, input: listInput }))
+    : everyProjectHidden
+      ? []
+      : issueListTargets(
+          capableEnvironments.map((e) => e.environmentId),
+          filterProjects,
+          search.hideProjects,
+          listInput,
+        );
   const connections = useAtomValue(environmentSummaries.environmentsAtom);
   const targetIds = new Set(eligibleTargets.map((target) => target.environmentId));
   const leftOut = leftOutEnvironmentIds(
@@ -379,7 +405,9 @@ export function IssuesPage() {
   const groups = groupIssues(shown, debouncedQuery, projects, search.order ?? "updated");
   const filterScopes = issueFilterScopes(
     shown,
-    projects.filter((project) => !hiddenProjects.has(pullRequestProjectKey(project))),
+    scoped
+      ? projects.filter((project) => project.id === scopedProjectId)
+      : projects.filter((project) => !hiddenProjects.has(pullRequestProjectKey(project))),
   );
 
   const hostOptions = hostOptionsFor(
@@ -399,6 +427,8 @@ export function IssuesPage() {
       ...(merged.label?.length ? { label: merged.label } : {}),
       ...(merged.assignee ? { assignee: merged.assignee } : {}),
       ...(merged.order ? { order: merged.order } : {}),
+      ...(merged.projectId ? { projectId: merged.projectId } : {}),
+      ...(merged.environmentId ? { environmentId: merged.environmentId } : {}),
       ...(merged.selectedEnvironmentId
         ? { selectedEnvironmentId: merged.selectedEnvironmentId }
         : {}),
@@ -770,11 +800,32 @@ export function IssuesPage() {
             className="relative bg-background"
           >
             <WorkspaceBreadcrumb ariaLabel={gt`Issues breadcrumb`}>
-              <WorkspaceBreadcrumbItem current>
-                <h1 className="truncate">
-                  <T context="page title, list of issues">Issues</T>
-                </h1>
-              </WorkspaceBreadcrumbItem>
+              {scoped ? (
+                <>
+                  <WorkspaceBreadcrumbItem>
+                    <button
+                      type="button"
+                      aria-label={gt`Show issues from every project`}
+                      onClick={() =>
+                        updateSearch({ projectId: undefined, environmentId: undefined })
+                      }
+                      className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <T context="page title, list of issues">Issues</T>
+                    </button>
+                  </WorkspaceBreadcrumbItem>
+                  <WorkspaceBreadcrumbSeparator />
+                  <WorkspaceBreadcrumbItem current>
+                    <h1 className="truncate">{scopedProject?.title ?? search.projectId}</h1>
+                  </WorkspaceBreadcrumbItem>
+                </>
+              ) : (
+                <WorkspaceBreadcrumbItem current>
+                  <h1 className="truncate">
+                    <T context="page title, list of issues">Issues</T>
+                  </h1>
+                </WorkspaceBreadcrumbItem>
+              )}
             </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
             <div
@@ -840,7 +891,7 @@ export function IssuesPage() {
                   onLabels={(label) => updateSearch({ label })}
                   assignee={search.assignee}
                   onAssignee={(assignee) => updateSearch({ assignee })}
-                  projects={filterProjects}
+                  projects={scoped ? [] : filterProjects}
                   hiddenProjects={hiddenProjects}
                   onHiddenProjects={(hideProjects) => updateSearch({ hideProjects })}
                 />
