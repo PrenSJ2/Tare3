@@ -17,6 +17,7 @@ export const WATCH_SNAPSHOT_VERSION = 1;
 
 /** WatchConnectivity carries tens of kilobytes; these keep a snapshot well under that. */
 export const WATCH_MAX_ITEMS = 24;
+export const WATCH_MAX_HANDLED = 16;
 export const WATCH_MAX_TEXT = 280;
 const WATCH_MAX_LABEL = 40;
 const WATCH_MAX_TITLE = 120;
@@ -53,6 +54,11 @@ export interface WatchSnapshot {
   /** Everything waiting, including what did not fit in `items`. */
   readonly count: number;
   readonly items: ReadonlyArray<WatchItem>;
+  /**
+   * The watch's latest replies the phone has finished with, whatever came of them. The watch
+   * shows an answered row as sent until its reply is listed here or the row drops out.
+   */
+  readonly handled: ReadonlyArray<string>;
 }
 
 /** Copy the snapshot needs, translated by the caller. */
@@ -78,6 +84,8 @@ export interface WatchSnapshotInput {
   readonly canRespond: (entry: NeedsYouEntry) => boolean;
   /** The last failed answer from the watch, by item id. */
   readonly failures?: ReadonlyMap<string, string>;
+  /** Reply ids the phone has finished with, oldest first. */
+  readonly handled?: ReadonlyArray<string>;
 }
 
 const clip = (text: string, max: number) => {
@@ -201,6 +209,7 @@ export function encodeWatchSnapshot(input: WatchSnapshotInput): WatchSnapshot {
       const failure = input.failures?.get(item.id);
       return failure === undefined ? item : { ...item, note: clip(failure, WATCH_MAX_TEXT) };
     }),
+    handled: (input.handled ?? []).slice(-WATCH_MAX_HANDLED),
   };
 }
 
@@ -214,6 +223,8 @@ export function serializeWatchSnapshot(snapshot: WatchSnapshot, sentAt: Date): s
 
 /** What the watch sends back: an action from an item, and the typed line for `text`. */
 export interface WatchReply {
+  /** Names this reply, so the phone can say it is done with it and drop repeats. */
+  readonly replyId?: string;
   readonly itemId: string;
   readonly actionId: string;
   readonly text?: string;
@@ -228,11 +239,17 @@ export function decodeWatchReply(raw: string): WatchReply | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const { v, itemId, actionId, text } = value as Record<string, unknown>;
+  const { v, replyId, itemId, actionId, text } = value as Record<string, unknown>;
   if (v !== WATCH_SNAPSHOT_VERSION) return null;
   if (typeof itemId !== "string" || typeof actionId !== "string") return null;
-  if (text !== undefined && typeof text !== "string") return null;
-  return text === undefined ? { itemId, actionId } : { itemId, actionId, text };
+  if (text !== undefined && text !== null && typeof text !== "string") return null;
+  if (replyId !== undefined && replyId !== null && typeof replyId !== "string") return null;
+  return {
+    ...(typeof replyId === "string" ? { replyId } : {}),
+    itemId,
+    actionId,
+    ...(typeof text === "string" ? { text } : {}),
+  };
 }
 
 /** A watch reply turned into what the phone's own buttons would do. */
@@ -251,16 +268,19 @@ export type WatchCommand =
 
 /**
  * Resolves a reply against Needs you as it is now, not as the watch saw it: an item answered
- * elsewhere in the meantime, or an action no longer offered, comes back null.
+ * elsewhere in the meantime, an action no longer offered, or a conversation this phone may not
+ * answer in, comes back null.
  */
 export function resolveWatchReply(
   reply: WatchReply,
   state: {
     readonly entries: ReadonlyArray<NeedsYouEntry>;
     readonly decisions: ReadonlyArray<NeedsYouDecision>;
+    readonly canRespond: (entry: NeedsYouEntry) => boolean;
   },
 ): WatchCommand | null {
   const entry = state.entries.find((candidate) => candidate.key === reply.itemId);
+  if (entry !== undefined && !state.canRespond(entry)) return null;
   if (entry?.kind === "approval") {
     const decision = reply.actionId.startsWith("approve:")
       ? reply.actionId.slice("approve:".length)
@@ -279,7 +299,7 @@ export function resolveWatchReply(
     let answer: { option: string } | { text: string } | null = null;
     if (reply.actionId === "text" && quick.acceptsText && reply.text !== undefined) {
       answer = { text: reply.text };
-    } else if (reply.actionId.startsWith("option:")) {
+    } else if (/^option:\d+$/.test(reply.actionId)) {
       const option = quick.options[Number(reply.actionId.slice("option:".length))];
       if (option !== undefined) answer = { option: option.value };
     }

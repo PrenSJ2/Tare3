@@ -5,12 +5,14 @@ import SwiftUI
 /// already translated, most urgent first, cut to fit.
 struct NeedsYouSnapshot: Codable, Equatable {
   static let version = 1
-  static let empty = NeedsYouSnapshot(v: version, count: 0, items: [], sentAt: nil)
+  static let empty = NeedsYouSnapshot(v: version, count: 0, items: [], handled: nil, sentAt: nil)
 
   let v: Int
   /// Everything waiting, including what did not fit in `items`.
   let count: Int
   let items: [NeedsYouItem]
+  /// The watch's latest replies the phone has finished with, whatever came of them.
+  let handled: [String]?
   let sentAt: String?
 
   var sentDate: Date? { sentAt.flatMap(Self.parseDate) }
@@ -59,6 +61,8 @@ struct NeedsYouAction: Codable, Equatable, Identifiable, Hashable {
 /// The answer the watch sends the phone, under `WatchKeys.reply`.
 struct NeedsYouReply: Codable {
   let v: Int
+  /// Names this reply; the phone lists it in `handled` once it is done with it.
+  let replyId: String
   let itemId: String
   let actionId: String
   let text: String?

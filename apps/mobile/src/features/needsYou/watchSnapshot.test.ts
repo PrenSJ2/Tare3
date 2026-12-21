@@ -14,6 +14,7 @@ import type {
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  WATCH_MAX_HANDLED,
   WATCH_MAX_ITEMS,
   WATCH_MAX_TEXT,
   decodeWatchReply,
@@ -271,7 +272,17 @@ describe("encodeWatchSnapshot", () => {
   });
 
   it("is empty when nothing waits", () => {
-    expect(encode({ entries: [], decisions: [] })).toEqual({ v: 1, count: 0, items: [] });
+    expect(encode({ entries: [], decisions: [] })).toEqual({
+      v: 1,
+      count: 0,
+      items: [],
+      handled: [],
+    });
+  });
+
+  it("names the watch's latest replies the phone is done with", () => {
+    const ids = Array.from({ length: WATCH_MAX_HANDLED + 3 }, (_, index) => `reply-${index}`);
+    expect(encode({ handled: ids }).handled).toEqual(ids.slice(3));
   });
 });
 
@@ -286,6 +297,12 @@ describe("decodeWatchReply", () => {
       actionId: "text",
       text: "yes",
     });
+    expect(decodeWatchReply('{"v":1,"replyId":"r1","itemId":"a","actionId":"option:0"}')).toEqual({
+      replyId: "r1",
+      itemId: "a",
+      actionId: "option:0",
+    });
+    expect(decodeWatchReply('{"v":1,"replyId":7,"itemId":"a","actionId":"x"}')).toBeNull();
     expect(decodeWatchReply("not json")).toBeNull();
     expect(decodeWatchReply("null")).toBeNull();
     expect(decodeWatchReply('{"v":2,"itemId":"a","actionId":"x"}')).toBeNull();
@@ -295,7 +312,11 @@ describe("decodeWatchReply", () => {
 });
 
 describe("resolveWatchReply", () => {
-  const state = { entries: [approvalEntry, questionEntry, waitingEntry], decisions: [decision] };
+  const state = {
+    entries: [approvalEntry, questionEntry, waitingEntry],
+    decisions: [decision],
+    canRespond: () => true,
+  };
 
   it("turns an approval into the decision the phone's button sends", () => {
     expect(
@@ -326,6 +347,11 @@ describe("resolveWatchReply", () => {
     expect(
       resolveWatchReply({ itemId: questionEntry.key, actionId: "option:9" }, state),
     ).toBeNull();
+    // Not a pick's index: Number("") would be the first pick.
+    expect(resolveWatchReply({ itemId: questionEntry.key, actionId: "option:" }, state)).toBeNull();
+    expect(
+      resolveWatchReply({ itemId: questionEntry.key, actionId: "option:0.0" }, state),
+    ).toBeNull();
   });
 
   it("runs a decision's own action", () => {
@@ -348,8 +374,18 @@ describe("resolveWatchReply", () => {
     expect(
       resolveWatchReply(
         { itemId: stopped.key, actionId: "approve:accept" },
-        { entries: [stopped], decisions: [] },
+        { entries: [stopped], decisions: [], canRespond: () => true },
       ),
+    ).toBeNull();
+  });
+
+  it("answers nothing where this phone may not answer, as its own buttons do", () => {
+    const denied = { ...state, canRespond: () => false };
+    expect(
+      resolveWatchReply({ itemId: approvalEntry.key, actionId: "approve:accept" }, denied),
+    ).toBeNull();
+    expect(
+      resolveWatchReply({ itemId: questionEntry.key, actionId: "option:0" }, denied),
     ).toBeNull();
   });
 });

@@ -10,6 +10,8 @@ final class WatchSession: NSObject, ObservableObject, WCSessionDelegate {
   @Published private(set) var snapshot: NeedsYouSnapshot
   /// Items answered from the watch whose answer the phone has not yet acted on.
   @Published private(set) var sent: Set<String> = []
+  /// The item each reply in flight answers, by reply id.
+  private var pending: [String: String] = [:]
 
   override init() {
     snapshot = NeedsYouStore.load()
@@ -31,8 +33,10 @@ final class WatchSession: NSObject, ObservableObject, WCSessionDelegate {
 
   func send(item: NeedsYouItem, action: NeedsYouAction, text: String? = nil) {
     let reply = NeedsYouReply(
-      v: NeedsYouSnapshot.version, itemId: item.id, actionId: action.id, text: text)
+      v: NeedsYouSnapshot.version, replyId: UUID().uuidString, itemId: item.id,
+      actionId: action.id, text: text)
     guard let json = reply.json() else { return }
+    pending[reply.replyId] = item.id
     sent.insert(item.id)
     let payload = [WatchKeys.reply: json]
     let session = WCSession.default
@@ -60,9 +64,13 @@ final class WatchSession: NSObject, ObservableObject, WCSessionDelegate {
     let update = { [weak self] in
       guard let self else { return }
       let ids = Set(next.items.map(\.id))
-      // A row the phone answered drops out; one that comes back with a note failed.
-      let failed = Set(next.items.filter { $0.note != nil }.map(\.id))
-      self.sent = self.sent.intersection(ids).subtracting(failed)
+      let handled = Set(next.handled ?? [])
+      // A row the phone answered drops out; a reply it finished with any other way (failed, or
+      // an action that leaves the row listed) gives the row its buttons back.
+      self.pending = self.pending.filter { replyId, itemId in
+        ids.contains(itemId) && !handled.contains(replyId)
+      }
+      self.sent = Set(self.pending.values)
       self.snapshot = next
     }
     if Thread.isMainThread { update() } else { DispatchQueue.main.async(execute: update) }

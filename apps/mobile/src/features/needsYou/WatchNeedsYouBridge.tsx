@@ -5,9 +5,10 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { PUSH_HOOKS_APPROVAL_QUESTION } from "@t3tools/client-runtime/state/thread-requests";
+import type { NeedsYouEntry } from "@t3tools/client-runtime/state/needs-you";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
-import { use, useEffect, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 
 import { onWatchReply, pushWatchSnapshot, watchLinkStore } from "../../native/watchConnectivity";
 import { needsYou } from "../../state/needsYou";
@@ -15,6 +16,7 @@ import { useEnvironmentsWithScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
+  WATCH_MAX_HANDLED,
   decodeWatchReply,
   encodeWatchSnapshot,
   resolveWatchReply,
@@ -57,6 +59,11 @@ function WatchNeedsYouPublisher() {
     reportFailure: false,
   });
   const [failures, setFailures] = useState<ReadonlyMap<string, string>>(new Map());
+  const [handled, setHandled] = useState<ReadonlyArray<string>>([]);
+  // Read when a reply arrives, so the listener need not restart each time the list changes.
+  const mayRespond = useEffectEvent((entry: NeedsYouEntry) =>
+    permitted.has(entry.thread.environmentId),
+  );
 
   const labels: WatchSnapshotLabels = {
     allowOnce: gt`Allow once`,
@@ -77,6 +84,7 @@ function WatchNeedsYouPublisher() {
     labels,
     canRespond: (entry) => permitted.has(entry.thread.environmentId),
     failures,
+    handled,
   });
   // Rows are rebuilt each render; only a change in what the watch shows is worth sending.
   const shown = JSON.stringify(snapshot);
@@ -91,6 +99,14 @@ function WatchNeedsYouPublisher() {
   const decisionFailed = gt`That did not go through.`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens to the watch, an outside system, for answers
   useEffect(() => {
+    // Replies seen, so one delivered twice (by message, then again by queue) runs once.
+    const seen = new Set<string>();
+    const finish = (replyId: string | undefined) => {
+      if (replyId === undefined) return;
+      setHandled((current) =>
+        [...current.filter((id) => id !== replyId), replyId].slice(-WATCH_MAX_HANDLED),
+      );
+    };
     const settle = (itemId: string, error: string | null) =>
       setFailures((current) => {
         if (error === null && !current.has(itemId)) return current;
@@ -102,17 +118,32 @@ function WatchNeedsYouPublisher() {
     return onWatchReply((raw) => {
       const reply = decodeWatchReply(raw);
       if (reply === null) return;
+      if (reply.replyId !== undefined) {
+        if (seen.has(reply.replyId)) return;
+        seen.add(reply.replyId);
+      }
       // Resolved against Needs you now: the row may have been answered since the watch saw it.
       const command = resolveWatchReply(reply, {
         entries: registry.get(needsYou.entriesAtom),
         decisions: registry.get(needsYou.decisionsAtom),
+        canRespond: mayRespond,
       });
-      if (command === null) return;
+      if (command === null) {
+        // Nothing to run; the watch gets its buttons back for whatever the row offers now.
+        finish(reply.replyId);
+        return;
+      }
       if (command.kind === "decision") {
+        // A decision can stay listed after its action runs (Review only opens the Library).
         command.action.run().then(
-          () => settle(reply.itemId, null),
-          (cause: unknown) =>
-            settle(reply.itemId, cause instanceof Error ? cause.message : decisionFailed),
+          () => {
+            settle(reply.itemId, null);
+            finish(reply.replyId);
+          },
+          (cause: unknown) => {
+            settle(reply.itemId, cause instanceof Error ? cause.message : decisionFailed);
+            finish(reply.replyId);
+          },
         );
         return;
       }
@@ -134,7 +165,13 @@ function WatchNeedsYouPublisher() {
                 answers: command.answers,
               },
             });
-      void run.then((result) => settle(reply.itemId, failureText(result, answerFailed)));
+      void run.then((result) => {
+        const error = failureText(result, answerFailed);
+        settle(reply.itemId, error);
+        // An answered row drops out of Needs you on its own; until then the watch keeps it as
+        // sent, so it is not answered twice. A failed one gets its buttons back with the error.
+        if (error !== null || result._tag !== "Success") finish(reply.replyId);
+      });
     });
   }, [registry, respondToApproval, respondToUserInput, answerFailed, decisionFailed]);
 
