@@ -2,6 +2,8 @@ import {
   groupProjectTickets,
   TICKET_BOARD_COLUMNS,
   TICKET_COLUMN_LABELS,
+  ticketStateBesideColumn,
+  type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -58,9 +60,10 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
   const fileTarget = listing.scopeFor([projectRef]);
   const projectName = project?.title ?? gt`Project`;
 
-  const renderCard = (ticket: TicketGroup<EnvironmentThreadShell>) => {
+  const renderCard = (ticket: TicketGroup<EnvironmentThreadShell>, column: TicketColumn) => {
     const label = `${ticket.ticket.displayKey} ${ticket.ticket.title}`;
     const count = ticket.threads.length;
+    const ownState = ticketStateBesideColumn(ticket.entry?.state, column);
     return (
       <li key={ticket.identity} className="group/card relative">
         <button
@@ -81,7 +84,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                     other: part`${{ count }} conversations`,
                   },
                 )}`
-              : (ticket.entry?.state.name ?? gt`No conversations yet`)}
+              : (ownState ?? gt`No conversations yet`)}
           </span>
         </button>
         <span className="absolute top-2 right-2 opacity-0 focus-within:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100">
@@ -176,7 +179,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                 <span className="tabular-nums font-normal">{tickets.length}</span>
               </h2>
               <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-                {tickets.map(renderCard)}
+                {tickets.map((ticket) => renderCard(ticket, column))}
               </ul>
             </section>
           ))}

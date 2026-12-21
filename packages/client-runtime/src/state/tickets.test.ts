@@ -17,6 +17,7 @@ import {
   ticketColumn,
   ticketNextState,
   ticketStartState,
+  ticketStateBesideColumn,
   withDraftThreadMark,
   type DraftThreadMark,
 } from "./tickets.ts";
@@ -89,6 +90,15 @@ describe("ticketColumn", () => {
     [null, true, "inProgress"],
   ] as const)("%o with conversations=%s is %s", (state, hasConversations, column) => {
     expect(ticketColumn(state, hasConversations)).toBe(column);
+  });
+});
+
+describe("ticketStateBesideColumn", () => {
+  it("names a tracker's state only where it says more than the column", () => {
+    expect(ticketStateBesideColumn(LOCAL_STATES[0]!, "backlog")).toBeNull();
+    expect(ticketStateBesideColumn(LOCAL_STATES[2]!, "inProgress")).toBeNull();
+    expect(ticketStateBesideColumn({ category: "open", name: "Triage" }, "backlog")).toBe("Triage");
+    expect(ticketStateBesideColumn(open, "backlog")).toBe("Open");
   });
 });
 

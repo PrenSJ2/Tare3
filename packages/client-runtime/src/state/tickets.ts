@@ -84,6 +84,26 @@ export function ticketColumn(state: IssueState | null, hasConversations: boolean
   return hasConversations ? "inProgress" : "backlog";
 }
 
+/** Each column's own name, compacted the way a state name is read. */
+const COLUMN_NAMES: Readonly<Record<TicketColumn, string>> = {
+  backlog: "backlog",
+  ready: "ready",
+  inProgress: "inprogress",
+  review: "review",
+  done: "done",
+};
+
+/** A ticket's tracker state where it says more than its column does; null where it repeats it. */
+export function ticketStateBesideColumn(
+  state: IssueState | null | undefined,
+  column: TicketColumn,
+): string | null {
+  if (!state) return null;
+  return state.name.toLowerCase().replace(/[^a-z]/g, "") === COLUMN_NAMES[column]
+    ? null
+    : state.name;
+}
+
 /**
  * The state a ticket moves to when a conversation starts on it: the tracker's in-progress state,
  * for a ticket still waiting in Backlog or Ready. Null leaves it where it is.
