@@ -7287,11 +7287,6 @@
   "c987a6d0235cc6c4": "Este dispositivo não consegue acessar o T3 Connect",
   "8f820ec6dbabefd2": ["Este dispositivo não consegue acessar o túnel de ", ["host"]],
   "5ec39810fe974f5c": ["O T3 Connect não conseguiu acessar o túnel de ", ["host"]],
-  "bb54c41bcdcd711b": [
-    "Em ",
-    ["host"],
-    ", verifique Configurações > Compartilhamento e acesso ou execute `t3 connect status`."
-  ],
   "ccfb2894cf646947": "Conecte este dispositivo à internet. O Tare3 se reconecta sozinho.",
   "b236229f30556350": "Aguarde um momento. O Tare3 tenta novamente sozinho.",
   "be782ab21c7dc1ff": "Se continuar aguardando, recarregue ou reinicie o Tare3 neste dispositivo.",
@@ -7307,8 +7302,8 @@
     ["host"],
     ", abra Configurações > Compartilhamento e acesso e aprove este dispositivo."
   ],
-  "f3e316ff9ac84c8f": [
-    "Ou execute `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "Ou execute `tare3 auth connect-device approve ",
     ["code"],
     "` em ",
     ["host"],
@@ -11372,10 +11367,10 @@
   "ce40c21be0818962": "Copia o ID do trace",
   "c084c4ddc415080e": ["Copiar ID do trace ", ["traceId"]],
   "5cfe84c84ebab779": ["Conectar a ", ["environment"]],
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Crie um código de pareamento em ",
     ["environment"],
-    ", em Configurações → Compartilhamento e acesso ou com `t3 auth pairing create`, e insira-o aqui."
+    ", em Configurações → Compartilhamento e acesso ou com `tare3 auth pairing create`, e insira-o aqui."
   ],
   "7faad0b047fe4aa9": "Escanear QR code",
   "5aecefdf7630f733": "Toque para escanear",
@@ -14037,6 +14032,11 @@
   "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
   "fa0ac262c5ef4dcd": ["O Tare3 em ", ["host"], " não aceitou este dispositivo"],
   "c5be4cb13d7a0610": ["O Tare3 em ", ["host"], " não respondeu"],
+  "a0eae787bad2824b": [
+    "Em ",
+    ["host"],
+    ", verifique Configurações > Compartilhamento e acesso ou execute `tare3 connect status`."
+  ],
   "f121312ffb55e385": [
     "A sessão deste dispositivo em ",
     ["host"],

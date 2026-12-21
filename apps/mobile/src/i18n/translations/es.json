@@ -7299,11 +7299,6 @@
   "c987a6d0235cc6c4": "Este dispositivo no puede acceder a T3 Connect",
   "8f820ec6dbabefd2": ["Este dispositivo no puede acceder al túnel de ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect no pudo acceder al túnel de ", ["host"]],
-  "bb54c41bcdcd711b": [
-    "En ",
-    ["host"],
-    ", revisa Ajustes > Compartir y acceso o ejecuta `t3 connect status`."
-  ],
   "ccfb2894cf646947": "Conecta este dispositivo a internet. Tare3 se vuelve a conectar solo.",
   "b236229f30556350": "Espera un momento. Tare3 lo reintenta solo.",
   "be782ab21c7dc1ff": "Si sigue esperando, recarga o reinicia Tare3 en este dispositivo.",
@@ -7319,8 +7314,8 @@
     ["host"],
     ", abre Ajustes > Compartir y acceso y aprueba este dispositivo."
   ],
-  "f3e316ff9ac84c8f": [
-    "O ejecuta `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "O ejecuta `tare3 auth connect-device approve ",
     ["code"],
     "` en ",
     ["host"],
@@ -11384,10 +11379,10 @@
   "ce40c21be0818962": "Copia el ID de traza",
   "c084c4ddc415080e": ["Copiar ID de traza ", ["traceId"]],
   "5cfe84c84ebab779": ["Conectar con ", ["environment"]],
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Crea un código de emparejamiento en ",
     ["environment"],
-    ", en sus Ajustes → Compartir y acceso o con `t3 auth pairing create`, e introdúcelo aquí."
+    ", en sus Ajustes → Compartir y acceso o con `tare3 auth pairing create`, e introdúcelo aquí."
   ],
   "7faad0b047fe4aa9": "Escanear código QR",
   "5aecefdf7630f733": "Toca para escanear",
@@ -14053,6 +14048,11 @@
   "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
   "fa0ac262c5ef4dcd": ["Tare3 en ", ["host"], " no aceptó este dispositivo"],
   "c5be4cb13d7a0610": ["Tare3 en ", ["host"], " no respondió"],
+  "a0eae787bad2824b": [
+    "En ",
+    ["host"],
+    ", revisa Ajustes > Compartir y acceso o ejecuta `tare3 connect status`."
+  ],
   "f121312ffb55e385": [
     "La sesión de este dispositivo en ",
     ["host"],

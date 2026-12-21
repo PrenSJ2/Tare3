@@ -7326,11 +7326,6 @@
   "c987a6d0235cc6c4": "Cet appareil ne parvient pas à joindre T3 Connect",
   "8f820ec6dbabefd2": ["Cet appareil ne parvient pas à joindre le tunnel de ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect n’a pas pu joindre le tunnel de ", ["host"]],
-  "bb54c41bcdcd711b": [
-    "Sur ",
-    ["host"],
-    ", vérifiez Paramètres > Partage et accès ou exécutez `t3 connect status`."
-  ],
   "ccfb2894cf646947": "Connectez cet appareil à Internet. Tare3 se reconnecte tout seul.",
   "b236229f30556350": "Patientez un instant. Tare3 réessaie tout seul.",
   "be782ab21c7dc1ff": "Si l’attente se prolonge, rechargez ou redémarrez Tare3 sur cet appareil.",
@@ -7346,8 +7341,8 @@
     ["host"],
     ", ouvrez Paramètres > Partage et accès et approuvez cet appareil."
   ],
-  "f3e316ff9ac84c8f": [
-    "Ou exécutez `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "Ou exécutez `tare3 auth connect-device approve ",
     ["code"],
     "` sur ",
     ["host"],
@@ -11435,10 +11430,10 @@
   "ce40c21be0818962": "Copie l’ID de trace",
   "c084c4ddc415080e": ["Copier l’ID de trace ", ["traceId"]],
   "5cfe84c84ebab779": ["Se connecter à ", ["environment"]],
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Créez un code d’appairage sur ",
     ["environment"],
-    ", dans ses Paramètres → Partage et accès ou avec `t3 auth pairing create`, puis saisissez-le ici."
+    ", dans ses Paramètres → Partage et accès ou avec `tare3 auth pairing create`, puis saisissez-le ici."
   ],
   "7faad0b047fe4aa9": "Scanner un code QR",
   "5aecefdf7630f733": "Touchez pour scanner",
@@ -14094,6 +14089,11 @@
   "99764ff16fb386f2": ["Cet appareil n’a pas la permission d’accéder à ", ["host"]],
   "fa0ac262c5ef4dcd": ["Tare3 sur ", ["host"], " n’a pas accepté cet appareil"],
   "c5be4cb13d7a0610": ["Tare3 sur ", ["host"], " n’a pas répondu"],
+  "a0eae787bad2824b": [
+    "Sur ",
+    ["host"],
+    ", vérifiez Paramètres > Partage et accès ou exécutez `tare3 connect status`."
+  ],
   "f121312ffb55e385": [
     "La session de cet appareil sur ",
     ["host"],

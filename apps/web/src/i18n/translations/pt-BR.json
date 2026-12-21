@@ -2754,11 +2754,6 @@
   "c987a6d0235cc6c4": "Este dispositivo não consegue acessar o T3 Connect",
   "8f820ec6dbabefd2": ["Este dispositivo não consegue acessar o túnel de ", ["host"]],
   "5ec39810fe974f5c": ["O T3 Connect não conseguiu acessar o túnel de ", ["host"]],
-  "bb54c41bcdcd711b": [
-    "Em ",
-    ["host"],
-    ", verifique Configurações > Compartilhamento e acesso ou execute `t3 connect status`."
-  ],
   "ccfb2894cf646947": "Conecte este dispositivo à internet. O Tare3 se reconecta sozinho.",
   "b236229f30556350": "Aguarde um momento. O Tare3 tenta novamente sozinho.",
   "be782ab21c7dc1ff": "Se continuar aguardando, recarregue ou reinicie o Tare3 neste dispositivo.",
@@ -2774,8 +2769,8 @@
     ["host"],
     ", abra Configurações > Compartilhamento e acesso e aprove este dispositivo."
   ],
-  "f3e316ff9ac84c8f": [
-    "Ou execute `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "Ou execute `tare3 auth connect-device approve ",
     ["code"],
     "` em ",
     ["host"],
@@ -7384,19 +7379,19 @@
   "bc8ab792af1d656f": "Execute no seu computador:",
   "0ba14e4e920cfa00": "Ou baixe o app para desktop",
   "0e79b7a6508a6286": "Depois",
-  "363b9991fa23d36b": [
+  "97bafdebfe55611c": [
     "Pule a instalação se você já tem o ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "tare3"
     },
     ". Se o",
     " ",
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "tare3"
     },
     " não for encontrado após a instalação, adicione ao seu PATH a pasta indicada pelo instalador."
   ],
@@ -7847,19 +7842,19 @@
   "4b615738deb70c94": "Atualizar tudo",
   "fcd997c4fbc229c5": "Comando de atualização copiado",
   "8b21f11b7c0996f8": "Comando de reinício copiado",
-  "9aebed060b7e8b35": [
+  "01223f6ea835e2f5": [
     "Execute `",
     ["command"],
     "` em ",
     ["serverLabel"],
-    " e reinicie o t3 com as opções de sempre."
+    " e reinicie o tare3 com as opções de sempre."
   ],
-  "966bdcf0e0beaf09": [
-    "Pare o t3 em ",
+  "2a08c15889a0bc6c": [
+    "Pare o tare3 em ",
     ["serverLabel"],
     " e reinicie com `",
     ["command"],
-    "` usando o mesmo subcomando e as mesmas opções. Isso não atualiza um comando t3 instalado."
+    "` usando o mesmo subcomando e as mesmas opções. Isso não atualiza um comando tare3 instalado."
   ],
   "bb3c0629dd10fa7b": "Não foi possível copiar o comando de atualização",
   "639a1cf7246066b3": [
@@ -9243,8 +9238,8 @@
   "1b97c33e42a717f1": "O ambiente do rascunho não está disponível para limpar a transcrição.",
   "1db011556ef33d67": "A transcrição original foi adicionada.",
   "6efe47ed9a984825": "Falha ao limpar a transcrição",
-  "148bdf408bc16284": "O comando t3 não está disponível.",
-  "1fd1fd941607f813": "Falha ao carregar o estado do comando t3.",
+  "9ec85c7b1cac2c8c": "O comando tare3 não está disponível.",
+  "8504861ef04697ec": "Falha ao carregar o estado do comando t3.",
   "9b0bc9933df21dd0": "O acesso à rede do desktop não está disponível.",
   "cd762e21e23327b2": "Falha ao carregar o estado de exposição do servidor do desktop.",
   "fdc822182cb2f080": "Falha ao carregar os endpoints anunciados do desktop.",
@@ -9380,13 +9375,13 @@
   ],
   "c54cc9c75db9dc58": "Aprove apenas um login que você acabou de iniciar.",
   "e9f4b93c4ec30453": "Código de login",
-  "4092d5f866b8d2ab": [
+  "4fdea421a6cd0e09": [
     "Obtenha um em Usar o Tare3 em outro app (MCP), Configurações → Compartilhamento ou com",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "tare3 auth pairing create"
     },
     " nesta máquina."
   ],
@@ -11956,7 +11951,7 @@
   "c246e33dafd359cc": "Adicionar",
   "6e9c8c936d00accd": "Pedido de autorização",
   "574d77de110f6229": "Este link de conexão está incompleto",
-  "44a4ac4b96c80f53": "Falta o pedido de autorização no link. Execute `t3 connect` de novo no terminal e abra a URL recém-exibida.",
+  "c3e918fe9a36d80b": "Falta o pedido de autorização no link. Execute `tare3 connect` de novo no terminal e abra a URL recém-exibida.",
   "07f8d431b51259fc": "Autorização pelo navegador",
   "4875506ed308b0d1": "Conectando seu terminal",
   "1bde34f41322fad2": "Redirecionando para autorizar o T3 Connect no seu CLI…",
@@ -13404,7 +13399,7 @@
     "neste terminal."
   ],
   "9d9b9624c7bd95df": "Outras pastas",
-  "cf0f6af764c149e2": [
+  "8f568087e547d3c3": [
     "Adicionado a ",
     {
       "i": 1,
@@ -13415,16 +13410,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "tare3"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "e7eb2c0e730effbf": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "tare3"
     },
     " em qualquer terminal. Adiciona uma linha a",
     " ",
@@ -15814,10 +15809,10 @@
   "5cfe84c84ebab779": ["Conectar a ", ["environment"]],
   "92d06a062c5b5236": "Adicionar ambiente",
   "57523972fdd8efe5": "Pareie esta máquina novamente por outro endereço, como o nome dela no Tailscale. Ele se junta às rotas existentes em vez de adicionar uma segunda máquina.",
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Crie um código de pareamento em ",
     ["environment"],
-    ", em Configurações → Compartilhamento e acesso ou com `t3 auth pairing create`, e insira-o aqui."
+    ", em Configurações → Compartilhamento e acesso ou com `tare3 auth pairing create`, e insira-o aqui."
   ],
   "b8202934a70c3f04": "Parear outro ambiente com este cliente.",
   "6376c778fad07067": "Informe o host do backend e um código de pareamento.",
@@ -16349,16 +16344,16 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Não foi possível instalar o t3",
-  "53d25c6a8148e181": "Não foi possível remover o t3",
-  "c5e4d388ae5d901d": "Não foi possível adicionar o t3 ao PATH",
-  "91c758863f067cb8": [
-    "Outro t3 em ",
+  "acf079ec7f0524ae": "Não foi possível instalar o tare3",
+  "c2d049565fdf7b74": "Não foi possível remover o tare3",
+  "55daff611d037196": "Não foi possível adicionar o tare3 ao PATH",
+  "1449274ba606ab6d": [
+    "Outro tare3 em ",
     ["path"],
     " roda primeiro em um novo terminal. Remova-o para usar o do Tare3."
   ],
-  "cdd7041b9c95a172": [
-    "Execute o CLI do Tare3 como `t3` em qualquer terminal no WSL (",
+  "92fb70229966a86d": [
+    "Execute o CLI do Tare3 como `tare3` em qualquer terminal no WSL (",
     ["distro"],
     ")."
   ],
@@ -16369,14 +16364,14 @@
     ["path"],
     ". Abra um novo terminal do WSL para usá-lo."
   ],
-  "b5de56eab5cea1d8": [
+  "be4653fc3787559b": [
     "Instalado no WSL (",
     ["distro"],
     ") em ",
     ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `tare3`."
   ],
-  "19af187c4e4e6886": "Execute o CLI do Tare3 como `t3` em qualquer terminal.",
+  "0dac8c6f4b09180a": "Execute o CLI do Tare3 como `tare3` em qualquer terminal.",
   "497204e7b2dfae2d": ["Instalado em ", ["path"], ". Abra um novo terminal para usá-lo."],
   "08a21c563e58a6e1": [
     "Instalado em ",
@@ -16386,10 +16381,10 @@
     ". Abra um novo terminal para usá-lo."
   ],
   "0f4950bf5da43e32": ["Instalado em ", ["path"], ", que ainda não está no seu PATH."],
-  "06d1d1d6663b2bf2": [
+  "78be487259aaaefd": [
     "Instalado em ",
     ["path"],
-    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `t3`."
+    ", que ainda não está no seu PATH. Adicione a pasta dele ao PATH para executar `tare3`."
   ],
   "9fcba6ab75be131d": "Remover",
   "5a7141d30e272792": "Instalar",
@@ -17811,7 +17806,7 @@
     ["target"],
     " com acesso total, então obtém o código de pareamento. Nenhum código para colar."
   ],
-  "d7417ba9f3a49bf5": "Em Compartilhamento e acesso de lá, ou t3 pair",
+  "4cc58f451498e66b": "Em Compartilhamento e acesso de lá, ou tare3 pair",
   "6cb06b0b48367329": ["Vincular também ", ["target"], " de volta a ", ["source"]],
   "0af6c0790a164197": [
     "Os agentes de ",
@@ -18829,8 +18824,8 @@
   "ab9e1df2e5b6ad0b": "O T3 Connect está ativado, mas outros dispositivos não conseguem acessar este ambiente.",
   "62af7bbbac72b205": "O T3 Connect está ativado. A acessibilidade ainda não foi verificada.",
   "fecead165d17a845": "O T3 Connect está dessincronizado. Este ambiente está vinculado só para publicar a atividade dos agentes, então outros dispositivos não podem se conectar. Ative o T3 Connect para corrigir.",
-  "96c9afd98d0a44c0": "Este ambiente foi removido do T3 Connect. Execute `t3 connect link` no host para vinculá-lo novamente.",
-  "9b09b51c04ec3d61": "Execute `t3 connect link` no host e depois reinicie o Tare3 lá.",
+  "565c789170982d69": "Este ambiente foi removido do T3 Connect. Execute `tare3 connect link` no host para vinculá-lo novamente.",
+  "d4cb9b13c58f3a7e": "Execute `tare3 connect link` no host e depois reinicie o Tare3 lá.",
   "6e2e0ba1e1976ebf": "Entre para enviar a atividade às notificações móveis e às Live Activities.",
   "ca17332d83eb1bd3": "Envia a atividade às notificações móveis e às Live Activities sem o T3 Connect.",
   "d7034d415686736e": "Publicar a atividade dos agentes nos clientes móveis",
@@ -21497,7 +21492,7 @@
   "87826b0c9c56666e": "ocultar chamadas de ferramentas comandos edições pesquisas registro de trabalho atividade chat silencioso zen só respostas finais",
   "c5fe746ec731243f": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador fala anunciar ler em voz alta mensagens atividade etapas",
   "6a6e92b79568d715": "acessibilidade a11y leitor de tela nvda jaws voiceover orca narrador título da janela título da aba alt tab barra de tarefas status da thread ordem trabalhando aprovação",
-  "88a0f175a2ee5030": "beta compartilhar convidado convite link colega acompanhar t3 connect túnel",
+  "8c923dafd6386339": "beta compartilhar convidado convite link colega acompanhar tare3 connect túnel",
   "250a9fc4b7e8bbda": "beta workflow execuções duráveis automação etapas agendamento webhook pasta",
   "ad9c3407cab83d7a": "workflow histórico retenção excluir antigas execuções ignoradas webhook history retention skipped runs",
   "ab8f35e31aabf233": "beta compactar compactação contexto janela de contexto resumir pausa codex claude pi opencode",
@@ -21564,7 +21559,7 @@
   "d503b7b5c884e329": "títulos gerados de threads prompt estilo personalizado nomenclatura renomear gerar novamente",
   "4a586e2689f2d497": "sobre verificar atualizações baixar instalar atualizar versão",
   "44d8a71d6a8af6ff": "canal de versões estável latest nightly pré-lançamento",
-  "57e546f4a6e5972e": "Comando t3",
+  "ba63ec92df04fc8e": "Comando tare3",
   "53950e7deed2d40e": "cli terminal shell path instalar linha de comando",
   "91b2507cf21becbe": "App móvel",
   "9fd00997254ee3c0": "celular tablet iPhone iPad iOS Android App Store Google Play QR",
@@ -21636,15 +21631,15 @@
   "8e35418e7d8df684": "túnel gerenciado nuvem outros dispositivos remoto túneis limite t3 chat",
   "cbd886a9eb4918dc": "URL do MCP",
   "7d0153532b939385": "agentes externos chatgpt claude codex hospedado bot oauth servidor endereço copiar",
-  "837fdf5088c8882a": "t3 connect dispositivos aprovar negar confiar revogar código de pareamento segurança conta",
+  "d160b2b52a0756ac": "tare3 connect dispositivos aprovar negar confiar revogar código de pareamento segurança conta",
   "8ff171e5aaff7018": "Reter webhooks enquanto offline",
-  "60669bf712200346": "webhook automações offline fila caixa de correio t3 connect",
+  "66785eddf7744384": "webhook automações offline fila caixa de correio tare3 connect",
   "2871d7ead7da3488": "celular notificações push live activities nuvem túnel",
   "918229b38ab2c831": "Túnel de pré-visualização",
   "f3ad6fb1c4a347e5": "localhost loopback encaminhamento de portas abrir neste dispositivo abas navegador transmitir segurança port forwarding",
   "c9830652a255727f": "conexões servidor backend local remoto acesso administrativo permissões escopo links de pareamento código qr clientes autorizados sessões revogar endpoint",
   "7a08bf5ecf7df3eb": "vincular par outra máquina vps agentes trabalham lá transferir código de pareamento",
-  "e20f0878193be8ee": "adicionar parear backend host código ssh config agente túnel salvo t3 connect",
+  "a8439fb99e5e7ec0": "adicionar parear backend host código ssh config agente túnel salvo tare3 connect",
   "4bfcc5874edbfbc4": "Balanceamento de carga",
   "71d313d6073a3f20": "automático máquina ambiente recursos cpu memória capacidade preferência peso projetos compartilhados",
   "27c0cd860622936f": "Compartilhamento de pull requests",
@@ -23394,6 +23389,11 @@
   "99764ff16fb386f2": ["Este dispositivo não tem permissão para acessar ", ["host"]],
   "fa0ac262c5ef4dcd": ["O Tare3 em ", ["host"], " não aceitou este dispositivo"],
   "c5be4cb13d7a0610": ["O Tare3 em ", ["host"], " não respondeu"],
+  "a0eae787bad2824b": [
+    "Em ",
+    ["host"],
+    ", verifique Configurações > Compartilhamento e acesso ou execute `tare3 connect status`."
+  ],
   "f121312ffb55e385": [
     "A sessão deste dispositivo em ",
     ["host"],

@@ -2761,11 +2761,6 @@
   "c987a6d0235cc6c4": "Den här enheten når inte T3 Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
   "5ec39810fe974f5c": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
-  "bb54c41bcdcd711b": [
-    "Öppna Inställningar > Delning och åtkomst på ",
-    ["host"],
-    " eller kör `t3 connect status`."
-  ],
   "ccfb2894cf646947": "Anslut den här enheten till internet. Tare3 återansluter av sig själv.",
   "b236229f30556350": "Vänta en stund. Tare3 försöker igen av sig själv.",
   "be782ab21c7dc1ff": "Om den fortsätter att vänta, läs in igen eller starta om Tare3 på den här enheten.",
@@ -2781,8 +2776,8 @@
     ["host"],
     " och godkänn den här enheten."
   ],
-  "f3e316ff9ac84c8f": [
-    "Eller kör `t3 auth connect-device approve ",
+  "9757ce0bef5be0f9": [
+    "Eller kör `tare3 auth connect-device approve ",
     ["code"],
     "` på ",
     ["host"],
@@ -7323,19 +7318,19 @@
   "bc8ab792af1d656f": "Kör på din dator:",
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
   "0e79b7a6508a6286": "Sedan",
-  "363b9991fa23d36b": [
+  "97bafdebfe55611c": [
     "Hoppa över installationen om du redan har ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "tare3"
     },
     ". Om",
     " ",
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "tare3"
     },
     " inte hittas efter installationen, lägg till mappen som installationsprogrammet anger i din PATH."
   ],
@@ -7785,15 +7780,15 @@
   "4b615738deb70c94": "Uppdatera alla",
   "fcd997c4fbc229c5": "Uppdateringskommandot kopierades",
   "8b21f11b7c0996f8": "Omstartskommandot kopierades",
-  "9aebed060b7e8b35": [
+  "01223f6ea835e2f5": [
     "Kör `",
     ["command"],
     "` på ",
     ["serverLabel"],
-    " och starta sedan om t3 med dina vanliga alternativ."
+    " och starta sedan om tare3 med dina vanliga alternativ."
   ],
-  "966bdcf0e0beaf09": [
-    "Stoppa t3 på ",
+  "2a08c15889a0bc6c": [
+    "Stoppa tare3 på ",
     ["serverLabel"],
     " och starta sedan om med `",
     ["command"],
@@ -9159,8 +9154,8 @@
   "1b97c33e42a717f1": "Utkastets miljö är inte tillgänglig för att städa transkriptionen.",
   "1db011556ef33d67": "Den ursprungliga transkriptionen lades till.",
   "6efe47ed9a984825": "Det gick inte att städa transkriptionen",
-  "148bdf408bc16284": "Kommandot t3 är inte tillgängligt.",
-  "1fd1fd941607f813": "Det gick inte att läsa in statusen för kommandot t3.",
+  "9ec85c7b1cac2c8c": "Kommandot tare3 är inte tillgängligt.",
+  "8504861ef04697ec": "Det gick inte att läsa in statusen för kommandot t3.",
   "9b0bc9933df21dd0": "Skrivbordsappens nätverksåtkomst är inte tillgänglig.",
   "cd762e21e23327b2": "Det gick inte att läsa in skrivbordsserverns exponeringsstatus.",
   "fdc822182cb2f080": "Det gick inte att läsa in skrivbordsappens annonserade slutpunkter.",
@@ -9296,13 +9291,13 @@
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
   "e9f4b93c4ec30453": "Inloggningskod",
-  "4092d5f866b8d2ab": [
+  "4fdea421a6cd0e09": [
     "Hämta en från Använd Tare3 i en annan app (MCP), Inställningar → Delning och åtkomst eller",
     " ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3 auth pairing create"
+      "c": "tare3 auth pairing create"
     },
     " på den här datorn."
   ],
@@ -11872,7 +11867,7 @@
   "c246e33dafd359cc": "Lägg till",
   "6e9c8c936d00accd": "Auktoriseringsbegäran",
   "574d77de110f6229": "Den här anslutningslänken är ofullständig",
-  "44a4ac4b96c80f53": "Länken saknar sin auktoriseringsbegäran. Kör `t3 connect` igen i terminalen och öppna den nyutskrivna URL:en.",
+  "c3e918fe9a36d80b": "Länken saknar sin auktoriseringsbegäran. Kör `tare3 connect` igen i terminalen och öppna den nyutskrivna URL:en.",
   "07f8d431b51259fc": "Auktorisering i webbläsaren",
   "4875506ed308b0d1": "Ansluter din terminal",
   "1bde34f41322fad2": "Omdirigerar för att auktorisera T3 Connect för ditt CLI…",
@@ -13306,7 +13301,7 @@
     "i den här terminalen."
   ],
   "9d9b9624c7bd95df": "Andra mappar",
-  "cf0f6af764c149e2": [
+  "8f568087e547d3c3": [
     "Tillagd i ",
     {
       "i": 1,
@@ -13317,16 +13312,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "tare3"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "e7eb2c0e730effbf": [
     "Använd ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "tare3"
     },
     " från valfri terminal. Lägger till en rad i",
     " ",
@@ -15695,10 +15690,10 @@
   "5cfe84c84ebab779": ["Anslut till ", ["environment"]],
   "92d06a062c5b5236": "Lägg till miljö",
   "57523972fdd8efe5": "Parkoppla den här datorn igen via en annan adress, till exempel dess Tailscale-namn. Den ansluter till de befintliga rutterna i stället för att lägga till en andra dator.",
-  "063bcb497a48e505": [
+  "93c46d4a4df8e56f": [
     "Skapa en parkopplingskod på ",
     ["environment"],
-    ", i dess Inställningar → Delning och åtkomst eller med `t3 auth pairing create`, och ange den här."
+    ", i dess Inställningar → Delning och åtkomst eller med `tare3 auth pairing create`, och ange den här."
   ],
   "b8202934a70c3f04": "Parkoppla en annan miljö med den här klienten.",
   "6376c778fad07067": "Ange en backend-värd och en parkopplingskod.",
@@ -16230,15 +16225,15 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Kunde inte installera t3",
-  "53d25c6a8148e181": "Kunde inte ta bort t3",
-  "c5e4d388ae5d901d": "Kunde inte lägga till t3 i PATH",
-  "91c758863f067cb8": [
-    "En annan t3 i ",
+  "acf079ec7f0524ae": "Kunde inte installera tare3",
+  "c2d049565fdf7b74": "Kunde inte ta bort tare3",
+  "55daff611d037196": "Kunde inte lägga till tare3 i PATH",
+  "1449274ba606ab6d": [
+    "En annan tare3 i ",
     ["path"],
     " körs först i en ny terminal. Ta bort den för att använda Tare3s."
   ],
-  "cdd7041b9c95a172": ["Kör Tare3s CLI som `t3` från valfri terminal i WSL (", ["distro"], ")."],
+  "92fb70229966a86d": ["Kör Tare3s CLI som `tare3` från valfri terminal i WSL (", ["distro"], ")."],
   "985671631c3dd1db": [
     "Installerad i WSL (",
     ["distro"],
@@ -16246,14 +16241,14 @@
     ["path"],
     ". Öppna en ny WSL-terminal för att använda den."
   ],
-  "b5de56eab5cea1d8": [
+  "be4653fc3787559b": [
     "Installerad i WSL (",
     ["distro"],
     ") i ",
     ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `tare3`."
   ],
-  "19af187c4e4e6886": "Kör Tare3s CLI som `t3` från valfri terminal.",
+  "0dac8c6f4b09180a": "Kör Tare3s CLI som `tare3` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -16263,10 +16258,10 @@
     ". Öppna en ny terminal för att använda den."
   ],
   "0f4950bf5da43e32": ["Installerad i ", ["path"], ", som inte finns i din PATH än."],
-  "06d1d1d6663b2bf2": [
+  "78be487259aaaefd": [
     "Installerad i ",
     ["path"],
-    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `t3`."
+    ", som inte finns i din PATH än. Lägg till mappen i din PATH för att köra `tare3`."
   ],
   "9fcba6ab75be131d": "Ta bort",
   "5a7141d30e272792": "Installera",
@@ -17679,7 +17674,7 @@
     ["target"],
     " med full åtkomst och hämtar därför parkopplingskoden. Ingen kod att klistra in."
   ],
-  "d7417ba9f3a49bf5": "Från Delning och åtkomst där, eller t3 pair",
+  "4cc58f451498e66b": "Från Delning och åtkomst där, eller tare3 pair",
   "6cb06b0b48367329": ["Länka även ", ["target"], " tillbaka till ", ["source"]],
   "0af6c0790a164197": ["Agenter på ", ["target"], " kan då också arbeta på ", ["source"], "."],
   "390b19792f7b1601": [
@@ -18689,8 +18684,8 @@
   "ab9e1df2e5b6ad0b": "T3 Connect är på, men andra enheter kan inte nå den här miljön.",
   "62af7bbbac72b205": "T3 Connect är på. Nåbarheten har inte kontrollerats än.",
   "fecead165d17a845": "T3 Connect är inte synkroniserat. Miljön är bara länkad för att publicera agentaktivitet, så andra enheter kan inte ansluta. Slå på T3 Connect för att reparera det.",
-  "96c9afd98d0a44c0": "Miljön togs bort från T3 Connect. Kör `t3 connect link` på värden för att länka den igen.",
-  "9b09b51c04ec3d61": "Kör `t3 connect link` på värden och starta sedan om Tare3 där.",
+  "565c789170982d69": "Miljön togs bort från T3 Connect. Kör `tare3 connect link` på värden för att länka den igen.",
+  "d4cb9b13c58f3a7e": "Kör `tare3 connect link` på värden och starta sedan om Tare3 där.",
   "6e2e0ba1e1976ebf": "Logga in för att skicka aktivitet till mobilaviseringar och liveaktiviteter.",
   "ca17332d83eb1bd3": "Skicka aktivitet till mobilaviseringar och liveaktiviteter utan T3 Connect.",
   "d7034d415686736e": "Publicera agentaktivitet till mobilklienter",
@@ -21359,7 +21354,7 @@
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
   "c5fe746ec731243f": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren tal meddela läs upp meddelanden aktivitet steg",
   "6a6e92b79568d715": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren fönstertitel fliktitel alt tab aktivitetsfält trådstatus ordning arbetar godkännande",
-  "88a0f175a2ee5030": "beta dela gäst bjud in länk kollega titta t3 connect tunnel",
+  "8c923dafd6386339": "beta dela gäst bjud in länk kollega titta tare3 connect tunnel",
   "250a9fc4b7e8bbda": "beta arbetsflöde workflow beständiga körningar automatisering steg schema webhook mapp",
   "ad9c3407cab83d7a": "arbetsflöde historik lagring ta bort gamla överhoppade körningar webhook workflow history retention skipped runs",
   "ab8f35e31aabf233": "beta komprimera komprimering kontext kontextfönster sammanfatta paus codex claude pi opencode",
@@ -21426,7 +21421,7 @@
   "d503b7b5c884e329": "genererade trådtitlar prompt anpassad stil namngivning byt namn generera om",
   "4a586e2689f2d497": "om sök efter uppdateringar ladda ner installera uppgradera version",
   "44d8a71d6a8af6ff": "versionskanal stabil latest nightly förhandsversion",
-  "57e546f4a6e5972e": "Kommandot t3",
+  "ba63ec92df04fc8e": "Kommandot tare3",
   "53950e7deed2d40e": "cli terminal skal sökväg installera kommandorad",
   "91b2507cf21becbe": "Mobilapp",
   "9fd00997254ee3c0": "telefon surfplatta iPhone iPad iOS Android App Store Google Play QR",
@@ -21498,15 +21493,15 @@
   "8e35418e7d8df684": "hanterad tunnel moln andra enheter fjärr tunnlar gräns t3 chat",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externa agenter chatgpt claude codex molnbaserad bot oauth server adress kopiera",
-  "837fdf5088c8882a": "t3 connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",
+  "d160b2b52a0756ac": "tare3 connect enheter godkänn neka lita på återkalla parkopplingskod säkerhet konto",
   "8ff171e5aaff7018": "Håll kvar webhooks i offlineläge",
-  "60669bf712200346": "webhook automatiseringar offline kö brevlåda t3 connect",
+  "66785eddf7744384": "webhook automatiseringar offline kö brevlåda tare3 connect",
   "2871d7ead7da3488": "mobil pushaviseringar liveaktiviteter live activities moln tunnel",
   "918229b38ab2c831": "Förhandsgranskningstunnel",
   "f3ad6fb1c4a347e5": "localhost loopback portvidarebefordran öppna på den här enheten webbläsarflikar strömma säkerhet port forwarding",
   "c9830652a255727f": "anslutningar server backend lokal fjärråtkomst administrativa behörigheter omfång parkopplingslänkar qr-kod auktoriserade klienter sessioner återkalla slutpunkt",
   "7a08bf5ecf7df3eb": "länka peer annan dator vps agenter arbetar där överlämning parkopplingskod",
-  "e20f0878193be8ee": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad t3 connect",
+  "a8439fb99e5e7ec0": "lägg till parkoppla backend värd kod ssh-konfiguration agent tunnel sparad tare3 connect",
   "4bfcc5874edbfbc4": "Lastbalansering",
   "71d313d6073a3f20": "automatisk dator miljö resurser cpu minne kapacitet preferens vikt delade projekt",
   "27c0cd860622936f": "Delning av pull requests",
@@ -23218,6 +23213,11 @@
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "fa0ac262c5ef4dcd": ["Tare3 på ", ["host"], " godtog inte den här enheten"],
   "c5be4cb13d7a0610": ["Tare3 på ", ["host"], " svarade inte"],
+  "a0eae787bad2824b": [
+    "Öppna Inställningar > Delning och åtkomst på ",
+    ["host"],
+    " eller kör `tare3 connect status`."
+  ],
   "f121312ffb55e385": [
     "Den här enhetens session på ",
     ["host"],

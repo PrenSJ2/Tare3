@@ -39,9 +39,9 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   expect(reason).toContain(
     "curl -fsSL https://raw.githubusercontent.com/PrenSJ2/Tare3/tare/scripts/install.sh | T3CODE_VERSION=9.8.7 sh",
   );
-  expect(reason).toContain("~/.local/bin/t3 service install");
-  expect(reason).toContain("t3 --version");
-  expect(reason).toContain("which -a t3");
+  expect(reason).toContain("~/.local/bin/tare3 service install");
+  expect(reason).toContain("tare3 --version");
+  expect(reason).toContain("which -a tare3");
 });
 
 // regression: #34502 every installed launcher was protocol 3, so protocol 4 blocked every remote update
@@ -60,7 +60,7 @@ it.each([3, SERVICE_LAUNCHER_PROTOCOL])(
 );
 
 const GiB = 1024 ** 3;
-const noMemory = { cacheBytes: 0, updateCommand: "t3 update --yes" };
+const noMemory = { cacheBytes: 0, updateCommand: "tare3 update --yes" };
 const timedOut = {
   id: "update-1",
   fromVersion: "0.1.16",
@@ -106,7 +106,7 @@ it.each([
   });
 
   expect(result.status).toBe(status);
-  if (result.status === "blocked") expect(result.reason).toContain("`t3 update --yes`");
+  if (result.status === "blocked") expect(result.reason).toContain("`tare3 update --yes`");
 });
 
 const makeDatabase = Effect.fn("makeDatabase")(function* () {
@@ -162,12 +162,12 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       {},
     ],
     [
-      "`t3 update` in a T3 terminal, after an older launcher timed out",
+      "`tare3 update` in a T3 terminal, after an older launcher timed out",
       "ready",
       { ...launcher, update: timedOut },
       { T3CODE_THREAD_ID: "thread-1" },
     ],
-    ["`t3 update` in a plain shell", "ready", undefined, {}],
+    ["`tare3 update` in a plain shell", "ready", undefined, {}],
   ] as const)("an update of a small database asked for by %s is %s", ([, status, context, env]) =>
     Effect.gen(function* () {
       const databasePath = yield* makeDatabase();
@@ -207,7 +207,7 @@ it.layer(NodeServices.layer)("service preflight database", (it) => {
       ).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
       const word = hostShellWord(yield* HostProcess.Platform, baseDir);
       expect(reason).toContain(`copy ${databasePath} and any -wal and -shm files`);
-      expect(reason).toContain(`\`t3 update --yes --base-dir ${word}\``);
+      expect(reason).toContain(`\`tare3 update --yes --base-dir ${word}\``);
     }),
   );
 

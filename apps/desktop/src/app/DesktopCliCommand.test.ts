@@ -142,7 +142,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
       const command = yield* commandIn({ home, env });
-      const link = path.join(home, ".local", "bin", "t3");
+      const link = path.join(home, ".local", "bin", "tare3");
 
       expect(yield* command.state).toEqual({
         supported: true,
@@ -154,9 +154,9 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       expect((yield* command.state).installedPath).toBe(link);
       const installed = yield* command.install;
       expect(installed.installedPath).toBe(link);
-      expect(installed.launcherPath).toBe(path.join(home, ".t3", "bin", "t3"));
+      expect(installed.launcherPath).toBe(path.join(home, ".t3", "bin", "tare3"));
       expect(installed.pathSetup).toEqual({ file: "~/.zshrc", added: false });
-      expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "t3"));
+      expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "tare3"));
       expect((yield* command.install).installedPath).toBe(link);
 
       // Add to PATH appends one line, once, and keeps a final line with no newline intact.
@@ -175,7 +175,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
 
       expect((yield* command.uninstall).installedPath).toBeNull();
       expect(yield* fs.exists(link)).toBe(false);
-      expect(yield* fs.exists(path.join(home, ".t3", "bin", "t3"))).toBe(true);
+      expect(yield* fs.exists(path.join(home, ".t3", "bin", "tare3"))).toBe(true);
       // Removed stays removed: first launch never installs again.
       yield* command.installOnFirstLaunch;
       expect(yield* fs.exists(link)).toBe(false);
@@ -186,21 +186,76 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       yield* later.install;
       yield* later.uninstall;
       yield* later.installOnFirstLaunch;
-      expect(yield* fs.exists(path.join(laterHome, ".local", "bin", "t3"))).toBe(false);
+      expect(yield* fs.exists(path.join(laterHome, ".local", "bin", "tare3"))).toBe(false);
 
       // An app that ran before left its settings or launcher. Its user may have removed t3 or
       // chosen another, so first launch leaves it to Settings, where Install still works.
-      for (const left of ["userdata/desktop-settings.json", "bin/t3"]) {
+      for (const left of ["userdata/desktop-settings.json", "bin/tare3"]) {
         const upgradedHome = yield* fs.makeTempDirectoryScoped();
         const leftFile = path.join(upgradedHome, ".t3", left);
         yield* fs.makeDirectory(path.dirname(leftFile), { recursive: true });
         yield* fs.writeFileString(leftFile, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
         const upgraded = yield* commandIn({ home: upgradedHome, env });
         yield* upgraded.installOnFirstLaunch;
-        const upgradedLink = path.join(upgradedHome, ".local", "bin", "t3");
+        const upgradedLink = path.join(upgradedHome, ".local", "bin", "tare3");
         expect(yield* fs.exists(upgradedLink)).toBe(false);
         expect((yield* upgraded.install).installedPath).toBe(upgradedLink);
       }
+    }),
+  );
+
+  it.effect("swaps the t3 command it wrote before the rename for tare3", () =>
+    Effect.gen(function* () {
+      const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const legacyLauncher = path.join(home, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(legacyLauncher), { recursive: true });
+      yield* fs.writeFileString(legacyLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const legacyLink = path.join(home, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(legacyLink), { recursive: true });
+      yield* fs.symlink(legacyLauncher, legacyLink);
+      // T3 Code's own `t3` in ~/bin is not this app's and stays.
+      const theirs = path.join(home, "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
+      yield* fs.writeFileString(theirs, "T3 Code\n");
+      const command = yield* commandIn({ home, env });
+      // An existing install: first launch already ran, so only the rename swaps the command.
+      yield* fs.writeFileString(path.join(home, ".t3", "userdata", "cli-command-first-launch"), "");
+      yield* command.installOnFirstLaunch;
+      const link = path.join(home, ".local", "bin", "tare3");
+      expect(yield* fs.readLink(link)).toBe(path.join(home, ".t3", "bin", "tare3"));
+      expect(yield* fs.exists(legacyLink)).toBe(false);
+      expect(yield* fs.exists(legacyLauncher)).toBe(false);
+      expect(yield* fs.readFileString(theirs)).toBe("T3 Code\n");
+
+      // A tare3 it did not write blocks the swap, so the old command keeps working.
+      const blockedHome = yield* fs.makeTempDirectoryScoped();
+      const blockedLauncher = path.join(blockedHome, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(blockedLauncher), { recursive: true });
+      yield* fs.writeFileString(blockedLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const blockedLink = path.join(blockedHome, ".local", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(blockedLink), { recursive: true });
+      yield* fs.symlink(blockedLauncher, blockedLink);
+      for (const directory of [".local/bin", "bin"]) {
+        yield* fs.makeDirectory(path.join(blockedHome, directory), { recursive: true });
+        yield* fs.writeFileString(path.join(blockedHome, directory, "tare3"), "someone's\n");
+      }
+      yield* (yield* commandIn({ home: blockedHome, env })).installOnFirstLaunch;
+      expect(yield* fs.readLink(blockedLink)).toBe(blockedLauncher);
+      expect(yield* fs.exists(blockedLauncher)).toBe(true);
+
+      // Remove in Settings takes an old link of its own too.
+      const oldHome = yield* fs.makeTempDirectoryScoped();
+      const oldLauncher = path.join(oldHome, ".t3", "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(oldLauncher), { recursive: true });
+      yield* fs.writeFileString(oldLauncher, `#!/bin/sh\n# ${DesktopCliShim.MARKER}\n`);
+      const oldLink = path.join(oldHome, "bin", "t3");
+      yield* fs.makeDirectory(path.dirname(oldLink), { recursive: true });
+      yield* fs.symlink(oldLauncher, oldLink);
+      yield* (yield* commandIn({ home: oldHome, env })).uninstall;
+      expect(Option.isNone(yield* fs.readLink(oldLink).pipe(Effect.option))).toBe(true);
     }),
   );
 
@@ -211,32 +266,32 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
       const command = yield* commandIn({ home, env });
-      const theirs = path.join(home, ".local", "bin", "t3");
+      const theirs = path.join(home, ".local", "bin", "tare3");
       yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
       yield* fs.writeFileString(theirs, "npm's t3\n");
       yield* fs.makeDirectory(path.join(home, "bin"), { recursive: true });
-      yield* fs.symlink(path.join(home, "gone"), path.join(home, "bin", "t3"));
+      yield* fs.symlink(path.join(home, "gone"), path.join(home, "bin", "tare3"));
 
       const error = yield* Effect.flip(command.install);
-      expect(error.message).toContain("Another t3 command is already in");
+      expect(error.message).toContain("Another tare3 command is already in");
       yield* command.uninstall;
       expect(yield* fs.readFileString(theirs)).toBe("npm's t3\n");
-      expect(yield* fs.readLink(path.join(home, "bin", "t3"))).toBe(path.join(home, "gone"));
+      expect(yield* fs.readLink(path.join(home, "bin", "tare3"))).toBe(path.join(home, "gone"));
 
       // A fresh install beside someone else's t3 (even off PATH or a dangling link) adds no second
       // t3 in ~/bin.
       for (const dangling of [false, true]) {
         const besideHome = yield* fs.makeTempDirectoryScoped();
-        const other = path.join(besideHome, ".local", "bin", "t3");
+        const other = path.join(besideHome, ".local", "bin", "tare3");
         yield* fs.makeDirectory(path.dirname(other), { recursive: true });
         yield* dangling
           ? fs.symlink(path.join(besideHome, "gone"), other)
           : fs.writeFileString(other, "npm's t3\n");
         yield* (yield* commandIn({ home: besideHome })).installOnFirstLaunch;
-        expect(yield* fs.exists(path.join(besideHome, "bin", "t3"))).toBe(false);
+        expect(yield* fs.exists(path.join(besideHome, "bin", "tare3"))).toBe(false);
       }
 
-      const launcher = path.join(home, ".t3", "bin", "t3");
+      const launcher = path.join(home, ".t3", "bin", "tare3");
       yield* fs.writeFileString(launcher, "npm's t3\n");
       env.PATH = path.dirname(launcher);
       expect(yield* command.state).toMatchObject({ onPath: false, shadowedBy: launcher });
@@ -262,7 +317,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       registry.failReads = false;
       const launcherDir = DesktopCliShim.launcherPath(
         environmentFor(yield* Path.Path, { home, baseDir: `${home}/.t3`, platform: "win32" }),
-      ).replace(/[\\/]t3\.cmd$/, "");
+      ).replace(/[\\/]tare3\.cmd$/, "");
       yield* command.install;
       expect(registry.path).toBe(`${userPath};${launcherDir}`);
       yield* command.uninstall;
@@ -292,7 +347,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const home = yield* fs.makeTempDirectoryScoped();
       const launcherDir = DesktopCliShim.launcherPath(
         environmentFor(path, { home, baseDir: `${home}/.t3`, platform: "win32" }),
-      ).replace(/[\\/]t3\.cmd$/, "");
+      ).replace(/[\\/]tare3\.cmd$/, "");
       const native = { path: "C:\\Tools", fail: false };
       const store: DesktopCliCommand.WindowsUserPathStoreService = {
         read: async () => {
@@ -362,7 +417,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
           );
         });
         const command = yield* commandIn({ home, platform: "win32", wslOnly: "Ubuntu" }, spawner);
-        const installed = `${linuxHome}/.local/bin/t3`;
+        const installed = `${linuxHome}/.local/bin/tare3`;
         const runT3 = () =>
           NodeChildProcess.spawnSync(installed, ["--version"], {
             env: distroEnv,
@@ -382,7 +437,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
 
         // A link to the launcher earlier on PATH is the launcher, not another t3.
         yield* fs.makeDirectory(aliasDir);
-        yield* fs.symlink(installed, `${aliasDir}/t3`);
+        yield* fs.symlink(installed, `${aliasDir}/tare3`);
         expect(yield* command.state).toMatchObject({ installedPath: installed, onPath: true });
         expect(yield* command.install).toMatchObject({ installedPath: installed, onPath: true });
         yield* fs.remove(aliasDir, { recursive: true });
@@ -405,14 +460,14 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
           `${path.join(yield* fs.realPath(runtimes), "sha256-new", "t3")} --version via ${installed}\n`,
         );
 
-        const theirs = path.join(linuxHome, "bin", "t3");
+        const theirs = path.join(linuxHome, "bin", "tare3");
         yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
         yield* fs.writeFileString(theirs, "npm's t3\n");
         expect(yield* command.uninstall).toMatchObject({ installedPath: null, onPath: false });
         expect(yield* fs.exists(installed)).toBe(false);
         expect(yield* fs.readFileString(theirs)).toBe("npm's t3\n");
         // The launcher the Windows command uses is never written in WSL-only mode.
-        expect(yield* fs.exists(path.join(home, ".t3", "bin", "t3.cmd"))).toBe(false);
+        expect(yield* fs.exists(path.join(home, ".t3", "bin", "tare3.cmd"))).toBe(false);
       }),
   );
   it.effect.skipIf(!hasPosixShell)(
@@ -422,7 +477,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped();
-        const launcher = path.join(home, ".t3", "bin", "t3.cmd");
+        const launcher = path.join(home, ".t3", "bin", "tare3.cmd");
         yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
         yield* fs.writeFileString(launcher, "");
         // A distro that fails to start prints nothing.

@@ -41,7 +41,7 @@ vp i
 vp run dev
 ```
 
-Tare3 keeps its data in `~/.tare3` (set `T3CODE_HOME` or pass `--home-dir` to use another folder), and installs as its own app (`dev.tare.tare3`, links on `tare3://`), so it never shares data or an app identity with a T3 Code install.
+Tare3 keeps its data in `~/.tare3` (set `T3CODE_HOME` or pass `--home-dir` to use another folder), installs as its own app (`dev.tare.tare3`, links on `tare3://`), and its command is `tare3` rather than `t3`, so it never shares data, an app identity or a command name with a T3 Code install.
 
 ## Licence
 
