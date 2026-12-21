@@ -305,6 +305,8 @@ export function needsYouQuickReplyAnswers(
 ): ProviderUserInputAnswers | null {
   const question = request.questions.length === 1 ? request.questions[0] : undefined;
   if (question === undefined) return null;
+  // A question with a prefilled answer keeps typed text as is, so a blank line is checked here.
+  if ("text" in reply && reply.text.trim() === "") return null;
   const answer = resolvePendingUserInputAnswer(
     question,
     "option" in reply ? { selectedOptionValues: [reply.option] } : { customAnswer: reply.text },

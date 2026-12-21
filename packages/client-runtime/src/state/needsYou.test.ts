@@ -181,6 +181,11 @@ it("answers a single question from a pick or a typed line", () => {
     clips: "2, 5 and 7",
   });
   expect(needsYouQuickReplyAnswers(request, { text: "   " })).toBeNull();
+  const prefilled = {
+    ...request,
+    questions: [{ ...request.questions[0]!, initialAnswer: "The first three" }],
+  };
+  expect(needsYouQuickReplyAnswers(prefilled, { text: "   " })).toBeNull();
   expect(
     needsYouQuickReply({ ...request, questions: [request.questions[0]!, request.questions[0]!] }),
   ).toBeNull();
