@@ -1054,6 +1054,34 @@ describe("composerDraftStore project draft thread mapping", () => {
     expect(hydrated.logicalProjectDraftThreadKeyByLogicalProjectKey[logicalKey]).toBe(draftId);
   });
 
+  it("keeps an empty slot draft apart from the project's ordinary draft, through a reload", () => {
+    const store = useComposerDraftStore.getState();
+    const slot = "tare:orchestrator";
+    const logicalKey = scopedProjectKey(projectRef);
+    store.setLogicalProjectDraftThreadId(logicalKey, projectRef, otherDraftId, {
+      threadId: otherThreadId,
+      slot,
+    });
+    // A new ordinary draft does not replace (and so drop) the empty orchestrator draft.
+    store.setProjectDraftThreadId(projectRef, draftId, { threadId });
+
+    const next = useComposerDraftStore.getState();
+    expect(next.getDraftSessionByLogicalProjectKey(logicalKey)?.draftId).toBe(draftId);
+    expect(next.getDraftSessionByLogicalProjectKey(logicalKey, undefined, slot)?.draftId).toBe(
+      otherDraftId,
+    );
+    const hydrated = useComposerDraftStore.persist.getOptions().merge!(
+      JSON.parse(JSON.stringify(partializeComposerDraftStoreState(next))),
+      useComposerDraftStore.getInitialState(),
+    );
+    expect(hydrated.draftThreadsByThreadKey[otherDraftId]).toMatchObject({
+      logicalProjectKey: logicalKey,
+      slot,
+    });
+    expect(hydrated.draftThreadsByThreadKey[draftId]?.slot).toBeUndefined();
+    expect(hydrated.logicalProjectDraftThreadKeyByLogicalProjectKey[logicalKey]).toBe(draftId);
+  });
+
   it("rotates a failed bootstrap thread id without losing its draft", () => {
     const store = useComposerDraftStore.getState();
     const retryThreadId = ThreadId.make("thread-retry");

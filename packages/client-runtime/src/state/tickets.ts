@@ -135,23 +135,28 @@ function ticketIdentity(ticket: Omit<TicketRef, "url" | "displayKey" | "title">)
   return ticket.tracker === "local" ? `${key}\u0000${ticket.projectId}` : key;
 }
 
-export interface TicketGroup<T> {
+export interface TicketGroup<T, D = never> {
   readonly identity: string;
   readonly ticket: TicketRef;
   /** The listing's row, or null for a ticket known only from a conversation's link. */
   readonly entry: IssueListEntry | null;
   readonly column: TicketColumn;
   readonly threads: ReadonlyArray<T>;
+  /** Unsent drafts started on the ticket. They show under it but do not start it. */
+  readonly drafts: ReadonlyArray<D>;
 }
 
-export interface ProjectTickets<T> {
+export interface ProjectTickets<T, D = never> {
   readonly orchestrator: T | null;
   readonly columns: ReadonlyArray<{
     readonly column: TicketColumn;
-    readonly tickets: ReadonlyArray<TicketGroup<T>>;
+    readonly tickets: ReadonlyArray<TicketGroup<T, D>>;
   }>;
   readonly other: ReadonlyArray<T>;
 }
+
+/** An unsent draft marked for a ticket: linked to it on the device until its first send. */
+type TicketDraft = { readonly issue: TicketRef };
 
 // A client shell keeps the server's tags on its `source`, not beside its own fields.
 type TicketThread = {
@@ -164,16 +169,16 @@ export function isOrchestratorThread(thread: TicketThread): boolean {
 }
 
 /**
- * One project's tickets and conversations. `entries` are the project's listed tickets, newest
- * first; `threads` its live conversations in the order they should show. The first orchestrator
- * thread is the project's orchestrator. A conversation linked to a ticket the listing did not
- * return still finds it, named as the link remembers it.
+ * One project's tickets, newest first, with its conversations and unsent ticket drafts filed
+ * under them; the first orchestrator thread is the orchestrator. A link to an unlisted ticket
+ * still finds it. A draft never moves its ticket: only a sent message starts one.
  */
-export function groupProjectTickets<T extends TicketThread>(input: {
+export function groupProjectTickets<T extends TicketThread, D extends TicketDraft = never>(input: {
   readonly entries: ReadonlyArray<IssueListEntry>;
   readonly threads: ReadonlyArray<T>;
+  readonly drafts?: ReadonlyArray<D>;
   readonly columns?: ReadonlyArray<TicketColumn>;
-}): ProjectTickets<T> {
+}): ProjectTickets<T, D> {
   const tickets = new Map<string, { ticket: TicketRef; entry: IssueListEntry | null }>();
   for (const entry of input.entries) {
     const identity = ticketIdentity(entry);
@@ -205,11 +210,20 @@ export function groupProjectTickets<T extends TicketThread>(input: {
       else threadsByTicket.set(identity, [thread]);
     }
   }
-  const byColumn = new Map<TicketColumn, TicketGroup<T>[]>();
+  const draftsByTicket = new Map<string, D[]>();
+  for (const draft of input.drafts ?? []) {
+    const identity = ticketIdentity(draft.issue);
+    if (!tickets.has(identity)) tickets.set(identity, { ticket: draft.issue, entry: null });
+    const list = draftsByTicket.get(identity);
+    if (list) list.push(draft);
+    else draftsByTicket.set(identity, [draft]);
+  }
+  const byColumn = new Map<TicketColumn, TicketGroup<T, D>[]>();
   for (const [identity, { ticket, entry }] of tickets) {
     const threads = threadsByTicket.get(identity) ?? [];
     const column = ticketColumn(entry?.state ?? null, threads.length > 0);
-    const group = { identity, ticket, entry, column, threads };
+    const drafts = draftsByTicket.get(identity) ?? [];
+    const group = { identity, ticket, entry, column, threads, drafts };
     const list = byColumn.get(column);
     if (list) list.push(group);
     else byColumn.set(column, [group]);
@@ -406,7 +420,7 @@ export interface ProjectTicketSummary {
 
 /** A project's one-line status, as counts. */
 export function summarizeProjectTickets<T extends ActivityThread>(
-  grouped: ProjectTickets<T>,
+  grouped: ProjectTickets<T, unknown>,
 ): ProjectTicketSummary {
   const threads = new Set<T>(grouped.other);
   if (grouped.orchestrator !== null) threads.add(grouped.orchestrator);
@@ -475,4 +489,68 @@ export function bindDraftThreadMark(
       ? [{ ...mark, threadId: thread.threadId }]
       : [];
   });
+}
+
+/** What a mark needs done once its draft's first send has created the thread. */
+export interface ThreadMarkEffects {
+  /** Each resolves true when it took. */
+  readonly setTag: (tag: ThreadTag) => Promise<boolean>;
+  readonly linkIssue: (issue: NonNullable<PendingThreadMark["issue"]>) => Promise<boolean>;
+  /** Where the ticket stands and where its tracker lets it go; null when it cannot be read. */
+  readonly readTicket: (
+    issue: NonNullable<PendingThreadMark["issue"]>,
+  ) => Promise<{ readonly state: IssueState; readonly states: ReadonlyArray<IssueState> } | null>;
+  readonly moveTicket: (
+    issue: NonNullable<PendingThreadMark["issue"]>,
+    state: string,
+  ) => Promise<boolean>;
+}
+
+export type ThreadMarkOutcome =
+  /** The tag or link did not take; keep the mark and try again later. */
+  | { readonly applied: false }
+  | {
+      readonly applied: true;
+      /** The state the ticket was moved to, or asked to move to when `moved` is false. */
+      readonly startedAs: string | null;
+      readonly moved: boolean;
+    };
+
+/**
+ * Applies a draft's marks to the thread its first send created: the orchestrator tag, the ticket
+ * link, and then, since a message has now been sent on it, the ticket's move from Backlog or
+ * Ready to In progress. Opening a draft moves nothing; only the send does.
+ */
+export async function applyThreadMark(
+  mark: Pick<PendingThreadMark, "tag" | "issue">,
+  effects: ThreadMarkEffects,
+): Promise<ThreadMarkOutcome> {
+  const { tag, issue } = mark;
+  const results = await Promise.all([
+    tag === undefined ? true : effects.setTag(tag),
+    issue === undefined ? true : effects.linkIssue(issue),
+  ]);
+  if (results.includes(false)) return { applied: false };
+  if (issue === undefined) return { applied: true, startedAs: null, moved: false };
+  const ticket = await effects.readTicket(issue);
+  const next = ticket === null ? null : ticketStartState(ticket.state, ticket.states);
+  if (next === null) return { applied: true, startedAs: null, moved: false };
+  return { applied: true, startedAs: next, moved: await effects.moveTicket(issue, next) };
+}
+
+/**
+ * The file behind a local ticket's `file://` link, which no browser opens: the app shows the
+ * ticket itself and, where it can, reveals the file. Null for any other link.
+ */
+export function localTicketPath(ticket: {
+  readonly tracker: string;
+  readonly url: string;
+}): string | null {
+  if (ticket.tracker !== "local" || !ticket.url.startsWith("file://")) return null;
+  try {
+    const path = decodeURIComponent(new URL(ticket.url).pathname);
+    return path.length > 0 ? path : null;
+  } catch {
+    return null;
+  }
 }

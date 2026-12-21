@@ -60,24 +60,49 @@ const NOTHING: TareQueryAdditions = {
   instructions: "",
 };
 
-export function isOrchestratorThread(thread: {
-  readonly tags?: ReadonlyArray<string> | undefined;
-}) {
+export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
   return thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true;
 }
 
+/** What `forQuery` reads of a conversation. */
+export interface TareThread {
+  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly lineage?:
+    | {
+        readonly relationshipToParent: "fork" | "subagent" | null;
+        readonly workflowStep?: boolean | undefined;
+      }
+    | undefined;
+  readonly delegatedFrom?: unknown;
+}
+
 /**
- * `tare.term.start`'s environment for a session tare's UI holds. `TARE_PANEL_SESSION` puts the
- * session on the autonomy dial at `SessionStart`; Claude Code's cap of nine blocked stops would cut
- * a long autonomous run short; `TARE_STATION=project` is how the Python knows an orchestrator.
+ * Whether a conversation follows tare's autonomy dial. One an agent started for itself (a
+ * subagent, a delegated task, a workflow step) does not: the dial is the developer's say over
+ * their own conversations, and a child carried on at `high` would run on with nobody watching it.
+ */
+export function followsAutonomyDial(thread: TareThread): boolean {
+  return (
+    thread.lineage?.relationshipToParent !== "subagent" &&
+    thread.lineage?.workflowStep !== true &&
+    thread.delegatedFrom == null
+  );
+}
+
+/**
+ * `tare.term.start`'s environment: `TARE_PANEL_SESSION` puts the session on the dial at
+ * `SessionStart`, the stop cap lets a long run carry on, `TARE_STATION=project` marks an
+ * orchestrator. Off the dial the variable is blank, so an inherited one cannot join the session.
  */
 export function tareSessionEnvironment(input: {
   readonly nativeThreadId: string;
   readonly orchestrator: boolean;
+  readonly followsDial: boolean;
 }): Record<string, string> {
   return {
-    TARE_PANEL_SESSION: input.nativeThreadId,
-    CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60",
+    ...(input.followsDial
+      ? { TARE_PANEL_SESSION: input.nativeThreadId, CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60" }
+      : { TARE_PANEL_SESSION: "" }),
     ...(input.orchestrator ? { TARE_STATION: "project" } : {}),
   };
 }
@@ -86,7 +111,7 @@ export class TareThreads extends Context.Service<
   TareThreads,
   {
     readonly forQuery: (input: {
-      readonly thread: { readonly tags?: ReadonlyArray<string> | undefined };
+      readonly thread: TareThread;
       readonly cwd: string | null;
       readonly nativeThreadId: string;
     }) => Effect.Effect<TareQueryAdditions>;
@@ -153,6 +178,7 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
       const environment = tareSessionEnvironment({
         nativeThreadId: input.nativeThreadId,
         orchestrator,
+        followsDial: followsAutonomyDial(input.thread),
       });
       if (!orchestrator || input.cwd === null) return { ...NOTHING, environment };
       const tareTools = yield* fs.exists(options.tareBin);
@@ -183,6 +209,7 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
               environment: tareSessionEnvironment({
                 nativeThreadId: input.nativeThreadId,
                 orchestrator: isOrchestratorThread(input.thread),
+                followsDial: followsAutonomyDial(input.thread),
               }),
             }),
           ),

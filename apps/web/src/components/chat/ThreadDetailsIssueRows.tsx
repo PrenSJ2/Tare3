@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@t3tools/contracts";
 import { formatCount } from "@t3tools/shared/usageFormat";
-import { useGT, useLocale, plural, part } from "gt-react";
+import { useGT, useLocale, useMessages, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import { memo, type MouseEvent } from "react";
 
@@ -53,7 +53,8 @@ function LinkedIssueRow({
     (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
   );
   const detail = useLinkedIssueDetail(threadRef.environmentId, link, mountScope);
-  const trackerPresentation = issueTrackerPresentation(link.tracker);
+  const messages = useMessages();
+  const trackerPresentation = issueTrackerPresentation(link.tracker, messages);
   const state = detail === null ? null : issueStatePresentation(detail.state);
   const Icon = state?.Icon ?? IssueGlyph.issue;
   const title = detail?.title ?? link.title;
@@ -66,8 +67,10 @@ function LinkedIssueRow({
     onFocus: preloadIssueDetailPanel,
     onClick: (event: MouseEvent<HTMLElement>) => {
       event.stopPropagation();
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (!offersIssues) return;
+      // tare: a local ticket's file:// link goes nowhere in a browser, so it always opens here.
+      const local = link.tracker === "local";
+      if (!local && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+      if (!local && !offersIssues) return;
       event.preventDefault();
       useRightPanelStore.getState().openIssue(threadRef, link);
       onOpen?.();

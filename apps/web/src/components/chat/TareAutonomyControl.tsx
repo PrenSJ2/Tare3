@@ -1,11 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
+import { tareAutonomyApplies, tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
 import type { ScopedThreadRef, TareAutonomyLevel } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react";
 import { ChevronDownIcon, InfinityIcon } from "lucide-react";
 
+import { useQuietThreadShell } from "~/state/entities";
+import { serverEnvironment } from "~/state/server";
 import { environmentThreadDetails } from "~/state/threads";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -34,7 +36,8 @@ const isLevel = (value: unknown): value is TareAutonomyLevel =>
 /**
  * tare's autonomy for this conversation: whether its `Stop` hook carries the conversation on when
  * it stops. Shown only where tare's hook is installed; the dial it turns is tare's own, shared by
- * every Tare3 conversation and by tare's other UIs.
+ * every Tare3 conversation and by tare's other UIs. Hidden on conversations it does not act on:
+ * another provider's, or one an agent started for itself (`tareAutonomyApplies`).
  */
 export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
   const gt = useGT();
@@ -49,8 +52,14 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
     tareLibraryEnvironment.setAutonomyDial.permissionAtom(threadRef.environmentId),
   );
   const setDial = useAtomCommand(tareLibraryEnvironment.setAutonomyDial);
+  const shell = useQuietThreadShell(threadRef);
+  const providers = useAtomValue(
+    serverEnvironment.configValueAtom(threadRef.environmentId),
+    (config) => config?.providers,
+  );
   const state = AsyncResult.getOrElse(result, () => null);
   if (state === null || !state.installed) return null;
+  if (shell === null || !tareAutonomyApplies({ thread: shell, providers })) return null;
 
   const level = state.thread?.level ?? state.dial;
   const own = state.thread?.from === "own";

@@ -1,3 +1,4 @@
+import { useMessages } from "gt-react";
 import type { EnvironmentIssueEntry } from "@t3tools/client-runtime/issue-list";
 import { formatCount } from "@t3tools/shared/usageFormat";
 import { MessageSquareIcon } from "lucide-react";
@@ -46,7 +47,8 @@ function IssueRowImpl({
   onIntent?: (entry: IssueRowTarget | null) => void;
 }) {
   const locale = useFormattingLocale();
-  const tracker = issueTrackerPresentation(entry.tracker);
+  const messages = useMessages();
+  const tracker = issueTrackerPresentation(entry.tracker, messages);
   return (
     <div
       className={cn(

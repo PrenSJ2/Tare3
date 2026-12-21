@@ -1,7 +1,9 @@
 import type { IssueState, IssueTrackerKind } from "@t3tools/contracts";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { msg } from "gt-react";
 import { CircleCheckIcon, CircleDotIcon, CircleSlashIcon, TicketIcon } from "lucide-react";
 
+import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { JiraIcon, LinearIcon, type Icon } from "~/components/Icons";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
@@ -17,8 +19,17 @@ const STANDALONE_TRACKERS: Partial<Record<string, { providerName: string; Icon: 
   jira: { providerName: "Jira", Icon: JiraIcon },
 };
 
-/** A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind. */
-export function issueTrackerPresentation(tracker: IssueTrackerKind | string) {
+const LOCAL_TICKETS = msg({ context: "tickets kept in the project's own folder" })`Local tickets`;
+
+/**
+ * A git host's tracker wears the host's own icon and name; a standalone tracker wears its kind.
+ * tare: tickets kept in the project itself are "Local tickets".
+ */
+export function issueTrackerPresentation(
+  tracker: IssueTrackerKind | string,
+  resolve: MessageResolver,
+) {
+  if (tracker === "local") return { providerName: resolve(LOCAL_TICKETS), Icon: TicketIcon };
   if (sourceControlClients.find(tracker) !== undefined) {
     return getSourceControlPresentationForKind(tracker);
   }

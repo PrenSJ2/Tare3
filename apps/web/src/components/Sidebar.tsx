@@ -304,6 +304,7 @@ import {
 } from "./sidebar/SidebarProjectFolderHeader";
 import { SidebarTicketFolder } from "./tickets/SidebarTicketFolder";
 import { openProjectBoard } from "./tickets/ticketActions";
+import { useTicketDrafts } from "./tickets/useTicketDrafts";
 import {
   SidebarDragBoundary,
   SidebarSectionHeader,
@@ -1653,12 +1654,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const settledThreadKeysRef = useRef(settledThreadKeys);
   const snoozedThreadKeysRef = useRef(snoozedThreadKeys);
 
-  const { draftIds, routeDraftComposer } = useSidebarDrafts(
+  const { draftIds: sidebarDraftIds, routeDraftComposer } = useSidebarDrafts(
     scopedProjectKeys,
     routeDraftIdForRows,
     draftTerminalLabels,
     excludedEnvironmentIds,
   );
+  // tare: a draft started on a ticket is listed under its ticket instead.
+  const ticketDraftIds = new Set(useTicketDrafts().map((draft) => draft.draftId));
+  const draftIds =
+    ticketsSidebarEnabled && sidebarDraftIds.some((id) => ticketDraftIds.has(id))
+      ? sidebarDraftIds.filter((id) => !ticketDraftIds.has(id))
+      : sidebarDraftIds;
   // Draft rows sit above the threads, so jumps and traversal reach them first.
   // Search hides them, so they drop out while it is open.
   const listedDraftIds = showThreadList ? draftIds : EMPTY_DRAFT_IDS;

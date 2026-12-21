@@ -5,7 +5,7 @@ import {
 } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { MessageSquarePlusIcon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT } from "gt-react";
 
 import { useEnvironmentScope } from "~/state/session";
 
@@ -22,7 +22,6 @@ export function StartTicketConversationButton(props: {
   >;
 }) {
   const gt = useGT();
-  const m = useMessages();
   const router = useRouter();
   const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   if (!canOperate) return null;
@@ -36,10 +35,8 @@ export function StartTicketConversationButton(props: {
           onClick={() =>
             void startTicketConversation({
               router,
-              messages: m,
               environmentId: props.environmentId,
               ticket: props.issue,
-              state: props.issue.state,
             })
           }
         />

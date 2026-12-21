@@ -28,6 +28,7 @@ const testState = vi.hoisted(() => {
   } | null = null;
   let openDraftRoute: { readonly kind: "draft"; readonly draftId: string } | null = null;
   let openDraftGroup: { readonly id: string; readonly name: string } | undefined;
+  let openDraftSlot: string | undefined;
   let draftHasExplicitModelPick = false;
   const router = {
     state: {
@@ -55,6 +56,7 @@ const testState = vi.hoisted(() => {
             runtimeMode: "full-access",
             interactionMode: "default",
             ...(openDraftGroup ? { group: openDraftGroup } : {}),
+            ...(openDraftSlot ? { slot: openDraftSlot } : {}),
           },
     ),
     getDraftThread: vi.fn(() => null),
@@ -98,9 +100,10 @@ const testState = vi.hoisted(() => {
     get openDraftRoute() {
       return openDraftRoute;
     },
-    openEmptyDraft(draftId: string, group?: typeof openDraftGroup) {
+    openEmptyDraft(draftId: string, group?: typeof openDraftGroup, slot?: string) {
       openDraftRoute = { kind: "draft", draftId };
       openDraftGroup = group;
+      openDraftSlot = slot;
     },
     get targetSettings() {
       return targetSettings;
@@ -115,6 +118,7 @@ const testState = vi.hoisted(() => {
       storedDraft = nextStoredDraft;
       openDraftRoute = null;
       openDraftGroup = undefined;
+      openDraftSlot = undefined;
       draftHasExplicitModelPick = false;
       draftSession = {
         environmentId: "environment-ssh",
@@ -367,9 +371,47 @@ describe("useNewThreadHandler with a thread group", () => {
     expect(testState.draftStore.getDraftSessionByLogicalProjectKey).toHaveBeenLastCalledWith(
       "remote-project",
       ask?.id,
+      undefined,
     );
     const written = testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3];
     expect(written?.group).toEqual(reuses ? undefined : ask);
+  });
+});
+
+describe("useNewThreadHandler with a draft slot", () => {
+  const projectRef = { environmentId: "environment-ssh", projectId: "project-remote" } as never;
+  const slot = "tare:orchestrator";
+
+  it.each([
+    // New thread never turns an empty orchestrator draft into a plain conversation, nor the reverse.
+    {
+      name: "an ordinary thread from the orchestrator's draft",
+      open: slot,
+      ask: undefined,
+      reuses: false,
+    },
+    { name: "the orchestrator from an ordinary draft", open: undefined, ask: slot, reuses: false },
+    {
+      name: "the orchestrator from a ticket's draft",
+      open: "tare:ticket:1",
+      ask: slot,
+      reuses: false,
+    },
+    { name: "the orchestrator from its own draft", open: slot, ask: slot, reuses: true },
+  ])("$name reuses the open empty draft: $reuses", async ({ open, ask, reuses }) => {
+    testState.reset(null);
+    testState.openEmptyDraft("draft-open", undefined, open);
+
+    const opened = await useNewThreadHandler()(projectRef, ask ? { slot: ask } : undefined);
+
+    expect(opened?.draftId).toBe(reuses ? "draft-open" : "draft-delayed");
+    expect(testState.draftStore.getDraftSessionByLogicalProjectKey).toHaveBeenLastCalledWith(
+      "remote-project",
+      undefined,
+      ask,
+    );
+    const written = testState.draftStore.setLogicalProjectDraftThreadId.mock.lastCall?.[3];
+    expect(written?.slot).toEqual(reuses ? undefined : ask);
   });
 });
 

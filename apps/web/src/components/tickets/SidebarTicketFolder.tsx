@@ -8,12 +8,19 @@ import {
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDownIcon, MessageSquarePlusIcon, BotIcon, TicketIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  MessageSquarePlusIcon,
+  BotIcon,
+  SquarePenIcon,
+  TicketIcon,
+} from "lucide-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import * as Schema from "effect/Schema";
 import type { ReactNode } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 import { cn } from "~/lib/utils";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
@@ -27,6 +34,7 @@ import {
   startTicketConversation,
 } from "./ticketActions";
 import { TICKET_DOT_CLASS_NAME } from "./ticketPresentation";
+import { useTicketDrafts, type TicketDraft } from "./useTicketDrafts";
 import { useTicketListing } from "./useTicketListing";
 
 const TOGGLED_KEY = "tare3:sidebar:toggled-tickets:v1";
@@ -59,10 +67,18 @@ export function SidebarTicketFolder(props: {
   const m = useMessages();
   const router = useRouter();
   const listing = useTicketListing();
+  const ticketDrafts = useTicketDrafts();
+  const routeTarget = useThreadRouteTarget();
+  const routeDraftId = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
   const [toggled, setToggled] = useLocalStorage(TOGGLED_KEY, NO_KEYS, ToggledKeys);
+  const inFolder = (ref: { environmentId: string; projectId: string }) =>
+    group.memberProjectRefs.some(
+      (member) => member.environmentId === ref.environmentId && member.projectId === ref.projectId,
+    );
   const grouped = groupProjectTickets({
     entries: listing.entriesFor(group.memberProjectRefs),
     threads: props.threads,
+    drafts: ticketDrafts.filter(inFolder),
   });
   const projectRef = { environmentId: group.environmentId, projectId: group.id };
   const orchestrator =
@@ -84,27 +100,35 @@ export function SidebarTicketFolder(props: {
       current.includes(full) ? current.filter((k) => k !== full) : [...current, full].slice(-500),
     );
   };
-  const holdsRoute = (threads: readonly EnvironmentThreadShell[]) =>
-    routeThreadKey !== null && threads.some((thread) => threadKeyOf(thread) === routeThreadKey);
+  const holdsRoute = (
+    threads: readonly EnvironmentThreadShell[],
+    drafts: readonly TicketDraft[] = [],
+  ) =>
+    (routeThreadKey !== null && threads.some((thread) => threadKeyOf(thread) === routeThreadKey)) ||
+    (routeDraftId !== null && drafts.some((draft) => draft.draftId === routeDraftId));
 
   const drawn = new Set<string>();
-  const renderTicket = (ticket: TicketGroup<EnvironmentThreadShell>, column: TicketColumn) => {
+  const renderTicket = (
+    ticket: TicketGroup<EnvironmentThreadShell, TicketDraft>,
+    column: TicketColumn,
+  ) => {
     const rowId = `${folderRow}:ticket:${ticket.identity.replaceAll("\u0000", ":")}`;
-    const hasThreads = ticket.threads.length > 0;
-    // A ticket being worked on shows its conversations; the rest wait to be opened.
-    const openByDefault = hasThreads && (column === "inProgress" || column === "review");
+    const hasThreads = ticket.threads.length > 0 || ticket.drafts.length > 0;
+    // A ticket being worked on, or with a draft waiting to be sent, shows its conversations; the
+    // rest wait to be opened.
+    const openByDefault =
+      hasThreads && (column === "inProgress" || column === "review" || ticket.drafts.length > 0);
     const expanded =
-      hasThreads && (openByDefault !== isToggled(ticket.identity) || holdsRoute(ticket.threads));
+      hasThreads &&
+      (openByDefault !== isToggled(ticket.identity) || holdsRoute(ticket.threads, ticket.drafts));
     const environmentId =
       group.memberProjectRefs.find((ref) => ref.projectId === ticket.ticket.projectId)
         ?.environmentId ?? group.environmentId;
     const start = () =>
       void startTicketConversation({
         router,
-        messages: m,
         environmentId,
         ticket: ticket.ticket,
-        state: ticket.entry?.state ?? null,
       });
     const label = `${ticket.ticket.displayKey} ${ticket.ticket.title}`;
     const out: ReactNode[] = [
@@ -180,6 +204,36 @@ export function SidebarTicketFolder(props: {
       </li>,
     ];
     if (expanded) {
+      for (const draft of ticket.drafts) {
+        const active = draft.draftId === routeDraftId;
+        out.push(
+          <li key={`${rowId}:draft:${draft.draftId}`} className="list-none ps-3">
+            <button
+              type="button"
+              data-sidebar-row={`${rowId}:draft:${draft.draftId}`}
+              data-sidebar-parent={rowId}
+              aria-current={active ? "page" : undefined}
+              onClick={() =>
+                void router.navigate({
+                  to: "/draft/$draftId",
+                  params: { draftId: draft.draftId },
+                })
+              }
+              className={cn(
+                ROW_CLASS_NAME,
+                active
+                  ? "bg-sidebar-row-active text-sidebar-foreground"
+                  : "text-sidebar-muted-foreground",
+              )}
+            >
+              <SquarePenIcon aria-hidden className="size-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                <T>Unsent draft</T>
+              </span>
+            </button>
+          </li>,
+        );
+      }
       for (const thread of ticket.threads) {
         // A conversation on two tickets is listed under the first; a row can be drawn once.
         const key = threadKeyOf(thread);
@@ -251,7 +305,8 @@ export function SidebarTicketFolder(props: {
     const columnKey = `column:${column}`;
     // Done starts folded; the rest start open. A toggle flips the default.
     const expanded =
-      (column !== "done") !== isToggled(columnKey) || tickets.some((t) => holdsRoute(t.threads));
+      (column !== "done") !== isToggled(columnKey) ||
+      tickets.some((t) => holdsRoute(t.threads, t.drafts));
     rows.push(
       <li key={columnKey} className="list-none ps-1">
         <CollapsibleSectionHeader

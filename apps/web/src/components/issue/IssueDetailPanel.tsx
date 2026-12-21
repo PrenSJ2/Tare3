@@ -35,6 +35,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ExternalLinkIcon,
+  FolderOpenIcon,
   TagIcon,
   UserPlusIcon,
   UsersIcon,
@@ -53,6 +54,8 @@ import { useEnvironmentQuery } from "~/state/query";
 import { useDebouncedValue } from "~/state/queries";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { useFileContextMenu } from "~/fileContextMenu";
+import { localTicketPath } from "@t3tools/client-runtime/state/tickets";
 import { RelativeTime } from "~/components/RelativeTime";
 
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
@@ -486,6 +489,7 @@ export function IssueDetailPanel({
   const update = useAtomCommand(issueEnvironment.update, { reportFailure: false });
   const setState = useAtomCommand(issueEnvironment.setState, { reportFailure: false });
   const openLink = useOpenLink(threadRef);
+  const fileMenu = useFileContextMenu(environmentId);
   const [editing, setEditing] = useState<"title" | "body" | null>(null);
   const [titleDraft, setTitleDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -528,12 +532,12 @@ export function IssueDetailPanel({
           title={gt`Could not load this issue`}
           error={detailQuery.error}
           onRetry={detailQuery.refresh}
-          {...(hostUrl
+          {...(hostUrl && reference.tracker !== "local"
             ? {
                 host: {
                   url: hostUrl,
                   threadRef,
-                  openLabel: gt`Open on ${{ provider: issueTrackerPresentation(reference.tracker).providerName }}`,
+                  openLabel: gt`Open on ${{ provider: issueTrackerPresentation(reference.tracker, messages).providerName }}`,
                 },
               }
             : {})}
@@ -564,7 +568,21 @@ export function IssueDetailPanel({
   const canAssign = access.assignees;
   const canReact = access.react;
   const otherStates = access.states;
-  const tracker = issueTrackerPresentation(detail.tracker);
+  const tracker = issueTrackerPresentation(detail.tracker, messages);
+  // tare: a local ticket's file:// link goes nowhere in a browser; where it can, reveal the file.
+  const isLocal = detail.tracker === "local";
+  const localPath = localTicketPath(detail);
+  const revealLabel = fileMenu.capabilities.revealLabel;
+  const revealLocal =
+    localPath === null || revealLabel === undefined
+      ? null
+      : () =>
+          void fileMenu.activate("reveal-in-folder", {
+            environmentId,
+            // The file menu resolves a file within a folder.
+            filePath: localPath.slice(localPath.lastIndexOf("/") + 1),
+            workspaceRoot: localPath.slice(0, localPath.lastIndexOf("/")),
+          });
   const currentState = issueStatePresentation(detail.state);
 
   const host = reference.host === undefined ? {} : { host: reference.host };
@@ -724,18 +742,45 @@ export function IssueDetailPanel({
             <span className="min-w-0 truncate font-medium text-muted-foreground">
               {detail.scope}
             </span>
-            <InlineButton
-              className={cn("shrink-0 font-medium", currentState.toneClassName)}
-              aria-label={gt`Open ${{ issue: detail.displayKey }} on ${{ provider: tracker.providerName }}`}
-              render={<a href={detail.url} target="_blank" rel="noopener noreferrer" />}
-              onClick={(event) => {
-                event.preventDefault();
-                void openLink(detail.url, { event }).catch(console.error);
-              }}
-            >
-              {detail.displayKey}
-              <ExternalLinkIcon aria-hidden className="size-2.5" />
-            </InlineButton>
+            {isLocal && revealLocal === null ? (
+              // A local ticket opens here, in the app; its file has nowhere else to go.
+              <span className={cn("shrink-0 font-medium", currentState.toneClassName)}>
+                {detail.displayKey}
+              </span>
+            ) : (
+              <InlineButton
+                aria-label={
+                  isLocal
+                    ? `${detail.displayKey}: ${revealLabel}`
+                    : gt`Open ${{ issue: detail.displayKey }} on ${{ provider: tracker.providerName }}`
+                }
+                render={
+                  isLocal ? undefined : (
+                    <a href={detail.url} target="_blank" rel="noopener noreferrer" />
+                  )
+                }
+                onClick={(event) => {
+                  if (revealLocal !== null) {
+                    revealLocal();
+                    return;
+                  }
+                  event.preventDefault();
+                  void openLink(detail.url, { event }).catch(console.error);
+                }}
+              >
+                {/* The state's colour sits inside: InlineButton keeps its own static classes. */}
+                <span
+                  className={cn("inline-flex items-center gap-0.5", currentState.toneClassName)}
+                >
+                  {detail.displayKey}
+                  {isLocal ? (
+                    <FolderOpenIcon aria-hidden className="size-2.5" />
+                  ) : (
+                    <ExternalLinkIcon aria-hidden className="size-2.5" />
+                  )}
+                </span>
+              </InlineButton>
+            )}
             <span className="flex-1" />
             {stateControl}
             <StartTicketConversationButton environmentId={environmentId} issue={detail} />

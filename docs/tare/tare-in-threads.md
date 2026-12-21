@@ -53,6 +53,10 @@ tare's console does:
   (`term.start`). tare's `SessionStart` hook therefore adds the conversation to `panel_sessions`, so
   the conversation follows the **dial** (`panel_level`). With `high`, it is carried on in the same
   conversation rather than by a detached supervisor.
+- A conversation an agent started for itself (a subagent, a delegated task, a workflow step) does
+  not follow the dial. Its process gets `TARE_PANEL_SESSION` blank, so even one the server inherited
+  cannot join it to the panel, and it stays at `normal` (`followsAutonomyDial` in
+  `apps/server/src/tare/TareThreads.ts`).
 - The UI control (web: the thread header; mobile: the thread title menu) shows the conversation's
   effective level, which is `level_for(session)` in Python and `sessionAutonomy` in
   `packages/tare-library/src/autonomy.ts`. Setting it moves the dial (`panel_level`) and joins the
@@ -60,7 +64,9 @@ tare's console does:
 - If a conversation sets its own level with `/autonomy`, that level wins until the next
   `SessionStart` clears it. The UI says so.
 - The control appears only when tare's autonomy hook is installed (`swarm-autonomy` among the
-  `Stop` hooks in `~/.claude/settings.json`).
+  `Stop` hooks in `~/.claude/settings.json`), and only on Claude conversations the user started
+  (`tareAutonomyApplies`). Codex and other providers do not run Claude Code's hooks, and child
+  conversations stay at `normal`, so neither shows it.
 
 **Why the level is global, not per conversation.** tare has two kinds of level. A session's own
 level is cleared on every `SessionStart`, and an own `high` spawns a detached supervisor outside

@@ -14,6 +14,7 @@ import {
   formatTareLibraryDay,
   groupTareMemoryRows,
   groupTareSkills,
+  tareAutonomyApplies,
   tareAutonomyFit,
   tareMemoryFilterFromKey,
   tareMemoryNeedsYouDecisions,
@@ -278,5 +279,61 @@ describe("tareAutonomyFit", () => {
     expect(fitOf("high", "auto")).toBe("fits");
     expect(fitOf("high", "full-access")).toBe("fits");
     expect(fitOf("medium", "full-access", "plan")).toBe("plans-only");
+  });
+});
+
+describe("tareAutonomyApplies", () => {
+  const providers = [
+    { instanceId: "claude", driver: "claudeAgent" },
+    { instanceId: "codex", driver: "codex" },
+  ];
+  const thread = (
+    instanceId: string,
+    options: {
+      relationshipToParent?: "fork" | "subagent" | null;
+      workflowStep?: boolean;
+      delegatedFrom?: unknown;
+      runtime?: { providerInstanceId: string } | null;
+    } = {},
+  ) => ({
+    lineage: {
+      relationshipToParent: options.relationshipToParent ?? null,
+      ...(options.workflowStep === undefined ? {} : { workflowStep: options.workflowStep }),
+    },
+    delegatedFrom: options.delegatedFrom ?? null,
+    modelSelection: { instanceId },
+    runtime: options.runtime ?? null,
+  });
+
+  it("shows the control on a Claude conversation the user started, forks included", () => {
+    expect(tareAutonomyApplies({ thread: thread("claude"), providers })).toBe(true);
+    expect(
+      tareAutonomyApplies({
+        thread: thread("claude", { relationshipToParent: "fork" }),
+        providers,
+      }),
+    ).toBe(true);
+  });
+
+  it("hides it where autonomy does nothing: other providers, or not known yet", () => {
+    expect(tareAutonomyApplies({ thread: thread("codex"), providers })).toBe(false);
+    expect(tareAutonomyApplies({ thread: thread("claude"), providers: undefined })).toBe(false);
+    // The provider running it now wins over the one it was created with.
+    expect(
+      tareAutonomyApplies({
+        thread: thread("claude", { runtime: { providerInstanceId: "codex" } }),
+        providers,
+      }),
+    ).toBe(false);
+  });
+
+  it("hides it on conversations an agent started for itself, which stay at normal", () => {
+    for (const options of [
+      { relationshipToParent: "subagent" as const },
+      { workflowStep: true },
+      { delegatedFrom: { environmentId: "elsewhere" } },
+    ]) {
+      expect(tareAutonomyApplies({ thread: thread("claude", options), providers })).toBe(false);
+    }
   });
 });

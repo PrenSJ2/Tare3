@@ -640,7 +640,8 @@ function IssueRoute({ params }: { readonly params: IssueParams }) {
                       },
                     ]
                   : []),
-                ...(url
+                // tare: a local ticket's link is a file on the host machine; the ticket is here.
+                ...(url && params.tracker !== "local"
                   ? [
                       {
                         id: "open-on-host",

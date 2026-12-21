@@ -55,6 +55,33 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("keeps conversations an agent started for itself off the dial, at normal", () =>
+    Effect.gen(function* () {
+      const { threads, project } = yield* setup({ tareInstalled: true });
+      const children = [
+        { tags: [], lineage: { relationshipToParent: "subagent" as const } },
+        { tags: [], lineage: { relationshipToParent: null, workflowStep: true } },
+        { tags: [], delegatedFrom: { environmentId: "elsewhere" } },
+      ];
+      for (const thread of children) {
+        const additions = yield* threads.forQuery({
+          thread,
+          cwd: project,
+          nativeThreadId: SESSION,
+        });
+        // Blank, so a TARE_PANEL_SESSION the server inherited cannot put the child on the dial.
+        expect(additions.environment).toEqual({ TARE_PANEL_SESSION: "" });
+      }
+      // A fork is still the developer's own conversation.
+      const fork = yield* threads.forQuery({
+        thread: { tags: [], lineage: { relationshipToParent: "fork" } },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(fork.environment.TARE_PANEL_SESSION).toBe(SESSION);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect("gives a project's orchestrator tare's MCP server and its station brief", () =>
     Effect.gen(function* () {
       const { threads, project, tareBin } = yield* setup({ tareInstalled: true });
