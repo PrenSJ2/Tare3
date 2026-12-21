@@ -10,7 +10,10 @@ import { environmentThreadDetails, environmentThreadShells } from "./threads";
 
 const decisions = createNeedsYouDecisions();
 
-/** For features that ask the developer to decide something (memory proposals, skill drafts). */
+/**
+ * For features that ask the developer to decide something (memory proposals, skill drafts).
+ * @public The Library registers its sources here.
+ */
 export function registerNeedsYouDecisionSource(source: NeedsYouDecisionSource) {
   return decisions.register(appAtomRegistry, source);
 }

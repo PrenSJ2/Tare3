@@ -37,7 +37,7 @@ type UrgencyInput = Pick<
 >;
 
 /** Null when the thread waits on nothing the developer can answer. */
-export function needsYouUrgency(thread: UrgencyInput): NeedsYouUrgency | null {
+function needsYouUrgency(thread: UrgencyInput): NeedsYouUrgency | null {
   if (thread.archivedAt !== null || thread.deletedAt !== null) return null;
   if (thread.hasPendingApprovals) return 0;
   if (!thread.hasPendingUserInput) return null;

@@ -7,7 +7,7 @@ import { needsYou } from "../../state/needsYou";
 import { Badge } from "../ui/badge";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
 
-export const NEEDS_YOU_PATH = "/needs-you";
+const NEEDS_YOU_PATH = "/needs-you";
 
 export function SidebarNeedsYouEntry() {
   const gt = useGT();
