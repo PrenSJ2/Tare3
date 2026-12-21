@@ -227,6 +227,7 @@ import { NativeTelemetryClient } from "../../resourceTelemetry/NativeTelemetryCl
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as ServerSettings from "../../serverSettings.ts";
+import * as TareThreads from "../../tare/TareThreads.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { spawnAndCollect } from "@t3tools/provider-core/server/snapshotProbe";
 import { signalProcessGroup } from "@t3tools/provider-core/server/processGroup";
@@ -2714,6 +2715,8 @@ export function makeClaudeQueryOptions(input: {
   readonly supportedDialogKinds?: ClaudeQueryOptions["supportedDialogKinds"];
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
+  /** tare's station brief for a project's orchestrator (`TareThreads`). */
+  readonly tareInstructions?: string;
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
   readonly toolSearchOverride?: "true";
   /**
@@ -2888,6 +2891,7 @@ export function makeClaudeQueryOptions(input: {
                 ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
         ...launchAppendSystemPrompt,
+        ...(input.tareInstructions ? [input.tareInstructions] : []),
       ].join("\n\n"),
     },
     ...(deviceInstructions || browserInstructions || input.onStop !== undefined
@@ -6524,6 +6528,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const tareThreads = yield* Effect.serviceOption(TareThreads.TareThreads);
   const { attachmentsDir, fileSystem, path, random, idAllocator, queryRunner } = adapterOptions;
   const loadModelCatalog = (
     adapterOptions.modelCatalog ?? Effect.succeed(BUNDLED_CLAUDE_MODEL_CATALOG)
@@ -15646,6 +15651,17 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               : claudeSdkLaunchArgSettings(launchArgSettings),
             mcpOverrides.sdkSettings,
           );
+          const tare = Option.isSome(tareThreads)
+            ? yield* tareThreads.value.forQuery({
+                thread: turnInput.appThread,
+                cwd: turnInput.runtimePolicy.cwd,
+                nativeThreadId,
+              })
+            : undefined;
+          const tareMcpServers =
+            tare === undefined || Object.keys(tare.mcpServers).length === 0
+              ? undefined
+              : { ...mcpOverrides.mcpServers, ...tare.mcpServers };
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
@@ -15667,6 +15683,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             environment: claudeQueryEnvironment(
               {
                 ...adapterOptions.environment,
+                ...tare?.environment,
                 ...ProviderAdapter.runtimePolicyEnvironment(turnInput.runtimePolicy),
               },
               turnInput.appThread,
@@ -15679,9 +15696,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(mcpOverrides.allowedTools === undefined
               ? {}
               : { allowedTools: mcpOverrides.allowedTools }),
-            ...(mcpOverrides.mcpServers === undefined
-              ? {}
-              : { mcpServers: mcpOverrides.mcpServers }),
+            ...(tareMcpServers !== undefined
+              ? { mcpServers: tareMcpServers }
+              : mcpOverrides.mcpServers === undefined
+                ? {}
+                : { mcpServers: mcpOverrides.mcpServers }),
+            ...(tare?.instructions ? { tareInstructions: tare.instructions } : {}),
             browserToolsAvailable: mcpSession?.capabilities?.has("preview") === true,
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
             homeWidgetsAvailable: Option.exists(

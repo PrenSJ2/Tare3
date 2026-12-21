@@ -1,0 +1,90 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+
+import * as TareThreads from "./TareThreads.ts";
+
+const SESSION = "11111111-2222-3333-4444-555555555555";
+
+const setup = Effect.fn("test.setup")(function* (options: { readonly tareInstalled: boolean }) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-" });
+  const claudeHome = path.join(root, "claude");
+  const project = path.join(root, "acme");
+  const tareBin = path.join(root, "bin", "tare");
+  yield* fs.makeDirectory(path.join(claudeHome, "tare", "orchestrator"), { recursive: true });
+  yield* fs.writeFileString(
+    path.join(claudeHome, "tare", "orchestrator", "notes.log"),
+    "2026-12-01  [acme] the release waits on legal\n2026-12-02  [other] not for acme\n",
+  );
+  yield* fs.makeDirectory(path.join(project, ".tare", "tickets"), { recursive: true });
+  yield* fs.writeFileString(
+    path.join(project, ".tare", "tickets", "1.md"),
+    '---\ntitle: "Ship the beta"\nstate: "In progress"\n---\n\nbody\n',
+  );
+  yield* fs.writeFileString(
+    path.join(project, ".tare", "tickets", "2.md"),
+    '---\ntitle: "Old idea"\nstate: "Done"\n---\n',
+  );
+  if (options.tareInstalled) {
+    yield* fs.makeDirectory(path.dirname(tareBin), { recursive: true });
+    yield* fs.writeFileString(tareBin, "#!/bin/sh\n");
+  }
+  const threads = yield* TareThreads.make({ claudeHome, tareBin });
+  return { threads, project, tareBin };
+});
+
+describe("TareThreads", () => {
+  it.effect("puts every conversation on tare's autonomy dial and nothing more", () =>
+    Effect.gen(function* () {
+      const { threads, project } = yield* setup({ tareInstalled: true });
+      const additions = yield* threads.forQuery({
+        thread: { tags: [] },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(additions).toEqual({
+        environment: { TARE_PANEL_SESSION: SESSION, CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60" },
+        mcpServers: {},
+        instructions: "",
+      });
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("gives a project's orchestrator tare's MCP server and its station brief", () =>
+    Effect.gen(function* () {
+      const { threads, project, tareBin } = yield* setup({ tareInstalled: true });
+      const additions = yield* threads.forQuery({
+        thread: { tags: ["orchestrator"] },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(additions.environment.TARE_STATION).toBe("project");
+      expect(additions.mcpServers).toEqual({
+        tare: { type: "stdio", command: tareBin, args: ["mcp"], env: { TARE_STATION: "project" } },
+      });
+      expect(additions.instructions).toContain("# You are the orchestrator of acme");
+      expect(additions.instructions).toContain("- T-1 [In progress] Ship the beta");
+      expect(additions.instructions).not.toContain("Old idea");
+      expect(additions.instructions).toContain("[acme] the release waits on legal");
+      expect(additions.instructions).not.toContain("not for acme");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("leaves tare's tools out when tare is not installed", () =>
+    Effect.gen(function* () {
+      const { threads, project } = yield* setup({ tareInstalled: false });
+      const additions = yield* threads.forQuery({
+        thread: { tags: ["orchestrator"] },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(additions.mcpServers).toEqual({});
+      expect(additions.instructions).toContain("# You are the orchestrator of acme");
+      expect(additions.instructions).not.toContain("propose_memory");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
