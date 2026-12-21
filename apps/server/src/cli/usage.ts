@@ -169,7 +169,7 @@ const runUsage = Effect.fn("cli.usage")(
     const state = yield* readLiveServerRuntimeState(config.serverRuntimeStatePath);
     if (Option.isNone(state)) {
       return yield* new UsageCommandError({
-        message: "Usage requires a running Tare3 server. Start t3 or select its --base-dir.",
+        message: "Usage requires a running Tare3 server. Start tare3 or select its --base-dir.",
       });
     }
     const url = new URL("/ws", state.value.origin);
@@ -186,7 +186,7 @@ const runUsage = Effect.fn("cli.usage")(
         auth.issueSession({
           scopes: [name === "limits" ? AuthOrchestrationReadScope : AuthDiagnosticsReadScope],
           subject: "cli",
-          label: "t3 usage cli",
+          label: "tare3 usage cli",
           ttl: Duration.minutes(1),
         }),
         (session) =>

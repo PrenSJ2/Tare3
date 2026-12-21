@@ -133,7 +133,7 @@ function appendOutput(source: NodeJS.ReadableStream, fd: number): void {
 }
 
 /**
- * The unit or launch agent that `t3 service install` wrote. Its program names
+ * The unit or launch agent that `tare3 service install` wrote. Its program names
  * the runtime that ran the install, and a remote update never replaces it, so
  * after a commit the launcher points it at the committed runtime. Otherwise the
  * next start lands on a runtime that nothing in the service state records.
@@ -272,7 +272,7 @@ const SERVICE_UNIT_LAUNCHER_COPY =
 
 /**
  * The unit contents with their program pointed at `version`'s runtime. A unit
- * already at that version or a newer one is returned unchanged: `t3 update`
+ * already at that version or a newer one is returned unchanged: `tare3 update`
  * may have repointed it to a later version while this commit was in flight.
  */
 function repointServiceUnit(contents: string, version: string): string {
@@ -854,7 +854,7 @@ async function checkpointUpToSnapshot(
   }
 }
 
-// A read transaction stops another process (a `t3` CLI command) closing the database from
+// A read transaction stops another process (a `tare3` CLI command) closing the database from
 // checkpointing past the snapshot and deleting the WAL mid-copy. Leave out `-shm`, as the online
 // backup does: its backfill count could make SQLite trust pages the copy caught mid-checkpoint.
 async function openDatabaseSnapshot(

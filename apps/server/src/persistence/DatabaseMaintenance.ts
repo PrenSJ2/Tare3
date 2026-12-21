@@ -513,7 +513,7 @@ const runRequestedReclaim = Effect.fn("DatabaseMaintenance.runRequestedReclaim")
             .writeFileString(
               failure,
               error._tag === "DatabaseInUseError"
-                ? "Another program kept the database open. Close other Tare3 apps and t3 commands on this machine, then try again."
+                ? "Another program kept the database open. Close other Tare3 apps and tare3 commands on this machine, then try again."
                 : error.message,
             )
             .pipe(
