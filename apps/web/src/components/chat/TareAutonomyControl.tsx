@@ -90,9 +90,6 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
         <ChevronDownIcon aria-hidden className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-80">
-        <DropdownMenuLabel>
-          <T>tare autonomy, for every Tare3 conversation</T>
-        </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={state.dial}
           onValueChange={(value) => {
@@ -103,6 +100,9 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
             });
           }}
         >
+          <DropdownMenuLabel>
+            <T>tare autonomy, for every Tare3 conversation</T>
+          </DropdownMenuLabel>
           <DropdownMenuRadioItem value="normal" closeOnClick disabled={!canSet}>
             <span className="flex flex-col">
               <span>{label.normal}</span>
