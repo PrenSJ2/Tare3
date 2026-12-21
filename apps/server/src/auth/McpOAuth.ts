@@ -19,7 +19,6 @@ import {
   parseMcpApprovalCode,
   type RuntimeMode,
 } from "@t3tools/contracts";
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -627,12 +626,11 @@ export const layerMcpClientAuthenticator = Layer.effect(
     const environmentAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const environment = yield* ServerEnvironment.ServerEnvironment;
     const environmentId = yield* environment.getEnvironmentId;
+    // Without a hosted app of the user's own, outside MCP clients get `t3-thread://` links, never
+    // links into T3's hosted app.
     const hostedAppUrl = yield* hostedAppUrlConfig.pipe(
-      Effect.catch((cause) =>
-        Effect.logWarning("Outside MCP clients get app.t3.codes thread links", { cause }).pipe(
-          Effect.as(DEFAULT_HOSTED_APP_URL),
-        ),
-      ),
+      Effect.map((url): string | undefined => url),
+      Effect.orElseSucceed(() => undefined),
     );
     return McpHttpServer.McpClientAuthenticator.of({
       authenticate: Effect.fn("McpHttpServer.McpClientAuthenticator.authenticate")(
@@ -650,7 +648,7 @@ export const layerMcpClientAuthenticator = Layer.effect(
                   access: client.access,
                   linked: client.peerLink,
                   linkExpiresAt: client.linkExpiresAt,
-                  ...(client.peerLink ? {} : { hostedAppUrl }),
+                  ...(client.peerLink || hostedAppUrl === undefined ? {} : { hostedAppUrl }),
                 },
                 capabilities: new Set<McpInvocationContext.McpCapability>([
                   "orchestration",

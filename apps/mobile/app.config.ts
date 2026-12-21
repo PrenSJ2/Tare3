@@ -77,7 +77,6 @@ const VARIANT_CONFIG = {
     scheme: "tare3-dev",
     iosBundleIdentifier: "dev.tare.tare3.dev",
     androidPackage: "dev.tare.tare3.dev",
-    relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
@@ -85,7 +84,6 @@ const VARIANT_CONFIG = {
     scheme: "tare3-preview",
     iosBundleIdentifier: "dev.tare.tare3.preview",
     androidPackage: "dev.tare.tare3.preview",
-    relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
@@ -93,7 +91,6 @@ const VARIANT_CONFIG = {
     scheme: "tare3",
     iosBundleIdentifier: "dev.tare.tare3",
     androidPackage: "dev.tare.tare3",
-    relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -112,8 +109,42 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+
+// Tare3 compiles in none of T3's accounts. Each of these comes from the environment and is empty
+// by default, so the app builds and runs signed out and local-only; docs/tare/services.md lists
+// what to create and where each value goes.
+const optional = (value: string | undefined): string | undefined => value?.trim() || undefined;
+
+/** The Clerk Frontend API host that passkeys and Sign in with Apple use, from the publishable key. */
+function resolveClerkRelyingParty(): string | undefined {
+  const override = optional(repoEnv.T3CODE_MOBILE_CLERK_RP_DOMAIN);
+  if (override) return override;
+  const publishableKey = optional(repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  if (!publishableKey) return undefined;
+  // A publishable key is `pk_live_` or `pk_test_` and the base64 of `<frontend API host>$`.
+  try {
+    const host = atob(publishableKey.split("_").slice(2).join("_")).replace(/\$$/u, "");
+    return /^[A-Za-z0-9.-]+$/u.test(host) ? host : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Copied thread links open the app only when a hosted app of the user's own serves its links. */
+function resolveHostedAppHost(): string | undefined {
+  const hostedAppUrl = optional(repoEnv.T3CODE_HOSTED_APP_URL);
+  if (!hostedAppUrl) return undefined;
+  try {
+    return new URL(hostedAppUrl).host || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const CLERK_RELYING_PARTY = resolveClerkRelyingParty();
+const HOSTED_APP_HOST = resolveHostedAppHost();
+const EAS_PROJECT_ID = optional(repoEnv.T3CODE_EAS_PROJECT_ID);
+const EAS_OWNER = optional(repoEnv.T3CODE_EAS_OWNER);
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -238,7 +269,7 @@ const microphonePermission =
 
 const config: ExpoConfig = {
   name: variant.appName,
-  slug: "t3-code",
+  slug: optional(repoEnv.T3CODE_EAS_SLUG) ?? "tare3",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
   version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.6.2",
@@ -250,9 +281,9 @@ const config: ExpoConfig = {
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
   updates: {
-    // The EAS project below is T3 Code's; Tare3 takes no over-the-air updates unless asked.
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED === "1",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    // Over-the-air updates need the user's own EAS project, and are off unless asked for.
+    enabled: EAS_PROJECT_ID !== undefined && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED === "1",
+    ...(EAS_PROJECT_ID === undefined ? {} : { url: `https://u.expo.dev/${EAS_PROJECT_ID}` }),
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
@@ -264,9 +295,10 @@ const config: ExpoConfig = {
     // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
     appleTeamId: "4579TV9PFJ",
     associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
+      ...(CLERK_RELYING_PARTY === undefined
+        ? []
+        : [`applinks:${CLERK_RELYING_PARTY}`, `webcredentials:${CLERK_RELYING_PARTY}`]),
+      ...(HOSTED_APP_HOST === undefined ? [] : [`applinks:${HOSTED_APP_HOST}`]),
     ],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${iosBundleIdentifier}`],
@@ -320,14 +352,17 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: true,
     // expo-sensors declares this for its pedometer, which the app does not use.
     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
-    intentFilters: [
-      {
-        action: "VIEW",
-        autoVerify: true,
-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
-        category: ["BROWSABLE", "DEFAULT"],
-      },
-    ],
+    intentFilters:
+      HOSTED_APP_HOST === undefined
+        ? []
+        : [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ],
   },
   web: {
     favicon: variant.assets.appIcon,
@@ -508,16 +543,16 @@ const config: ExpoConfig = {
     EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,
     EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,
     observability: {
-      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? "https://api.axiom.co/v1/traces",
+      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? null,
       tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,
       tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,
     },
     eas: {
-      projectId: "d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+      ...(EAS_PROJECT_ID === undefined ? {} : { projectId: EAS_PROJECT_ID }),
       observe: { endpointUrl: observeEndpointUrl },
     },
   },
-  owner: "pingdotgg",
+  ...(EAS_OWNER === undefined ? {} : { owner: EAS_OWNER }),
   experiments: {
     // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.
     reactCompiler: true,
