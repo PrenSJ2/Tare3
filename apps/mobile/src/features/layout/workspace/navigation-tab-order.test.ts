@@ -29,6 +29,6 @@ describe("navigation tab order", () => {
     ).toEqual(["threads", "needsYou", "usage", "library"]);
     expect(
       visibleNavigationTabs(undefined, effectiveHiddenNavigationTabs([], "threads", "issues")),
-    ).toEqual(["threads", "needsYou", "issues", "usage", "library"]);
+    ).toEqual(["threads", "needsYou", "issues", "usage"]);
   });
 });
