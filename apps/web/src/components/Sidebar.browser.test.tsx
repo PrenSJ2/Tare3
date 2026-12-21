@@ -220,6 +220,9 @@ it("hides and restores an environment's threads and drafts from the project pick
 
 it("offers a way back when the environment filter hides every thread", async () => {
   using stack = new DisposableStack();
+  const previousSettings = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
   const ui = useUiStateStore.getState();
   stack.defer(() => useUiStateStore.setState(ui, true));
   const local = project("web");
