@@ -6,10 +6,12 @@ import {
   type TareProposal,
   type TareSkill,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import type { Atom } from "effect/reactivity";
+import { Atom, AsyncResult } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
+import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
 
 export function createTareLibraryEnvironmentAtoms<R, E>(
@@ -302,4 +304,58 @@ export function formatTareLibraryDay(day: string, locale?: string): string {
     dayFormatters.set(key, formatter);
   }
   return formatter.format(Date.UTC(Number(match[1]), month - 1, date));
+}
+
+const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];
+
+/**
+ * Memory proposals waiting on the developer, for Needs you: keep one there, or open it in the
+ * Library to edit or reject it with a reason. Labels arrive translated from the app.
+ */
+export function createTareProposalDecisionSource(input: {
+  /** The machine whose tare the Library shows by default; null while none is connected. */
+  readonly environmentIdAtom: Atom.Atom<EnvironmentId | null>;
+  readonly memoryAtom: (
+    environmentId: EnvironmentId,
+  ) => Atom.Atom<AsyncResult.AsyncResult<TareMemoryList, unknown>>;
+  readonly canDecideAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
+  readonly labels: { readonly keep: string; readonly review: string };
+  readonly keep: (environmentId: EnvironmentId, proposal: TareProposal) => Promise<unknown>;
+  readonly review: (environmentId: EnvironmentId, proposal: TareProposal) => Promise<unknown>;
+}): NeedsYouDecisionSource {
+  const decisionsAtom = Atom.make((get): ReadonlyArray<NeedsYouDecision> => {
+    const environmentId = get(input.environmentIdAtom);
+    if (environmentId === null) return NO_DECISIONS;
+    const list = AsyncResult.getOrElse(get(input.memoryAtom(environmentId)), () => null);
+    if (list === null || list.proposals.length === 0) return NO_DECISIONS;
+    const canDecide = get(input.canDecideAtom(environmentId));
+    return list.proposals.map((proposal) => ({
+      key: `tare-proposal:${environmentId}:${proposal.id}`,
+      kind: "memory",
+      where:
+        proposal.scope === "universal"
+          ? null
+          : (proposal.scope === "tool" ? proposal.tools : proposal.projects).join(", ") || null,
+      text: proposal.text,
+      raisedAt: DateTime.formatIso(DateTime.makeUnsafe(proposal.at * 1000)),
+      actions: [
+        ...(canDecide
+          ? [
+              {
+                id: "keep",
+                label: input.labels.keep,
+                primary: true,
+                run: () => input.keep(environmentId, proposal),
+              },
+            ]
+          : []),
+        {
+          id: "review",
+          label: input.labels.review,
+          run: () => input.review(environmentId, proposal),
+        },
+      ],
+    }));
+  }).pipe(Atom.withLabel("tare-library:proposal-decisions"));
+  return { id: "tare-library:proposals", decisionsAtom };
 }
