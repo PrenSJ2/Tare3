@@ -6,6 +6,7 @@ import { InboxIcon } from "lucide-react";
 import { needsYou } from "../../state/needsYou";
 import { Badge } from "../ui/badge";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebarMobile } from "../ui/sidebar";
+import { TareMemoryNeedsYouSource } from "./TareMemoryNeedsYouSource";
 
 const NEEDS_YOU_PATH = "/needs-you";
 
@@ -17,6 +18,7 @@ export function SidebarNeedsYouEntry() {
   const open = useLocation({ select: (location) => location.pathname === NEEDS_YOU_PATH });
   return (
     <SidebarMenu className="mb-1">
+      <TareMemoryNeedsYouSource />
       <SidebarMenuItem>
         <SidebarMenuButton
           isActive={open}

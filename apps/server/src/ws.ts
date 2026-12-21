@@ -2,6 +2,8 @@ import {
   AgentToolsListError,
   GitCommandError,
   OrchestrationDispatchCommandError,
+  TareLibraryError,
+  tareMemoryAttention,
 } from "@t3tools/contracts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -3427,6 +3429,29 @@ const layerWsRpc = (
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
         const tareLibrary = yield* TareLibrary.TareLibrary;
+        // The Claude session tare's hooks know this conversation by: its active one, else its last.
+        const tareAutonomySession = (threadId: ThreadId) =>
+          threadManagement.getThreadRecords(threadId, ["providerThreads"]).pipe(
+            Effect.map((projection) => {
+              const claude = projection.providerThreads.filter(
+                (candidate) => candidate.driver === "claudeAgent",
+              );
+              const active =
+                claude.find(
+                  (candidate) => candidate.id === projection.thread.activeProviderThreadId,
+                ) ?? claude.at(-1);
+              return active?.nativeThreadRef?.nativeId ?? null;
+            }),
+            Effect.mapError(
+              (cause) =>
+                new TareLibraryError({
+                  operation: "readAutonomy",
+                  reason: "not-found",
+                  detail: "This conversation could not be read.",
+                  cause,
+                }),
+            ),
+          );
         const agentSessionImporter = yield* AgentSessionImporter.AgentSessionImporter;
         const checkpointDiffQuery = yield* CheckpointDiffQuery.CheckpointDiffQuery;
         const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
@@ -4733,12 +4758,23 @@ const layerWsRpc = (
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
           [WS_METHODS.tareLibraryMemory]: () => tareLibrary.listMemory,
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
+          [WS_METHODS.tareLibraryAttention]: () =>
+            tareLibrary.listMemory.pipe(Effect.map(tareMemoryAttention)),
           [WS_METHODS.tareLibraryConfirm]: (input) => tareLibrary.confirm(input.name),
           [WS_METHODS.tareLibraryArchive]: (input) => tareLibrary.archive(input.name, input.reason),
           [WS_METHODS.tareLibraryKeep]: (input) => tareLibrary.keep(input.id),
           [WS_METHODS.tareLibraryKeepRevised]: (input) =>
             tareLibrary.keepRevised(input.id, input.text, input.notes),
           [WS_METHODS.tareLibraryReject]: (input) => tareLibrary.reject(input.id, input.reason),
+          [WS_METHODS.tareAutonomyRead]: (input) =>
+            tareAutonomySession(input.threadId).pipe(Effect.flatMap(tareLibrary.readAutonomy)),
+          [WS_METHODS.tareAutonomySetDial]: (input) =>
+            tareAutonomySession(input.threadId).pipe(
+              Effect.tap((session) =>
+                tareLibrary.setAutonomyDial(input.level, session === null ? [] : [session]),
+              ),
+              Effect.flatMap(tareLibrary.readAutonomy),
+            ),
           [WS_METHODS.agentSessionsImport]: (input) =>
             agentSessionImporter.importRecentAgentThreads(input),
           [WS_METHODS.assetsCreateUrl]:

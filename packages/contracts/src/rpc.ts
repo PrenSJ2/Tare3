@@ -140,9 +140,13 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
+  TareAutonomySetDialInput,
+  TareAutonomyState,
+  TareAutonomyThreadInput,
   TareLibraryError,
   TareLibraryListInput,
   TareMemoryArchiveInput,
+  TareMemoryAttention,
   TareMemoryList,
   TareMemoryRef,
   TareProposalRef,
@@ -576,11 +580,14 @@ export const WS_METHODS = {
   agentSessionsImport: "agentSessions.import",
   tareLibraryMemory: "tareLibrary.memory",
   tareLibrarySkills: "tareLibrary.skills",
+  tareLibraryAttention: "tareLibrary.attention",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
   tareLibraryKeep: "tareLibrary.keep",
   tareLibraryKeepRevised: "tareLibrary.keepRevised",
   tareLibraryReject: "tareLibrary.reject",
+  tareAutonomyRead: "tareAutonomy.read",
+  tareAutonomySetDial: "tareAutonomy.setDial",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1979,6 +1986,13 @@ const WsTareLibraryMemoryRpc = Rpc.make(WS_METHODS.tareLibraryMemory, {
   error: TareLibraryRpcError,
 });
 
+/** The counts behind tare's `tare memory: …` line, for Needs you's badge. */
+const WsTareLibraryAttentionRpc = Rpc.make(WS_METHODS.tareLibraryAttention, {
+  payload: TareLibraryListInput,
+  success: TareMemoryAttention,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   payload: TareLibraryListInput,
   success: TareSkillList,
@@ -2012,6 +2026,19 @@ const WsTareLibraryKeepRevisedRpc = Rpc.make(WS_METHODS.tareLibraryKeepRevised, 
 const WsTareLibraryRejectRpc = Rpc.make(WS_METHODS.tareLibraryReject, {
   payload: TareProposalRejectInput,
   success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+/** tare's autonomy for one conversation, and the dial Tare3's conversations are on. */
+const WsTareAutonomyReadRpc = Rpc.make(WS_METHODS.tareAutonomyRead, {
+  payload: TareAutonomyThreadInput,
+  success: TareAutonomyState,
+  error: TareLibraryRpcError,
+});
+
+const WsTareAutonomySetDialRpc = Rpc.make(WS_METHODS.tareAutonomySetDial, {
+  payload: TareAutonomySetDialInput,
+  success: TareAutonomyState,
   error: TareLibraryRpcError,
 });
 
@@ -3030,11 +3057,14 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsImportRpc,
   WsTareLibraryMemoryRpc,
   WsTareLibrarySkillsRpc,
+  WsTareLibraryAttentionRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,
   WsTareLibraryKeepRpc,
   WsTareLibraryKeepRevisedRpc,
   WsTareLibraryRejectRpc,
+  WsTareAutonomyReadRpc,
+  WsTareAutonomySetDialRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

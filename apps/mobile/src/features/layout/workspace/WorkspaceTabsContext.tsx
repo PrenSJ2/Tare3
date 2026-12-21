@@ -3,6 +3,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { createContext, use, useMemo, useState, type Dispatch, type ReactNode } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../../state/preferences";
+import { TareMemoryNeedsYouSource } from "../../needsYou/TareMemoryNeedsYouSource";
 import { useAtomCommand } from "../../../state/use-atom-command";
 import {
   isSharedSlotTab,
@@ -130,5 +131,10 @@ export function WorkspaceTabsProvider(props: {
       dispatch({ type: "cancel", tab });
     },
   };
-  return <WorkspaceTabsContext value={context}>{props.children}</WorkspaceTabsContext>;
+  return (
+    <WorkspaceTabsContext value={context}>
+      <TareMemoryNeedsYouSource />
+      {props.children}
+    </WorkspaceTabsContext>
+  );
 }

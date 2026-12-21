@@ -6,6 +6,14 @@
     "./TareLibrary": {
       "types": "./src/TareLibrary.ts",
       "import": "./src/TareLibrary.ts"
+    },
+    "./autonomy": {
+      "types": "./src/autonomy.ts",
+      "import": "./src/autonomy.ts"
+    },
+    "./orchestratorBrief": {
+      "types": "./src/orchestratorBrief.ts",
+      "import": "./src/orchestratorBrief.ts"
     }
   },
   "scripts": {

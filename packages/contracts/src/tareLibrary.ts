@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+import { ThreadId } from "./baseSchemas.ts";
+
 /** What the Python tare calls a finding's or preference's `scope`. */
 export const TareMemoryScope = Schema.Literals(["universal", "tool", "project"]);
 export type TareMemoryScope = typeof TareMemoryScope.Type;
@@ -87,6 +89,41 @@ export const TareMemoryList = Schema.Struct({
 });
 export type TareMemoryList = typeof TareMemoryList.Type;
 
+/**
+ * What tare's memory needs from the developer, as the Python's `tare memory: …` attention line
+ * counts it (`attention.counts`, less `stale`, which needs git): proposals nobody has decided, and
+ * live entries due to be looked at again.
+ */
+export const TareMemoryAttention = Schema.Struct({
+  proposals: Schema.Number,
+  due: Schema.Number,
+  /** Unix seconds the longest-waiting proposal was raised; null when none waits. */
+  oldestProposalAt: Schema.NullOr(Schema.Number),
+  /** `YYYY-MM-DD` the longest-overdue entry was due; null when none is. */
+  oldestDue: Schema.NullOr(Schema.String),
+});
+export type TareMemoryAttention = typeof TareMemoryAttention.Type;
+
+export function tareMemoryAttention(list: {
+  readonly entries: ReadonlyArray<
+    Pick<TareMemoryEntry, "status" | "supersededBy" | "due" | "reviewBy">
+  >;
+  readonly proposals: ReadonlyArray<Pick<TareProposal, "at">>;
+}): TareMemoryAttention {
+  let due = 0;
+  let oldestDue: string | null = null;
+  for (const entry of list.entries) {
+    if (!entry.due || entry.status === "archived" || entry.supersededBy !== null) continue;
+    due += 1;
+    if (oldestDue === null || entry.reviewBy < oldestDue) oldestDue = entry.reviewBy;
+  }
+  let oldestProposalAt: number | null = null;
+  for (const proposal of list.proposals) {
+    if (oldestProposalAt === null || proposal.at < oldestProposalAt) oldestProposalAt = proposal.at;
+  }
+  return { proposals: list.proposals.length, due, oldestProposalAt, oldestDue };
+}
+
 export const TareSkillState = Schema.Literals(["live", "shelved", "draft"]);
 export type TareSkillState = typeof TareSkillState.Type;
 
@@ -160,3 +197,39 @@ export class TareLibraryError extends Schema.TaggedError<TareLibraryError>()("Ta
 }
 
 export const isTareLibraryError = Schema.is(TareLibraryError);
+
+/** The tag that marks a project's orchestrator: its general conversation, tied to no ticket. */
+export const TARE_ORCHESTRATOR_THREAD_TAG = "orchestrator";
+
+/** tare's autonomy dial (`swarm.autonomy.LEVELS`): how far a conversation carries on unasked. */
+export const TareAutonomyLevel = Schema.Literals(["normal", "medium", "high"]);
+export type TareAutonomyLevel = typeof TareAutonomyLevel.Type;
+
+/** Set in the conversation itself (`/autonomy`), the dial it is on, or neither. */
+export const TareAutonomySource = Schema.Literals(["own", "dial", "none"]);
+export type TareAutonomySource = typeof TareAutonomySource.Type;
+
+export const TareAutonomyThreadInput = Schema.Struct({ threadId: ThreadId });
+export type TareAutonomyThreadInput = typeof TareAutonomyThreadInput.Type;
+
+export const TareAutonomySetDialInput = Schema.Struct({
+  /** The conversation the dial was turned from; it joins the dial if it had not yet. */
+  threadId: ThreadId,
+  level: TareAutonomyLevel,
+});
+export type TareAutonomySetDialInput = typeof TareAutonomySetDialInput.Type;
+
+export const TareAutonomyState = Schema.Struct({
+  /** False when tare's autonomy hook is not registered with Claude Code, so no level acts. */
+  installed: Schema.Boolean,
+  /** The level every Tare3 conversation on the dial carries on at. */
+  dial: TareAutonomyLevel,
+  /** The conversation's own Claude session; null before it has one, or for other providers. */
+  thread: Schema.NullOr(
+    Schema.Struct({
+      level: TareAutonomyLevel,
+      from: TareAutonomySource,
+    }),
+  ),
+});
+export type TareAutonomyState = typeof TareAutonomyState.Type;
