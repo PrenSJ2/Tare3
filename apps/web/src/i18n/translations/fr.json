@@ -19648,6 +19648,8 @@
     },
     " to shelve them. tare finds shelved skills when they are needed."
   ],
+  "970e1d950aadc928": "Keep",
+  "e525238d97a31d35": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Dernière",
@@ -22830,6 +22832,9 @@
   "7f9ba1635ae9dda1": "Exécutions de workflow",
   "7782481f5c90d8ae": "Questions en attente de votre réponse",
   "929542200fbf35bf": "Filtrer",
+  "8d836c68725965f0": "Nothing matches",
+  "3a195d270e3d0b7f": "No entry fits this filter and search.",
+  "a0b4a63ba7ba7085": "Show everything",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
   "4cd7adbe824a6854": "Skills",
@@ -24299,7 +24304,13 @@
   "176c41f2c4a4400a": "Affiche dans la barre latérale l’orchestrateur et les tickets de chaque projet, avec les conversations de chaque ticket en dessous. Désactivez-la pour la liste des fils, ou pour la barre latérale classique dans Labs.",
   "6a8fac5792c2e8c4": "tare tableau orchestrateur tickets issues projets barre latérale disposition",
   "199e02196be309f8": ["Tableau de ", ["project"]],
-  "5a15990f2dda1822": ["Tableau de ", { "i": 1, "v": "v" }],
+  "5a15990f2dda1822": [
+    "Tableau de ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "529411c05fe86ab5": "Impossible de créer le ticket",
   "95010e0cd8638770": "Nouveau ticket",
   "685f9e4f8a6f62c8": "Un ticket peut commencer par un simple titre. Ajoutez des consignes quand vous savez à quoi ressemble le résultat attendu.",
@@ -24314,13 +24325,22 @@
   "e46393da68b0ad55": "Tableau",
   "c71176467fc32830": "Demander à l’orchestrateur",
   "108c6c9cbe554c00": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " n’a aucun outil de suivi dans lequel cette machine peut créer des tickets."
   ],
   "b4b06ce1d4464c35": ["Ouvrir ", ["ticket"]],
   "59332512081ff2c6": "Autres conversations",
   "f6756a5fc7ac0877": "Ouvrir le ticket",
-  "c2fa49b888764b6f": ["Démarrer une conversation sur ", { "i": 1, "v": "v" }],
+  "c2fa49b888764b6f": [
+    "Démarrer une conversation sur ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "be33c4c4b410d750": "Orchestrateur",
   "015dbcf82c72e588": "Démarrer",
   "cfabf3f8789b1423": ["Impossible de déplacer le ticket vers ", ["state"]],

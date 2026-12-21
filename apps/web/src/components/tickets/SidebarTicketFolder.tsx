@@ -114,7 +114,11 @@ export function SidebarTicketFolder(props: {
               ? toggle(ticket.identity)
               : void openTicket(router, environmentId, ticket.ticket)
           }
-          className={cn(ROW_CLASS_NAME, "pe-14 text-sidebar-foreground/85")}
+          className={cn(
+            ROW_CLASS_NAME,
+            // Room for the row's actions only while they show, so a title is not cut short.
+            "text-sidebar-foreground/85 group-focus-within/ticket:pe-14 group-hover/ticket:pe-14 pointer-coarse:pe-14",
+          )}
         >
           <span
             aria-hidden

@@ -4,8 +4,20 @@ import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import type { ReactNode } from "react";
 
-import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
+import {
+  WorkspaceBreadcrumb,
+  WorkspaceBreadcrumbItem,
+  WorkspaceBreadcrumbSeparator,
+} from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
+import { Button } from "~/components/ui/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "~/components/ui/empty";
 import { Input } from "~/components/ui/input";
 import {
   Select,
@@ -33,6 +45,27 @@ export function useLibraryEnvironment(search: LibrarySearch) {
   const environmentId: EnvironmentId | null =
     chosen?.environmentId ?? primary ?? environments[0]?.environmentId ?? null;
   return { environmentId, environments };
+}
+
+/** The table when a filter or search hides everything there is. */
+export function LibraryNoMatches({ onShowAll }: { readonly onShowAll: () => void }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>
+          <T>Nothing matches</T>
+        </EmptyTitle>
+        <EmptyDescription>
+          <T>No entry fits this filter and search.</T>
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" size="sm" onClick={onShowAll}>
+          <T context="clears the library's filter and search">Show everything</T>
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
 }
 
 export interface LibraryChip {
@@ -74,6 +107,7 @@ export function LibraryShell({
             <WorkspaceBreadcrumbItem>
               <T context="sidebar section holding tare's memory and skills">Library</T>
             </WorkspaceBreadcrumbItem>
+            <WorkspaceBreadcrumbSeparator />
             <WorkspaceBreadcrumbItem current>
               <h1 className="truncate">
                 {view === "memory" ? (

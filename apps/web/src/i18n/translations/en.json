@@ -19324,6 +19324,8 @@
     },
     " to shelve them. tare finds shelved skills when they are needed."
   ],
+  "970e1d950aadc928": "Keep",
+  "e525238d97a31d35": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Latest",
@@ -22430,6 +22432,9 @@
   "7f9ba1635ae9dda1": "Workflow runs",
   "7782481f5c90d8ae": "Questions waiting on you",
   "929542200fbf35bf": "Filter",
+  "8d836c68725965f0": "Nothing matches",
+  "3a195d270e3d0b7f": "No entry fits this filter and search.",
+  "a0b4a63ba7ba7085": "Show everything",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
   "4cd7adbe824a6854": "Skills",
@@ -23885,7 +23890,13 @@
   "176c41f2c4a4400a": "List each project's orchestrator and tickets in the sidebar, with each ticket's conversations under it. Turn off for the thread list, or the boring sidebar in Labs.",
   "6a8fac5792c2e8c4": "tare board orchestrator tickets issues projects sidebar layout",
   "199e02196be309f8": ["Board for ", ["project"]],
-  "5a15990f2dda1822": ["Board for ", { "i": 1, "v": "v" }],
+  "5a15990f2dda1822": [
+    "Board for ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "529411c05fe86ab5": "Could not create the ticket",
   "95010e0cd8638770": "New ticket",
   "685f9e4f8a6f62c8": "A ticket can start with just a title. Add a brief when you know what done looks like.",
@@ -23899,11 +23910,23 @@
   "28f2abd3f0a994a1": "Start a conversation",
   "e46393da68b0ad55": "Board",
   "c71176467fc32830": "Ask the orchestrator",
-  "108c6c9cbe554c00": [{ "i": 1, "v": "v" }, " has no tracker this machine can file tickets in."],
+  "108c6c9cbe554c00": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " has no tracker this machine can file tickets in."
+  ],
   "b4b06ce1d4464c35": ["Open ", ["ticket"]],
   "59332512081ff2c6": "Other conversations",
   "f6756a5fc7ac0877": "Open ticket",
-  "c2fa49b888764b6f": ["Start a conversation on ", { "i": 1, "v": "v" }],
+  "c2fa49b888764b6f": [
+    "Start a conversation on ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "be33c4c4b410d750": "Orchestrator",
   "015dbcf82c72e588": "Start",
   "cfabf3f8789b1423": ["Could not move the ticket to ", ["state"]],
