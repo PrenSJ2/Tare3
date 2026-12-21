@@ -49,7 +49,12 @@ import { tareLibraryEnvironment } from "~/state/tareLibrary";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { formatLibraryDay } from "./libraryFormat";
-import { LibraryShell, useLibraryEnvironment, type LibraryChip } from "./LibraryShell";
+import {
+  LibraryNoMatches,
+  LibraryShell,
+  useLibraryEnvironment,
+  type LibraryChip,
+} from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
 
 export function MemoryPage() {
@@ -167,7 +172,13 @@ function MemoryLibrary({
         </p>
       )
     ) : shown.length === 0 ? (
-      <LibraryEmpty />
+      rows.length > 0 ? (
+        <LibraryNoMatches
+          onShowAll={() => onSearchChange({ filter: undefined, q: undefined, item: undefined })}
+        />
+      ) : (
+        <LibraryEmpty />
+      )
     ) : (
       <MemoryTable
         rows={shown}

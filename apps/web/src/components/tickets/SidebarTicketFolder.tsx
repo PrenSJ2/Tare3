@@ -20,7 +20,12 @@ import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { Button } from "../ui/button";
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { openProjectOrchestrator, openTicket, startTicketConversation } from "./ticketActions";
+import {
+  openProjectBoard,
+  openProjectOrchestrator,
+  openTicket,
+  startTicketConversation,
+} from "./ticketActions";
 import { TICKET_DOT_CLASS_NAME } from "./ticketPresentation";
 import { useTicketListing } from "./useTicketListing";
 
@@ -114,7 +119,11 @@ export function SidebarTicketFolder(props: {
               ? toggle(ticket.identity)
               : void openTicket(router, environmentId, ticket.ticket)
           }
-          className={cn(ROW_CLASS_NAME, "pe-14 text-sidebar-foreground/85")}
+          className={cn(
+            ROW_CLASS_NAME,
+            // Room for the row's actions only while they show, so a title is not cut short.
+            "text-sidebar-foreground/85 group-focus-within/ticket:pe-14 group-hover/ticket:pe-14 pointer-coarse:pe-14",
+          )}
         >
           <span
             aria-hidden
@@ -215,6 +224,27 @@ export function SidebarTicketFolder(props: {
       </button>
     </li>,
   );
+
+  // tare: a project with nothing filed yet says where its first ticket goes.
+  const hasTickets = grouped.columns.some(({ tickets }) => tickets.length > 0);
+  if (!hasTickets && !listing.isPending && listing.scopeFor(group.memberProjectRefs) !== null) {
+    rows.push(
+      <li key="no-tickets" className="list-none">
+        <button
+          type="button"
+          data-sidebar-row={`${folderRow}:no-tickets`}
+          data-sidebar-parent={folderRow}
+          onClick={() => void openProjectBoard(router, projectRef)}
+          className={cn(ROW_CLASS_NAME, "text-sidebar-muted-foreground")}
+        >
+          <TicketIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">
+            <T>No tickets yet. File one on the board</T>
+          </span>
+        </button>
+      </li>,
+    );
+  }
 
   for (const { column, tickets } of grouped.columns) {
     if (tickets.length === 0) continue;

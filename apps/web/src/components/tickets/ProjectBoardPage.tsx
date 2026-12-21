@@ -2,6 +2,8 @@ import {
   groupProjectTickets,
   TICKET_BOARD_COLUMNS,
   TICKET_COLUMN_LABELS,
+  ticketStateBesideColumn,
+  type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
@@ -20,7 +22,11 @@ import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import { SidebarInset } from "../ui/sidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
+import {
+  WorkspaceBreadcrumb,
+  WorkspaceBreadcrumbItem,
+  WorkspaceBreadcrumbSeparator,
+} from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { NewTicketDialog } from "./NewTicketDialog";
 import { openProjectOrchestrator, openTicket, startTicketConversation } from "./ticketActions";
@@ -54,9 +60,10 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
   const fileTarget = listing.scopeFor([projectRef]);
   const projectName = project?.title ?? gt`Project`;
 
-  const renderCard = (ticket: TicketGroup<EnvironmentThreadShell>) => {
+  const renderCard = (ticket: TicketGroup<EnvironmentThreadShell>, column: TicketColumn) => {
     const label = `${ticket.ticket.displayKey} ${ticket.ticket.title}`;
     const count = ticket.threads.length;
+    const ownState = ticketStateBesideColumn(ticket.entry?.state, column);
     return (
       <li key={ticket.identity} className="group/card relative">
         <button
@@ -77,7 +84,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                     other: part`${{ count }} conversations`,
                   },
                 )}`
-              : (ticket.entry?.state.name ?? gt`No conversations yet`)}
+              : (ownState ?? gt`No conversations yet`)}
           </span>
         </button>
         <span className="absolute top-2 right-2 opacity-0 focus-within:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100">
@@ -116,6 +123,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
         <WorkspacePageHeader electron={isElectron} className="relative bg-background">
           <WorkspaceBreadcrumb ariaLabel={gt`Board breadcrumb`}>
             <WorkspaceBreadcrumbItem>{projectName}</WorkspaceBreadcrumbItem>
+            <WorkspaceBreadcrumbSeparator />
             <WorkspaceBreadcrumbItem current>
               <h1 className="truncate">
                 <T context="page title, a project's tickets by state">Board</T>
@@ -160,7 +168,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
             <section
               key={column}
               aria-label={m(TICKET_COLUMN_LABELS[column])}
-              className="flex w-72 shrink-0 flex-col rounded-xl bg-muted/40 p-2"
+              className="flex max-w-80 min-w-52 flex-1 basis-0 flex-col rounded-xl bg-muted/40 p-2"
             >
               <h2 className="flex items-center gap-2 px-1 pb-2 text-xs font-medium text-muted-foreground">
                 <span
@@ -171,7 +179,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                 <span className="tabular-nums font-normal">{tickets.length}</span>
               </h2>
               <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-                {tickets.map(renderCard)}
+                {tickets.map((ticket) => renderCard(ticket, column))}
               </ul>
             </section>
           ))}

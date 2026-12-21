@@ -603,6 +603,33 @@ describe("IssueService", () => {
   );
 });
 
+describe("IssueService with local tickets", () => {
+  it.effect("lists every project's own tickets, not only the first project's", () =>
+    Effect.gen(function* () {
+      // Every project's binding reads `local tickets`; each folder still holds its own tickets.
+      const service = yield* makeService({
+        projects: [project({ id: "first" }), project({ id: "second" })],
+        trackers: [
+          fakeTracker({
+            kind: IssueTrackerRegistry.LOCAL_TRACKER,
+            listIssues: (input) =>
+              Effect.succeed({ items: [issue(input.cwd.slice(3))], nextCursor: null }),
+          }),
+        ],
+      });
+      const result = yield* service.list({ state: "open" });
+      expect(result.entries.map((entry) => [entry.projectId, entry.key]).toSorted()).toEqual([
+        ["first", "first"],
+        ["second", "second"],
+      ]);
+      expect(result.scopes?.map((scope) => scope.projectId).toSorted()).toEqual([
+        "first",
+        "second",
+      ]);
+    }).pipe(Effect.scoped),
+  );
+});
+
 describe("IssueService with a standalone tracker", () => {
   it.effect("reads each project's team as the account it is bound with", () =>
     Effect.gen(function* () {

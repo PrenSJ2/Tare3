@@ -6,6 +6,7 @@ import {
   TICKET_COLUMN_LABELS,
   ticketActivity,
   ticketSourceName,
+  ticketStateBesideColumn,
   type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
@@ -101,6 +102,7 @@ function ActivityLine(props: {
 
 function TicketRow(props: {
   readonly ticket: TicketGroup<EnvironmentThreadShell>;
+  readonly column: TicketColumn;
   readonly onPress: () => void;
 }) {
   const gt = useGT();
@@ -121,7 +123,9 @@ function TicketRow(props: {
         </Text>
         <ActivityLine
           threads={ticket.threads}
-          idle={ticket.entry?.state.name ?? gt`No conversations yet`}
+          idle={
+            ticketStateBesideColumn(ticket.entry?.state, props.column) ?? gt`No conversations yet`
+          }
         />
       </View>
       <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
@@ -306,6 +310,7 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
                   <TicketRow
                     key={ticket.identity}
                     ticket={ticket}
+                    column={column}
                     onPress={() => openTicket(ticket)}
                   />
                 ))}

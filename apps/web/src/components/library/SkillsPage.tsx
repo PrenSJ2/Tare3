@@ -32,7 +32,12 @@ import { formatEnvironmentQueryError } from "~/state/query";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
 
 import { formatLibraryDay } from "./libraryFormat";
-import { LibraryShell, useLibraryEnvironment, type LibraryChip } from "./LibraryShell";
+import {
+  LibraryNoMatches,
+  LibraryShell,
+  useLibraryEnvironment,
+  type LibraryChip,
+} from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
 
 export function SkillsPage() {
@@ -149,7 +154,13 @@ function SkillsLibrary({
         </p>
       )
     ) : shown.length === 0 ? (
-      <SkillsEmpty />
+      skills.length > 0 ? (
+        <LibraryNoMatches
+          onShowAll={() => onSearchChange({ filter: undefined, q: undefined, item: undefined })}
+        />
+      ) : (
+        <SkillsEmpty />
+      )
     ) : (
       <SkillsTable
         skills={shown}
@@ -310,8 +321,11 @@ function SkillDetail({ skill, indexed }: { readonly skill: TareSkill; readonly i
             <T context="a Claude Code subagent">Agent</T>
           ) : (
             <T context="a Claude Code skill">Skill</T>
-          )}{" "}
-          · {kindLabel(skill)}
+          )}
+          {/* A user's own agent is labelled by its kind alone; saying it twice reads as a typo. */}
+          {skill.kind === "agent" && skill.origin === "user" && skill.state === "live"
+            ? null
+            : ` · ${kindLabel(skill)}`}
         </p>
         <h2 className="text-base leading-snug font-medium">{skill.name}</h2>
       </div>

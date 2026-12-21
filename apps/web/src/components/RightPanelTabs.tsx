@@ -685,6 +685,8 @@ function surfaceTitle(
       return resolve(msg("Subagents"));
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
+      // tare: a ticket kept in the project's own folder is called T-<number>.
+      if (surface.tracker === "local") return `T-${surface.key}`;
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
     case "device":
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));

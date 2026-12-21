@@ -293,6 +293,13 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeServerConfig]: "server",
   [WS_METHODS.subscribeServerLifecycle]: "server",
   [WS_METHODS.subscribeAuthAccess]: "auth",
+  [WS_METHODS.tareLibraryMemory]: "tareLibrary",
+  [WS_METHODS.tareLibrarySkills]: "tareLibrary",
+  [WS_METHODS.tareLibraryConfirm]: "tareLibrary",
+  [WS_METHODS.tareLibraryArchive]: "tareLibrary",
+  [WS_METHODS.tareLibraryKeep]: "tareLibrary",
+  [WS_METHODS.tareLibraryKeepRevised]: "tareLibrary",
+  [WS_METHODS.tareLibraryReject]: "tareLibrary",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

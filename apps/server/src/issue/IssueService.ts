@@ -85,9 +85,18 @@ class DetailRead implements Equal.Equal {
   }
 }
 
+type ScopedBinding = ProjectTrackerBinding & Pick<SupportedProject, "project">;
+
+/** tare: local tickets live in each project's own folder, so no two projects share a scope. */
+function bindingScope(project: ScopedBinding): string {
+  return project.tracker === IssueTrackerRegistry.LOCAL_TRACKER
+    ? `${project.scope}/${project.project.id}`
+    : project.scope;
+}
+
 /** One issue as one tracker account sees it; the host's credential is the server's own. */
-function detailCacheKey(project: ProjectTrackerBinding, key: string): string {
-  return [project.tracker, project.host, project.accountId ?? "", project.scope, key]
+function detailCacheKey(project: ScopedBinding, key: string): string {
+  return [project.tracker, project.host, project.accountId ?? "", bindingScope(project), key]
     .map((part) => part.toLowerCase())
     .join(" ");
 }
@@ -147,8 +156,8 @@ function findStandaloneIssueUrl(trackers: ReadonlyArray<StandaloneIssueTrackerAp
 }
 
 /** Lower case, so a scope keeps its cursor whichever project's spelling is read. Clients group by the leading host. */
-function listCursorKey(project: ProjectTrackerBinding): string {
-  const scope = project.scope.toLowerCase();
+function listCursorKey(project: ScopedBinding): string {
+  const scope = bindingScope(project).toLowerCase();
   return project.accountId === null
     ? `${project.host} ${scope}`
     : `${project.host} ${project.accountId}/${scope}`;
@@ -254,7 +263,7 @@ const make = Effect.gen(function* () {
     timeToLive: (exit) => (Exit.isSuccess(exit) ? DETAIL_CACHE_TTL : Duration.zero),
   });
   /** After a write, the next read must see it. */
-  const invalidateDetail = (project: ProjectTrackerBinding, key: string) =>
+  const invalidateDetail = (project: ScopedBinding, key: string) =>
     Cache.invalidate(details, new DetailRead(detailCacheKey(project, key), Effect.never));
 
   const resolveStandaloneBindings = Effect.fn("IssueService.resolveStandaloneBindings")(function* (

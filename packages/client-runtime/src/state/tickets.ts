@@ -42,7 +42,7 @@ export const TICKET_BOARD_COLUMNS: ReadonlyArray<TicketColumn> = [
 ];
 
 /** Top to bottom in a sidebar: what is moving first, what is finished last. */
-export const TICKET_SIDEBAR_COLUMNS: ReadonlyArray<TicketColumn> = [
+const TICKET_SIDEBAR_COLUMNS: ReadonlyArray<TicketColumn> = [
   "inProgress",
   "review",
   "ready",
@@ -84,6 +84,26 @@ export function ticketColumn(state: IssueState | null, hasConversations: boolean
   return hasConversations ? "inProgress" : "backlog";
 }
 
+/** Each column's own name, compacted the way a state name is read. */
+const COLUMN_NAMES: Readonly<Record<TicketColumn, string>> = {
+  backlog: "backlog",
+  ready: "ready",
+  inProgress: "inprogress",
+  review: "review",
+  done: "done",
+};
+
+/** A ticket's tracker state where it says more than its column does; null where it repeats it. */
+export function ticketStateBesideColumn(
+  state: IssueState | null | undefined,
+  column: TicketColumn,
+): string | null {
+  if (!state) return null;
+  return state.name.toLowerCase().replace(/[^a-z]/g, "") === COLUMN_NAMES[column]
+    ? null
+    : state.name;
+}
+
 /**
  * The state a ticket moves to when a conversation starts on it: the tracker's in-progress state,
  * for a ticket still waiting in Backlog or Ready. Null leaves it where it is.
@@ -110,7 +130,7 @@ export type TicketRef = Pick<
  * A ticket's identity. Local tickets are numbered per project, so two projects' T-1 are different
  * tickets even though their tracker, host and scope match.
  */
-export function ticketIdentity(ticket: Omit<TicketRef, "url" | "displayKey" | "title">): string {
+function ticketIdentity(ticket: Omit<TicketRef, "url" | "displayKey" | "title">): string {
   const key = threadIssueKeyOf(ticket);
   return ticket.tracker === "local" ? `${key}\u0000${ticket.projectId}` : key;
 }
@@ -133,13 +153,14 @@ export interface ProjectTickets<T> {
   readonly other: ReadonlyArray<T>;
 }
 
+// A client shell keeps the server's tags on its `source`, not beside its own fields.
 type TicketThread = {
-  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly source: { readonly tags?: ReadonlyArray<string> | undefined };
   readonly issues?: ReadonlyArray<ThreadIssueLink> | undefined;
 };
 
 export function isOrchestratorThread(thread: TicketThread): boolean {
-  return thread.tags?.includes(ORCHESTRATOR_THREAD_TAG) === true;
+  return thread.source.tags?.includes(ORCHESTRATOR_THREAD_TAG) === true;
 }
 
 /**

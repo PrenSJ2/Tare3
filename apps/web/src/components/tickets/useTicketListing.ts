@@ -3,7 +3,9 @@ import type { IssueListTarget } from "@t3tools/client-runtime/state/issues";
 import { indexTicketListing } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
+import { useEffect } from "react";
 
+import { useProjects } from "~/state/entities";
 import { useIssueList } from "~/state/issues";
 import { environmentPresentations, environmentSummaries } from "~/state/presentation";
 
@@ -19,6 +21,9 @@ const ticketEnvironmentsAtom = Atom.make((get) => {
     .join("\n");
 }).pipe(Atom.withLabel("tare3-ticket-environments"));
 
+// Shared by every folder that lists tickets, so a new project reloads the listing once.
+let reloadedFor = "";
+
 /** Every connected environment's tickets, read once and shared by each project that shows them. */
 export function useTicketListing() {
   const environments = useAtomValue(ticketEnvironmentsAtom);
@@ -33,8 +38,24 @@ export function useTicketListing() {
           ];
         });
   const list = useIssueList(targets);
+  const index = indexTicketListing(list.answers);
+  // A project added after the listing was read has no tracker in it yet, so New ticket stays off.
+  const unlisted = useProjects()
+    .filter(
+      (project) =>
+        environments.split("\n").includes(project.environmentId) &&
+        index.scopeFor([{ environmentId: project.environmentId, projectId: project.id }]) === null,
+    )
+    .map((project) => `${project.environmentId}:${project.id}`)
+    .join("\n");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the listing is the server's answer for the projects it knew; a project added since needs it read again, once
+  useEffect(() => {
+    if (unlisted === "" || list.isPending || reloadedFor === unlisted) return;
+    reloadedFor = unlisted;
+    list.reload();
+  }, [unlisted, list]);
   return {
-    ...indexTicketListing(list.answers),
+    ...index,
     isPending: list.isPending,
     error: list.error,
     refresh: list.refresh,

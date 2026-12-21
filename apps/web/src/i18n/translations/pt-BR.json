@@ -19578,6 +19578,8 @@
     },
     " to shelve them. tare finds shelved skills when they are needed."
   ],
+  "970e1d950aadc928": "Manter",
+  "e525238d97a31d35": "Revisar",
   "7c0512387c3a42ea": "Estável",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Mais recente",
@@ -22735,6 +22737,9 @@
   "7f9ba1635ae9dda1": "Execuções de workflow",
   "7782481f5c90d8ae": "Perguntas esperando por você",
   "929542200fbf35bf": "Filtrar",
+  "8d836c68725965f0": "Nada corresponde",
+  "3a195d270e3d0b7f": "Nenhuma entrada corresponde a este filtro e busca.",
+  "a0b4a63ba7ba7085": "Mostrar tudo",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
   "4cd7adbe824a6854": "Skills",
@@ -24200,7 +24205,13 @@
   "176c41f2c4a4400a": "Mostra na barra lateral o orquestrador e os tickets de cada projeto, com as conversas de cada ticket logo abaixo. Desative para ver a lista de threads, ou a barra lateral simples em Labs.",
   "6a8fac5792c2e8c4": "tare quadro orquestrador tickets issues projetos barra lateral layout",
   "199e02196be309f8": ["Quadro de ", ["project"]],
-  "5a15990f2dda1822": ["Quadro de ", { "i": 1, "v": "v" }],
+  "5a15990f2dda1822": [
+    "Quadro de ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "529411c05fe86ab5": "Não foi possível criar o ticket",
   "95010e0cd8638770": "Novo ticket",
   "685f9e4f8a6f62c8": "Um ticket pode começar só com um título. Adicione instruções quando souber como é o resultado final.",
@@ -24215,15 +24226,25 @@
   "e46393da68b0ad55": "Quadro",
   "c71176467fc32830": "Perguntar ao orquestrador",
   "108c6c9cbe554c00": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " não tem um rastreador em que esta máquina possa criar tickets."
   ],
   "b4b06ce1d4464c35": ["Abrir ", ["ticket"]],
   "59332512081ff2c6": "Outras conversas",
   "f6756a5fc7ac0877": "Abrir ticket",
-  "c2fa49b888764b6f": ["Iniciar uma conversa sobre ", { "i": 1, "v": "v" }],
+  "c2fa49b888764b6f": [
+    "Iniciar uma conversa sobre ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "be33c4c4b410d750": "Orquestrador",
   "015dbcf82c72e588": "Iniciar",
+  "888bff6ddbc89436": "Ainda não há tickets. Crie um no quadro",
   "cfabf3f8789b1423": ["Não foi possível mover o ticket para ", ["state"]],
   "19826ee70061f8f0": "Backlog",
   "8497b2e9d6471d89": "Pronto",

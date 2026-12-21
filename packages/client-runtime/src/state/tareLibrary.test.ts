@@ -1,7 +1,9 @@
-import type { TareMemoryEntry, TareProposal, TareSkill } from "@t3tools/contracts";
+import type { EnvironmentId, TareMemoryEntry, TareProposal, TareSkill } from "@t3tools/contracts";
+import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  createTareProposalDecisionSource,
   filterTareMemoryRows,
   formatTareLibraryDay,
   groupTareMemoryRows,
@@ -156,5 +158,52 @@ describe("tare library days", () => {
     expect(formatTareLibraryDay("2026-11", "en-US")).toBe("Nov 1, 2026");
     expect(formatTareLibraryDay("soon", "en-US")).toBe("soon");
     expect(formatTareLibraryDay("2026-13-01", "en-US")).toBe("2026-13-01");
+  });
+});
+
+describe("createTareProposalDecisionSource", () => {
+  const environmentId = "env-1" as EnvironmentId;
+  const make = (canDecide: boolean) => {
+    const decided: string[] = [];
+    const source = createTareProposalDecisionSource({
+      environmentIdAtom: Atom.make<EnvironmentId | null>(environmentId),
+      memoryAtom: () =>
+        Atom.make(
+          AsyncResult.success({
+            entries: [entry("kept")],
+            proposals: [
+              proposal("a1", { at: 1_800_000_000, projects: ["tare"] }),
+              proposal("b2", { scope: "universal", projects: [] }),
+              proposal("c3", { scope: "tool", projects: [], tools: ["OpenScreen"] }),
+            ],
+          }),
+        ),
+      canDecideAtom: () => Atom.make(canDecide),
+      labels: { keep: "Keep", review: "Review" },
+      keep: async (_, p) => void decided.push(`keep ${p.id}`),
+      review: async (_, p) => void decided.push(`review ${p.id}`),
+    });
+    return { decisions: AtomRegistry.make().get(source.decisionsAtom), decided };
+  };
+
+  it("asks about each waiting proposal, kept from Needs you or reviewed in the Library", async () => {
+    const { decisions, decided } = make(true);
+    expect(decisions.map((d) => [d.where, d.text, d.actions.map((a) => a.id)])).toEqual([
+      ["tare", "proposal a1", ["keep", "review"]],
+      [null, "proposal b2", ["keep", "review"]],
+      ["OpenScreen", "proposal c3", ["keep", "review"]],
+    ]);
+    expect(decisions[0]!.raisedAt).toBe("2027-01-15T08:00:00.000Z");
+    await decisions[0]!.actions[0]!.run();
+    await decisions[1]!.actions[1]!.run();
+    expect(decided).toEqual(["keep a1", "review b2"]);
+  });
+
+  it("only offers a review where this client may not decide", () => {
+    expect(make(false).decisions.map((d) => d.actions.map((a) => a.id))).toEqual([
+      ["review"],
+      ["review"],
+      ["review"],
+    ]);
   });
 });
