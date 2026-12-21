@@ -14,6 +14,7 @@ import {
   type EnvironmentId,
   type ScopedProjectRef,
   type ThreadId,
+  type ThreadIssueKey,
 } from "@t3tools/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
@@ -39,7 +40,37 @@ const ORCHESTRATOR_TAG = ThreadTag.make(ORCHESTRATOR_THREAD_TAG);
  * New thread never opens an empty one of them and turns it into a plain conversation.
  */
 const ORCHESTRATOR_DRAFT_SLOT = "tare:orchestrator";
-const ticketDraftSlot = (ticket: TicketRef) => `tare:ticket:${threadIssueKeyOf(ticket)}`;
+const ticketDraftSlot = (ticket: ThreadIssueKey) => `tare:ticket:${threadIssueKeyOf(ticket)}`;
+
+/**
+ * Moves each marked draft that has no slot into its own. A draft marked before slots existed sits
+ * in the project's ordinary slot, where New thread would open an empty one and send it as the
+ * orchestrator or as the ticket's. A slot another draft already holds is left alone.
+ */
+export function slotMarkedDrafts(marks: ReadonlyArray<PendingThreadMark>) {
+  const store = useComposerDraftStore.getState();
+  for (const mark of marks) {
+    const slot =
+      mark.tag === ORCHESTRATOR_TAG
+        ? ORCHESTRATOR_DRAFT_SLOT
+        : mark.issue === undefined
+          ? null
+          : ticketDraftSlot(mark.issue);
+    if (slot === null) continue;
+    const draftId = DraftId.make(mark.draftId);
+    const session = store.getDraftSession(draftId);
+    if (session === null || session.promotedTo != null || session.slot !== undefined) continue;
+    if (store.getDraftSessionByLogicalProjectKey(session.logicalProjectKey, undefined, slot)) {
+      continue;
+    }
+    store.setLogicalProjectDraftThreadId(
+      session.logicalProjectKey,
+      { environmentId: session.environmentId, projectId: session.projectId },
+      draftId,
+      { slot },
+    );
+  }
+}
 
 function liveDraft(draftId: string) {
   const session = useComposerDraftStore.getState().getDraftSession(DraftId.make(draftId));

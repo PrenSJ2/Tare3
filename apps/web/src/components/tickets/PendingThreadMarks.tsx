@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useQuietThreadShellSelector } from "~/state/entities";
 import { removePendingThreadMark, usePendingThreadMarks } from "~/state/pendingThreadMarks";
 
-import { finishThreadMark } from "./ticketActions";
+import { finishThreadMark, slotMarkedDrafts } from "./ticketActions";
 
 /**
  * Tags and links each ticket or orchestrator draft once its first send has created its thread,
@@ -14,6 +14,10 @@ import { finishThreadMark } from "./ticketActions";
  */
 export function PendingThreadMarks() {
   const marks = usePendingThreadMarks();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drafts marked before draft slots existed still sit in the project's ordinary slot; each moves to its own once
+  useEffect(() => {
+    slotMarkedDrafts(marks);
+  }, [marks]);
   return marks.map((mark) => (
     <PendingThreadMarkWatcher key={`${mark.environmentId}:${mark.threadId}`} mark={mark} />
   ));
