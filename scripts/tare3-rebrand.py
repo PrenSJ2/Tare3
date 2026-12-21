@@ -66,7 +66,8 @@ CATALOG_APPS = ["apps/web", "apps/mobile", "apps/desktop"]
 
 BRAND_NOUNS = r"threads?|tools|home|homes|server|servers|environment|environments|install|app|desktop app|process"
 RULES = [
-    (re.compile(r"T3 Code"), "Tare3"),
+    # "based on the T3 Code source code" is the attribution TRADEMARK.md requires; keep it.
+    (re.compile(r"T3 Code(?! source code)"), "Tare3"),
     (re.compile(rf"\bT3 ({BRAND_NOUNS})\b"), r"Tare3 \1"),
 ]
 COMMENT_LINE = re.compile(r"^\s*(//|/\*|\*|\{/\*|<!--)")

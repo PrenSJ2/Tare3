@@ -62,7 +62,7 @@ export class SqliteStateSharedHomeMutationError extends Schema.TaggedError<Sqlit
   {},
 ) {
   override get message(): string {
-    return "Refusing to mutate the shared ~/.t3 database. Use an isolated --base-dir.";
+    return "Refusing to mutate a live ~/.tare3 or ~/.t3 database. Use an isolated --base-dir.";
   }
 }
 
@@ -192,12 +192,17 @@ export const runSqliteState = Effect.fn("runSqliteState")(function* (
     return yield* new SqliteStateDatabaseMissingError({ databasePath });
   }
   if (input.operation === "exec") {
-    const [canonicalBaseDir, canonicalSharedHome] = yield* Effect.all([
-      fs.realPath(baseDir),
-      fs.realPath(sharedHome).pipe(Effect.orElseSucceed(() => sharedHome)),
-    ]);
-    if (canonicalBaseDir === canonicalSharedHome) {
-      return yield* new SqliteStateSharedHomeMutationError();
+    // An installed T3 Code's ~/.t3 is as live as Tare3's own home.
+    const sharedHomes =
+      options.sharedHome === undefined
+        ? [sharedHome, path.join(NodeOS.homedir(), ".t3")]
+        : [sharedHome];
+    const canonicalBaseDir = yield* fs.realPath(baseDir);
+    for (const home of sharedHomes) {
+      const canonicalSharedHome = yield* fs.realPath(home).pipe(Effect.orElseSucceed(() => home));
+      if (canonicalBaseDir === canonicalSharedHome) {
+        return yield* new SqliteStateSharedHomeMutationError();
+      }
     }
   }
 

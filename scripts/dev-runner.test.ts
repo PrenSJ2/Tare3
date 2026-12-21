@@ -219,6 +219,8 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         // An explicit ~/.tare3 would put state in the live userdata; leaving it implicit selects ~/.tare3/dev.
         assert.equal(yield* homeFor("~/.tare3"), undefined);
         assert.equal(yield* homeFor("/home/dev/.tare3/"), undefined);
+        // An installed T3 Code's ~/.t3 is never a dev home either.
+        assert.equal(yield* homeFor("~/.t3"), undefined);
       }),
     );
 

@@ -2772,7 +2772,7 @@ export function AboutSettingsPanel() {
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
           title={gt`Unofficial fork`}
-          description={gt`Tare3 is an unofficial fork based on the Tare3 source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.`}
+          description={gt`Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.`}
           control={
             <Button
               render={<a href={TARE3_SOURCE_URL} target="_blank" rel="noreferrer noopener" />}

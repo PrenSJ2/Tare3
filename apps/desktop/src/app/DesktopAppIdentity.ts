@@ -99,7 +99,7 @@ export const make = Effect.gen(function* () {
       applicationName: environment.displayName,
       applicationVersion: environment.appVersion,
       version: Option.getOrElse(commitHash, () => "unknown"),
-      credits: "An unofficial fork based on the Tare3 source code.",
+      credits: "An unofficial fork based on the T3 Code source code.",
     });
 
     if (environment.platform === "win32") {
