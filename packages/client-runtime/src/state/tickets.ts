@@ -133,13 +133,14 @@ export interface ProjectTickets<T> {
   readonly other: ReadonlyArray<T>;
 }
 
+// A client shell keeps the server's tags on its `source`, not beside its own fields.
 type TicketThread = {
-  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly source: { readonly tags?: ReadonlyArray<string> | undefined };
   readonly issues?: ReadonlyArray<ThreadIssueLink> | undefined;
 };
 
 export function isOrchestratorThread(thread: TicketThread): boolean {
-  return thread.tags?.includes(ORCHESTRATOR_THREAD_TAG) === true;
+  return thread.source.tags?.includes(ORCHESTRATOR_THREAD_TAG) === true;
 }
 
 /**

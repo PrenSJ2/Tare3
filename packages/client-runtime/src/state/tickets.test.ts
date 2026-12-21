@@ -70,7 +70,7 @@ const link = (entry: IssueListEntry): ThreadIssueLink => ({
 const thread = (id: string, issues: ThreadIssueLink[] = [], tags: string[] = []) => ({
   id,
   issues,
-  tags,
+  source: { tags },
 });
 
 const open: IssueState = { category: "open", name: "Open" };
@@ -176,6 +176,7 @@ describe("ticketNextState", () => {
 describe("summarizeProjectTickets", () => {
   const status = (id: string, issues: ThreadIssueLink[], waiting: boolean) => ({
     ...thread(id, issues),
+    source: { tags: [], pendingRuntimeRequest: null },
     hasPendingApprovals: waiting,
     hasPendingUserInput: false,
     runtime: null,
