@@ -479,6 +479,10 @@ const config: ExpoConfig = {
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
     // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
+    // The Apple Watch app (watch/) and its complication, embedded in the iPhone app. Personal
+    // Teams cannot sign its App Group. It precedes expo-widgets so its project mod runs after:
+    // expo-widgets adopts any existing file reference with a matching path, such as Info.plist.
+    ...(!isIosPersonalTeamBuild ? ["./plugins/withWatchApp.cjs"] : []),
     ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
     "./plugins/withAndroidGradleHeap.cjs",

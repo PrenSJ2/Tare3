@@ -29,7 +29,7 @@ Tare3 keeps what makes T3 Code good: it drives the agents you are already signed
 | Needs you                                           | Planned     |
 | Memory and Skills library                           | Planned     |
 | Learner, autonomy levels, per-project orchestrators | Planned     |
-| Apple Watch app                                     | Planned     |
+| Apple Watch app                                     | In progress |
 | Own name and icons across the apps                  | Done        |
 
 ## Development
