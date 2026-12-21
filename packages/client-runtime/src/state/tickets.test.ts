@@ -1,6 +1,8 @@
 import {
+  EnvironmentId,
   IssueTrackerKind,
   ProjectId,
+  ThreadId,
   type IssueListEntry,
   type IssueState,
   type ThreadIssueLink,
@@ -8,10 +10,15 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  bindDraftThreadMark,
   groupProjectTickets,
   ORCHESTRATOR_THREAD_TAG,
+  summarizeProjectTickets,
   ticketColumn,
+  ticketNextState,
   ticketStartState,
+  withDraftThreadMark,
+  type DraftThreadMark,
 } from "./tickets.ts";
 
 const LOCAL_STATES: ReadonlyArray<IssueState> = [
@@ -147,5 +154,85 @@ describe("groupProjectTickets", () => {
       ["p1", 0],
       ["p2", 1],
     ]);
+  });
+});
+
+describe("ticketNextState", () => {
+  it("moves a ticket one column along the board", () => {
+    expect(LOCAL_STATES.slice(0, 4).map((state) => ticketNextState(state, LOCAL_STATES))).toEqual([
+      "Ready",
+      "In progress",
+      "Review",
+      "Done",
+    ]);
+    expect(ticketNextState(LOCAL_STATES[4]!, LOCAL_STATES)).toBeNull();
+  });
+
+  it("skips columns a tracker has no state for", () => {
+    expect(ticketNextState(open, [open, { category: "closed", name: "Closed" }])).toBe("Closed");
+  });
+});
+
+describe("summarizeProjectTickets", () => {
+  const status = (id: string, issues: ThreadIssueLink[], waiting: boolean) => ({
+    ...thread(id, issues),
+    hasPendingApprovals: waiting,
+    hasPendingUserInput: false,
+    runtime: null,
+  });
+
+  it("counts open tickets by column and each conversation waiting on the user once", () => {
+    const started = ticket("1", LOCAL_STATES[2]!, { tracker: "local" });
+    const ready = ticket("2", LOCAL_STATES[1]!, { tracker: "local" });
+    const done = ticket("3", LOCAL_STATES[4]!, { tracker: "local" });
+    const summary = summarizeProjectTickets(
+      groupProjectTickets({
+        entries: [started, ready, done],
+        threads: [
+          status("both", [link(started), link(ready)], true),
+          status("quiet", [link(started)], false),
+          status("loose", [], true),
+        ],
+      }),
+    );
+    expect(summary).toEqual({ needsYou: 2, inProgress: 1, review: 0, ready: 1, open: 2 });
+  });
+});
+
+describe("draft thread marks", () => {
+  const environmentId = EnvironmentId.make("env");
+  const projectId = ProjectId.make("p1");
+  const mark = (draftId: string, createdAt = "2026-12-20T00:00:00.000Z"): DraftThreadMark => ({
+    environmentId,
+    projectId,
+    draftId,
+    createdAt,
+    tag: ORCHESTRATOR_THREAD_TAG,
+  });
+  const now = Date.parse("2026-12-21T00:00:00.000Z");
+
+  it("keeps one mark per draft and drops expired ones", () => {
+    const marks = withDraftThreadMark(
+      [mark("a"), mark("old", "2026-11-01T00:00:00.000Z")],
+      mark("a", "2026-12-21T00:00:00.000Z"),
+      now,
+    );
+    expect(marks.map((entry) => [entry.draftId, entry.createdAt])).toEqual([
+      ["a", "2026-12-21T00:00:00.000Z"],
+    ]);
+  });
+
+  it("binds a sent draft's mark to its thread, unless the draft moved project", () => {
+    const threadId = ThreadId.make("t1");
+    expect(
+      bindDraftThreadMark([mark("a"), mark("b")], "a", { environmentId, projectId, threadId }),
+    ).toEqual([{ ...mark("a"), threadId }, mark("b")]);
+    expect(
+      bindDraftThreadMark([mark("a")], "a", {
+        environmentId,
+        projectId: ProjectId.make("p2"),
+        threadId,
+      }),
+    ).toEqual([]);
   });
 });

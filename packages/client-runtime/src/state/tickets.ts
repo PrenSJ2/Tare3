@@ -21,6 +21,12 @@ import {
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 
+import {
+  resolveThreadListStatus,
+  resolveThreadRequest,
+  type ThreadListStatusInput,
+} from "./threadStatus.ts";
+
 /** The tag that marks a project's orchestrator: its general conversation, tied to no ticket. */
 export const ORCHESTRATOR_THREAD_TAG = "orchestrator";
 
@@ -312,4 +318,140 @@ export function indexTicketListing(
       return null;
     },
   };
+}
+
+/**
+ * The state a ticket moves to next along the board: Backlog to Ready, Ready to In progress, In
+ * progress to Review, Review to a completed state, skipping columns the tracker has no state for.
+ * Null once the ticket is done.
+ */
+export function ticketNextState(
+  current: IssueState,
+  states: ReadonlyArray<IssueState>,
+): string | null {
+  const column = ticketColumn(current, false);
+  for (const next of TICKET_BOARD_COLUMNS.slice(TICKET_BOARD_COLUMNS.indexOf(column) + 1)) {
+    const target =
+      next === "done"
+        ? states.find(
+            (state) =>
+              state.category === "closed" &&
+              (state.closeReason === undefined || state.closeReason === "completed"),
+          )
+        : states.find((state) => state.category === "open" && ticketColumn(state, false) === next);
+    if (target !== undefined) return target.name === current.name ? null : target.name;
+  }
+  return null;
+}
+
+const TICKET_SOURCE_NAMES: ReadonlyMap<string, string> = new Map([
+  ["github", "GitHub"],
+  ["gitlab", "GitLab"],
+  ["gitcafe", "git.cafe"],
+  ["forgejo", "Forgejo"],
+  ["azure-devops", "Azure DevOps"],
+  ["linear", "Linear"],
+  ["jira", "Jira"],
+]);
+
+/** The product a project's tickets come from, by name; null for tickets kept in the project itself. */
+export function ticketSourceName(tracker: string): string | null {
+  if (tracker === "local") return null;
+  return TICKET_SOURCE_NAMES.get(tracker) ?? tracker;
+}
+
+type ActivityThread = TicketThread & ThreadListStatusInput;
+
+/** What a ticket's conversations are doing: how many wait on the user, and how many are at work. */
+export function ticketActivity(threads: ReadonlyArray<ActivityThread>) {
+  let needsYou = 0;
+  let working = 0;
+  for (const thread of threads) {
+    if (resolveThreadRequest(thread) !== null) needsYou += 1;
+    else if (resolveThreadListStatus(thread) === "working") working += 1;
+  }
+  return { needsYou, working, conversations: threads.length };
+}
+
+export interface ProjectTicketSummary {
+  /** Conversations, the orchestrator's included, waiting on the user. */
+  readonly needsYou: number;
+  readonly inProgress: number;
+  readonly review: number;
+  readonly ready: number;
+  /** Tickets not yet done. */
+  readonly open: number;
+}
+
+/** A project's one-line status, as counts. */
+export function summarizeProjectTickets<T extends ActivityThread>(
+  grouped: ProjectTickets<T>,
+): ProjectTicketSummary {
+  const threads = new Set<T>(grouped.other);
+  if (grouped.orchestrator !== null) threads.add(grouped.orchestrator);
+  const count = (column: TicketColumn) =>
+    grouped.columns.find((entry) => entry.column === column)?.tickets.length ?? 0;
+  let open = 0;
+  for (const { column, tickets } of grouped.columns) {
+    if (column !== "done") open += tickets.length;
+    for (const ticket of tickets) for (const thread of ticket.threads) threads.add(thread);
+  }
+  return {
+    needsYou: ticketActivity([...threads]).needsYou,
+    inProgress: count("inProgress"),
+    review: count("review"),
+    ready: count("ready"),
+    open,
+  };
+}
+
+/**
+ * A mark made before its thread has an id. Clients that name a thread only when its draft is
+ * first sent keep the mark by draft, and bind it to the thread then.
+ */
+export const DraftThreadMark = Schema.Struct({
+  ...PendingThreadMark.fields,
+  threadId: Schema.optional(ThreadId),
+});
+export type DraftThreadMark = typeof DraftThreadMark.Type;
+
+const expired = (mark: { readonly createdAt: string }, now: number) =>
+  !(now - Date.parse(mark.createdAt) < PENDING_MARK_TTL_MS);
+
+/** Sets a draft's marks, replacing any it had, and drops marks too old to still be waited on. */
+export function withDraftThreadMark(
+  marks: ReadonlyArray<DraftThreadMark>,
+  mark: DraftThreadMark,
+  now: number,
+): ReadonlyArray<DraftThreadMark> {
+  return [
+    ...marks.filter(
+      (existing) =>
+        !(existing.environmentId === mark.environmentId && existing.draftId === mark.draftId) &&
+        !expired(existing, now),
+    ),
+    mark,
+  ];
+}
+
+/**
+ * Binds a draft's mark to the thread its first send created. A draft moved to another project
+ * before sending no longer belongs to the ticket or orchestrator it was marked for, so its mark
+ * is dropped.
+ */
+export function bindDraftThreadMark(
+  marks: ReadonlyArray<DraftThreadMark>,
+  draftId: string,
+  thread: {
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+    readonly threadId: ThreadId;
+  },
+): ReadonlyArray<DraftThreadMark> {
+  return marks.flatMap((mark) => {
+    if (mark.draftId !== draftId || mark.threadId !== undefined) return [mark];
+    return mark.environmentId === thread.environmentId && mark.projectId === thread.projectId
+      ? [{ ...mark, threadId: thread.threadId }]
+      : [];
+  });
 }
