@@ -1,4 +1,9 @@
-import type { TareMemoryEntry, TareProposal, TareSkill } from "@t3tools/contracts";
+import {
+  tareMemoryAttention,
+  type TareMemoryEntry,
+  type TareProposal,
+  type TareSkill,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -6,7 +11,9 @@ import {
   formatTareLibraryDay,
   groupTareMemoryRows,
   groupTareSkills,
+  tareAutonomyFit,
   tareMemoryFilterFromKey,
+  tareMemoryNeedsYouDecisions,
   tareMemoryProjects,
   tareMemoryRows,
 } from "./tareLibrary.ts";
@@ -156,5 +163,70 @@ describe("tare library days", () => {
     expect(formatTareLibraryDay("2026-11", "en-US")).toBe("Nov 1, 2026");
     expect(formatTareLibraryDay("soon", "en-US")).toBe("soon");
     expect(formatTareLibraryDay("2026-13-01", "en-US")).toBe("2026-13-01");
+  });
+});
+
+describe("tare memory in Needs you", () => {
+  it("counts what the attention line counts: waiting proposals and live entries due", () => {
+    const attention = tareMemoryAttention({
+      entries: [
+        entry("due", { due: true, reviewBy: "2026-11-02" }),
+        entry("older", { due: true, reviewBy: "2026-10-01" }),
+        entry("fresh"),
+        entry("archived", { due: true, status: "archived" }),
+        entry("replaced", { due: true, supersededBy: "due" }),
+      ],
+      proposals: [proposal("a", { at: 1797845400 }), proposal("b", { at: 1797845300 })],
+    });
+    expect(attention).toEqual({
+      proposals: 2,
+      due: 2,
+      oldestProposalAt: 1797845300,
+      oldestDue: "2026-10-01",
+    });
+  });
+
+  it("gives one row for proposals and one for reviews, none when nothing waits", async () => {
+    const opened: string[] = [];
+    const decisions = tareMemoryNeedsYouDecisions({
+      attention: { proposals: 3, due: 1, oldestProposalAt: 0, oldestDue: "2026-10-01" },
+      proposalsText: (n) => `${n} proposals`,
+      dueText: (n) => `${n} due`,
+      openLabel: "Review",
+      open: async () => opened.push("library"),
+    });
+    expect(decisions.map((d) => [d.key, d.kind, d.text, d.raisedAt])).toEqual([
+      ["tare-memory:proposals", "memory", "3 proposals", "1970-01-01T00:00:00.000Z"],
+      ["tare-memory:due", "memory", "1 due", "2026-10-01"],
+    ]);
+    await decisions[0]!.actions[0]!.run();
+    expect(opened).toEqual(["library"]);
+    const none = { proposals: 0, due: 0, oldestProposalAt: null, oldestDue: null };
+    expect(
+      tareMemoryNeedsYouDecisions({
+        attention: none,
+        proposalsText: String,
+        dueText: String,
+        openLabel: "",
+        open: async () => undefined,
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("tareAutonomyFit", () => {
+  it("flags high under a mode that asks before commands, and any carrying on in plan mode", () => {
+    const fitOf = (
+      level: "normal" | "medium" | "high",
+      runtimeMode: "approval-required" | "auto-accept-edits" | "auto" | "full-access",
+      interactionMode: "default" | "plan" = "default",
+    ) => tareAutonomyFit({ level, runtimeMode, interactionMode });
+    expect(fitOf("normal", "approval-required", "plan")).toBe("fits");
+    expect(fitOf("medium", "approval-required")).toBe("fits");
+    expect(fitOf("high", "approval-required")).toBe("waits-for-approvals");
+    expect(fitOf("high", "auto-accept-edits")).toBe("waits-for-approvals");
+    expect(fitOf("high", "auto")).toBe("fits");
+    expect(fitOf("high", "full-access")).toBe("fits");
+    expect(fitOf("medium", "full-access", "plan")).toBe("plans-only");
   });
 });

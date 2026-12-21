@@ -1,15 +1,21 @@
 import {
   WS_METHODS,
   type EnvironmentId,
+  type ProviderInteractionMode,
+  type RuntimeMode,
+  type TareAutonomyLevel,
+  type TareMemoryAttention,
   type TareMemoryEntry,
   type TareMemoryList,
   type TareProposal,
   type TareSkill,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type { Atom } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
+import type { NeedsYouDecision } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
 
 export function createTareLibraryEnvironmentAtoms<R, E>(
@@ -27,15 +33,46 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     staleTimeMs: 30_000,
     idleTtlMs: 5 * 60_000,
   });
+  // Counts only, so Needs you's badge can read it whenever the app runs.
+  const attention = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:attention",
+    tag: WS_METHODS.tareLibraryAttention,
+    staleTimeMs: 60_000,
+    idleTtlMs: 5 * 60_000,
+  });
+  const autonomy = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-autonomy",
+    tag: WS_METHODS.tareAutonomyRead,
+    staleTimeMs: 15_000,
+    idleTtlMs: 60_000,
+  });
   // Every decision changes the memory list, so it is read again however the decision ended.
   const rereadMemory = (
     target: { readonly environmentId: EnvironmentId },
     registry: { readonly refresh: (atom: Atom.Atom<unknown>) => void },
   ) =>
-    Effect.sync(() => registry.refresh(memory({ environmentId: target.environmentId, input: {} })));
+    Effect.sync(() => {
+      registry.refresh(memory({ environmentId: target.environmentId, input: {} }));
+      registry.refresh(attention({ environmentId: target.environmentId, input: {} }));
+    });
   return {
     memory,
     skills,
+    attention,
+    autonomy,
+    setAutonomyDial: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-autonomy:set-dial",
+      tag: WS_METHODS.tareAutonomySetDial,
+      onSettled: (target, registry) =>
+        Effect.sync(() =>
+          registry.refresh(
+            autonomy({
+              environmentId: target.environmentId,
+              input: { threadId: target.input.threadId },
+            }),
+          ),
+        ),
+    }),
     confirm: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-library:confirm",
       tag: WS_METHODS.tareLibraryConfirm,
@@ -302,4 +339,74 @@ export function formatTareLibraryDay(day: string, locale?: string): string {
     dayFormatters.set(key, formatter);
   }
   return formatter.format(Date.UTC(Number(match[1]), month - 1, date));
+}
+
+/**
+ * The `tare memory: …` line as Needs you rows: one for the proposals waiting, one for what is due
+ * for review. Copy arrives translated; `open` shows them in the Library.
+ */
+export function tareMemoryNeedsYouDecisions(input: {
+  readonly attention: TareMemoryAttention | null;
+  readonly proposalsText: (count: number) => string;
+  readonly dueText: (count: number) => string;
+  readonly openLabel: string;
+  readonly open: () => Promise<unknown>;
+}): ReadonlyArray<NeedsYouDecision> {
+  const attention = input.attention;
+  if (attention === null) return [];
+  const actions = [{ id: "open", label: input.openLabel, primary: true, run: input.open }];
+  const decisions: NeedsYouDecision[] = [];
+  if (attention.proposals > 0) {
+    decisions.push({
+      key: "tare-memory:proposals",
+      kind: "memory",
+      where: null,
+      text: input.proposalsText(attention.proposals),
+      raisedAt:
+        attention.oldestProposalAt === null
+          ? ""
+          : DateTime.formatIso(DateTime.makeUnsafe(attention.oldestProposalAt * 1000)),
+      actions,
+    });
+  }
+  if (attention.due > 0) {
+    decisions.push({
+      key: "tare-memory:due",
+      kind: "memory",
+      where: null,
+      text: input.dueText(attention.due),
+      raisedAt: attention.oldestDue ?? "",
+      actions,
+    });
+  }
+  return decisions;
+}
+
+/**
+ * Where tare's autonomy meets T3 Code's permission mode on one conversation. Autonomy decides
+ * whether a stop is carried on; the permission mode decides whether each step asks first. They
+ * stay two settings, each stored once, and this names the combinations that undercut the dial.
+ */
+export type TareAutonomyFit =
+  /** Nothing in the way: what the dial carries on, the permission mode lets run. */
+  | "fits"
+  /** `high` carries on as you while you are away, but each command will wait for an approval. */
+  | "waits-for-approvals"
+  /** In plan mode the agent only plans; carrying on adds plans, not work. */
+  | "plans-only";
+
+export function tareAutonomyFit(input: {
+  readonly level: TareAutonomyLevel;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+}): TareAutonomyFit {
+  if (input.level === "normal") return "fits";
+  if (input.interactionMode === "plan") return "plans-only";
+  if (
+    input.level === "high" &&
+    (input.runtimeMode === "approval-required" || input.runtimeMode === "auto-accept-edits")
+  ) {
+    return "waits-for-approvals";
+  }
+  return "fits";
 }
