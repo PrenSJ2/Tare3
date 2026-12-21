@@ -490,6 +490,7 @@ const PersistedDraftThreadState = Schema.Struct({
   ),
   worktreeRepositories: Schema.optionalKey(Schema.Array(Schema.String)),
   group: Schema.optionalKey(ThreadGroup),
+  slot: Schema.optionalKey(Schema.String),
   promotedTo: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({
@@ -609,6 +610,11 @@ export interface DraftSessionState {
    * own draft for the project: it is never the one an ordinary New thread opens.
    */
   group?: ThreadGroup;
+  /**
+   * tare: a draft kept apart from the project's ordinary draft, such as the one for a ticket or
+   * for the orchestrator. New thread never opens it, and opening it never changes the ordinary one.
+   */
+  slot?: string;
   promotedTo?: ScopedThreadRef | null;
 }
 
@@ -657,10 +663,11 @@ interface ComposerDraftStoreState {
   >;
   stickyActiveProvider: ProviderInstanceId | null;
   getComposerDraft: (target: ComposerThreadTarget) => ComposerThreadDraftState | null;
-  /** The project's ordinary draft, or its draft for the group `groupId`. */
+  /** The project's ordinary draft, its draft for the group `groupId`, or its draft in `slot`. */
   getDraftSessionByLogicalProjectKey: (
     logicalProjectKey: string,
     groupId?: string,
+    slot?: string,
   ) => ProjectDraftSession | null;
   getDraftThreadByProjectRef: (projectRef: ScopedProjectRef) => ProjectDraftSession | null;
   getDraftSessionByProjectRef: (projectRef: ScopedProjectRef) => ProjectDraftSession | null;
@@ -690,6 +697,8 @@ interface ComposerDraftStoreState {
       checkoutPullRequest?: DraftCheckoutPullRequest | null;
       /** Omitted keeps the draft's group. */
       group?: ThreadGroup | null;
+      /** Omitted keeps the draft's slot. */
+      slot?: string | null;
     },
   ) => void;
   setProjectDraftThreadId: (
@@ -1643,12 +1652,18 @@ function logicalProjectDraftKey(logicalProjectKey: string): string {
 }
 
 const GROUP_DRAFT_KEY_SEPARATOR = "\ngroup:";
+const SLOT_DRAFT_KEY_SEPARATOR = "\nslot:";
 
 /**
- * The key a project's draft is mapped under. A group draft has its own key, so a logical project
- * keeps one ordinary draft and one draft for each group.
+ * The key a project's draft is mapped under. A group or slot draft has its own key, so a logical
+ * project keeps one ordinary draft, one draft for each group, and one for each slot.
  */
-function draftMappingKey(logicalProjectKey: string, groupId: string | undefined): string {
+function draftMappingKey(
+  logicalProjectKey: string,
+  groupId: string | undefined,
+  slot?: string | undefined,
+): string {
+  if (slot !== undefined) return `${logicalProjectKey}${SLOT_DRAFT_KEY_SEPARATOR}${slot}`;
   return groupId === undefined
     ? logicalProjectKey
     : `${logicalProjectKey}${GROUP_DRAFT_KEY_SEPARATOR}${groupId}`;
@@ -1839,6 +1854,7 @@ function createDraftThreadState(
     loadBalancedEnvironmentId?: EnvironmentId | null;
     checkoutPullRequest?: DraftCheckoutPullRequest | null;
     group?: ThreadGroup | null;
+    slot?: string | null;
   },
 ): DraftThreadState {
   const projectChanged =
@@ -1869,6 +1885,7 @@ function createDraftThreadState(
     projectChanged,
   );
   const group = options?.group === undefined ? existingThread?.group : options.group;
+  const slot = options?.slot === undefined ? existingThread?.slot : options.slot;
   return {
     threadId,
     environmentId: projectRef.environmentId,
@@ -1901,6 +1918,7 @@ function createDraftThreadState(
       ? { worktreeRepositories: existingThread.worktreeRepositories }
       : {}),
     ...(group ? { group } : {}),
+    ...(slot ? { slot } : {}),
     promotedTo: null,
   };
 }
@@ -1965,6 +1983,7 @@ function draftThreadsEqual(left: DraftThreadState | undefined, right: DraftThrea
     checkoutPullRequestsEqual(left.checkoutPullRequest, right.checkoutPullRequest) &&
     worktreeRepositoriesEqual(left.worktreeRepositories, right.worktreeRepositories) &&
     sameThreadGroup(left.group, right.group) &&
+    left.slot === right.slot &&
     scopedThreadRefsEqual(left.promotedTo, right.promotedTo)
   );
 }
@@ -2160,6 +2179,9 @@ function normalizePersistedDraftThreads(
             }
           : {}),
         ...(isThreadGroup(candidateDraftThread.group) ? { group: candidateDraftThread.group } : {}),
+        ...(typeof candidateDraftThread.slot === "string" && candidateDraftThread.slot.length > 0
+          ? { slot: candidateDraftThread.slot }
+          : {}),
         promotedTo,
       };
     }
@@ -2180,8 +2202,13 @@ function normalizePersistedDraftThreads(
       const parsedThreadRef = parseScopedThreadKey(threadKeyOrId);
       const threadKey = normalizeLegacyComposerStorageKey(threadKeyOrId);
       logicalProjectDraftThreadKeyByLogicalProjectKey[logicalProjectKey] = threadKey;
-      // A group draft's key is not its logical project key, so it repairs no draft.
-      if (logicalProjectKey.includes(GROUP_DRAFT_KEY_SEPARATOR)) continue;
+      // A group or slot draft's key is not its logical project key, so it repairs no draft.
+      if (
+        logicalProjectKey.includes(GROUP_DRAFT_KEY_SEPARATOR) ||
+        logicalProjectKey.includes(SLOT_DRAFT_KEY_SEPARATOR)
+      ) {
+        continue;
+      }
       const existingDraftThread = draftThreadsByThreadKey[threadKey];
       if (parsedThreadRef) {
         environmentIdByThreadId.set(parsedThreadRef.threadId, parsedThreadRef.environmentId);
@@ -3018,6 +3045,7 @@ function toHydratedDraftThreadState(
       ? { worktreeRepositories: persistedDraftThread.worktreeRepositories }
       : {}),
     ...(persistedDraftThread.group ? { group: persistedDraftThread.group } : {}),
+    ...(persistedDraftThread.slot ? { slot: persistedDraftThread.slot } : {}),
     promotedTo: persistedDraftThread.promotedTo
       ? scopeThreadRef(
           persistedDraftThread.promotedTo.environmentId as EnvironmentId,
@@ -3044,14 +3072,14 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
         stickyOptionsByModelByProvider: {},
         stickyActiveProvider: null,
         getComposerDraft: (target) => getComposerDraftState(get(), target),
-        getDraftSessionByLogicalProjectKey: (logicalProjectKey, groupId) => {
+        getDraftSessionByLogicalProjectKey: (logicalProjectKey, groupId, slot) => {
           const normalizedLogicalProjectKey = logicalProjectDraftKey(logicalProjectKey);
           if (normalizedLogicalProjectKey.length === 0) {
             return null;
           }
           const draftId =
             get().logicalProjectDraftThreadKeyByLogicalProjectKey[
-              draftMappingKey(normalizedLogicalProjectKey, groupId)
+              draftMappingKey(normalizedLogicalProjectKey, groupId, slot)
             ];
           if (!draftId) {
             return null;
@@ -3148,6 +3176,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
             const mappingKey = draftMappingKey(
               normalizedLogicalProjectKey,
               nextDraftThread.group?.id,
+              nextDraftThread.slot,
             );
             const previousThreadKeyForLogicalProject =
               state.logicalProjectDraftThreadKeyByLogicalProjectKey[mappingKey];
@@ -3320,6 +3349,7 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               ...(checkoutPullRequest ? { checkoutPullRequest } : {}),
               ...(worktreeRepositories ? { worktreeRepositories } : {}),
               ...(existing.group ? { group: existing.group } : {}),
+              ...(existing.slot ? { slot: existing.slot } : {}),
               promotedTo: existing.promotedTo ?? null,
             };
             const isUnchanged =
