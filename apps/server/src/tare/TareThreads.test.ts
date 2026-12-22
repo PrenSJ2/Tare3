@@ -237,6 +237,32 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("tells an agent once which skills are shelved and how to find them", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { home, threads, capabilities } = yield* TareHome.make();
+      yield* fs.makeDirectory(path.join(home, "skills", "alpha"), { recursive: true });
+      yield* fs.writeFileString(
+        path.join(home, "skills", "alpha", "SKILL.md"),
+        "---\nname: alpha\ndescription: Deploys the site.\n---\n\nBody\n",
+      );
+      const codexTurn = { ...turn, driver: "codex", nativeThreadId: null, cwd: null };
+      expect(yield* threads.turnContext(codexTurn)).toEqual([]);
+      yield* capabilities.shelve({ name: "alpha" });
+      expect(yield* threads.turnContext(codexTurn)).toEqual([
+        {
+          key: "tare_capabilities",
+          text: [
+            "1 capability (1 skill) is shelved and NOT listed anywhere in this context.",
+            "Before concluding that no skill or subagent exists for a task, call the tare_capability_lookup tool with what you need. Bring a shelved one back with tare_capability_activate.",
+          ].join("\n"),
+        },
+      ]);
+      expect(yield* threads.turnContext(codexTurn)).toEqual([]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect.each([
     {
       name: "nothing native yet",

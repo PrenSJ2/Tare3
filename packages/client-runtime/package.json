@@ -460,6 +460,10 @@
       "types": "./src/state/tareLearning.ts",
       "default": "./src/state/tareLearning.ts"
     },
+    "./state/tare-capabilities": {
+      "types": "./src/state/tareCapabilities.ts",
+      "default": "./src/state/tareCapabilities.ts"
+    },
     "./state/pull-requests": {
       "types": "./src/state/pullRequests.ts",
       "default": "./src/state/pullRequests.ts"

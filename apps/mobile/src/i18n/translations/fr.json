@@ -5925,6 +5925,46 @@
   "d7aaf1537e10033f": "A tenté de vérifier ce que tare a appris",
   "73a26bc65141ac92": "A lancé une passe d'apprentissage de tare",
   "0235aefb6895088d": "A tenté de lancer une passe d'apprentissage de tare",
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A cherché un skill ", ["count"], " fois"],
+        "other": ["A cherché un skill ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de chercher un skill ", ["count"], " fois"],
+        "other": ["A tenté de chercher un skill ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A restauré ", ["count"], " skill rangé"],
+        "other": ["A restauré ", ["count"], " skills rangés"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de restaurer ", ["count"], " skill rangé"],
+        "other": ["A tenté de restaurer ", ["count"], " skills rangés"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -8123,6 +8163,8 @@
   ],
   "cb0cedce492117a7": "En cache",
   "37c2334897cd002b": ["Phase ", ["number"]],
+  "08119317fea48e93": [["name"], ", que vous utilisez, l'appelle"],
+  "1c1dd128aefde970": "tare le garde toujours",
   "33ed9f7af48fc16f": "Leçons à décider",
   "cb8abc72da5011c1": "Brouillons de skills à décider",
   "73613e3cd887d1d9": "Comment la mémoire a tenu",
@@ -11892,8 +11934,14 @@
   "2fd8f7b2b667030c": "Aucun résultat",
   "63ce6399b0695cbf": "Rien de ce que tare a appris ne mentionne cela.",
   "48a229ac4c276a04": "Rien en mémoire ne mentionne cela.",
+  "f1105b275cff759d": "Recherche impossible",
+  "f47a4eec8b2642f2": "Aucun skill ni agent ne correspond.",
+  "ce061d2b1769de3f": "Chercher par ce qu'il fait",
+  "1896775021069dfc": "Trouve les skills adaptés à un besoin, rangés compris.",
   "d9a40e672c17d728": "Lecture des skills…",
   "d7933575be260699": "Impossible de lire les skills",
+  "0174ff110fc515b5": "Chercher par nom",
+  "0c5f2c97d3533abb": "Les plus adaptés d'abord, skills rangés compris.",
   "78e5ff20038c9825": "Aucun skill ni agent ne mentionne cela.",
   "32d97216963a0097": "Aucun skill trouvé",
   "c3c8f303e221dde9": "Les skills et agents que Claude Code peut utiliser sur cette machine apparaissent ici.",
@@ -11901,11 +11949,59 @@
   "5ed5ef4e960a9c43": "tare n'a pas encore indexé cette machine, l'utilisation est donc inconnue.",
   "4d6a49f979063630": "Afficher les skills et agents rangés",
   "262b6b2087cff59e": "tare retrouve les skills rangés quand on en a besoin.",
+  "0ea228c225705fea": "Ranger les skills inutilisés…",
+  "36e5a072682f3c47": "Voyez quels skills n'ont jamais servi et rangez-les.",
   "7e9b315cb926f70b": "Connectez un environnement pour voir ce que tare y retient.",
   "3d498d4b7898d560": "Rechercher dans la bibliothèque",
+  "7fa60c933775a3f6": ["Ranger ", ["name"]],
   "421928b60a88556b": "Rechercher constats et préférences",
   "a5acd11d6090b010": "Rechercher skills et agents",
   "47145aab11eed8a6": "Rechercher leçons et brouillons de skills",
+  "9b5a1817d9f88b5f": "Impossible de ranger les skills",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill rangé"],
+        "other": [["count"], " skills rangés"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["Impossible de ranger : ", ["names"]],
+  "2baeaa2896c384e4": "Ranger un skill le retire de ce que Claude lit à chaque tour. Rien n'est supprimé : les agents retrouvent un skill rangé quand une tâche en a besoin, et vous pouvez restaurer n'importe lequel ici.",
+  "044723b981da5c7f": "Recherche des skills jamais utilisés…",
+  "c912dd91289b9bd9": "Impossible de vérifier les skills",
+  "f42dba9aaf3df50e": "tare n'a encore vu aucun skill utilisé sur cette machine et ne peut donc pas savoir desquels vous vous passez. Rien n'est rangé tant que ce n'est pas le cas.",
+  "2613fe8c1427e448": "Rien à ranger : chaque skill ici est utilisé, ou appelé par quelque chose que vous utilisez.",
+  "a995bf703dc41740": ["Jamais utilisés · environ ", ["tokens"], " tokens à chaque tour"],
+  "6d876a62cf033c09": "Reste en place. Touchez pour le ranger.",
+  "784d7c9faa5683c1": "Sera rangé. Touchez pour le laisser.",
+  "417cccd00f759d8e": "Jamais utilisés, et conservés",
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["Ranger"],
+        "one": ["Ranger ", ["count"], " skill"],
+        "other": ["Ranger ", ["count"], " skills"]
+      }
+    ]
+  ],
+  "01f1ec36492fc4df": "Ranger",
+  "691b0154ba8b80e4": "Impossible de le ranger",
+  "80d501144211c688": "Le ranger le retire de ce que Claude lit à chaque tour. Les agents le retrouvent quand une tâche en a besoin, et vous pouvez le restaurer ici.",
+  "3ebabd6cd1e099fa": "Restaurer",
+  "f15520950191fc0d": "Impossible de le restaurer",
+  "79a9ec437eb249c7": "Rangé : Claude ne le lit pas tant qu'une tâche ne le demande pas. Restaurez-le pour qu'il soit de nouveau chargé à chaque session.",
+  "e2b8eb6cc7a265f3": "Activer le plugin",
+  "52de7677be5ebcd5": "Impossible d'activer le plugin",
+  "94029fca180384fa": [
+    "Son plugin ",
+    ["plugin"],
+    " est désactivé. L'activer rétablit tout ce que le plugin contient."
+  ],
   "f5e7433b460e2114": "Projet non ajouté",
   "3b89afbe41e33667": "Chemin du dossier",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
@@ -13669,13 +13765,6 @@
   "27c37f21c2dad3fc": ["Déplacer vers ", ["state"]],
   "1e210c4c72ad6818": "Impossible de démarrer la conversation",
   "96e3b0357ff09b65": ["Tapez plutôt ", ["command"], "."],
-  "ca71e126bba5e132": ["Ramenez-le avec ", ["command"], " dans un terminal sur cette machine."],
-  "b3d83b4ff08b1a4f": [
-    ["command"],
-    " montre quels skills Claude n'utilise jamais et seraient rangés ; ajoutez ",
-    ["flag"],
-    " pour les ranger. tare retrouve les skills rangés quand on en a besoin."
-  ],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
   "a22452935c8ff41e": "Apprentissage",

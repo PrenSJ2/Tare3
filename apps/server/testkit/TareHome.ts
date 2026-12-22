@@ -3,6 +3,7 @@
  * the real engine, and tare's own services reading that home.
  */
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as TareCapabilities from "@t3tools/tare-capabilities/TareCapabilities";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
@@ -79,6 +80,7 @@ export const make = Effect.fn("TareHome.make")(function* () {
     home,
     threads: Context.get(services, TareThreads.TareThreads),
     memory: Context.get(services, TareMemory.TareMemory),
+    capabilities: Context.get(services, TareCapabilities.TareCapabilities),
     savePreference,
     registerPythonHooks,
     injections: fs

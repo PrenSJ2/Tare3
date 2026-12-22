@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
 import {
   filterTareMemoryRows,
   filterTareSkills,
@@ -19,7 +20,11 @@ import { Text, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
-import { libraryEnvironmentsAtom, tareLibraryEnvironment } from "../../state/tareLibrary.ts";
+import {
+  libraryEnvironmentsAtom,
+  tareCapabilitiesEnvironment,
+  tareLibraryEnvironment,
+} from "../../state/tareLibrary.ts";
 import { useListBottomPadding } from "../../ui/bottomInsets.ts";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
@@ -27,6 +32,7 @@ import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilterChips, ListMessage } from "../forge/ForgeUI.tsx";
 import { LearningPage } from "./LibraryLearning.tsx";
+import { LibraryShelveUnused } from "./LibraryShelveUnused.tsx";
 import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
 
 type LibraryView = "memory" | "skills" | "learning";
@@ -163,6 +169,53 @@ function MemoryPage(props: {
   );
 }
 
+/** Skills ranked by how well they fit a need, as an agent's own search ranks them. */
+function SkillsByIntent(props: {
+  readonly environmentId: EnvironmentId;
+  readonly words: string;
+  readonly skills: ReadonlyArray<TareSkill>;
+  readonly rowLine: (skill: TareSkill) => string;
+  readonly onOpen: (skill: TareSkill) => void;
+}) {
+  const m = useMessages();
+  // The server records each search, so one is made when asked for and never per keystroke.
+  const lookup = useLibraryQuery(
+    tareCapabilitiesEnvironment.lookup({
+      environmentId: props.environmentId,
+      input: { query: props.words, limit: 20 },
+    }),
+  );
+  if (lookup.data === null) {
+    return (
+      <ListMessage
+        icon="magnifyingglass"
+        title={lookup.error === null ? m(msg("Searching…")) : m(msg("Could not search"))}
+        detail={lookup.error ?? m(msg("One moment."))}
+        {...(lookup.error === null
+          ? {}
+          : { actionLabel: m(msg("Retry")), onAction: lookup.refresh })}
+      />
+    );
+  }
+  const matched = tareSkillsMatching(props.skills, lookup.data.matches);
+  return matched.length === 0 ? (
+    <ListMessage
+      icon="magnifyingglass"
+      title={m(msg("No matches"))}
+      detail={m(msg("No skill or agent fits that."))}
+    />
+  ) : (
+    matched.map((skill) => (
+      <LibraryRow
+        key={skill.id}
+        title={skill.name}
+        line={props.rowLine(skill)}
+        onPress={() => props.onOpen(skill)}
+      />
+    ))
+  );
+}
+
 function SkillsPage(props: {
   readonly environmentId: EnvironmentId;
   readonly query: string;
@@ -172,15 +225,30 @@ function SkillsPage(props: {
   const theme = useTheme();
   const m = useMessages();
   const [showShelved, setShowShelved] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
+  // The words a search by what a skill does was asked for; typing other words ends it.
+  const [asked, setAsked] = useState<string | null>(null);
+  const words = props.query.trim();
+  const byIntent = asked !== null && asked === words;
   const skills = useLibraryQuery(
     tareLibraryEnvironment.skills({ environmentId: props.environmentId, input: {} }),
   );
   const indexed = skills.data?.indexed ?? false;
-  const searching = props.query.trim() !== "";
+  const searching = words !== "";
   const groups =
     skills.data === null
       ? []
       : groupTareSkills(filterTareSkills(skills.data.skills, "all", props.query));
+  const openSkill = (skill: TareSkill) =>
+    navigation.push("LibrarySkill", { environmentId: props.environmentId, skillId: skill.id });
+  const searchByIntent = (
+    <LibraryRow
+      key="by-intent"
+      title={m(msg("Search by what it does"))}
+      line={m(msg("Finds the skills that fit a need, shelved ones included."))}
+      onPress={() => setAsked(words)}
+    />
+  );
   const rowLine = (skill: TareSkill) =>
     [
       tareSkillKind(skill, m),
@@ -207,14 +275,40 @@ function SkillsPage(props: {
             ? {}
             : { actionLabel: m(msg("Retry")), onAction: skills.refresh })}
         />
+      ) : sweeping ? (
+        <LibraryShelveUnused
+          key="sweep"
+          environmentId={props.environmentId}
+          onClose={() => setSweeping(false)}
+        />
+      ) : byIntent ? (
+        [
+          <LibraryRow
+            key="by-name"
+            title={m(msg("Search names instead"))}
+            line={m(msg("Best fits first, shelved skills included."))}
+            onPress={() => setAsked(null)}
+          />,
+          <SkillsByIntent
+            key={`intent:${words}`}
+            environmentId={props.environmentId}
+            words={words}
+            skills={skills.data.skills}
+            rowLine={rowLine}
+            onOpen={openSkill}
+          />,
+        ]
       ) : groups.length === 0 ? (
         searching ? (
-          <ListMessage
-            key="state"
-            icon="magnifyingglass"
-            title={m(msg("No matches"))}
-            detail={m(msg("No skill or agent mentions that."))}
-          />
+          [
+            <ListMessage
+              key="state"
+              icon="magnifyingglass"
+              title={m(msg("No matches"))}
+              detail={m(msg("No skill or agent mentions that."))}
+            />,
+            searchByIntent,
+          ]
         ) : (
           <ListMessage
             key="state"
@@ -236,6 +330,7 @@ function SkillsPage(props: {
               {m(msg("tare has not indexed this machine yet, so use is unknown."))}
             </Text>
           ),
+          searching ? searchByIntent : null,
           ...groups.flatMap((group) => [
             <LibraryGroupHeader
               key={`group:${group.key}`}
@@ -259,15 +354,18 @@ function SkillsPage(props: {
                     title={skill.name}
                     line={rowLine(skill)}
                     {...(skill.needsFix ? { tone: "warning" as const } : {})}
-                    onPress={() =>
-                      navigation.push("LibrarySkill", {
-                        environmentId: props.environmentId,
-                        skillId: skill.id,
-                      })
-                    }
+                    onPress={() => openSkill(skill)}
                   />
                 ))),
           ]),
+          searching ? null : (
+            <LibraryRow
+              key="shelve-unused"
+              title={m(msg("Shelve unused skills…"))}
+              line={m(msg("See which skills were never used, and put them away."))}
+              onPress={() => setSweeping(true)}
+            />
+          ),
         ]
       )}
     </Page>

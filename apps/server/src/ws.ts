@@ -354,6 +354,7 @@ import {
   sameUsageLimitCommandCoverage,
   withUsageLimitsCommands,
 } from "@t3tools/shared/usageLimits";
+import * as TareCapabilities from "./tare/TareCapabilities.ts";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as TareLearner from "./tare/TareLearner.ts";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
@@ -3426,6 +3427,7 @@ const layerWsRpc = (
         const usage = yield* UsageService.UsageService;
         const worktreeSetupTracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
         const projectCloneTracker = yield* ProjectCloneTracker.ProjectCloneTracker;
+        const tareCapabilities = yield* TareCapabilities.TareCapabilities;
         const repositoryIdentityResolver =
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
@@ -4764,6 +4766,13 @@ const layerWsRpc = (
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
           [WS_METHODS.tareLibraryMemory]: () => tareLibrary.listMemory,
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
+          [WS_METHODS.tareCapabilitiesLookup]: (input) => tareCapabilities.lookup(input),
+          [WS_METHODS.tareCapabilitiesShelve]: (input) => tareCapabilities.shelve(input.name),
+          [WS_METHODS.tareCapabilitiesRestore]: (input) =>
+            tareCapabilities.restore({ name: input.name, plugins: true }),
+          [WS_METHODS.tareCapabilitiesShelvePlan]: () => tareCapabilities.shelvePlan,
+          [WS_METHODS.tareCapabilitiesApplyShelvePlan]: (input) =>
+            tareCapabilities.applyShelvePlan(input.ids),
           [WS_METHODS.tareLibraryAttention]: () =>
             tareLibrary.listMemory.pipe(Effect.map(tareMemoryAttention)),
           [WS_METHODS.tareLearningStatus]: () => tareLearner.status,

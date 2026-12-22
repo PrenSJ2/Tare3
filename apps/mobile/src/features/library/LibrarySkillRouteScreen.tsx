@@ -1,25 +1,27 @@
+import { useAtomValue } from "@effect/atom-react";
+import { tareSkillChange } from "@t3tools/client-runtime/state/tare-capabilities";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import { AuthOrchestrationOperateScope, EDITORS, EnvironmentId } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import * as Clipboard from "expo-clipboard";
 import { useGT } from "gt-react-native";
+import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
-import * as Dialog from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { shellEnvironment } from "../../state/shell";
-import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { DetailFacts } from "./LibraryDetail";
 import { SkillDraftActions } from "./LibraryLearning";
+import { useCapabilityChangeOutcome } from "./LibraryShelveUnused";
 import {
   useLibraryDay,
   useSkillKind,
@@ -46,27 +48,39 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
   const skill = skills.data?.skills.find((candidate) => candidate.id === route.params.skillId);
   const indexed = skills.data?.indexed ?? false;
   const draftName = skill === undefined ? null : tareSkillDraftName(skill);
-  const copy = (command: string) =>
-    void Clipboard.setStringAsync(command).catch(() =>
-      Dialog.alert(gt`Could not copy`, gt`Type ${{ command }} instead.`),
-    );
-  // The Python tare moves skills through its own vault, so the phone hands over its command.
-  const command =
-    skill === undefined
+  const shelve = useAtomCommand(tareCapabilitiesEnvironment.shelve);
+  const restore = useAtomCommand(tareCapabilitiesEnvironment.restore);
+  const canChange = useAtomValue(tareCapabilitiesEnvironment.shelve.permissionAtom(environmentId));
+  const changed = useCapabilityChangeOutcome();
+  const [changing, setChanging] = useState(false);
+  const change = skill === undefined ? null : tareSkillChange(skill);
+  const action =
+    skill === undefined || change === null
       ? null
-      : skill.state === "shelved"
+      : change === "shelve"
         ? {
-            // oxlint-disable-next-line t3code/no-untranslated-copy -- a shell command
-            text: `tare activate ${skill.name}`,
-            note: gt`Bring it back with ${{ command: `tare activate ${skill.name}` }} in a terminal on that machine.`,
+            label: gt({ context: "verb, puts a skill away" })`Shelve`,
+            failed: gt`Could not shelve it`,
+            note: gt`Shelving takes it out of what Claude reads on every turn. Agents still find it when a task needs it, and you can restore it here.`,
           }
-        : skill.state === "live" && skill.origin !== "plugin"
+        : change === "restore"
           ? {
-              // oxlint-disable-next-line t3code/no-untranslated-copy -- a shell command
-              text: "tare vault",
-              note: gt`${{ command: "tare vault" }} shows which skills Claude never uses and would be shelved; add ${{ flag: "--apply" }} to shelve them. tare finds shelved skills when they are needed.`,
+              label: gt({ context: "verb, brings a shelved skill back" })`Restore`,
+              failed: gt`Could not restore it`,
+              note: gt`Shelved: Claude does not read it until a task calls for it. Restore it to load it in every session again.`,
             }
-          : null;
+          : {
+              label: gt`Switch plugin on`,
+              failed: gt`Could not switch the plugin on`,
+              note: gt`Its plugin ${{ plugin: skill.plugin ?? "" }} is switched off. Switching it on brings back everything the plugin has.`,
+            };
+  const runChange = async () => {
+    if (skill === undefined || action === null) return;
+    setChanging(true);
+    const target = { environmentId, input: { name: skill.id } };
+    changed(action.failed, change === "shelve" ? await shelve(target) : await restore(target));
+    setChanging(false);
+  };
   return (
     <View className="flex-1 bg-screen">
       <AppBar
@@ -160,10 +174,16 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
                 }
               />
             )}
-            {command === null ? null : (
+            {action === null ? null : (
               <>
-                <Button fullWidth label={gt`Copy command`} onPress={() => copy(command.text)} />
-                <Text className="text-xs text-foreground-muted">{command.note}</Text>
+                <Button
+                  fullWidth
+                  label={action.label}
+                  loading={changing}
+                  disabled={!canChange}
+                  onPress={() => void runChange()}
+                />
+                <Text className="text-xs text-foreground-muted">{action.note}</Text>
               </>
             )}
           </View>

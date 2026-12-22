@@ -1235,6 +1235,42 @@
   "d7aaf1537e10033f": "tare가 배운 내용을 확인하려고 시도함",
   "73a26bc65141ac92": "tare 학습 패스를 시작함",
   "0235aefb6895088d": "tare 학습 패스를 시작하려고 시도함",
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스킬을 ", ["count"], "회 찾았습니다"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스킬 찾기를 ", ["count"], "회 시도했습니다"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["보관한 스킬 ", ["count"], "개를 복원했습니다"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["보관한 스킬 ", ["count"], "개의 복원을 시도했습니다"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -3173,6 +3209,8 @@
       }
     ]
   ],
+  "08119317fea48e93": ["사용 중인 ", ["name"], "이(가) 이것을 호출합니다"],
+  "1c1dd128aefde970": "tare가 항상 유지합니다",
   "33ed9f7af48fc16f": "결정할 교훈",
   "cb8abc72da5011c1": "결정할 스킬 초안",
   "73613e3cd887d1d9": "메모리가 얼마나 맞았는지",
@@ -18577,6 +18615,26 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스킬 ", ["count"], "개를 보관했습니다"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["보관하지 못했습니다: ", ["names"]],
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["보관"],
+        "other": ["스킬 ", ["count"], "개 보관"]
+      }
+    ]
+  ],
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -18602,7 +18660,26 @@
       "v": "v"
     }
   ],
+  "52abc6f87adcdcf9": "안 쓰는 스킬 보관…",
+  "2d2cf83bfb3c905d": "안 쓰는 스킬 보관",
+  "4f2d9890114277cc": "보관하면 Claude가 매 턴 읽는 내용에서 스킬이 빠집니다. 삭제되는 것은 없습니다. 작업에 필요하면 에이전트가 보관한 스킬을 찾아내고, 여기에서 언제든 복원할 수 있습니다.",
+  "b5253ac63976219b": "한 번도 쓰지 않은 스킬을 확인하는 중…",
+  "4c084dce573b7b3c": "tare가 이 머신에서 스킬이 쓰이는 것을 아직 보지 못해, 어떤 스킬이 없어도 되는지 알 수 없습니다. 그때까지는 아무것도 보관하지 않습니다.",
+  "739d92ca3707d666": "보관할 것이 없습니다. 여기 있는 스킬은 모두 쓰이고 있거나, 사용 중인 항목이 호출합니다.",
+  "4eb491aca4083a68": [
+    "사용 안 함 · 매 턴 약 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " 토큰"
+  ],
+  "337c2a9f89cc9acb": "에이전트",
+  "af703c0e52bc0a1c": "쓰지 않았지만 유지",
   "b5bab5010f0aa08e": "Reading skills…",
+  "c647444b7e7a6d91": "하는 일로 검색",
+  "2151f9b3d7e2799b": "이름으로 검색",
+  "d59f02cd19e93af6": "가장 잘 맞는 것부터, 보관한 스킬도 포함합니다.",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
   "a0e705d1e9c22a55": "정정됨",
@@ -18611,6 +18688,19 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "307b59dee779f744": "보관하면 Claude가 매 턴 읽는 내용에서 빠집니다. 작업에 필요하면 에이전트가 찾아내고, 여기에서 복원할 수 있습니다.",
+  "d93e2a5d6f244ecb": "보관됨: 작업에 필요해질 때까지 Claude가 읽지 않습니다. 복원하면 다시 매 세션에 불러옵니다.",
+  "e31de9bde1a25428": [
+    "플러그인 ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "이(가) 꺼져 있습니다. 켜면 플러그인에 든 것이 모두 돌아옵니다."
+  ],
+  "2237e902ad981c25": "보관",
+  "85cee389e8a8b7b0": "복원",
+  "7a4fadfa3a237aef": "플러그인 켜기",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
@@ -18630,26 +18720,6 @@
     }
   ],
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
-  "4527674d5a700491": [
-    "Bring it back with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal."
-  ],
-  "9c74a9aeebaaad2f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal shows which skills Claude never uses and would be shelved; add ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " to shelve them. tare finds shelved skills when they are needed."
-  ],
   "cd5f1b9248f436b6": "규칙 추가",
   "0d4e6bb72d0c92a5": "스킬 설치",
   "5c8c2db87cb832cc": "검토",

@@ -43,6 +43,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.tareLibraryConfirm]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryArchive]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeep]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesShelve]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesRestore]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesApplyShelvePlan]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeepRevised]: AuthSettingsWriteScope,
   // A pass writes memory agents read; a lesson becomes an instruction and a draft a skill.
   [WS_METHODS.tareLearningRunNow]: AuthSettingsWriteScope,

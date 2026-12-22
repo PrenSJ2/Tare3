@@ -1366,6 +1366,46 @@
   "d7aaf1537e10033f": "Se intentó revisar lo que aprendió tare",
   "73a26bc65141ac92": "Se inició una pasada de aprendizaje de tare",
   "0235aefb6895088d": "Se intentó iniciar una pasada de aprendizaje de tare",
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Buscó una skill ", ["count"], " vez"],
+        "other": ["Buscó una skill ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó buscar una skill ", ["count"], " vez"],
+        "other": ["Intentó buscar una skill ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Restauró ", ["count"], " skill archivada"],
+        "other": ["Restauró ", ["count"], " skills archivadas"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó restaurar ", ["count"], " skill archivada"],
+        "other": ["Intentó restaurar ", ["count"], " skills archivadas"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -3545,6 +3585,8 @@
       }
     ]
   ],
+  "08119317fea48e93": [["name"], ", que usas, la llama"],
+  "1c1dd128aefde970": "tare siempre la conserva",
   "33ed9f7af48fc16f": "Lecciones por decidir",
   "cb8abc72da5011c1": "Borradores de skills por decidir",
   "73613e3cd887d1d9": "Cómo resistió la memoria",
@@ -19583,6 +19625,28 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill archivada"],
+        "other": [["count"], " skills archivadas"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["No se pudo archivar: ", ["names"]],
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["Archivar"],
+        "one": ["Archivar ", ["count"], " skill"],
+        "other": ["Archivar ", ["count"], " skills"]
+      }
+    ]
+  ],
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -19608,7 +19672,26 @@
       "v": "v"
     }
   ],
+  "52abc6f87adcdcf9": "Archivar las no usadas…",
+  "2d2cf83bfb3c905d": "Archivar skills no usadas",
+  "4f2d9890114277cc": "Archivar saca una skill de lo que Claude lee en cada turno. No se borra nada: los agentes siguen encontrando una skill archivada cuando una tarea la necesita, y puedes restaurar cualquiera aquí.",
+  "b5253ac63976219b": "Comprobando qué skills no se han usado nunca…",
+  "4c084dce573b7b3c": "tare aún no ha visto usar ninguna skill en esta máquina, así que no puede saber de cuáles prescindes. No se archiva nada hasta que lo vea.",
+  "739d92ca3707d666": "Nada que archivar: todas las skills de aquí se usan, o las llama algo que usas.",
+  "4eb491aca4083a68": [
+    "Nunca usadas · unos ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " tokens en cada turno"
+  ],
+  "337c2a9f89cc9acb": "agente",
+  "af703c0e52bc0a1c": "Nunca usadas, y se conservan",
   "b5bab5010f0aa08e": "Reading skills…",
+  "c647444b7e7a6d91": "Buscar por lo que hace",
+  "2151f9b3d7e2799b": "Buscar por nombre",
+  "d59f02cd19e93af6": "Las que mejor encajan primero, incluidas las archivadas.",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
   "a0e705d1e9c22a55": "corregida",
@@ -19617,6 +19700,19 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "307b59dee779f744": "Archivarla la saca de lo que Claude lee en cada turno. Los agentes la siguen encontrando cuando una tarea la necesita, y puedes restaurarla aquí.",
+  "d93e2a5d6f244ecb": "Archivada: Claude no la lee hasta que una tarea la pide. Restáurala para que vuelva a cargarse en cada sesión.",
+  "e31de9bde1a25428": [
+    "Su plugin ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " está desactivado. Activarlo recupera todo lo que el plugin contiene."
+  ],
+  "2237e902ad981c25": "Archivar",
+  "85cee389e8a8b7b0": "Restaurar",
+  "7a4fadfa3a237aef": "Activar el plugin",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
@@ -19636,26 +19732,6 @@
     }
   ],
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
-  "4527674d5a700491": [
-    "Bring it back with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal."
-  ],
-  "9c74a9aeebaaad2f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal shows which skills Claude never uses and would be shelved; add ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " to shelve them. tare finds shelved skills when they are needed."
-  ],
   "cd5f1b9248f436b6": "Añadir regla",
   "0d4e6bb72d0c92a5": "Instalar skill",
   "5c8c2db87cb832cc": "Revisar",

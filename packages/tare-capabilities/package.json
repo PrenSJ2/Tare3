@@ -7,6 +7,10 @@
       "types": "./src/TareCapabilities.ts",
       "import": "./src/TareCapabilities.ts"
     },
+    "./activate": {
+      "types": "./src/activate.ts",
+      "import": "./src/activate.ts"
+    },
     "./frontmatter": {
       "types": "./src/frontmatter.ts",
       "import": "./src/frontmatter.ts"
@@ -23,6 +27,10 @@
       "types": "./src/scan.ts",
       "import": "./src/scan.ts"
     },
+    "./shelve": {
+      "types": "./src/shelve.ts",
+      "import": "./src/shelve.ts"
+    },
     "./store": {
       "types": "./src/store.ts",
       "import": "./src/store.ts"
@@ -30,6 +38,10 @@
     "./tag": {
       "types": "./src/tag.ts",
       "import": "./src/tag.ts"
+    },
+    "./walk": {
+      "types": "./src/walk.ts",
+      "import": "./src/walk.ts"
     },
     "./vault": {
       "types": "./src/vault.ts",

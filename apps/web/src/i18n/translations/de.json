@@ -1371,6 +1371,46 @@
   "d7aaf1537e10033f": "Versucht zu prüfen, was tare gelernt hat",
   "73a26bc65141ac92": "Einen Lerndurchlauf von tare gestartet",
   "0235aefb6895088d": "Versucht, einen Lerndurchlauf von tare zu starten",
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Mal nach einem Skill gesucht"],
+        "other": [["count"], " Mal nach einem Skill gesucht"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Mal versucht, nach einem Skill zu suchen"],
+        "other": [["count"], " Mal versucht, nach einem Skill zu suchen"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weggelegten Skill zurückgeholt"],
+        "other": [["count"], " weggelegte Skills zurückgeholt"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " weggelegten Skill zurückzuholen"],
+        "other": ["Versucht, ", ["count"], " weggelegte Skills zurückzuholen"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -3586,6 +3626,8 @@
       }
     ]
   ],
+  "08119317fea48e93": ["Wird von ", ["name"], " aufgerufen, den du nutzt"],
+  "1c1dd128aefde970": "tare behält ihn immer",
   "33ed9f7af48fc16f": "Lektionen zur Entscheidung",
   "cb8abc72da5011c1": "Skill-Entwürfe zur Entscheidung",
   "73613e3cd887d1d9": "Wie sich das Gedächtnis bewährt hat",
@@ -19645,6 +19687,28 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Skill weggelegt"],
+        "other": [["count"], " Skills weggelegt"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["Nicht weggelegt: ", ["names"]],
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["Weglegen"],
+        "one": [["count"], " Skill weglegen"],
+        "other": [["count"], " Skills weglegen"]
+      }
+    ]
+  ],
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -19670,7 +19734,26 @@
       "v": "v"
     }
   ],
+  "52abc6f87adcdcf9": "Ungenutzte weglegen…",
+  "2d2cf83bfb3c905d": "Ungenutzte Skills weglegen",
+  "4f2d9890114277cc": "Weglegen nimmt einen Skill aus dem, was Claude bei jeder Anfrage liest. Gelöscht wird nichts: Agenten finden einen weggelegten Skill weiterhin, wenn eine Aufgabe ihn braucht, und du kannst jeden hier zurückholen.",
+  "b5253ac63976219b": "Prüfe, welche Skills nie genutzt wurden…",
+  "4c084dce573b7b3c": "tare hat auf diesem Rechner noch keinen Skill im Einsatz gesehen und kann daher nicht sagen, auf welche du verzichten kannst. Bis dahin wird nichts weggelegt.",
+  "739d92ca3707d666": "Nichts wegzulegen: Jeder Skill hier wird genutzt oder von etwas aufgerufen, das du nutzt.",
+  "4eb491aca4083a68": [
+    "Nie genutzt · etwa ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Tokens bei jeder Anfrage"
+  ],
+  "337c2a9f89cc9acb": "Agent",
+  "af703c0e52bc0a1c": "Nie genutzt und behalten",
   "b5bab5010f0aa08e": "Reading skills…",
+  "c647444b7e7a6d91": "Nach Funktion suchen",
+  "2151f9b3d7e2799b": "Stattdessen Namen durchsuchen",
+  "d59f02cd19e93af6": "Beste Treffer zuerst, weggelegte Skills eingeschlossen.",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
   "a0e705d1e9c22a55": "korrigiert",
@@ -19679,6 +19762,19 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "307b59dee779f744": "Weglegen nimmt ihn aus dem, was Claude bei jeder Anfrage liest. Agenten finden ihn weiterhin, wenn eine Aufgabe ihn braucht, und du kannst ihn hier zurückholen.",
+  "d93e2a5d6f244ecb": "Weggelegt: Claude liest ihn erst, wenn eine Aufgabe ihn verlangt. Hole ihn zurück, damit er wieder in jeder Sitzung geladen wird.",
+  "e31de9bde1a25428": [
+    "Sein Plugin ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ist ausgeschaltet. Einschalten bringt alles zurück, was das Plugin enthält."
+  ],
+  "2237e902ad981c25": "Weglegen",
+  "85cee389e8a8b7b0": "Zurückholen",
+  "7a4fadfa3a237aef": "Plugin einschalten",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
@@ -19698,26 +19794,6 @@
     }
   ],
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
-  "4527674d5a700491": [
-    "Bring it back with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal."
-  ],
-  "9c74a9aeebaaad2f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal shows which skills Claude never uses and would be shelved; add ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " to shelve them. tare finds shelved skills when they are needed."
-  ],
   "cd5f1b9248f436b6": "Regel hinzufügen",
   "0d4e6bb72d0c92a5": "Skill installieren",
   "5c8c2db87cb832cc": "Prüfen",

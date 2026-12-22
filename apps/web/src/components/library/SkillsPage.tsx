@@ -1,18 +1,42 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  tareShelveKeptReason,
+  tareShelveOutcome,
+  tareShelvePlanView,
+  tareSkillChange,
+  tareSkillsMatching,
+} from "@t3tools/client-runtime/state/tare-capabilities";
 import {
   filterTareSkills,
   tareSkillFilterFromKey,
+  type TareSkillFilter,
 } from "@t3tools/client-runtime/state/tare-library";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
-import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
+import type { EnvironmentId, TareSkill, TareSkillList } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BlocksIcon } from "lucide-react";
 import { AsyncResult } from "effect/reactivity";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
-import { useContext, type ReactNode } from "react";
+import { useContext, useState, type ReactNode } from "react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
+import {
+  Dialog,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "~/components/ui/dialog";
 import {
   Empty,
   EmptyContent,
@@ -29,8 +53,11 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import { Spinner } from "~/components/ui/spinner";
+import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { formatEnvironmentQueryError } from "~/state/query";
-import { tareLibraryEnvironment } from "~/state/tareLibrary";
+import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "~/state/tareLibrary";
+import { useAtomCommand } from "~/state/use-atom-command";
 
 import { SkillDraftActions } from "./learningActions";
 import { formatLibraryDay } from "./libraryFormat";
@@ -108,9 +135,138 @@ function SkillsLibrary({
   const query = tareLibraryEnvironment.skills({ environmentId, input: {} });
   const result = useAtomValue(query);
   const list = AsyncResult.getOrElse(result, () => null);
-  const skills = list?.skills ?? [];
   const filter = tareSkillFilterFromKey(search.filter);
-  const shown = filterTareSkills(skills, filter, search.q ?? "");
+  // The words a search by what a skill does was asked for; typing other words ends it.
+  const [asked, setAsked] = useState<string | null>(null);
+  const words = (search.q ?? "").trim();
+  const view = { environmentId, environments, search, onSearchChange, filter };
+  if (list === null) {
+    return (
+      <SkillsView {...view} list={null} shown={[]}>
+        {result._tag === "Failure" ? (
+          <SkillsEmpty>
+            <p className="text-sm text-destructive">
+              {formatEnvironmentQueryError(result.cause, resolve)}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => registry.refresh(query)}>
+              <T>Retry</T>
+            </Button>
+          </SkillsEmpty>
+        ) : (
+          <p className="p-4 text-sm text-muted-foreground">
+            <T>Reading skills…</T>
+          </p>
+        )}
+      </SkillsView>
+    );
+  }
+  if (asked !== null && asked === words) {
+    return (
+      <SkillsByIntent {...view} list={list} words={words} onNameSearch={() => setAsked(null)} />
+    );
+  }
+  return (
+    <SkillsView
+      {...view}
+      list={list}
+      shown={filterTareSkills(list.skills, filter, words)}
+      note={
+        words === "" ? null : (
+          <Button variant="outline" size="sm" onClick={() => setAsked(words)}>
+            <T>Search by what it does</T>
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+interface SkillsViewProps {
+  readonly environmentId: EnvironmentId;
+  readonly environments: ReturnType<typeof useLibraryEnvironment>["environments"];
+  readonly search: LibrarySearch;
+  readonly onSearchChange: (patch: Partial<LibrarySearch>) => void;
+  readonly filter: TareSkillFilter;
+}
+
+/** Skills ranked by how well they fit a need, as an agent's own search ranks them. */
+function SkillsByIntent({
+  list,
+  words,
+  onNameSearch,
+  ...view
+}: SkillsViewProps & {
+  readonly list: TareSkillList;
+  readonly words: string;
+  readonly onNameSearch: () => void;
+}) {
+  const resolve = useMessages();
+  const registry = useContext(RegistryContext);
+  const lookup = tareCapabilitiesEnvironment.lookup({
+    environmentId: view.environmentId,
+    input: { query: words, limit: 20 },
+  });
+  const result = useAtomValue(lookup);
+  const found = AsyncResult.getOrElse(result, () => null);
+  const matched = found === null ? [] : tareSkillsMatching(list.skills, found.matches);
+  const back = (
+    <Button variant="ghost" size="sm" onClick={onNameSearch}>
+      <T>Search names instead</T>
+    </Button>
+  );
+  return (
+    <SkillsView
+      {...view}
+      list={list}
+      // The chip still narrows the list; the order stays the search's.
+      shown={matched.filter((skill) => filterTareSkills([skill], view.filter, "").length > 0)}
+      note={
+        <>
+          <span className="text-sm text-muted-foreground">
+            <T>Best fits first, shelved skills included.</T>
+          </span>
+          {back}
+        </>
+      }
+    >
+      {found !== null ? null : result._tag === "Failure" ? (
+        <SkillsEmpty>
+          <p className="text-sm text-destructive">
+            {formatEnvironmentQueryError(result.cause, resolve)}
+          </p>
+          <Button variant="outline" size="sm" onClick={() => registry.refresh(lookup)}>
+            <T>Retry</T>
+          </Button>
+        </SkillsEmpty>
+      ) : (
+        <p className="p-4 text-sm text-muted-foreground">
+          <T>Searching…</T>
+        </p>
+      )}
+    </SkillsView>
+  );
+}
+
+/** The page around a list of skills. `children` stands in for the table while there is none. */
+function SkillsView({
+  environmentId,
+  environments,
+  search,
+  onSearchChange,
+  filter,
+  list,
+  shown,
+  note = null,
+  children = null,
+}: SkillsViewProps & {
+  readonly list: TareSkillList | null;
+  readonly shown: ReadonlyArray<TareSkill>;
+  readonly note?: ReactNode;
+  readonly children?: ReactNode;
+}) {
+  const [sweeping, setSweeping] = useState(false);
+  const canChange = useAtomValue(tareCapabilitiesEnvironment.shelve.permissionAtom(environmentId));
+  const skills = list?.skills ?? [];
   const selected = shown.find((skill) => skill.id === search.item) ?? shown[0] ?? null;
   const needsAFix = skills.filter((skill) => skill.needsFix).length;
   const drafts = skills.filter((skill) => skill.state === "draft").length;
@@ -140,22 +296,8 @@ function SkillsLibrary({
       : []),
   ];
   const table =
-    list === null ? (
-      result._tag === "Failure" ? (
-        <SkillsEmpty>
-          <p className="text-sm text-destructive">
-            {formatEnvironmentQueryError(result.cause, resolve)}
-          </p>
-          <Button variant="outline" size="sm" onClick={() => registry.refresh(query)}>
-            <T>Retry</T>
-          </Button>
-        </SkillsEmpty>
-      ) : (
-        <p className="p-4 text-sm text-muted-foreground">
-          <T>Reading skills…</T>
-        </p>
-      )
-    ) : shown.length === 0 ? (
+    children ??
+    (list === null ? null : shown.length === 0 ? (
       skills.length > 0 ? (
         <LibraryNoMatches
           onShowAll={() => onSearchChange({ filter: undefined, q: undefined, item: undefined })}
@@ -170,7 +312,7 @@ function SkillsLibrary({
         selectedId={selected?.id ?? null}
         onSelect={(id) => onSearchChange({ item: id })}
       />
-    );
+    ));
   return (
     <LibraryShell
       view="skills"
@@ -180,9 +322,32 @@ function SkillsLibrary({
       chips={chips}
       filter={filter}
       onSearchChange={onSearchChange}
-      table={table}
+      table={
+        <div className="flex flex-col gap-3">
+          {list === null ? null : (
+            <div className="flex min-h-8 flex-wrap items-center gap-2">
+              {note}
+              <div className="flex-1" />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!canChange}
+                onClick={() => setSweeping(true)}
+              >
+                <T context="button, opens a preview of the skills that are never used">
+                  Shelve unused…
+                </T>
+              </Button>
+            </div>
+          )}
+          {table}
+          {sweeping ? (
+            <ShelveUnusedDialog environmentId={environmentId} onClose={() => setSweeping(false)} />
+          ) : null}
+        </div>
+      }
       detail={
-        selected === null ? null : (
+        selected === null || children !== null ? null : (
           <SkillDetail
             key={selected.id}
             environmentId={environmentId}
@@ -192,6 +357,197 @@ function SkillsLibrary({
         )
       }
     />
+  );
+}
+
+/** A refused change says why: the server's reason (pinned, a name in the way) is the useful part. */
+function useChangeOutcome() {
+  const gt = useGT();
+  const m = useMessages();
+  return (result: AtomCommandResult<unknown, unknown>) => {
+    if (result._tag === "Success") return true;
+    if (!isAtomCommandInterrupted(result)) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Action failed`,
+          description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
+        }),
+      );
+    }
+    return false;
+  };
+}
+
+function ShelveUnusedDialog({
+  environmentId,
+  onClose,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly onClose: () => void;
+}) {
+  const gt = useGT();
+  const resolve = useMessages();
+  const registry = useContext(RegistryContext);
+  const query = tareCapabilitiesEnvironment.shelvePlan({ environmentId, input: {} });
+  const result = useAtomValue(query);
+  const plan = AsyncResult.getOrElse(result, () => null);
+  const apply = useAtomCommand(tareCapabilitiesEnvironment.applyShelvePlan);
+  const changed = useChangeOutcome();
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const view = plan === null ? null : tareShelvePlanView(plan);
+  const picked = view === null ? [] : view.unused.filter((item) => !left.has(item.id));
+  const shelve = async () => {
+    setBusy(true);
+    const outcome = await apply({ environmentId, input: { ids: picked.map((item) => item.id) } });
+    setBusy(false);
+    if (outcome._tag !== "Success") {
+      changed(outcome);
+      return;
+    }
+    const { shelved, failed } = tareShelveOutcome(outcome.value);
+    toastManager.add(
+      stackedThreadToast({
+        type: failed.length > 0 ? "warning" : "success",
+        title: gt`${plural(
+          { count: shelved },
+          {
+            one: part`Shelved ${{ count: shelved }} skill`,
+            other: part`Shelved ${{ count: shelved }} skills`,
+          },
+        )}`,
+        description:
+          failed.length > 0
+            ? gt`Could not shelve ${{ names: failed.map((item) => item.name).join(", ") }}`
+            : undefined,
+      }),
+    );
+    onClose();
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <DialogPopup showCloseButton={!busy}>
+        <DialogHeader>
+          <DialogTitle>
+            <T>Shelve unused skills</T>
+          </DialogTitle>
+          <DialogDescription>
+            <T>
+              Shelving takes a skill out of what Claude reads on every turn. Nothing is deleted:
+              agents still find a shelved skill when a task needs it, and you can restore any of
+              them here.
+            </T>
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          {view === null || plan === null ? (
+            result._tag === "Failure" ? (
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-sm text-destructive">
+                  {formatEnvironmentQueryError(result.cause, resolve)}
+                </p>
+                <Button variant="outline" size="sm" onClick={() => registry.refresh(query)}>
+                  <T>Retry</T>
+                </Button>
+              </div>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner size="xs" /> <T>Checking which skills were never used…</T>
+              </p>
+            )
+          ) : !plan.usageEvidence ? (
+            <p className="text-sm">
+              <T>
+                tare has not seen any skill used on this machine yet, so it cannot tell which ones
+                you do without. Nothing is shelved until it has.
+              </T>
+            </p>
+          ) : view.unused.length === 0 ? (
+            <p className="text-sm">
+              <T>Nothing to shelve: every skill here is used, or something you use calls it.</T>
+            </p>
+          ) : (
+            <ShelvePlanSection
+              title={
+                <T>
+                  Never used · about <Var>{view.tokens.toLocaleString()}</Var> tokens on every turn
+                </T>
+              }
+            >
+              {view.unused.map((item) => (
+                <label key={item.id} className="flex items-center gap-2.5 py-1 text-sm">
+                  <Checkbox
+                    checked={!left.has(item.id)}
+                    disabled={busy}
+                    onCheckedChange={(checked) => {
+                      const next = new Set(left);
+                      if (checked) next.delete(item.id);
+                      else next.add(item.id);
+                      setLeft(next);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  {item.kind === "agent" ? (
+                    <span className="text-xs text-muted-foreground">
+                      <T context="a Claude Code subagent">agent</T>
+                    </span>
+                  ) : null}
+                </label>
+              ))}
+            </ShelvePlanSection>
+          )}
+          {view !== null && plan?.usageEvidence && view.kept.length > 0 ? (
+            <ShelvePlanSection title={<T>Never used, and kept</T>}>
+              {view.kept.map((item) => (
+                <div key={item.id} className="flex items-baseline gap-2.5 py-1 text-sm">
+                  <span className="min-w-0 truncate">{item.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                    {tareShelveKeptReason(item, resolve)}
+                  </span>
+                </div>
+              ))}
+            </ShelvePlanSection>
+          ) : null}
+        </DialogPanel>
+        <DialogFooter>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
+            <T>Cancel</T>
+          </Button>
+          <Button disabled={busy || picked.length === 0 || !plan?.usageEvidence} onClick={shelve}>
+            {busy ? <Spinner size="xs" /> : null}{" "}
+            {gt`${plural(
+              { count: picked.length },
+              {
+                "=0": "Shelve",
+                one: part`Shelve ${{ count: picked.length }} skill`,
+                other: part`Shelve ${{ count: picked.length }} skills`,
+              },
+            )}`}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+function ShelvePlanSection({
+  title,
+  children,
+}: {
+  readonly title: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-1">
+      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      <div className="flex flex-col">{children}</div>
+    </section>
   );
 }
 
@@ -317,6 +673,60 @@ function SkillsTable({
   );
 }
 
+function SkillChange({
+  environmentId,
+  skill,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly skill: TareSkill;
+}) {
+  const change = tareSkillChange(skill);
+  const shelve = useAtomCommand(tareCapabilitiesEnvironment.shelve);
+  const restore = useAtomCommand(tareCapabilitiesEnvironment.restore);
+  const canChange = useAtomValue(tareCapabilitiesEnvironment.shelve.permissionAtom(environmentId));
+  const changed = useChangeOutcome();
+  const [busy, setBusy] = useState(false);
+  if (change === null) return null;
+  const run = async () => {
+    setBusy(true);
+    const target = { environmentId, input: { name: skill.id } };
+    changed(change === "shelve" ? await shelve(target) : await restore(target));
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <p className="text-xs text-muted-foreground">
+        {change === "shelve" ? (
+          <T>
+            Shelving takes it out of what Claude reads on every turn. Agents still find it when a
+            task needs it, and you can restore it here.
+          </T>
+        ) : change === "restore" ? (
+          <T>
+            Shelved: Claude does not read it until a task calls for it. Restore it to load it in
+            every session again.
+          </T>
+        ) : (
+          <T>
+            Its plugin <Var>{skill.plugin}</Var> is switched off. Switching it on brings back
+            everything the plugin has.
+          </T>
+        )}
+      </p>
+      <Button size="sm" variant="outline" disabled={!canChange || busy} onClick={run}>
+        {busy ? <Spinner size="xs" /> : null}{" "}
+        {change === "shelve" ? (
+          <T context="verb, puts a skill away">Shelve</T>
+        ) : change === "restore" ? (
+          <T context="verb, brings a shelved skill back">Restore</T>
+        ) : (
+          <T>Switch plugin on</T>
+        )}
+      </Button>
+    </div>
+  );
+}
+
 function SkillDetail({
   environmentId,
   skill,
@@ -379,21 +789,7 @@ function SkillDetail({
       {draftName === null ? null : (
         <SkillDraftActions environmentId={environmentId} name={draftName} />
       )}
-      {skill.state === "shelved" ? (
-        <p className="text-xs text-muted-foreground">
-          <T>
-            Bring it back with <Var>{`tare activate ${skill.name}`}</Var> in a terminal.
-          </T>
-        </p>
-      ) : skill.state === "live" && skill.origin !== "plugin" ? (
-        <p className="text-xs text-muted-foreground">
-          <T>
-            <Var>{"tare vault"}</Var> in a terminal shows which skills Claude never uses and would
-            be shelved; add <Var>{"--apply"}</Var> to shelve them. tare finds shelved skills when
-            they are needed.
-          </T>
-        </p>
-      ) : null}
+      <SkillChange environmentId={environmentId} skill={skill} />
     </div>
   );
 }

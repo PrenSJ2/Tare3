@@ -10,10 +10,10 @@ import type * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
 
 import { decodeUtf8, estTokens, type Frontmatter, parse } from "./frontmatter.ts";
-import { compareParts, isRecord, parseJson, repr, truthy } from "./python.ts";
+import { compareParts, isRecord, parseJson, repr, splitSuffix, truthy } from "./python.ts";
 import * as Store from "./store.ts";
 import * as Vault from "./vault.ts";
-import { CapabilityScanError, exists, isSymlink, typeOf, walk } from "./walk.ts";
+import { CapabilityScanError, exists, isSymlink, resolveLoose, typeOf, walk } from "./walk.ts";
 
 type NodeKind = "skill" | "agent";
 type Origin = "user-authored" | "plugin" | "external-tool";
@@ -39,8 +39,6 @@ interface NodeRow extends Found {
   readonly state: NodeState;
 }
 
-const MAX_SYMLINK_HOPS = 40;
-
 const OS_ERRORS: Record<string, string> = {
   ENOENT: "[Errno 2] No such file or directory",
   EACCES: "[Errno 13] Permission denied",
@@ -55,50 +53,8 @@ const osErrorText = (error: PlatformError.PlatformError, file: string) => {
   return `${OS_ERRORS[code] ?? (code || error.reason._tag)}: ${repr(file)}`;
 };
 
-/** `Path.stem` and `Path.suffix`: a leading or trailing dot is not a suffix. */
-const splitSuffix = (name: string) => {
-  const at = name.lastIndexOf(".");
-  return at > 0 && at < name.length - 1
-    ? { stem: name.slice(0, at), suffix: name.slice(at) }
-    : { stem: name, suffix: "" };
-};
-
 const isWithin = (path: Path.Path, target: string, root: string) =>
   target === root || target.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
-
-/**
- * `Path.resolve(strict=False)`: every link followed the way the kernel does, and the part of the
- * path that is not there kept as written, so a link whose target was removed still says where it
- * pointed. Null for a loop. `FileSystem.realPath` cannot do this: it fails on a missing target.
- */
-const resolveLoose = Effect.fn("TareCapabilities.resolveLoose")(function* (start: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const absolute = path.resolve(start);
-  let current = path.parse(absolute).root;
-  const pending = absolute.slice(current.length).split(path.sep).toReversed();
-  let hops = 0;
-  while (pending.length > 0) {
-    const part = pending.pop()!;
-    if (part === "" || part === ".") continue;
-    if (part === "..") {
-      current = path.dirname(current);
-      continue;
-    }
-    const next = path.join(current, part);
-    const link = yield* fs.readLink(next).pipe(Effect.option);
-    if (link._tag === "None") {
-      current = next;
-      continue;
-    }
-    hops += 1;
-    if (hops > MAX_SYMLINK_HOPS) return null;
-    const targetRoot = path.isAbsolute(link.value) ? path.parse(link.value).root : "";
-    if (targetRoot) current = targetRoot;
-    pending.push(...link.value.slice(targetRoot.length).split(path.sep).toReversed());
-  }
-  return current;
-});
 
 interface Loaded {
   readonly frontmatter: Frontmatter | null;
@@ -164,7 +120,16 @@ const dangling = (info: Found): Found => ({
 /** The entries of a folder tare scans, sorted; none when the folder is not there. */
 const listFolder = Effect.fn("TareCapabilities.listFolder")(function* (folder: string) {
   const fs = yield* FileSystem.FileSystem;
-  if ((yield* typeOf(folder)) !== "Directory") return [];
+  // Only a folder that is not there is empty: one that cannot be read would prune its live rows.
+  const info = yield* fs.stat(folder).pipe(
+    Effect.catchTags({
+      PlatformError: (cause) =>
+        cause.reason._tag === "NotFound"
+          ? Effect.succeed(null)
+          : Effect.fail(new CapabilityScanError({ path: folder, cause })),
+    }),
+  );
+  if (info?.type !== "Directory") return [];
   const names = yield* fs
     .readDirectory(folder)
     .pipe(Effect.mapError((cause) => new CapabilityScanError({ path: folder, cause })));

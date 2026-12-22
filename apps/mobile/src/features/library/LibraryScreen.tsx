@@ -1,3 +1,4 @@
+import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
 import {
   filterTareMemoryRows,
   filterTareSkills,
@@ -27,8 +28,9 @@ import { cn } from "../../lib/cn";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { tareLearningEnvironment } from "../../state/tareLearning";
-import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { LearningList } from "./LibraryLearning";
+import { LibraryShelveUnused } from "./LibraryShelveUnused";
 import {
   useMemoryRowLine,
   useSkillKind,
@@ -196,8 +198,22 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const kindLabel = useSkillKind();
   const describeUse = useSkillUse();
   const [showShelved, setShowShelved] = useState(false);
+  const [sweeping, setSweeping] = useState(false);
+  // The words a search by what a skill does was asked for; typing other words ends it.
+  const [asked, setAsked] = useState<string | null>(null);
+  const words = props.query.trim();
+  const byIntent = asked !== null && asked === words;
   const skills = useEnvironmentQuery(
     tareLibraryEnvironment.skills({ environmentId: props.environmentId, input: {} }),
+  );
+  // The server records each search, so one is made when asked for and never per keystroke.
+  const lookup = useEnvironmentQuery(
+    byIntent
+      ? tareCapabilitiesEnvironment.lookup({
+          environmentId: props.environmentId,
+          input: { query: words, limit: 20 },
+        })
+      : null,
   );
   if (skills.data === null) {
     return (
@@ -209,16 +225,31 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
       />
     );
   }
+  if (sweeping) {
+    return (
+      <LibraryShelveUnused environmentId={props.environmentId} onClose={() => setSweeping(false)} />
+    );
+  }
   const { indexed } = skills.data;
-  const searching = props.query.trim() !== "";
+  const searching = words !== "";
   const groups = groupTareSkills(filterTareSkills(skills.data.skills, "all", props.query));
-  if (groups.length === 0) {
+  const searchByIntent = (
+    <LibraryRow
+      title={gt`Search by what it does`}
+      line={gt`Finds the skills that fit a need, shelved ones included.`}
+      onPress={() => setAsked(words)}
+    />
+  );
+  if (groups.length === 0 && !byIntent) {
     return searching ? (
-      <EmptyState
-        variant="plain"
-        title={gt`No matches`}
-        detail={gt`No skill or agent mentions that.`}
-      />
+      <>
+        <EmptyState
+          variant="plain"
+          title={gt`No matches`}
+          detail={gt`No skill or agent mentions that.`}
+        />
+        {searchByIntent}
+      </>
     ) : (
       <EmptyState
         variant="plain"
@@ -242,6 +273,42 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
         skillId: skill.id,
       }),
     );
+  if (byIntent) {
+    const matched =
+      lookup.data === null ? [] : tareSkillsMatching(skills.data.skills, lookup.data.matches);
+    return (
+      <>
+        <LibraryRow
+          title={gt`Search names instead`}
+          line={gt`Best fits first, shelved skills included.`}
+          onPress={() => setAsked(null)}
+        />
+        {lookup.data === null ? (
+          <EmptyState
+            variant="plain"
+            title={lookup.error === null ? gt`Searching…` : gt`Could not search`}
+            detail={lookup.error ?? gt`One moment.`}
+            {...(lookup.error === null ? {} : { actionLabel: gt`Retry`, onAction: lookup.refresh })}
+          />
+        ) : matched.length === 0 ? (
+          <EmptyState
+            variant="plain"
+            title={gt`No matches`}
+            detail={gt`No skill or agent fits that.`}
+          />
+        ) : (
+          matched.map((skill) => (
+            <LibraryRow
+              key={skill.id}
+              title={skill.name}
+              line={rowLine(skill)}
+              onPress={() => openSkill(skill)}
+            />
+          ))
+        )}
+      </>
+    );
+  }
   return (
     <>
       {indexed ? null : (
@@ -249,6 +316,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
           {gt`tare has not indexed this machine yet, so use is unknown.`}
         </Text>
       )}
+      {searching ? searchByIntent : null}
       {groups.map((group) => {
         // Shelved skills are many and rarely wanted; a search still finds them.
         const folded = group.key === "shelved" && !searching && !showShelved;
@@ -279,6 +347,13 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
           </Group>
         );
       })}
+      {searching ? null : (
+        <LibraryRow
+          title={gt`Shelve unused skills…`}
+          line={gt`See which skills were never used, and put them away.`}
+          onPress={() => setSweeping(true)}
+        />
+      )}
     </>
   );
 }

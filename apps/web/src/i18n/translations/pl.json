@@ -1555,6 +1555,54 @@
   "d7aaf1537e10033f": "Próbowano sprawdzić, czego nauczył się tare",
   "73a26bc65141ac92": "Uruchomiono przebieg nauki tare",
   "0235aefb6895088d": "Próbowano uruchomić przebieg nauki tare",
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Szukano skilla ", ["count"], " razy"],
+        "many": ["Szukano skilla ", ["count"], " razy"],
+        "one": ["Szukano skilla ", ["count"], " raz"],
+        "other": ["Szukano skilla ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano szukać skilla ", ["count"], " razy"],
+        "many": ["Próbowano szukać skilla ", ["count"], " razy"],
+        "one": ["Próbowano szukać skilla ", ["count"], " raz"],
+        "other": ["Próbowano szukać skilla ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Przywrócono ", ["count"], " odłożone skille"],
+        "many": ["Przywrócono ", ["count"], " odłożonych skilli"],
+        "one": ["Przywrócono ", ["count"], " odłożony skill"],
+        "other": ["Przywrócono ", ["count"], " odłożonego skilla"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano przywrócić ", ["count"], " odłożone skille"],
+        "many": ["Próbowano przywrócić ", ["count"], " odłożonych skilli"],
+        "one": ["Próbowano przywrócić ", ["count"], " odłożony skill"],
+        "other": ["Próbowano przywrócić ", ["count"], " odłożonego skilla"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -4217,6 +4265,8 @@
       }
     ]
   ],
+  "08119317fea48e93": ["Wywołuje go ", ["name"], ", którego używasz"],
+  "1c1dd128aefde970": "tare zawsze go zostawia",
   "33ed9f7af48fc16f": "Lekcje do decyzji",
   "cb8abc72da5011c1": "Szkice skilli do decyzji",
   "73613e3cd887d1d9": "Jak sprawdziła się pamięć",
@@ -21077,6 +21127,32 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Odłożono ", ["count"], " skille"],
+        "many": ["Odłożono ", ["count"], " skilli"],
+        "one": ["Odłożono ", ["count"], " skill"],
+        "other": ["Odłożono ", ["count"], " skilla"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["Nie udało się odłożyć: ", ["names"]],
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["Odłóż"],
+        "few": ["Odłóż ", ["count"], " skille"],
+        "many": ["Odłóż ", ["count"], " skilli"],
+        "one": ["Odłóż ", ["count"], " skill"],
+        "other": ["Odłóż ", ["count"], " skilla"]
+      }
+    ]
+  ],
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -21102,7 +21178,26 @@
       "v": "v"
     }
   ],
+  "52abc6f87adcdcf9": "Odłóż nieużywane…",
+  "2d2cf83bfb3c905d": "Odłóż nieużywane skille",
+  "4f2d9890114277cc": "Odłożenie usuwa skill z tego, co Claude czyta w każdej turze. Nic nie jest kasowane: agenci nadal znajdują odłożony skill, gdy zadanie go potrzebuje, a każdy możesz tu przywrócić.",
+  "b5253ac63976219b": "Sprawdzanie, które skille nigdy nie były używane…",
+  "4c084dce573b7b3c": "tare nie widział jeszcze na tej maszynie żadnego użytego skilla, więc nie wie, bez których się obchodzisz. Do tego czasu nic nie zostanie odłożone.",
+  "739d92ca3707d666": "Nie ma czego odkładać: każdy skill tutaj jest używany albo wywołuje go coś, czego używasz.",
+  "4eb491aca4083a68": [
+    "Nigdy nieużywane · około ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " tokenów w każdej turze"
+  ],
+  "337c2a9f89cc9acb": "agent",
+  "af703c0e52bc0a1c": "Nigdy nieużywane, ale zostają",
   "b5bab5010f0aa08e": "Reading skills…",
+  "c647444b7e7a6d91": "Szukaj według tego, co robi",
+  "2151f9b3d7e2799b": "Szukaj po nazwach",
+  "d59f02cd19e93af6": "Najlepiej pasujące najpierw, także odłożone skille.",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
   "a0e705d1e9c22a55": "poprawiono",
@@ -21111,6 +21206,19 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "307b59dee779f744": "Odłożenie usuwa go z tego, co Claude czyta w każdej turze. Agenci nadal go znajdują, gdy zadanie go potrzebuje, a tutaj możesz go przywrócić.",
+  "d93e2a5d6f244ecb": "Odłożony: Claude nie czyta go, dopóki zadanie go nie wymaga. Przywróć go, by znów ładował się w każdej sesji.",
+  "e31de9bde1a25428": [
+    "Jego wtyczka ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jest wyłączona. Włączenie jej przywraca wszystko, co zawiera."
+  ],
+  "2237e902ad981c25": "Odłóż",
+  "85cee389e8a8b7b0": "Przywróć",
+  "7a4fadfa3a237aef": "Włącz wtyczkę",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
@@ -21130,26 +21238,6 @@
     }
   ],
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
-  "4527674d5a700491": [
-    "Bring it back with ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal."
-  ],
-  "9c74a9aeebaaad2f": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " in a terminal shows which skills Claude never uses and would be shelved; add ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " to shelve them. tare finds shelved skills when they are needed."
-  ],
   "cd5f1b9248f436b6": "Dodaj regułę",
   "0d4e6bb72d0c92a5": "Zainstaluj skill",
   "5c8c2db87cb832cc": "Przejrzyj",

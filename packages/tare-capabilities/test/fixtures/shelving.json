@@ -1,0 +1,253 @@
+{
+  "files": {
+    "skills/cold-one/SKILL.md": "---\nname: cold-one\ndescription: Handles the first case of the workflow.\n---\n\nBody.\n",
+    "skills/cold-two/SKILL.md": "---\nname: cold-two\ndescription: Handles the second case of the workflow.\n---\n\nBody.\n",
+    "skills/café/SKILL.md": "---\nname: cafe-menu\ndescription: Writes the café menu.\n---\n\nBody.\n",
+    "skills/seed/SKILL.md": "---\nname: seed\ndescription: A capability that is actually used.\n---\n\nHands the hard part to sub-step.\n",
+    "skills/sub-step/SKILL.md": "---\nname: sub-step\ndescription: Only ever run by seed.\n---\n\nThen calls leaf-step, never leaf-stepper.\n",
+    "skills/leaf-step/SKILL.md": "---\nname: leaf-step\ndescription: The end of the chain.\n---\n\nBody.\n",
+    "skills/tare/SKILL.md": "---\nname: tare\ndescription: Finds shelved capabilities.\n---\n\nBody.\n",
+    "agents/architect-review.md": "---\nname: architect-reviewer\ndescription: Reviews architecture.\n---\n\nBody.\n",
+    "plugins/cache/mkt/plug/1.0.0/skills/inner/SKILL.md": "---\nname: inner\ndescription: A plugin skill.\n---\n\nBody.\n",
+    "settings.json": "{\"enabledPlugins\": {\"plug@mkt\": true}}"
+  },
+  "used": [["skill:seed", 3, 1, "2026-08-01T00:00:00Z"]],
+  "edges": [
+    ["skill:plug@mkt:inner", "plugin:plug@mkt", "provided-by", 1.0, "ships in plug"],
+    ["skill:seed", "skill:sub-step", "routes-to", 1.0, "body references 'sub-step'"],
+    ["skill:sub-step", "skill:leaf-step", "routes-to", 1.0, "body references 'leaf-step'"],
+    ["skill:sub-step", "skill:seed", "routes-to", 1.0, "body references 'seed'"]
+  ],
+  "plan": [
+    {
+      "id": "skill:cafe-menu",
+      "kind": "skill",
+      "name": "cafe-menu",
+      "estTokens": 8,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "would-shelve"
+    },
+    {
+      "id": "skill:cold-one",
+      "kind": "skill",
+      "name": "cold-one",
+      "estTokens": 12,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "would-shelve"
+    },
+    {
+      "id": "skill:cold-two",
+      "kind": "skill",
+      "name": "cold-two",
+      "estTokens": 12,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "would-shelve"
+    },
+    {
+      "id": "skill:leaf-step",
+      "kind": "skill",
+      "name": "leaf-step",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "protected",
+      "protectedBy": "seed",
+      "status": "skipped"
+    },
+    {
+      "id": "skill:sub-step",
+      "kind": "skill",
+      "name": "sub-step",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "protected",
+      "protectedBy": "seed",
+      "status": "skipped"
+    },
+    {
+      "id": "skill:tare",
+      "kind": "skill",
+      "name": "tare",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "pinned",
+      "protectedBy": null,
+      "status": "skipped"
+    },
+    {
+      "id": "agent:architect-reviewer",
+      "kind": "agent",
+      "name": "architect-reviewer",
+      "estTokens": 10,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "would-shelve"
+    }
+  ],
+  "applied": [
+    {
+      "id": "skill:cafe-menu",
+      "kind": "skill",
+      "name": "cafe-menu",
+      "estTokens": 8,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "shelved"
+    },
+    {
+      "id": "skill:cold-one",
+      "kind": "skill",
+      "name": "cold-one",
+      "estTokens": 12,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "shelved"
+    },
+    {
+      "id": "skill:cold-two",
+      "kind": "skill",
+      "name": "cold-two",
+      "estTokens": 12,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "shelved"
+    },
+    {
+      "id": "skill:leaf-step",
+      "kind": "skill",
+      "name": "leaf-step",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "protected",
+      "protectedBy": "seed",
+      "status": "skipped"
+    },
+    {
+      "id": "skill:sub-step",
+      "kind": "skill",
+      "name": "sub-step",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "protected",
+      "protectedBy": "seed",
+      "status": "skipped"
+    },
+    {
+      "id": "skill:tare",
+      "kind": "skill",
+      "name": "tare",
+      "estTokens": 8,
+      "eligible": false,
+      "reason": "pinned",
+      "protectedBy": null,
+      "status": "skipped"
+    },
+    {
+      "id": "agent:architect-reviewer",
+      "kind": "agent",
+      "name": "architect-reviewer",
+      "estTokens": 10,
+      "eligible": true,
+      "reason": null,
+      "protectedBy": null,
+      "status": "shelved"
+    }
+  ],
+  "afterShelve": {
+    "manifest": "{\n  \"agents\": {\n    \"architect-review\": {\n      \"restored\": false\n    }\n  },\n  \"skills\": {\n    \"caf\\u00e9\": {\n      \"restored\": false\n    },\n    \"cold-one\": {\n      \"restored\": false\n    },\n    \"cold-two\": {\n      \"restored\": false\n    }\n  }\n}\n",
+    "commits": [
+      "initialize vault",
+      "stash skills/café",
+      "stash skills/cold-one",
+      "stash skills/cold-two",
+      "stash agents/architect-review"
+    ],
+    "states": {
+      "agent:architect-reviewer": "vaulted",
+      "skill:cafe-menu": "vaulted",
+      "skill:cold-one": "vaulted",
+      "skill:cold-two": "vaulted",
+      "skill:leaf-step": "live",
+      "skill:plug@mkt:inner": "live",
+      "skill:seed": "live",
+      "skill:sub-step": "live",
+      "skill:tare": "live"
+    }
+  },
+  "restored": {
+    "ok": true,
+    "action": "restore",
+    "id": "skill:cold-one",
+    "was": "vaulted",
+    "message": "restored skill:cold-one"
+  },
+  "restoredAgent": {
+    "ok": true,
+    "action": "restore",
+    "id": "agent:architect-reviewer",
+    "was": "vaulted",
+    "message": "restored agent:architect-reviewer"
+  },
+  "afterActivate": {
+    "manifest": "{\n  \"agents\": {\n    \"architect-review\": {\n      \"restored\": true\n    }\n  },\n  \"skills\": {\n    \"caf\\u00e9\": {\n      \"restored\": false\n    },\n    \"cold-one\": {\n      \"restored\": true\n    },\n    \"cold-two\": {\n      \"restored\": false\n    }\n  }\n}\n",
+    "commits": [
+      "initialize vault",
+      "stash skills/café",
+      "stash skills/cold-one",
+      "stash skills/cold-two",
+      "stash agents/architect-review",
+      "restore skills/cold-one",
+      "restore agents/architect-review"
+    ],
+    "states": {
+      "agent:architect-reviewer": "live",
+      "skill:cafe-menu": "vaulted",
+      "skill:cold-one": "live",
+      "skill:cold-two": "vaulted",
+      "skill:leaf-step": "live",
+      "skill:plug@mkt:inner": "live",
+      "skill:seed": "live",
+      "skill:sub-step": "live",
+      "skill:tare": "live"
+    }
+  },
+  "unrestored": {
+    "ok": true,
+    "action": "unrestore",
+    "id": "skill:cold-one",
+    "message": "unrestored skill:cold-one"
+  },
+  "afterDeactivate": {
+    "manifest": "{\n  \"agents\": {\n    \"architect-review\": {\n      \"restored\": true\n    }\n  },\n  \"skills\": {\n    \"caf\\u00e9\": {\n      \"restored\": false\n    },\n    \"cold-one\": {\n      \"restored\": false\n    },\n    \"cold-two\": {\n      \"restored\": false\n    }\n  }\n}\n",
+    "commits": [
+      "initialize vault",
+      "stash skills/café",
+      "stash skills/cold-one",
+      "stash skills/cold-two",
+      "stash agents/architect-review",
+      "restore skills/cold-one",
+      "restore agents/architect-review",
+      "unrestore skills/cold-one"
+    ],
+    "states": {
+      "agent:architect-reviewer": "live",
+      "skill:cafe-menu": "vaulted",
+      "skill:cold-one": "vaulted",
+      "skill:cold-two": "vaulted",
+      "skill:leaf-step": "live",
+      "skill:plug@mkt:inner": "live",
+      "skill:seed": "live",
+      "skill:sub-step": "live",
+      "skill:tare": "live"
+    }
+  }
+}

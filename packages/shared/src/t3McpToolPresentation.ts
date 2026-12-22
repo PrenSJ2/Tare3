@@ -95,6 +95,8 @@ export type T3McpToolSummaryAction =
   | "device"
   | "html-preview"
   | "html-render"
+  | "capability-lookup"
+  | "capability-activate"
   | "send-to-user"
   | "tare-learning-status"
   | "tare-learn-now"
@@ -491,6 +493,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
+  tare_capability_lookup: tool(
+    ["Look for", "Looking for", "Looked for", "a skill"],
+    "capability-lookup",
+  ),
+  tare_capability_activate: tool(
+    ["Restore", "Restoring", "Restored", "a shelved skill"],
+    "capability-activate",
+  ),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tare_learning_status: tool(
     ["Check", "Checking", "Checked", "what tare learned"],

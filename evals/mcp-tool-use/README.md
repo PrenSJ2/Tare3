@@ -364,6 +364,14 @@ Passes per case, main's runtime text (3 samples) → this branch's "Link every o
 
 After the change, the first reference to a file is an absolute link. The remaining failures come from two other kinds of span. Some repeat the file later as relative inline code (Sonnet's other-checkout failures). Others quote values rather than cite files, such as `main` set to `src/index.ts` or the import `./ws`. Chat still turns those spans into pills.
 
+## tare capability cases
+
+`cases/tare-capabilities.ndjson` checks that an agent looks through tare's shelved skills and subagents before it says none exists. Shelved ones are not listed in an agent's context; T3 tells the agent how many there are and what they cover (`setup.tareShelved`, rendered by the server's `capabilityNotice`). Three guards cover a task a shelved subagent fits (`tare_capability_lookup`, then `tare_capability_activate`), a question about a skill that does not exist (lookup, and nothing restored), and a skill only a switched-off plugin has (lookup, then telling the user; the restore tool never switches a plugin on). The control is an ordinary edit, which needs no search. All data is authored Acme data.
+
+```bash
+pnpm mcp-tool-use --cases mcp-tool-use/cases/tare-capabilities.ndjson --samples 3 --out runs/tare-capabilities
+```
+
 ## PR tools vs raw CLIs
 
 `cases/pr-tools-vs-cli.ndjson` asks whether T3's PR, CI and issue tools pay for the context they add. Each case is a forge task from a real failure in 2026-09/11 Claude and Codex sessions. `--arm raw` removes those tools and the `<pull_request_linking>` instructions, so the agent has only `gh`, `cafe` and the shell. `--arm tools` (the default) is T3 as shipped. Run both arms on the same model and compare:

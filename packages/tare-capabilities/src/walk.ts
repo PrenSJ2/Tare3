@@ -20,6 +20,8 @@ export class CapabilityScanError extends Schema.TaggedError<CapabilityScanError>
   }
 }
 
+const MAX_SYMLINK_HOPS = 40;
+
 export const exists = (file: string) =>
   FileSystem.FileSystem.pipe(
     Effect.flatMap((fs) => fs.exists(file)),
@@ -78,4 +80,38 @@ export const walk = Effect.fn("TareCapabilities.walk")(function* (
     yield* visit(parts, names);
   }
   return found;
+});
+
+/**
+ * `Path.resolve(strict=False)`: every link followed the way the kernel does, and the part of the
+ * path that is not there kept as written, so a link whose target was removed still says where it
+ * pointed. Null for a loop. `FileSystem.realPath` cannot do this: it fails on a missing target.
+ */
+export const resolveLoose = Effect.fn("TareCapabilities.resolveLoose")(function* (start: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const absolute = path.resolve(start);
+  let current = path.parse(absolute).root;
+  const pending = absolute.slice(current.length).split(path.sep).toReversed();
+  let hops = 0;
+  while (pending.length > 0) {
+    const part = pending.pop()!;
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      current = path.dirname(current);
+      continue;
+    }
+    const next = path.join(current, part);
+    const link = yield* fs.readLink(next).pipe(Effect.option);
+    if (link._tag === "None") {
+      current = next;
+      continue;
+    }
+    hops += 1;
+    if (hops > MAX_SYMLINK_HOPS) return null;
+    const targetRoot = path.isAbsolute(link.value) ? path.parse(link.value).root : "";
+    if (targetRoot) current = targetRoot;
+    pending.push(...link.value.slice(targetRoot.length).split(path.sep).toReversed());
+  }
+  return current;
 });

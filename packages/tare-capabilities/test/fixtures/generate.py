@@ -162,12 +162,6 @@ REPLIES = {
     "it's quoted": '{"purpose_line": "Reviews Rust performance.", "when_to_use": "On Rust code review for performance.", "tags": ["rust", "performance", "review"]}',
 }
 
-EDGES = [
-    ["skill:alpha", "skill:plug@mkt:top", "routes-to"],
-    ["plugin:plug@mkt", "skill:alpha", "provided-by"],
-    ["agent:code-reviewer", "skill:alpha", "routes-to"],
-]
-
 QUERIES = [
     "deploy the site to aws",
     "optimize unity game performance",
@@ -201,7 +195,7 @@ for link, target in LINKS:
 with open(os.path.join(HOME, "vault", ".git"), "w") as f:
     f.write("gitdir: elsewhere\n")
 
-from tare import db, lookup, memory, mine, scan, tag  # noqa: E402
+from tare import db, edges, lookup, memory, mine, scan, tag  # noqa: E402
 
 
 class FrozenDateTime(_dt.datetime):
@@ -245,7 +239,13 @@ def ask(name, description):
 
 
 tagged = tag.tag_all(conn, ask=ask)
-conn.executemany("INSERT INTO edges (src, dst, type) VALUES (?, ?, ?)", EDGES)
+# The port reads a capability's file as UTF-8 with replacement; the Python reads it strictly
+# and stops the whole build on `skills/badbytes`. It also builds two of the five edge types.
+edges._read_source = lambda path: (
+    open(path, encoding="utf-8", errors="replace").read() if path and os.path.isfile(path) else ""
+)
+edges.build(conn)
+conn.execute("DELETE FROM edges WHERE type NOT IN ('provided-by', 'routes-to')")
 conn.commit()
 indexed = lookup.reindex(conn)
 
@@ -298,13 +298,13 @@ expected = {
     "usage": table("SELECT * FROM usage ORDER BY node_id"),
     "events": table("SELECT ts, kind, node_id, payload FROM events ORDER BY id"),
     "tagCache": table("SELECT * FROM tag_cache ORDER BY content_hash"),
+    "edges": table("SELECT * FROM edges ORDER BY type, src, dst"),
     "lookups": lookups,
 }
 
 golden = {
     "home": {"files": FILES, "bytes": BYTES, "links": LINKS},
     "replies": REPLIES,
-    "edges": EDGES,
     # Text a model reads or mining matches on, as the Python holds it.
     "tagPrompt": tag.PROMPT_TEMPLATE.format(name="alpha", description="Deploys {things}.\nTwice."),
     "ownPromptSignatures": list(mine.OWN_PROMPT_SIGNATURES),

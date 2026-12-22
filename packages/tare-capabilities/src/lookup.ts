@@ -157,3 +157,64 @@ export function recordLookup(
     );
   });
 }
+
+/**
+ * `memory.record_activation`: a capability pulled back onto the load path. One that was shelved
+ * says the shelving decision was wrong, which is what the learner reads. Runs inside the caller's
+ * transaction.
+ */
+export function recordActivation(
+  db: Store.Store,
+  input: {
+    readonly nodeId: string;
+    /** As the caller typed it. */
+    readonly name: string;
+    readonly was: string;
+    readonly project: string;
+    readonly nowMs: number;
+  },
+) {
+  db.prepare("INSERT INTO events (ts, kind, node_id, payload) VALUES (?, ?, ?, ?)").run(
+    utcIso(input.nowMs),
+    "activation",
+    input.nodeId,
+    pythonJson({ name: input.name, was: input.was, project: input.project }),
+  );
+}
+
+export interface ShelvedSummary {
+  readonly count: number;
+  /** How many of each kind, sorted by kind. */
+  readonly kinds: ReadonlyArray<readonly [kind: string, count: number]>;
+  /** The most common tags among them, most common first. */
+  readonly tags: ReadonlyArray<string>;
+}
+
+const SUMMARY_TAGS = 12;
+
+/**
+ * What is in the vault, in the shape `tare hookline` reports: a bare count gives nobody a reason
+ * to look, the subjects do. A disabled plugin's skills are not counted.
+ */
+export function shelvedSummary(db: Store.Store): ShelvedSummary {
+  const rows = db.prepare("SELECT kind, tags FROM nodes WHERE state = 'vaulted'").all();
+  const kinds = new Map<string, number>();
+  const tags = new Map<string, number>();
+  for (const row of rows) {
+    const kind = String(row.kind);
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    for (const tag of stringOr(row.tags, "").split(",")) {
+      const trimmed = tag.trim();
+      if (trimmed) tags.set(trimmed, (tags.get(trimmed) ?? 0) + 1);
+    }
+  }
+  return {
+    count: rows.length,
+    kinds: [...kinds].toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    // A stable sort keeps first-seen order among equals, as `Counter.most_common` does.
+    tags: [...tags]
+      .toSorted(([, a], [, b]) => b - a)
+      .slice(0, SUMMARY_TAGS)
+      .map(([tag]) => tag),
+  };
+}
