@@ -1,0 +1,10 @@
+{"type": "user", "message": {"content": "deploy the site"}, "cwd": "/Users/x/shop"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "I deployed via the console."}]}}
+{"type": "assistant", "isSidechain": true, "message": {"content": [{"type": "text", "text": "a subagent's aside"}]}}
+{"type": "user", "message": {"content": "no — always deploy with SST, never the console 🚀"}}
+{"type": "user", "message": {"content": "<system-reminder>not the developer</system-reminder>"}}
+{"type": "user", "message": {"content": "a meta line"}, "isMeta": true}
+{"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Redeployed with SST."}]}}
+{"type": "user", "message": {"content": "and everywhere, not just here: never push to main without asking"}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Understood — noted both rules for the café site."}]}}

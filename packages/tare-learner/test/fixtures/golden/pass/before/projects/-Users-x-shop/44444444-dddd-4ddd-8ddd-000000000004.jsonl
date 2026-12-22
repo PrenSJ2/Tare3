@@ -1,0 +1,3 @@
+{"type": "user", "message": {"content": "You are extracting a durable engineering finding for a local knowledge base.\n\nBelow is a fix commit"}, "cwd": "/Users/x/shop"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "NONE"}]}}
+{"type": "user", "message": {"content": "again"}}

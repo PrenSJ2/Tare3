@@ -1,0 +1,390 @@
+/**
+ * Learning from conversations (`tare/reflect.py`). A pass reads each main session that has gone
+ * quiet since the last one and asks one tool-less model call for three lists, usually empty:
+ * feedback (a project's goes into its Claude Code memory folder, an "everywhere" rule waits as a
+ * lesson), findings (proposed, never written) and procedures (a candidate, then a skill draft).
+ */
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
+import { parseJsonObject, type Scope, SCOPES } from "@t3tools/tare-library/format";
+
+import { heldReasons, noteProcedure, procedureName } from "./drafts.ts";
+import { writeFeedback } from "./feedbackMemory.ts";
+import { proposeLesson } from "./lessons.ts";
+import { indexLines, repairIndexes } from "./memoryIndex.ts";
+import { observe } from "./outcomes.ts";
+import type { Ask, Known, KnownMemory, Propose } from "./ports.ts";
+import { listDirectory, objectAt, type ReflectStore } from "./state.ts";
+import { describe, flat, head, isObject, type Json, objects, tail, text } from "./text.ts";
+import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
+
+const REFLECT_SIGNATURE = "You are reading one Claude Code session to learn from it.";
+
+/** The first line of each of tare's own prompts: a session opening with one is its own exhaust. */
+const OWN_SIGNATURES = [
+  "You are tagging a single Claude Code capability for a local search index.",
+  "You are extracting a durable engineering finding for a local knowledge base.",
+  "You are routing one prompt to the project it belongs to on this machine.",
+  "You are deciding whether a new prompt continues a live Claude Code session.",
+  REFLECT_SIGNATURE,
+];
+
+// A session still going would be read half-way and then again.
+const QUIET_MS = 30 * 60_000;
+const MAX_SESSIONS = 12;
+const MIN_TYPED = 2;
+const DIGEST_CHARS = 16_000;
+const ASSISTANT_CHARS = 700;
+const TYPED_CHARS = 1500;
+const REFLECT_TIMEOUT_SECONDS = 150;
+const SAME_CLAIM = 0.6;
+
+export const reflectPrompt = (input: {
+  readonly project: string;
+  readonly memoryIndex: string;
+  readonly candidates: string;
+  readonly digest: string;
+}) => `${REFLECT_SIGNATURE} Do not use tools. Reply with ONE JSON object and nothing else.
+
+Below is what a developer typed in one session of project ${input.project}, each reply after the end of what the assistant had just said. Pull out only what is worth remembering for FUTURE sessions. Most sessions teach nothing new: empty lists are the usual, right answer.
+
+1. "feedback": the developer corrected how the assistant worked, or confirmed a non-obvious way of working ("no, always X", "stop doing Y", "yes, that approach is right"). Only what they actually said or plainly confirmed; never what the assistant decided by itself. Not one-off task instructions ("add a button") -- standing guidance. "scope" is "everywhere" only if they said it applies beyond this project; else "project".
+2. "findings": a non-obvious cause or behaviour the session found and the developer accepted, that would cost time to rediscover (a tool's quirk, a misleading error, a hidden dependency). Not what is in the code or docs.
+3. "procedures": a multi-step job (4+ steps) the developer had to walk the assistant through or that clearly recurs (a release, a deploy, a data import), written as steps another session could follow. If it matches one of the known candidates below, give that name in "matches".
+
+Already remembered in this project (do not repeat these):
+${input.memoryIndex}
+
+Known procedure candidates:
+${input.candidates}
+
+The session:
+${input.digest}
+
+Reply exactly in this shape:
+{"feedback": [{"name": "kebab-case", "description": "one line", "rule": "the guidance", "why": "the reason they gave or implied", "how": "when and how it applies", "scope": "project" | "everywhere", "kind": "correction" | "confirmation", "quote": "the developer's own words that showed it, verbatim, under 200 characters"}],
+"findings": [{"name": "kebab-case", "claim": "...", "why": "...", "apply": "...", "scope": "universal" | "tool" | "project", "tools": ["..."], "tags": ["..."]}],
+"procedures": [{"name": "kebab-case", "description": "when to use it", "steps": ["..."], "matches": ""}]}`;
+
+export interface Session {
+  readonly project: string;
+  /** Where the session ran; `""` when the transcript did not say. */
+  readonly cwd: string;
+  /** What the assistant had just said, then what the developer typed. */
+  readonly typed: ReadonlyArray<readonly [before: string, typed: string]>;
+  readonly final: string;
+}
+
+/**
+ * What the developer typed, each reply after what the assistant last said. Null for tare's own
+ * model calls and for a session with too little typed to teach anything.
+ */
+export const readSession = (content: string, folderName: string): Session | null => {
+  let cwd = "";
+  let last = "";
+  const typed: Array<readonly [string, string]> = [];
+  for (const line of transcriptLines(content)) {
+    cwd ||= text(line.cwd);
+    if (isAssistant(line)) {
+      last = messageText(line).trim() || last;
+    } else if (line.type === "user") {
+      const said = messageText(line);
+      if (!isTyped(line, said)) continue;
+      if (!typed.length && OWN_SIGNATURES.some((own) => said.trimStart().startsWith(own))) {
+        return null;
+      }
+      typed.push([tail(last, ASSISTANT_CHARS), head(said.trim(), TYPED_CHARS)]);
+      last = "";
+    }
+  }
+  if (typed.length < MIN_TYPED) return null;
+  const project = cwd.replace(/\/+$/, "").split("/").at(-1) || folderName;
+  return { project, cwd, typed, final: tail(last, ASSISTANT_CHARS) };
+};
+
+/** The replies with their context. When it is long the end is kept: corrections settle late. */
+export const digest = (session: Session) => {
+  const parts = session.typed.map(
+    ([before, typed]) => `${before ? `ASSISTANT: ${before}\n` : ""}DEVELOPER: ${typed}`,
+  );
+  if (session.final) parts.push(`ASSISTANT (last): ${session.final}`);
+  const whole = parts.join("\n\n");
+  const kept = tail(whole, DIGEST_CHARS);
+  return kept === whole ? whole : `...\n${kept}`;
+};
+
+/** `reflect._object`: the reply's JSON object, or nothing learned. */
+const parseReply = (reply: string): Json => {
+  const start = reply.indexOf("{");
+  const end = reply.lastIndexOf("}");
+  return (start < 0 || end <= start ? null : parseJsonObject(reply.slice(start, end + 1))) ?? {};
+};
+
+interface QuietSession {
+  readonly file: string;
+  readonly folder: string;
+  readonly folderName: string;
+  readonly stem: string;
+  readonly size: number;
+  readonly mtimeMs: number;
+}
+
+/**
+ * Main transcripts written since `sinceMs`, quiet for half an hour and not yet read at their
+ * size, newest first. Not capped: most are tare's own calls or one-line runs.
+ */
+const quietSessions = Effect.fn("TareLearner.quietSessions")(function* (input: {
+  readonly claudeHome: string;
+  readonly sinceMs: number;
+  readonly nowMs: number;
+  readonly seen: Json;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const projects = path.join(input.claudeHome, "projects");
+  const found: QuietSession[] = [];
+  for (const folderName of yield* listDirectory(projects)) {
+    const folder = path.join(projects, folderName);
+    for (const name of yield* listDirectory(folder)) {
+      if (!name.endsWith(".jsonl")) continue;
+      const file = path.join(folder, name);
+      const info = yield* fs.stat(file).pipe(Effect.option);
+      if (Option.isNone(info) || info.value.type !== "File") continue;
+      const mtimeMs = Option.match(info.value.mtime, {
+        onNone: () => 0,
+        onSome: (at) => at.getTime(),
+      });
+      if (mtimeMs < input.sinceMs || input.nowMs - mtimeMs < QUIET_MS) continue;
+      const stem = name.slice(0, -".jsonl".length);
+      const size = Number(info.value.size);
+      if (input.seen[stem] === size) continue;
+      found.push({ file, folder, folderName, stem, size, mtimeMs });
+    }
+  }
+  return found.toSorted((a, b) => b.mtimeMs - a.mtimeMs || (a.file < b.file ? 1 : -1));
+});
+
+const claimWords = (value: string) =>
+  new Set(value.toLowerCase().match(/[a-z0-9][a-z0-9_./~-]{2,}/g));
+
+const similar = (a: string, b: string) => {
+  const left = claimWords(a);
+  const right = claimWords(b);
+  if (!left.size || !right.size) return 0;
+  return left.intersection(right).size / Math.min(left.size, right.size);
+};
+
+const firstLine = (body: string) => body.split(/\r?\n|\r/).find((line) => line.trim()) ?? "";
+
+/** `proposals.duplicate_of` and `_rejected_before`: memory says this, or the developer said no. */
+const alreadyKnown = (claim: string, known: KnownMemory) =>
+  [
+    ...known.entries.filter((entry) => !entry.superseded).map((entry) => firstLine(entry.body)),
+    ...known.pending,
+    ...known.rejected,
+  ].some((said) => similar(claim, said) >= SAME_CLAIM);
+
+const knownScope = (value: unknown): Scope => {
+  const scope = (text(value) || "project").toLowerCase();
+  return SCOPES.find((known) => known === scope) ?? "project";
+};
+
+const trimmed = (value: unknown) =>
+  (Array.isArray(value) ? value : []).map((item) => text(item).trim()).filter(Boolean);
+
+/**
+ * A finding drawn from a session, filed as a proposal the developer accepts or rejects: it would
+ * be injected into prompts, so it is never written straight to disk. The proposal's short id.
+ */
+const proposeFinding = Effect.fn("TareLearner.proposeFinding")(function* (input: {
+  readonly item: Json;
+  readonly project: string;
+  readonly source: string;
+  readonly root: string | null;
+  readonly known: Known;
+  readonly propose: Propose;
+}) {
+  const { item } = input;
+  const claim = flat(item.claim);
+  if (!claim || alreadyKnown(claim, yield* input.known)) return null;
+  const id = yield* input.propose({
+    kind: "finding",
+    text: claim,
+    scope: knownScope(item.scope),
+    projects: [input.project],
+    tools: trimmed(item.tools),
+    tags: trimmed(item.tags),
+    why: text(item.why),
+    how: text(item.apply),
+    target: "",
+    source: input.source,
+    excerpt: "",
+    by: "learner",
+    root: input.root,
+  });
+  return Option.isSome(id) ? id.value.slice(0, 8) : null;
+});
+
+export interface Reflection {
+  /** Sessions sent to the model. */
+  sessions: number;
+  memories: string[];
+  findings: string[];
+  drafts: string[];
+  lessons: number;
+  /** Entries injected into a session the developer then corrected. */
+  disputed: string[];
+  /** Candidates the gate held back from becoming a draft. */
+  held: string[];
+  repaired: number;
+  errors: string[];
+}
+
+export interface ReflectInput {
+  readonly claudeHome: string;
+  readonly store: ReflectStore;
+  readonly sinceMs: number;
+  readonly ask: Ask;
+  readonly propose: Propose;
+  readonly known: Known;
+}
+
+/** Keep what one session's reply taught, in the order the Python does. */
+const learnFrom = Effect.fn("TareLearner.learnFrom")(function* (
+  input: ReflectInput,
+  out: Reflection,
+  state: Json,
+  quiet: QuietSession,
+  session: Session,
+  reply: Json,
+) {
+  const path = yield* Path.Path;
+  const { claudeHome, known, propose } = input;
+  const root = session.cwd || null;
+  const source = quiet.stem.slice(0, 8);
+  const feedback = objects(reply.feedback);
+  const followed = yield* observe({
+    claudeHome,
+    sessionId: quiet.stem,
+    corrections: feedback.filter((item) => (text(item.kind) || "correction") !== "confirmation"),
+    known,
+    propose,
+    root,
+  }).pipe(
+    // Outcomes are a signal, never the reason a session teaches nothing.
+    Effect.catch((error) =>
+      Effect.sync(() => {
+        out.errors.push(`outcomes: ${describe(error)}`);
+        return { disputed: [] as string[] };
+      }),
+    ),
+  );
+  out.disputed.push(...followed.disputed);
+  for (const item of feedback) {
+    if (text(item.scope).toLowerCase() === "everywhere") {
+      if (proposeLesson(state, item, session.project, source)) out.lessons += 1;
+      continue;
+    }
+    const written = yield* writeFeedback(path.join(quiet.folder, "memory"), item, quiet.stem);
+    if (written) out.memories.push(`${session.project}/${written}`);
+  }
+  for (const item of objects(reply.findings)) {
+    const proposed = yield* proposeFinding({
+      item,
+      project: session.project,
+      source: quiet.stem,
+      root,
+      known,
+      propose,
+    });
+    if (proposed) out.findings.push(`proposed ${proposed}`);
+  }
+  for (const item of objects(reply.procedures)) {
+    const drafted = yield* noteProcedure(claudeHome, state, item, session.project, source);
+    if (drafted) out.drafts.push(drafted);
+    else if (heldReasons(state, procedureName(item)).length) out.held.push(procedureName(item));
+  }
+});
+
+/** Read the sessions that went quiet since `sinceMs` and keep what they taught. */
+export const reflect = Effect.fn("TareLearner.reflect")(function* (input: ReflectInput) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const { claudeHome, store } = input;
+  const out: Reflection = {
+    sessions: 0,
+    memories: [],
+    findings: [],
+    drafts: [],
+    lessons: 0,
+    disputed: [],
+    held: [],
+    repaired: 0,
+    errors: [],
+  };
+  const before = yield* store.read;
+  const candidates =
+    Object.entries(isObject(before.procedures) ? before.procedures : {})
+      .map(([name, entry]) => `- ${name}: ${isObject(entry) ? text(entry.description) : ""}`)
+      .join("\n") || "(none)";
+
+  // Sizes noted for sessions that taught nothing are saved with the next session's state.
+  const noted = new Map<string, number | null>();
+  const note = (state: Json) => {
+    const seen = objectAt(state, "seen");
+    for (const [stem, size] of noted) {
+      if (size === null) delete seen[stem];
+      else seen[stem] = size;
+    }
+    noted.clear();
+  };
+
+  const quiet = yield* quietSessions({
+    claudeHome,
+    sinceMs: input.sinceMs,
+    nowMs: yield* Clock.currentTimeMillis,
+    seen: isObject(before.seen) ? before.seen : {},
+  });
+  for (const file of quiet) {
+    const content = yield* fs.readFileString(file.file).pipe(Effect.option);
+    const session = Option.isSome(content) ? readSession(content.value, file.folderName) : null;
+    // Noise is never read again at this size.
+    noted.set(file.stem, file.size);
+    if (!session) continue;
+    if (out.sessions >= MAX_SESSIONS) {
+      noted.set(file.stem, null);
+      break;
+    }
+    out.sessions += 1;
+    const reply = parseReply(
+      yield* input.ask({
+        purpose: "reflect",
+        prompt: reflectPrompt({
+          project: session.project,
+          memoryIndex: yield* indexLines(path.join(file.folder, "memory")),
+          candidates,
+          digest: digest(session),
+        }),
+        timeoutSeconds: REFLECT_TIMEOUT_SECONDS,
+        cwd: null,
+      }),
+    );
+    yield* store.modify((state) => {
+      note(state);
+      return learnFrom(input, out, state, file, session, reply).pipe(
+        Effect.catchTags({
+          PlatformError: (error) =>
+            Effect.sync(() => {
+              out.errors.push(`${session.project}: ${describe(error)}`);
+            }),
+        }),
+      );
+    });
+  }
+  yield* store.modify((state) => Effect.sync(() => note(state)));
+  out.repaired = yield* repairIndexes(claudeHome);
+  return out;
+});

@@ -1,0 +1,4 @@
+{"at": "2026-12-21T07:30:00+00:00", "session_id": "22222222-bbbb-4bbb-8bbb-000000000002", "project": "shop", "prompt": "ship", "names": ["deploy-with-sst", "use-uv", "no-longer-saved"]}
+{"at": "2026-12-21T07:31:00+00:00", "session_id": "someone-else", "project": "p", "prompt": "x", "names": ["use-uv"]}
+{"at": "2026-12-21T07:32:00+00:00", "session_id": "22222222-bbbb-4bbb-8bbb-000000000002", "project": "shop", "prompt": "again", "names": ["use-uv"]}
+torn

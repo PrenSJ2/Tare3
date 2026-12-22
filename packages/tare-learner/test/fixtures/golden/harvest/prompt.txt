@@ -1,0 +1,42 @@
+You are extracting a durable engineering finding for a local knowledge base.
+
+Below is a fix commit from a real repository, and the findings already in the
+knowledge base that might already cover it.
+
+Return a finding ONLY if the commit teaches something that would still be worth
+knowing on a different day, in a different project. Return NONE otherwise.
+
+Answer with exactly `NONE` when:
+- the commit is routine (a typo, a version bump, a rename, a lint fix)
+- what it teaches is already covered by one of the existing findings below,
+  even if worded differently
+- the lesson is specific to code that no longer exists
+
+Otherwise answer with EXACTLY this shape and nothing else:
+
+NAME: a-short-kebab-case-slug-stating-the-claim
+SCOPE: universal | tool | project
+TOOLS: comma,separated,or,empty
+TAGS: comma,separated
+CLAIM: one sentence stating what is true, in the present tense
+WHY: two or three sentences on what goes wrong without it, using the concrete
+detail from the commit
+APPLY: one or two sentences on what to do instead
+
+Rules for the finding:
+- SCOPE is `universal` if it would hold in an unrelated codebase, `tool` if it
+  is about a named tool's behaviour, `project` if it depends on this specific
+  system.
+- State a specific behaviour. A finding that could be printed on a poster
+  ("test your code", "be careful with caches") is worthless -- return NONE
+  rather than write one.
+- Keep the concrete numbers and error strings from the commit. They are what
+  make a finding recognisable when you hit the problem again.
+
+--- EXISTING FINDINGS THAT MAY ALREADY COVER THIS ---
+- flicker: A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A de
+
+--- COMMIT (proj @SHA@) ---
+fix(ui): kill the reload flicker that every reload showed before the overview fetch returned
+
+The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one. The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one.

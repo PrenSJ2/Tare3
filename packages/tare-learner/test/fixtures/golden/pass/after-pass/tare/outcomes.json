@@ -1,0 +1,20 @@
+{
+ "entries": {
+  "deploy-with-sst": {
+   "disputed": 1,
+   "held": 0,
+   "last_disputed": "2026-12-21T09:30:00+00:00",
+   "last_used": "2026-12-21T09:30:00+00:00",
+   "used": 1
+  },
+  "use-uv": {
+   "disputed": 0,
+   "held": 1,
+   "last_used": "2026-12-21T09:30:00+00:00",
+   "used": 1
+  }
+ },
+ "sessions": [
+  "22222222-bbbb-4bbb-8bbb-000000000002"
+ ]
+}

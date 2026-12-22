@@ -1,0 +1,35 @@
+{
+ "started": "2026-12-21T09:30:00+00:00",
+ "finished": "2026-12-21T09:30:00+00:00",
+ "ok": true,
+ "build": {
+  "transcripts": 3,
+  "invocations": 9,
+  "tagged": 1,
+  "tag_failed": 0
+ },
+ "projects": [],
+ "findings": [
+  "proposed 01aaaaaa"
+ ],
+ "personas": [],
+ "memories": [
+  "shop/deploy-with-sst",
+  "shop/deploy-to-prod"
+ ],
+ "drafts": [
+  "ios-release",
+  "db-import"
+ ],
+ "held": [
+  "rel",
+  "ship-app"
+ ],
+ "disputed": [
+  "deploy-with-sst"
+ ],
+ "reflected": 2,
+ "lessons": 2,
+ "repaired": 2,
+ "errors": []
+}
