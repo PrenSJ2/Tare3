@@ -2142,6 +2142,26 @@ function OpenCommandPaletteDialog(props: {
     },
     {
       kind: "action",
+      value: "action:library-memory-search",
+      searchTerms: ["search", "memory", "recall", "tare", "findings", "find"],
+      title: gt`Search memory`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/memory", search: { open: "search" } });
+      },
+    },
+    {
+      kind: "action",
+      value: "action:library-memory-remember",
+      searchTerms: ["remember", "memory", "preference", "tare", "save", "always"],
+      title: gt({ context: "command, opens the form that saves a preference" })`Remember…`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/memory", search: { open: "remember" } });
+      },
+    },
+    {
+      kind: "action",
       value: "action:library-skills",
       searchTerms: ["library", "skills", "agents", "plugins", "shelved", "tare"],
       title: gt`Open skills`,
