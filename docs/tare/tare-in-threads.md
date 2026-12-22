@@ -181,6 +181,11 @@ Python timer is installed (`com.tare.learn.plist` or `tare-learn.timer`) and the
 page says so. `tare learn --uninstall` removes the timer and hands the job to Tare3. The first pass
 waits five minutes after the server starts, so a short-lived server never begins one.
 
+Several Tare3 servers can share one home (the desktop app beside a dev server), and each would find
+the same pass due at the same moment. A pass therefore first creates `swarm/learn.tare3.claim` with
+its server's pid and removes it when it ends; a server that finds a live claim skips the pass. A
+claim whose process is gone, or that is more than four hours old, is taken over.
+
 The pass reads only Claude Code transcripts, the `.jsonl` files under `<claude home>/projects`. A
 Tare3 Claude conversation writes one there (see the table above), so it is learned from. Conversations
 with other providers (Codex, Cursor and the rest) write no such file and are not read in this

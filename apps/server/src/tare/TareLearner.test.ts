@@ -225,6 +225,7 @@ describe("TareLearner", () => {
           errors: [],
         });
         expect(status).toMatchObject({ running: false, standingDown: null });
+        expect(yield* fs.exists(path.join(home, "swarm", "learn.tare3.claim"))).toBe(false);
         expect(
           (yield* proposals).map((p) => [p.kind, p.by, p.status, p.text.slice(0, 33)]),
         ).toEqual([
@@ -286,9 +287,16 @@ describe("TareLearner", () => {
         expect(yield* learner.runNow.pipe(Effect.flip)).toMatchObject({ reason: "conflict" });
         expect((yield* learner.status).running).toBe(true);
 
+        // Another server on the same home leaves the pass to the one running it.
+        const asked: string[] = [];
+        const other = yield* learnerOver(home, answerFixture(asked));
+        yield* TestClock.adjust("5 minutes");
+        yield* other.learner.runDuePass;
+        expect(yield* other.learner.runNow.pipe(Effect.flip)).toMatchObject({ reason: "conflict" });
+        expect(asked).toEqual([]);
+
         const timer = path.join(home, "com.tare.learn.plist");
         yield* fs.writeFileString(timer, "");
-        const asked: string[] = [];
         const beside = yield* learnerOver(home, answerFixture(asked), {
           pythonTimerFiles: [timer],
         });

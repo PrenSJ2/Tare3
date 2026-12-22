@@ -31,6 +31,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
@@ -45,6 +46,25 @@ const EVERY_MS = EVERY_MINUTES * 60_000;
 /** The Python's `OnBootSec`: a server that has just started has other work first. */
 const AFTER_START_MS = 5 * 60_000;
 const LOOK_BACK_MS = 14 * 24 * 60 * 60_000;
+/**
+ * Several Tare3 servers can share one home (the desktop app beside a dev server) and would all
+ * find the same pass due at the same moment, so a pass first claims this file under `swarm/`.
+ */
+const CLAIM_FILE = "learn.tare3.claim";
+/** Longer than any pass: a claim this old was left by a server that died and whose pid was reused. */
+const CLAIM_STALE_MS = 4 * 60 * 60_000;
+const CLAIM_RETRY_MS = 10 * 60_000;
+
+/** Whether the server that wrote a claim is still there to finish its pass. */
+const processAlive = (pid: number) => {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return Predicate.isObject(error) && error.code === "EPERM";
+  }
+};
 
 const ReflectReply = Schema.Struct({
   feedback: Schema.Array(
@@ -176,6 +196,43 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
   const lastAttemptMs = yield* Ref.make(0);
   const due = DueHint.make();
 
+  const claimFile = path.join(claudeHome, "swarm", CLAIM_FILE);
+  const writeClaim = fs.writeFileString(claimFile, `${process.pid}\n`, { flag: "wx" }).pipe(
+    Effect.as(true),
+    Effect.catchTags({
+      PlatformError: (error) =>
+        error.reason._tag === "AlreadyExists" ? Effect.succeed(false) : Effect.fail(error),
+    }),
+  );
+  /** The home's gate: false while another server's pass holds it, or when it cannot be written. */
+  const claim = Effect.gen(function* () {
+    yield* fs.makeDirectory(path.dirname(claimFile), { recursive: true });
+    if (yield* writeClaim) return true;
+    const holder = Number((yield* fs.readFileString(claimFile)).trim());
+    const writtenAtMs = Option.match((yield* fs.stat(claimFile)).mtime, {
+      onNone: () => 0,
+      onSome: (at) => at.getTime(),
+    });
+    const ageMs = (yield* Clock.currentTimeMillis) - writtenAtMs;
+    if (processAlive(holder) && ageMs < CLAIM_STALE_MS) return false;
+    yield* fs.remove(claimFile, { force: true });
+    return yield* writeClaim;
+  }).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("tare learner could not claim its pass", { error }).pipe(Effect.as(false)),
+    ),
+  );
+  /** Both gates for a pass, this server's and the home's. False leaves them as they were. */
+  const begin = Effect.gen(function* () {
+    if (yield* Ref.getAndSet(busy, true)) return false;
+    if (yield* claim) return true;
+    yield* Ref.set(busy, false);
+    return false;
+  });
+  const end = fs
+    .remove(claimFile, { force: true })
+    .pipe(Effect.ignore, Effect.andThen(Ref.set(busy, false)), Effect.andThen(due.invalidate));
+
   const standingDown = Effect.gen(function* () {
     if (options.pythonHooksForced) return "python-forced" as const;
     for (const file of options.pythonTimerFiles) {
@@ -298,14 +355,14 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
     return input;
   });
 
-  /** One pass, for whoever set `busy`. Its failures are in its record, or in the log. */
+  /** One pass, for whoever `begin` let through. Its failures are in its record, or in the log. */
   const pass = Effect.gen(function* () {
     yield* Ref.set(lastAttemptMs, yield* Clock.currentTimeMillis);
     const record = yield* learner.runPass(yield* passInput());
     yield* Effect.logInfo("tare learn pass", { ok: record.ok, summary: Learner.summary(record) });
   }).pipe(
     Effect.catch((error) => Effect.logWarning("tare learn pass failed", { error })),
-    Effect.ensuring(Effect.andThen(Ref.set(busy, false), due.invalidate)),
+    Effect.ensuring(end),
     Effect.withSpan("TareLearner.pass"),
   );
 
@@ -330,7 +387,8 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
     if ((yield* standingDown) !== null) return yield* due.record(version, Infinity, nowMs);
     const dueAt = yield* nextDueMs;
     if (dueAt > nowMs) return yield* due.record(version, dueAt, nowMs);
-    if (yield* Ref.getAndSet(busy, true)) return;
+    // Another server on this home is learning; its record moves the next pass on.
+    if (!(yield* begin)) return yield* due.record(version, nowMs + CLAIM_RETRY_MS, nowMs);
     yield* pass;
   });
 
@@ -343,7 +401,7 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
         detail: STAND_DOWN_DETAIL[why],
       });
     }
-    if (yield* Ref.getAndSet(busy, true)) {
+    if (!(yield* begin)) {
       return yield* new TareLibraryError({
         operation: "tareLearning.runNow",
         reason: "conflict",

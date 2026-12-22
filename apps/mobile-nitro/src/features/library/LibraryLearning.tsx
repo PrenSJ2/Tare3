@@ -143,6 +143,17 @@ function LessonActions(props: { readonly environmentId: EnvironmentId; readonly 
   );
 }
 
+/** The draft's `SKILL.md`, read here before it is installed. */
+function DraftContent(props: { readonly environmentId: EnvironmentId; readonly name: string }) {
+  const draft = useLibraryQuery(
+    tareLearningEnvironment.draft({
+      environmentId: props.environmentId,
+      input: { name: props.name },
+    }),
+  );
+  return draft.data === null ? null : <DetailText tone="muted" text={draft.data.content} />;
+}
+
 function LearningRow(props: {
   readonly environmentId: EnvironmentId;
   readonly row: TareLearningRow;
@@ -174,6 +185,9 @@ function LearningRow(props: {
             <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
               {row.lesson.why}
             </Text>
+          ) : null}
+          {row.kind === "draft" ? (
+            <DraftContent environmentId={environmentId} name={row.draft.name} />
           ) : null}
         </View>
         {!tareLearningNeedsDeciding(row) ? null : row.kind === "lesson" ? (
