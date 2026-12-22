@@ -1,0 +1,15 @@
+{"type": "user", "message": {"content": "add the flag to the settings page and document it"}, "timestamp": "2026-12-21T09:00:00.000Z"}
+{"type": "user", "isMeta": true, "message": {"content": "Caveat: the messages below were generated"}}
+{"type": "user", "message": {"content": "<task-notification>done</task-notification>"}}
+{"type": "user", "message": {"content": "  \n "}}
+{"type": "assistant", "timestamp": "2026-12-21T09:00:05.000Z", "message": {"content": [{"type": "text", "text": "I'll add it — café ☕ 🚀."}, {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "node   setnotes.mjs"}}, {"type": "tool_use", "id": "t2", "name": "Read", "input": {"file_path": "/a/b.ts"}}, {"type": "tool_use", "id": "t3", "name": "Odd", "input": {"zeta": 1, "alpha": "é", "deep": [1.5, null, true]}}, {"type": "tool_use", "id": "t4", "input": {}}, {"type": "tool_use", "id": "t5", "name": "Grep", "input": {"pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}, {"type": "tool_use", "id": "t6", "name": "Agent", "input": {"description": "look around", "prompt": "p"}}, "not a block"]}}
+{"type": "user", "timestamp": "2026-12-21T09:00:09.000Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1", "content": "200 notes\n saved"}, {"type": "tool_result", "tool_use_id": "t2", "is_error": true, "content": [{"type": "text", "text": "line one"}, {"type": "text", "text": "line two"}, "x"]}, {"type": "tool_result", "tool_use_id": "t3", "content": ""}, {"type": "tool_result", "tool_use_id": "t5", "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}, {"type": "tool_result", "tool_use_id": "missing", "content": "nobody asked"}, {"type": "tool_result", "tool_use_id": "t4", "is_error": true}]}}
+{"type": "assi
+[1, 2]
+
+"just a string"
+{"type": "assistant", "isSidechain": true, "message": {"content": "a subagent speaking"}}
+{"type": "summary", "summary": "not a turn"}
+{"type": "assistant", "message": {"content": "Working on it."}}
+{"type": "user", "message": {"content": [{"type": "text", "text": "and add a test"}, {"type": "text", "text": "for it"}]}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Added it. The flag is in."}]}}

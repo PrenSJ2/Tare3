@@ -1,0 +1,73 @@
+{
+  "name": "@t3tools/tare-supervisor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./agenda": {
+      "types": "./src/agenda.ts",
+      "import": "./src/agenda.ts"
+    },
+    "./approach": {
+      "types": "./src/approach.ts",
+      "import": "./src/approach.ts"
+    },
+    "./conversation": {
+      "types": "./src/conversation.ts",
+      "import": "./src/conversation.ts"
+    },
+    "./decide": {
+      "types": "./src/decide.ts",
+      "import": "./src/decide.ts"
+    },
+    "./decisionLog": {
+      "types": "./src/decisionLog.ts",
+      "import": "./src/decisionLog.ts"
+    },
+    "./ending": {
+      "types": "./src/ending.ts",
+      "import": "./src/ending.ts"
+    },
+    "./gate": {
+      "types": "./src/gate.ts",
+      "import": "./src/gate.ts"
+    },
+    "./gitState": {
+      "types": "./src/gitState.ts",
+      "import": "./src/gitState.ts"
+    },
+    "./guard": {
+      "types": "./src/guard.ts",
+      "import": "./src/guard.ts"
+    },
+    "./persona": {
+      "types": "./src/persona.ts",
+      "import": "./src/persona.ts"
+    },
+    "./prompts": {
+      "types": "./src/prompts.ts",
+      "import": "./src/prompts.ts"
+    },
+    "./python": {
+      "types": "./src/python.ts",
+      "import": "./src/python.ts"
+    },
+    "./screen": {
+      "types": "./src/screen.ts",
+      "import": "./src/screen.ts"
+    }
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/tare-library": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
