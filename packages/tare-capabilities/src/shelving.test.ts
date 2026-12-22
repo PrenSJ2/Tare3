@@ -141,12 +141,16 @@ describe("shelving does what the Python tare does", () => {
           (yield* capabilities.lookup({ query: "first case workflow", cwd: home }))[0],
         ).toMatchObject({ name: "cold-one", state: "vaulted" });
 
-        expect(yield* capabilities.activate({ name: "cold-one", cwd: "/work/acme" })).toEqual(
-          fixture.restored,
-        );
+        expect(yield* capabilities.activate({ name: "cold-one", cwd: "/work/acme" })).toEqual({
+          ...fixture.restored,
+          path: path.join(home, "skills", "cold-one", "SKILL.md"),
+        });
         expect(
           yield* capabilities.activate({ name: "architect-reviewer", cwd: "/work/acme" }),
-        ).toEqual(fixture.restoredAgent);
+        ).toEqual({
+          ...fixture.restoredAgent,
+          path: path.join(home, "agents", "architect-review.md"),
+        });
         expect({ ...(yield* vaultStep(home)), states: statesOf(db) }).toEqual(
           fixture.afterActivate,
         );

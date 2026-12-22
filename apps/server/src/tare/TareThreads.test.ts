@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import * as CapabilityGraph from "@t3tools/tare-capabilities/TareCapabilities";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -207,14 +208,24 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("adds nothing to a turn while every contributor is a stub", () =>
+  it.effect("tells an agent once which skills are shelved and how to find them", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const claudeHome = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-home-" });
+      yield* fs.makeDirectory(path.join(claudeHome, "skills", "alpha"), { recursive: true });
+      yield* fs.writeFileString(
+        path.join(claudeHome, "skills", "alpha", "SKILL.md"),
+        "---\nname: alpha\ndescription: Deploys the site.\n---\n\nBody\n",
+      );
       // The layer the server builds, on a home of its own.
-      const threads = yield* Effect.service(TareThreads.TareThreads).pipe(
+      const { threads, graph } = yield* Effect.all({
+        threads: Effect.service(TareThreads.TareThreads),
+        graph: Effect.service(CapabilityGraph.TareCapabilities),
+      }).pipe(
         Effect.provide(
           TareThreads.layer.pipe(
+            Layer.provideMerge(CapabilityGraph.layer({ claudeHome })),
             Layer.provide(TareLibrary.layer({ claudeHome })),
             Layer.provide(
               ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: claudeHome })),
@@ -222,12 +233,24 @@ describe("TareThreads", () => {
           ),
         ),
       );
-      expect(threads.hasTurnContext).toBe(false);
+      expect(threads.hasTurnContext).toBe(true);
       for (const driver of ["claudeAgent", "codex"]) {
         expect(
           yield* threads.turnContext({ ...turn, driver, nativeThreadId: SESSION, cwd: null }),
         ).toEqual([]);
       }
+      yield* graph.shelve({ name: "alpha" });
+      const codexTurn = { ...turn, driver: "codex", nativeThreadId: null, cwd: null };
+      expect(yield* threads.turnContext(codexTurn)).toEqual([
+        {
+          key: "tare_capabilities",
+          text: [
+            "1 capability (1 skill) is shelved and NOT listed anywhere in this context.",
+            "Before concluding that no skill or subagent exists for a task, call the tare_capability_lookup tool with what you need. Bring a shelved one back with tare_capability_activate.",
+          ].join("\n"),
+        },
+      ]);
+      expect(yield* threads.turnContext(codexTurn)).toEqual([]);
       expect(
         yield* threads.preToolUse({
           thread: turn.thread,

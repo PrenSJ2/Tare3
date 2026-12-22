@@ -24,6 +24,8 @@ export interface ChangeResult {
   readonly was?: "vaulted" | "plugin-disabled";
   /** Skills that were linked onto the load path for a plugin and are served by it again. */
   readonly unpromoted?: ReadonlyArray<string>;
+  /** The restored capability's file, for a caller that wants to read it straight away. */
+  readonly path?: string;
 }
 
 interface Node {
@@ -112,6 +114,9 @@ const resolveViaVault = Effect.fn("TareCapabilities.resolveViaVault")(function* 
   return found[0] ?? null;
 });
 
+const capabilityFile = (live: string, kind: Vault.VaultKind) =>
+  Effect.map(Path.Path, (path) => (kind === "skills" ? path.join(live, "SKILL.md") : live));
+
 const setState = (db: Store.Store, id: string, state: "live" | "vaulted") =>
   Store.write(db, "setState", () =>
     db.prepare("UPDATE nodes SET state = ? WHERE id = ?").run(state, id),
@@ -130,16 +135,16 @@ const activateNode = Effect.fn("TareCapabilities.activateNode")(function* (
       message: `${node.id} is already ${node.state}; nothing to activate`,
     } satisfies ChangeResult;
   }
-  const failure = yield* Vault.restore(home, node.name, vaultKind(node.kind)).pipe(
-    Effect.as(null),
-    Effect.catchTags({ VaultWriteError: (error) => Effect.succeed(error.message) }),
+  const kind = vaultKind(node.kind);
+  const restored = yield* Vault.restore(home, node.name, kind).pipe(
+    Effect.catchTags({ VaultWriteError: (error) => Effect.succeed(error) }),
   );
-  if (failure !== null) {
+  if (typeof restored !== "string") {
     return {
       ok: false,
       action: "restore",
       id: node.id,
-      message: `failed to restore ${node.id}: ${failure}`,
+      message: `failed to restore ${node.id}: ${restored.message}`,
     } satisfies ChangeResult;
   }
   // A shelved node and its restored self share an id, so the row is flipped where it stands.
@@ -150,6 +155,7 @@ const activateNode = Effect.fn("TareCapabilities.activateNode")(function* (
     id: node.id,
     was: "vaulted",
     message: `restored ${node.id}`,
+    path: yield* capabilityFile(restored, kind),
   } satisfies ChangeResult;
 });
 
@@ -285,8 +291,9 @@ export const activate = Effect.fn("TareCapabilities.activate")(function* (
   const row = yield* Store.attempt("activate", () => nodeById(db, id));
   if (row !== null) return yield* activateNode(db, home, row);
   // In the vault, and the graph has not been scanned since.
-  yield* Vault.restore(home, name, vaulted.kind);
+  const live = yield* Vault.restore(home, name, vaulted.kind);
   return {
+    path: yield* capabilityFile(live, vaulted.kind),
     ok: true,
     action: "restore",
     id,

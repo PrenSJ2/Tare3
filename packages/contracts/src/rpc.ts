@@ -131,6 +131,15 @@ import {
   WorkspaceTaskFolderResult,
 } from "./workspaceFolders.ts";
 import {
+  TareCapabilityChange,
+  TareCapabilityLookupInput,
+  TareCapabilityLookupResult,
+  TareCapabilityRef,
+  TareShelvePlan,
+  TareShelvePlanApplyInput,
+  TareShelvePlanInput,
+} from "./tare/capabilities.ts";
+import {
   AgentSessionImportInput,
   AgentSessionImportProjectChangedError,
   AgentSessionImportProjectNotFoundError,
@@ -580,6 +589,11 @@ export const WS_METHODS = {
   agentSessionsImport: "agentSessions.import",
   tareLibraryMemory: "tareLibrary.memory",
   tareLibrarySkills: "tareLibrary.skills",
+  tareCapabilitiesLookup: "tareCapabilities.lookup",
+  tareCapabilitiesShelve: "tareCapabilities.shelve",
+  tareCapabilitiesRestore: "tareCapabilities.restore",
+  tareCapabilitiesShelvePlan: "tareCapabilities.shelvePlan",
+  tareCapabilitiesApplyShelvePlan: "tareCapabilities.applyShelvePlan",
   tareLibraryAttention: "tareLibrary.attention",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
@@ -1999,6 +2013,38 @@ const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   error: TareLibraryRpcError,
 });
 
+/** Skills and agents that fit a need, shelved ones included. */
+const WsTareCapabilitiesLookupRpc = Rpc.make(WS_METHODS.tareCapabilitiesLookup, {
+  payload: TareCapabilityLookupInput,
+  success: TareCapabilityLookupResult,
+  error: TareLibraryRpcError,
+});
+
+const WsTareCapabilitiesShelveRpc = Rpc.make(WS_METHODS.tareCapabilitiesShelve, {
+  payload: TareCapabilityRef,
+  success: TareCapabilityChange,
+  error: TareLibraryRpcError,
+});
+
+const WsTareCapabilitiesRestoreRpc = Rpc.make(WS_METHODS.tareCapabilitiesRestore, {
+  payload: TareCapabilityRef,
+  success: TareCapabilityChange,
+  error: TareLibraryRpcError,
+});
+
+/** Which unused skills and agents a sweep would shelve, and why it leaves the rest. */
+const WsTareCapabilitiesShelvePlanRpc = Rpc.make(WS_METHODS.tareCapabilitiesShelvePlan, {
+  payload: TareShelvePlanInput,
+  success: TareShelvePlan,
+  error: TareLibraryRpcError,
+});
+
+const WsTareCapabilitiesApplyShelvePlanRpc = Rpc.make(WS_METHODS.tareCapabilitiesApplyShelvePlan, {
+  payload: TareShelvePlanApplyInput,
+  success: TareShelvePlan,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLibraryConfirmRpc = Rpc.make(WS_METHODS.tareLibraryConfirm, {
   payload: TareMemoryRef,
   success: Schema.Void,
@@ -3057,6 +3103,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsImportRpc,
   WsTareLibraryMemoryRpc,
   WsTareLibrarySkillsRpc,
+  WsTareCapabilitiesLookupRpc,
+  WsTareCapabilitiesShelveRpc,
+  WsTareCapabilitiesRestoreRpc,
+  WsTareCapabilitiesShelvePlanRpc,
+  WsTareCapabilitiesApplyShelvePlanRpc,
   WsTareLibraryAttentionRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,

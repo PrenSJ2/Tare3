@@ -119,6 +119,8 @@ import { PullRequestsToolkit } from "./toolkits/pullRequests/tools.ts";
 import * as IssuesHandlers from "./toolkits/issues/handlers.ts";
 import { IssuesToolkit } from "./toolkits/issues/tools.ts";
 import * as DeviceHandlers from "./toolkits/device/handlers.ts";
+import * as TareCapabilitiesHandlers from "./toolkits/tareCapabilities/handlers.ts";
+import { TareCapabilitiesToolkit } from "./toolkits/tareCapabilities/tools.ts";
 import {
   DeviceScreenshotTool,
   DeviceScreenshotToolkit,
@@ -1756,6 +1758,7 @@ export const layerTools = Layer.mergeAll(
   layerPullRequestsToolkit,
   layerIssuesToolkit,
   layerDeviceToolkit,
+  servedToolkitRegistration(TareCapabilitiesToolkit, TareCapabilitiesHandlers.layer),
   layerHtmlToolkit,
   layerMessageToolkit,
 );

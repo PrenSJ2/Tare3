@@ -77,6 +77,7 @@ export * from "./resourceTelemetry.ts";
 export * from "./rpc.ts";
 export * from "./worktreeSetup.ts";
 export * from "./secretRequest.ts";
+export * from "./tare/capabilities.ts";
 export * from "./agentFeedback.ts";
 export * from "./tareLibrary.ts";
 export * from "./secretReference.ts";

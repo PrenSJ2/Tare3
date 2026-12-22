@@ -43,6 +43,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.tareLibraryConfirm]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryArchive]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeep]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesShelve]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesRestore]: AuthSettingsWriteScope,
+  [WS_METHODS.tareCapabilitiesApplyShelvePlan]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeepRevised]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryReject]: AuthSettingsWriteScope,
   // The dial lets every Tare3 conversation on it carry on without being asked.

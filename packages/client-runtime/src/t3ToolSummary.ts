@@ -1159,6 +1159,52 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "capability-lookup": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Looked for a skill ${{ count }} time`,
+                other: part`Looked for a skill ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to look for a skill ${{ count }} time`,
+                other: part`Tried to look for a skill ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "capability-activate": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Restored ${{ count }} shelved skill`,
+                other: part`Restored ${{ count }} shelved skills`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to restore ${{ count }} shelved skill`,
+                other: part`Tried to restore ${{ count }} shelved skills`,
+              },
+            )}`,
+          );
+      break;
+    }
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;
