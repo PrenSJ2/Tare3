@@ -848,7 +848,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
     }),
     LibraryLearning: createNativeStackScreen({
       screen: LibraryLearningRouteScreen,
-      linking: { path: "library/learning/:environmentId" },
       options: pageRoute(),
     }),
     WorkflowStep: createNativeStackScreen({

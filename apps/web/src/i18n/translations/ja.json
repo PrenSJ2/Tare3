@@ -1267,6 +1267,10 @@
       }
     ]
   ],
+  "c88332931e12f1ba": "tare が学んだことを確認しました",
+  "d7aaf1537e10033f": "tare が学んだことを確認しようとしました",
+  "73a26bc65141ac92": "tare の学習パスを開始しました",
+  "0235aefb6895088d": "tare の学習パスを開始しようとしました",
   "8c1d2bab52241228": [
     [
       "count",
@@ -3257,6 +3261,105 @@
       }
     ]
   ],
+  "33ed9f7af48fc16f": "判断待ちの教訓",
+  "cb8abc72da5011c1": "判断待ちのスキル下書き",
+  "73613e3cd887d1d9": "メモリがどれだけ役立ったか",
+  "bdfaa18f756224d5": "判断済みの教訓",
+  "1e7105eb5ce27e4d": "CLAUDE.md に追加済み",
+  "13d36c6145aa789c": "却下済み",
+  "20b0b7f2cba6b10b": "あなたの判断待ち",
+  "472919ddf46ccab9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " 件の会話に渡しました"],
+        "other": [["count"], " 件の会話に渡しました"]
+      }
+    ]
+  ],
+  "f4eaecdc11c63d99": [["held"], " 件で有効"],
+  "86cb7338cd2b8084": [["disputed"], " 件で訂正"],
+  "a0b9c5a449e3ca39": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["会話を ", ["count"], " 件読みました"],
+        "other": ["会話を ", ["count"], " 件読みました"]
+      }
+    ]
+  ],
+  "6f62c112790b8b5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["プロジェクトメモリを ", ["count"], " 件書き込み"],
+        "other": ["プロジェクトメモリを ", ["count"], " 件書き込み"]
+      }
+    ]
+  ],
+  "52567819bb416466": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["知見を ", ["count"], " 件提案"],
+        "other": ["知見を ", ["count"], " 件提案"]
+      }
+    ]
+  ],
+  "9384dcdc45df02b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["修正コミットから知見を ", ["count"], " 件保存"],
+        "other": ["修正コミットから知見を ", ["count"], " 件保存"]
+      }
+    ]
+  ],
+  "66866deccdb68db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["教訓 ", ["count"], " 件"],
+        "other": ["教訓 ", ["count"], " 件"]
+      }
+    ]
+  ],
+  "f021a61ad7f3a519": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["スキルを ", ["count"], " 件下書き"],
+        "other": ["スキルを ", ["count"], " 件下書き"]
+      }
+    ]
+  ],
+  "e1abf5fb9ded95b1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["エラー ", ["count"], " 件"],
+        "other": ["エラー ", ["count"], " 件"]
+      }
+    ]
+  ],
+  "4b648e534233a357": [
+    "このマシンでは Python 版 tare のタイマーが学習しているため、Tare3 は手を出しません。Tare3 に学習させるには ",
+    ["command"],
+    " でタイマーを削除してください。"
+  ],
+  "7171ce0333747ace": "このサーバーは学習を Python 版 tare に任せています。",
+  "ca823ecc4b5c24d0": "最近の会話を読んでいます…",
+  "3ceaf8511a8e689e": ["次のパス: ", ["when"], "。"],
+  "28cfd2b34db2b4ff": "tare はまだこのマシンの会話を読んでいません。",
+  "48610e7a527fe755": ["前回のパス: ", ["when"], "。"],
   "f5655e9e3559a718": "作業中",
   "8f87dd57633cf866": "承認が必要",
   "775c4a4f12684201": "入力が必要",
@@ -6360,6 +6463,7 @@
   "c4a57796810f295b": "ワークフローを開く",
   "e6ed2d60342d8ba9": "Open memory",
   "6a725327493f7e12": "Open skills",
+  "d5d4ed152620e5f5": "学習を開く",
   "cb786d50180baabf": "使用量を開く",
   "43bf8f748f083289": "次のワークスペース領域にフォーカス",
   "b67bb846c01caafa": "前のワークスペース領域にフォーカス",
@@ -12371,6 +12475,26 @@
   "54f59582f641cbaf": "Issue",
   "9449e58ab12fd4d0": "ローカルチケット",
   "5e187b57c02408b8": "自分に割り当てられた Issue",
+  "21286ec372f1caba": "教訓",
+  "482ef61a8c0a1aa7": "スキル下書き",
+  "c85ccf46810c8ec3": "結果",
+  "93491beb367e06ea": "まだ何も学んでいません",
+  "2bceae0e69c63d6f": "tare は Claude Code の会話が落ち着いてから読みます。CLAUDE.md に追加したいルールや下書きしたスキルは、ここであなたの判断を待ちます。",
+  "6af2764a3f879699": "すべて",
+  "98609128225372b7": [
+    "判断待ち ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b9d40350c945d228": "教訓",
+  "61918aa848ec7443": "スキル下書き",
+  "baa9fd5a0411e93d": "結果",
+  "c82d8ecd0f7e1ea6": "tare が学んだことを読み込み中…",
+  "146d25d936a3350c": "再確認",
+  "c7fee9483a9b2af2": "今すぐ学習",
+  "13187b2c3090f04b": "前回のパスで起きた問題",
   "dc4d7b176261ecee": "Library breadcrumb",
   "4a60f0faf05b4ef1": "Machine",
   "d10b9053652c352a": "アプリ",
@@ -17263,6 +17387,13 @@
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
   "4256eab4e8a71480": "State",
+  "a1942fb97f0d8c98": "教訓",
+  "e4363716ad823630": "理由",
+  "029d57175cd95f96": "発言元",
+  "f751db85ca05822f": "ルールを追加",
+  "29ab559b04fc8c7a": "却下",
+  "e5f349c199c5ae89": "追加するとルールがグローバルの CLAUDE.md に書き込まれ、このマシンのすべての Claude Code セッションが読むようになります。却下すると、tare は同じ提案をしなくなります。",
+  "586fdc705e589c62": "スキル下書き",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "48cb297eafd12380": "Why tare believes it",
   "b8616e218e18ef85": "Why it was archived",
@@ -18584,12 +18715,22 @@
   "b5bab5010f0aa08e": "Reading skills…",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
+  "a0e705d1e9c22a55": "訂正あり",
+  "78318cbf8d3fc52e": "学んだこと",
+  "7b52bc36db835d54": "種類",
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
+  "001c0142662791db": "メモリの結果",
+  "4d888c114a04905e": "渡された会話数",
+  "29edd067d38e12a0": "有効だった件数",
+  "f7a2529f3392a457": "セッションを訂正した件数",
+  "3e4819859bb007c2": "最後に渡した日時",
+  "84d13f8578e74c53": "最後に訂正した日時",
+  "9edd7aa539fbba4e": "メモリで開く",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
   "4458778de65cabc2": [
     "Last used ",
@@ -18619,8 +18760,14 @@
     },
     " to shelve them. tare finds shelved skills when they are needed."
   ],
+  "cd5f1b9248f436b6": "ルールを追加",
+  "0d4e6bb72d0c92a5": "スキルをインストール",
+  "5c8c2db87cb832cc": "確認",
   "970e1d950aadc928": "残す",
   "e525238d97a31d35": "確認",
+  "dc217497eddcf77c": "スキルをインストール",
+  "efd9875d922120f9": "却下",
+  "73351c5ac08cf8fc": "インストールするとスキルに移動し、Claude が使えるようになります。却下すると下書きは削除され、tare はこの手順を二度と下書きしません。",
   "7c0512387c3a42ea": "安定版",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "最新",
@@ -21723,8 +21870,7 @@
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
   "4cd7adbe824a6854": "Skills",
-  "5451a5e5d02d1d47": "Skills",
-  "293c6176b1218906": "Memory",
+  "8f7ff7a33a86d7a1": "学習",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

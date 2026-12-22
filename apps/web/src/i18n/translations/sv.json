@@ -1357,6 +1357,10 @@
       }
     ]
   ],
+  "c88332931e12f1ba": "Kontrollerade vad tare har lärt sig",
+  "d7aaf1537e10033f": "Försökte kontrollera vad tare har lärt sig",
+  "73a26bc65141ac92": "Startade ett inlärningspass för tare",
+  "0235aefb6895088d": "Försökte starta ett inlärningspass för tare",
   "8c1d2bab52241228": [
     [
       "count",
@@ -3516,6 +3520,105 @@
       }
     ]
   ],
+  "33ed9f7af48fc16f": "Lektioner att besluta om",
+  "cb8abc72da5011c1": "Skillutkast att besluta om",
+  "73613e3cd887d1d9": "Hur minnet höll",
+  "bdfaa18f756224d5": "Avgjorda lektioner",
+  "1e7105eb5ce27e4d": "tillagd i CLAUDE.md",
+  "13d36c6145aa789c": "avvisad",
+  "20b0b7f2cba6b10b": "väntar på dig",
+  "472919ddf46ccab9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["given till ", ["count"], " konversation"],
+        "other": ["given till ", ["count"], " konversationer"]
+      }
+    ]
+  ],
+  "f4eaecdc11c63d99": ["höll i ", ["held"]],
+  "86cb7338cd2b8084": ["rättad i ", ["disputed"]],
+  "a0b9c5a449e3ca39": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " konversation läst"],
+        "other": [["count"], " konversationer lästa"]
+      }
+    ]
+  ],
+  "6f62c112790b8b5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projektminne skrivet"],
+        "other": [["count"], " projektminnen skrivna"]
+      }
+    ]
+  ],
+  "52567819bb416466": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lärdom föreslagen"],
+        "other": [["count"], " lärdomar föreslagna"]
+      }
+    ]
+  ],
+  "9384dcdc45df02b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lärdom sparad från fixcommits"],
+        "other": [["count"], " lärdomar sparade från fixcommits"]
+      }
+    ]
+  ],
+  "66866deccdb68db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lektion"],
+        "other": [["count"], " lektioner"]
+      }
+    ]
+  ],
+  "f021a61ad7f3a519": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill utkastad"],
+        "other": [["count"], " skills utkastade"]
+      }
+    ]
+  ],
+  "e1abf5fb9ded95b1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fel"],
+        "other": [["count"], " fel"]
+      }
+    ]
+  ],
+  "4b648e534233a357": [
+    "Python-tares timer lär sig på den här datorn, så Tare3 låter den vara. Ta bort timern med ",
+    ["command"],
+    " för att låta Tare3 lära sig."
+  ],
+  "7171ce0333747ace": "Den här servern lämnar inlärningen till Python-tare.",
+  "ca823ecc4b5c24d0": "Läser senaste konversationerna…",
+  "3ceaf8511a8e689e": ["Nästa pass ", ["when"], "."],
+  "28cfd2b34db2b4ff": "tare har inte läst dina konversationer på den här datorn än.",
+  "48610e7a527fe755": ["Senaste pass ", ["when"], "."],
   "f5655e9e3559a718": "Arbetar",
   "8f87dd57633cf866": "Behöver godkännande",
   "775c4a4f12684201": "Behöver din input",
@@ -6656,6 +6759,7 @@
   "c4a57796810f295b": "Öppna arbetsflöden",
   "e6ed2d60342d8ba9": "Open memory",
   "6a725327493f7e12": "Open skills",
+  "d5d4ed152620e5f5": "Öppna inlärning",
   "cb786d50180baabf": "Öppna användning",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
   "b67bb846c01caafa": "Fokusera föregående område i arbetsytan",
@@ -12881,6 +12985,26 @@
   "54f59582f641cbaf": "Ärenden",
   "9449e58ab12fd4d0": "Lokala ärenden",
   "5e187b57c02408b8": "Ärenden tilldelade till mig",
+  "21286ec372f1caba": "lektion",
+  "482ef61a8c0a1aa7": "skillutkast",
+  "c85ccf46810c8ec3": "utfall",
+  "93491beb367e06ea": "Inget inlärt än",
+  "2bceae0e69c63d6f": "tare läser dina Claude Code-konversationer när de har tystnat. Regler som den skulle lägga till i CLAUDE.md och skills som den utkastar väntar här på ditt beslut.",
+  "6af2764a3f879699": "Alla",
+  "98609128225372b7": [
+    "Att besluta ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b9d40350c945d228": "Lektioner",
+  "61918aa848ec7443": "Skillutkast",
+  "baa9fd5a0411e93d": "Utfall",
+  "c82d8ecd0f7e1ea6": "Läser vad tare har lärt sig…",
+  "146d25d936a3350c": "Kontrollera igen",
+  "c7fee9483a9b2af2": "Lär nu",
+  "13187b2c3090f04b": "Vad som gick fel i senaste passet",
   "dc4d7b176261ecee": "Library breadcrumb",
   "4a60f0faf05b4ef1": "Machine",
   "d10b9053652c352a": "App",
@@ -18017,6 +18141,13 @@
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
   "4256eab4e8a71480": "State",
+  "a1942fb97f0d8c98": "Lektion",
+  "e4363716ad823630": "Varför",
+  "029d57175cd95f96": "Sagt i",
+  "f751db85ca05822f": "Lägg till regel",
+  "29ab559b04fc8c7a": "Avvisa",
+  "e5f349c199c5ae89": "När du lägger till den skrivs regeln in i din globala CLAUDE.md, så att varje Claude Code-session på den här datorn läser den. Om du avvisar den föreslår tare den inte igen.",
+  "586fdc705e589c62": "Skillutkast",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "48cb297eafd12380": "Why tare believes it",
   "b8616e218e18ef85": "Why it was archived",
@@ -19367,12 +19498,22 @@
   "b5bab5010f0aa08e": "Reading skills…",
   "7b7de0713d0e51c3": "description too broad",
   "d8d5a1783890c1bc": "waiting for you",
+  "a0e705d1e9c22a55": "rättad",
+  "78318cbf8d3fc52e": "Inlärt",
+  "7b52bc36db835d54": "Typ",
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
   "b9c336fc952f30f9": "Agent",
   "cefaf0a7c38e2105": "Skill",
   "599e3a01a4516ff9": "No description.",
+  "001c0142662791db": "Minnesutfall",
+  "4d888c114a04905e": "Konversationer som fick det",
+  "29edd067d38e12a0": "Höll i",
+  "f7a2529f3392a457": "Du rättade sessionen i",
+  "3e4819859bb007c2": "Senast given",
+  "84d13f8578e74c53": "Senast rättad",
+  "9edd7aa539fbba4e": "Öppna i Minne",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
   "4458778de65cabc2": [
     "Last used ",
@@ -19402,8 +19543,14 @@
     },
     " to shelve them. tare finds shelved skills when they are needed."
   ],
+  "cd5f1b9248f436b6": "Lägg till regel",
+  "0d4e6bb72d0c92a5": "Installera skill",
+  "5c8c2db87cb832cc": "Granska",
   "970e1d950aadc928": "Behåll",
   "e525238d97a31d35": "Granska",
+  "dc217497eddcf77c": "Installera skill",
+  "efd9875d922120f9": "Avvisa",
+  "73351c5ac08cf8fc": "När du installerar den flyttas den till dina skills, där Claude kan använda den. Om du avvisar den raderas utkastet, och tare utkastar inte den här proceduren igen.",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Senaste",
@@ -22561,8 +22708,7 @@
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
   "4cd7adbe824a6854": "Skills",
-  "5451a5e5d02d1d47": "Skills",
-  "293c6176b1218906": "Memory",
+  "8f7ff7a33a86d7a1": "Inlärning",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

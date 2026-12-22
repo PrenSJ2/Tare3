@@ -25,6 +25,7 @@ import { WelcomeCoordinator } from "./features/connection/WelcomeCoordinator.tsx
 import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { TareProposalDecisions } from "./features/library/TareProposalDecisions.tsx";
+import { TareLearningDecisions } from "./features/library/TareLearningDecisions.tsx";
 import { TareMemoryNeedsYouSource } from "./features/needsYou/TareMemoryNeedsYouSource.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
@@ -197,6 +198,7 @@ export function App() {
       <ConnectDeviceApprovalCoordinator />
       <WidgetSyncCoordinator />
       <TareProposalDecisions />
+      <TareLearningDecisions />
       <TareMemoryNeedsYouSource />
       <NavigationContainer
         ref={attachRootNavigation}

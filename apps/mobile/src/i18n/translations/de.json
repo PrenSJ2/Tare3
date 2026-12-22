@@ -959,6 +959,8 @@
   "12f9d264060c664a": "In messages",
   "97d101d919c70e1e": "Searching messages…",
   "6e8122bde65de7f1": "Befehle, Projekte und Threads durchsuchen…",
+  "b0951af1a10ea3f9": "Ablehnen",
+  "0d4e6bb72d0c92a5": "Skill installieren",
   "80cd3498537b75c5": "Command palette",
   "a480b18658a30b68": "Link öffnen",
   "fac006738a9bb6b1": "Link teilen",
@@ -4214,6 +4216,8 @@
   "2f5a7fc2b59e90be": "Ausführung wird geladen…",
   "1560ba9b106abab6": "Die Ausführung konnte nicht geladen werden",
   "a8ee96b0bd7d584c": "Einen Moment.",
+  "653eabc008285928": "Noch nichts gelernt",
+  "da7361ed38af886b": "tare liest deine Claude-Code-Unterhaltungen, sobald sie ruhen. Regeln, die es in CLAUDE.md aufnehmen würde, und Skills, die es entwirft, warten hier auf deine Entscheidung.",
   "0f06b04571a97324": "Diese Ausführung steht nicht in der Liste",
   "38913777e08a3d12": "Sie ist möglicherweise älter als die Ausführungen, die dieser Server noch auflistet.",
   "7f9ba1635ae9dda1": "Workflow-Ausführungen",
@@ -5876,6 +5880,10 @@
       }
     ]
   ],
+  "c88332931e12f1ba": "Geprüft, was tare gelernt hat",
+  "d7aaf1537e10033f": "Versucht zu prüfen, was tare gelernt hat",
+  "73a26bc65141ac92": "Einen Lerndurchlauf von tare gestartet",
+  "0235aefb6895088d": "Versucht, einen Lerndurchlauf von tare zu starten",
   "8c1d2bab52241228": [
     [
       "count",
@@ -8086,6 +8094,105 @@
   ],
   "cb0cedce492117a7": "Aus dem Cache",
   "37c2334897cd002b": ["Phase ", ["number"]],
+  "33ed9f7af48fc16f": "Lektionen zur Entscheidung",
+  "cb8abc72da5011c1": "Skill-Entwürfe zur Entscheidung",
+  "73613e3cd887d1d9": "Wie sich das Gedächtnis bewährt hat",
+  "bdfaa18f756224d5": "Entschiedene Lektionen",
+  "1e7105eb5ce27e4d": "zu CLAUDE.md hinzugefügt",
+  "13d36c6145aa789c": "abgelehnt",
+  "20b0b7f2cba6b10b": "wartet auf dich",
+  "472919ddf46ccab9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["an ", ["count"], " Unterhaltung gegeben"],
+        "other": ["an ", ["count"], " Unterhaltungen gegeben"]
+      }
+    ]
+  ],
+  "f4eaecdc11c63d99": ["bewährt in ", ["held"]],
+  "86cb7338cd2b8084": ["korrigiert in ", ["disputed"]],
+  "a0b9c5a449e3ca39": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Unterhaltung gelesen"],
+        "other": [["count"], " Unterhaltungen gelesen"]
+      }
+    ]
+  ],
+  "6f62c112790b8b5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Projektnotiz geschrieben"],
+        "other": [["count"], " Projektnotizen geschrieben"]
+      }
+    ]
+  ],
+  "52567819bb416466": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Erkenntnis vorgeschlagen"],
+        "other": [["count"], " Erkenntnisse vorgeschlagen"]
+      }
+    ]
+  ],
+  "9384dcdc45df02b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Erkenntnis aus Fix-Commits übernommen"],
+        "other": [["count"], " Erkenntnisse aus Fix-Commits übernommen"]
+      }
+    ]
+  ],
+  "66866deccdb68db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Lektion"],
+        "other": [["count"], " Lektionen"]
+      }
+    ]
+  ],
+  "f021a61ad7f3a519": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Skill entworfen"],
+        "other": [["count"], " Skills entworfen"]
+      }
+    ]
+  ],
+  "e1abf5fb9ded95b1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Fehler"],
+        "other": [["count"], " Fehler"]
+      }
+    ]
+  ],
+  "4b648e534233a357": [
+    "Der Timer des Python-tare lernt auf diesem Rechner, deshalb hält sich Tare3 zurück. Entferne den Timer mit ",
+    ["command"],
+    ", damit Tare3 lernt."
+  ],
+  "7171ce0333747ace": "Dieser Server überlässt das Lernen dem Python-tare.",
+  "ca823ecc4b5c24d0": "Aktuelle Unterhaltungen werden gelesen…",
+  "3ceaf8511a8e689e": ["Nächster Durchlauf ", ["when"], "."],
+  "28cfd2b34db2b4ff": "tare hat deine Unterhaltungen auf diesem Rechner noch nicht gelesen.",
+  "48610e7a527fe755": ["Letzter Durchlauf ", ["when"], "."],
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -11763,6 +11870,7 @@
   "7eb65315994962c1": "Noch nichts im Gedächtnis",
   "c14850edff407a8d": "Was tare aus deinen Sitzungen lernt und was es behalten möchte, erscheint hier.",
   "2fd8f7b2b667030c": "Keine Treffer",
+  "63ce6399b0695cbf": "Nichts von dem, was tare gelernt hat, erwähnt das.",
   "48a229ac4c276a04": "Nichts im Gedächtnis erwähnt das.",
   "d9a40e672c17d728": "Skills werden gelesen…",
   "d7933575be260699": "Skills konnten nicht gelesen werden",
@@ -11777,6 +11885,7 @@
   "3d498d4b7898d560": "Bibliothek durchsuchen",
   "421928b60a88556b": "Erkenntnisse und Vorlieben durchsuchen",
   "a5acd11d6090b010": "Skills und Agenten durchsuchen",
+  "47145aab11eed8a6": "Lektionen und Skill-Entwürfe durchsuchen",
   "f5e7433b460e2114": "Projekt nicht hinzugefügt",
   "3b89afbe41e33667": "Ordnerpfad",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
@@ -13563,6 +13672,7 @@
   ],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "a22452935c8ff41e": "Lernen",
   "bfb2fb0ca04d57f1": "Dieser Skill ist weg",
   "7a401b09dd6abc2c": "Er wurde verschoben oder entfernt, seit die Liste gelesen wurde.",
   "20d49aa2edfbeecd": "Keine Beschreibung.",
@@ -13997,6 +14107,13 @@
   "e302302d2510a1fc": "Warten auf die Verbindung des Rechners",
   "b62ac288a6997417": "Der Schlüssel dieser Anfrage passt nicht. Lehne sie ab.",
   "f574e91662aef3a8": "Ablehnen",
+  "2849d32ca541964c": "Beim Installieren wird er in deine Skills verschoben, wo Claude ihn nutzen kann. Beim Ablehnen wird der Entwurf gelöscht, und tare entwirft dieses Vorgehen nicht noch einmal.",
+  "a13ae429f7cceedb": "Diese Verbindung kann lesen, was tare gelernt hat, aber nicht darüber entscheiden.",
+  "cd5f1b9248f436b6": "Regel hinzufügen",
+  "a32250d8e74de2ed": "Jetzt lernen",
+  "fdc5066e317b36b8": "Zum erneuten Prüfen nach unten ziehen.",
+  "6731dc000468ae6b": "Es wird gelesen, was tare gelernt hat…",
+  "efebc1010941c279": "Was tare gelernt hat, konnte nicht gelesen werden",
   "01a419e11bbdf6df": "Rechner hinzufügen",
   "60b223a4ed49fb07": "Der Schlüssel dieses Rechners hat sich geändert. Aktualisiere und vergleiche den Code erneut.",
   "93cd1976850fed52": ["Relay hat die Rechneranfrage abgelehnt (", ["reason"], ")."],
@@ -14996,6 +15113,7 @@
   "9fcc9bbde4f3d71a": "Memory",
   "3e5b30a3cac2e455": "Skill draft",
   "6e9747a7752d1e92": "That did not go through.",
+  "5c8c2db87cb832cc": "Prüfen",
   "2a1adc374948a52f": "Nothing needs you",
   "efc205dfec93d12a": "Questions and requests from your conversations show here, most urgent first.",
   "8ba143af14f2696b": [

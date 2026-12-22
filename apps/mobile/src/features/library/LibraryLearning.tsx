@@ -10,6 +10,7 @@ import {
   groupTareLearningRows,
   tareLearningGroupTitle,
   tareLearningNeedsDeciding,
+  tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
   tareLearningRowTitle,
@@ -198,11 +199,13 @@ function LearningStatusCard(props: { readonly environmentId: EnvironmentId }) {
   if (status.data === null) return null;
   const learnLabel = gt({ context: "verb, start a learn pass" })`Learn now`;
   const errors = status.data.running ? [] : (status.data.lastPass?.errors ?? []);
+  const passLine = tareLearningPassLine(status.data, m);
   return (
     <View className="mx-5 mt-3 gap-3 rounded-2xl border border-border-subtle bg-subtle p-4">
       <Text className="text-sm leading-normal text-foreground">
         {tareLearningStatusLine(status.data, m, locale)}
       </Text>
+      {passLine === "" ? null : <Text className="text-xs text-foreground-muted">{passLine}</Text>}
       {errors.map((error) => (
         <Text key={error} className="text-xs text-warning-foreground" numberOfLines={3}>
           {error.split("\n")[0]}

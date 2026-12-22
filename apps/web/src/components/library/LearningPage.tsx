@@ -5,6 +5,7 @@ import {
   tareLearningFilterFromKey,
   tareLearningGroupOf,
   tareLearningNeedsDeciding,
+  tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
   tareLearningRowTitle,
@@ -243,12 +244,14 @@ function LearningStatus({
   const settled = useLearningOutcome();
   const canRun = useAtomValue(tareLearningEnvironment.runNow.permissionAtom(environmentId));
   const errors = status.lastPass?.errors ?? [];
+  const passLine = tareLearningPassLine(status, resolve);
   return (
     <section className="flex flex-col gap-2 rounded-xl bg-muted/40 p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <p className="min-w-0 flex-1 text-sm leading-relaxed">
-          {tareLearningStatusLine(status, resolve)}
-        </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-sm leading-relaxed">{tareLearningStatusLine(status, resolve)}</p>
+          {passLine === "" ? null : <p className="text-xs text-muted-foreground">{passLine}</p>}
+        </div>
         {status.running ? (
           <Button variant="outline" size="sm" onClick={onReread}>
             <T context="verb, read the learner's state again">Check again</T>

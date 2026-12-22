@@ -299,6 +299,7 @@ export type DetailRoutes = AddProjectRoutes & {
   /** `item` is a row key from `tareMemoryRows`: `entry:<name>` or `proposal:<id>`. */
   LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
   LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
+  LibraryLearning: { readonly environmentId: EnvironmentId };
   /** Standalone Workflows runs list across connected environments. */
   Workflows: undefined;
   /** apps/mobile's WorkflowRun: one workflow run; `title` names it until the run loads. */

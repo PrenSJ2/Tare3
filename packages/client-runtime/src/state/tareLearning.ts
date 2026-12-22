@@ -268,7 +268,7 @@ export function formatTareLearningTime(stamp: string, locale?: string): string {
 }
 
 /** What the last pass did, as the pieces of one line; empty when it found nothing. */
-export function tareLearningPassPieces(pass: TareLearningPass, resolve: M): ReadonlyArray<string> {
+function tareLearningPassPieces(pass: TareLearningPass, resolve: M): ReadonlyArray<string> {
   const proposed = pass.findings.filter((finding) => finding.startsWith("proposed ")).length;
   const harvested = pass.findings.length - proposed;
   const counted = (count: number, text: string) => (count > 0 ? [text] : []);
@@ -357,7 +357,7 @@ export function tareLearningPassPieces(pass: TareLearningPass, resolve: M): Read
   ];
 }
 
-/** Where learning stands, in one or two sentences. */
+/** Where learning stands: when it last ran and when it runs next. */
 export function tareLearningStatusLine(
   status: TareLearningStatus,
   resolve: M,
@@ -382,14 +382,16 @@ export function tareLearningStatusLine(
       .filter((piece) => piece !== null)
       .join(" ");
   }
-  return [
-    resolve(
-      msg`Last pass ${{ when: formatTareLearningTime(last.started, locale) }}: ${{ what: tareLearningPassPieces(last, resolve).join(", ") }}.`,
-    ),
-    next,
-  ]
+  return [resolve(msg`Last pass ${{ when: formatTareLearningTime(last.started, locale) }}.`), next]
     .filter((piece) => piece !== null)
     .join(" ");
+}
+
+/** What the last pass did, as a list on one line; empty while a pass runs or before the first. */
+export function tareLearningPassLine(status: TareLearningStatus, resolve: M): string {
+  return status.running || status.standingDown !== null || status.lastPass === null
+    ? ""
+    : tareLearningPassPieces(status.lastPass, resolve).join(" · ");
 }
 
 /** A draft's name as the learner knows it: its folder, which the skill's own name may not match. */

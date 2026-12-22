@@ -15,6 +15,7 @@ import { IssueEditScreen } from "../features/issues/IssueEditScreen.tsx";
 import { IssueFilterSearchScreen } from "../features/issues/IssueFilterSearchScreen.tsx";
 import { IssueAssigneesScreen, IssueLabelsScreen } from "../features/issues/IssuePickerScreens.tsx";
 import { IssueScreen } from "../features/issues/IssueScreen.tsx";
+import { LibraryLearningScreen } from "../features/library/LibraryLearning.tsx";
 import { LibraryMemoryScreen } from "../features/library/LibraryMemoryScreen.tsx";
 import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
 import { LibrarySkillScreen } from "../features/library/LibrarySkillScreen.tsx";
@@ -306,6 +307,16 @@ export function detailScreens(m: MessageResolver) {
         component={LibrarySkillScreen}
         getId={({ params }) => `${params.environmentId}:${params.skillId}`}
         options={{ title: m(msg({ context: "a Claude Code skill" })`Skill`) }}
+      />
+      <DetailStack.Screen
+        name="LibraryLearning"
+        component={LibraryLearningScreen}
+        getId={({ params }) => `learning:${params.environmentId}`}
+        options={{
+          title: m(
+            msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
+          ),
+        }}
       />
       <DetailStack.Screen
         name="Workflows"
