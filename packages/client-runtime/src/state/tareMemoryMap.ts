@@ -47,13 +47,14 @@ export interface TareMemoryMap {
 }
 
 const EVERYWHERE = "everywhere";
-const HUB_CORE = 26;
+const HUB_CORE = 10;
+const HUB_LABEL_ROOM = 20;
 const SPACING = 21;
 const CLUSTER_PAD = 18;
 const CLUSTER_GAP = 44;
 const MARGIN = 40;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const LABEL_MAX = 32;
+const LABEL_MAX = 24;
 
 const byText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 const round = (value: number) => Math.round(value * 10) / 10;
@@ -109,10 +110,11 @@ export function tareMemoryMap(
     }))
     .sort((left, right) => right.held.length - left.held.length || byText(left.key, right.key));
 
-  // Shelf packing: rows of circles, the widest first, to a width that keeps the whole near square.
+  // Shelf packing: rows of circles, the widest first, to a width that keeps the whole wider than tall,
+  // the shape of the pane it is drawn in. Each shelf leaves room above for the hubs' names.
   const area = clusters.reduce((sum, cluster) => sum + (2 * cluster.r + CLUSTER_GAP) ** 2, 0);
   const widest = clusters[0] ? 2 * clusters[0].r : 0;
-  const rowWidth = Math.max(widest, Math.sqrt(area) * 1.25);
+  const rowWidth = Math.max(widest, Math.sqrt(area) * 1.8);
   const hubs: TareMemoryMapHub[] = [];
   const nodes: TareMemoryMapNode[] = [];
   let x = MARGIN;
@@ -123,12 +125,12 @@ export function tareMemoryMap(
     const size = 2 * cluster.r;
     if (x > MARGIN && x + size > MARGIN + rowWidth) {
       x = MARGIN;
-      y += shelf + CLUSTER_GAP;
+      y += HUB_LABEL_ROOM + shelf + CLUSTER_GAP;
       shelf = 0;
     }
     if (shelf === 0) shelf = size;
     const cx = x + cluster.r;
-    const cy = y + shelf / 2;
+    const cy = y + HUB_LABEL_ROOM + shelf / 2;
     const [kind, ...rest] = cluster.key.split(":");
     hubs.push({
       key: cluster.key,
@@ -191,7 +193,7 @@ export function tareMemoryMap(
 
   return {
     width: round(Math.max(width, 2 * MARGIN)),
-    height: round(y + shelf + MARGIN),
+    height: round(y + HUB_LABEL_ROOM + shelf + MARGIN),
     hubs,
     nodes,
     edges: [...edges.values()],

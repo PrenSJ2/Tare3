@@ -17,7 +17,7 @@ const LABEL_ZOOM = 2.2;
 const LABEL_FEW = 24;
 
 const MARK_FILL: Record<TareMemoryMapMark, string> = {
-  active: "fill-primary",
+  active: "fill-success",
   "needs-a-look": "fill-info",
   due: "fill-warning",
   archived: "fill-muted-foreground/40",
@@ -247,9 +247,8 @@ export function MemoryMap({
                 />
                 <text
                   x={hub.x}
-                  y={hub.y}
+                  y={hub.y - hub.r - 6}
                   textAnchor="middle"
-                  dominantBaseline="central"
                   fontSize={hub.kind === "tool" ? 10 : 12}
                   className={cn(
                     "pointer-events-none font-medium",
