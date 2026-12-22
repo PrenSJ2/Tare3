@@ -5894,6 +5894,46 @@
       }
     ]
   ],
+  "9861943beb00061a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Buscó una skill ", ["count"], " vez"],
+        "other": ["Buscó una skill ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "29884dafbb7e3e9f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó buscar una skill ", ["count"], " vez"],
+        "other": ["Intentó buscar una skill ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "10fa1d4865d7342b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Restauró ", ["count"], " skill archivada"],
+        "other": ["Restauró ", ["count"], " skills archivadas"]
+      }
+    ]
+  ],
+  "b224fbd4ec104617": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó restaurar ", ["count"], " skill archivada"],
+        "other": ["Intentó restaurar ", ["count"], " skills archivadas"]
+      }
+    ]
+  ],
   "8c1d2bab52241228": [
     [
       "count",
@@ -8068,6 +8108,8 @@
   ],
   "cb0cedce492117a7": "En caché",
   "37c2334897cd002b": ["Fase ", ["number"]],
+  "08119317fea48e93": [["name"], ", que usas, la llama"],
+  "1c1dd128aefde970": "tare siempre la conserva",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -11734,8 +11776,14 @@
   "c14850edff407a8d": "Aquí aparece lo que tare aprende de tus sesiones y lo que propone conservar.",
   "2fd8f7b2b667030c": "Sin coincidencias",
   "48a229ac4c276a04": "Nada en la memoria menciona eso.",
+  "f1105b275cff759d": "No se pudo buscar",
+  "f47a4eec8b2642f2": "Ninguna skill ni agente encaja con eso.",
+  "ce061d2b1769de3f": "Buscar por lo que hace",
+  "1896775021069dfc": "Encuentra las skills que encajan con una necesidad, incluidas las archivadas.",
   "d9a40e672c17d728": "Leyendo skills…",
   "d7933575be260699": "No se pudieron leer las skills",
+  "0174ff110fc515b5": "Buscar por nombre",
+  "0c5f2c97d3533abb": "Las que mejor encajan primero, incluidas las archivadas.",
   "78e5ff20038c9825": "Ninguna skill ni agente menciona eso.",
   "32d97216963a0097": "No se encontraron skills",
   "c3c8f303e221dde9": "Aquí aparecen las skills y los agentes que Claude Code puede usar en esta máquina.",
@@ -11743,10 +11791,58 @@
   "5ed5ef4e960a9c43": "tare aún no ha indexado esta máquina, así que se desconoce el uso.",
   "4d6a49f979063630": "Mostrar skills y agentes archivados",
   "262b6b2087cff59e": "tare encuentra las skills archivadas cuando hacen falta.",
+  "0ea228c225705fea": "Archivar skills no usadas…",
+  "36e5a072682f3c47": "Mira qué skills no se han usado nunca y archívalas.",
   "7e9b315cb926f70b": "Conecta un entorno para ver lo que tare recuerda en él.",
   "3d498d4b7898d560": "Buscar en la biblioteca",
+  "7fa60c933775a3f6": ["Archivar ", ["name"]],
   "421928b60a88556b": "Buscar hallazgos y preferencias",
   "a5acd11d6090b010": "Buscar skills y agentes",
+  "9b5a1817d9f88b5f": "No se pudieron archivar las skills",
+  "0115bdcddd1cb03b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill archivada"],
+        "other": [["count"], " skills archivadas"]
+      }
+    ]
+  ],
+  "79e1e41d4e5e5216": ["No se pudo archivar: ", ["names"]],
+  "2baeaa2896c384e4": "Archivar saca una skill de lo que Claude lee en cada turno. No se borra nada: los agentes siguen encontrando una skill archivada cuando una tarea la necesita, y puedes restaurar cualquiera aquí.",
+  "044723b981da5c7f": "Comprobando qué skills no se han usado nunca…",
+  "c912dd91289b9bd9": "No se pudieron comprobar las skills",
+  "f42dba9aaf3df50e": "tare aún no ha visto usar ninguna skill en esta máquina, así que no puede saber de cuáles prescindes. No se archiva nada hasta que lo vea.",
+  "2613fe8c1427e448": "Nada que archivar: todas las skills de aquí se usan, o las llama algo que usas.",
+  "a995bf703dc41740": ["Nunca usadas · unos ", ["tokens"], " tokens en cada turno"],
+  "6d876a62cf033c09": "Se queda donde está. Toca para archivarla.",
+  "784d7c9faa5683c1": "Se archivará. Toca para dejarla.",
+  "417cccd00f759d8e": "Nunca usadas, y se conservan",
+  "1141a6bc6ada993d": [
+    [
+      "count",
+      "plural",
+      {
+        "=0": ["Archivar"],
+        "one": ["Archivar ", ["count"], " skill"],
+        "other": ["Archivar ", ["count"], " skills"]
+      }
+    ]
+  ],
+  "01f1ec36492fc4df": "Archivar",
+  "691b0154ba8b80e4": "No se pudo archivar",
+  "80d501144211c688": "Archivarla la saca de lo que Claude lee en cada turno. Los agentes la siguen encontrando cuando una tarea la necesita, y puedes restaurarla aquí.",
+  "3ebabd6cd1e099fa": "Restaurar",
+  "f15520950191fc0d": "No se pudo restaurar",
+  "79a9ec437eb249c7": "Archivada: Claude no la lee hasta que una tarea la pide. Restáurala para que vuelva a cargarse en cada sesión.",
+  "e2b8eb6cc7a265f3": "Activar el plugin",
+  "52de7677be5ebcd5": "No se pudo activar el plugin",
+  "94029fca180384fa": [
+    "Su plugin ",
+    ["plugin"],
+    " está desactivado. Activarlo recupera todo lo que el plugin contiene."
+  ],
   "f5e7433b460e2114": "No se añadió el proyecto",
   "3b89afbe41e33667": "Ruta de la carpeta",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
@@ -13506,13 +13602,6 @@
   "27c37f21c2dad3fc": ["Mover a ", ["state"]],
   "1e210c4c72ad6818": "No se pudo iniciar la conversación",
   "96e3b0357ff09b65": ["Escribe ", ["command"], " en su lugar."],
-  "ca71e126bba5e132": ["Recupérala con ", ["command"], " en una terminal de esa máquina."],
-  "b3d83b4ff08b1a4f": [
-    ["command"],
-    " muestra qué skills no usa nunca Claude y se archivarían; añade ",
-    ["flag"],
-    " para archivarlas. tare encuentra las skills archivadas cuando hacen falta."
-  ],
   "ab7adb8aa6ccf98b": "Agente",
   "a4965ed221dd6403": "Skill",
   "bfb2fb0ca04d57f1": "Esta skill ya no está",

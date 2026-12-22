@@ -232,6 +232,8 @@ export const make = Effect.fn("TareCapabilities.make")(function* (
   const activate: TareCapabilities["Service"]["activate"] = Effect.fn("TareCapabilities.activate")(
     function* (input) {
       const db = yield* Store.open(home, interactive);
+      // One shelved since the last rebuild is in the vault and not yet in the graph under its id.
+      yield* Scan.scan(db, home);
       const result = yield* Activate.activate(db, home, input.name);
       if (result.ok && result.was === "vaulted") {
         const nowMs = yield* Clock.currentTimeMillis;
