@@ -112,6 +112,8 @@ export class TareMemory extends Context.Service<
       readonly preferences: ReadonlyArray<MemoryCache.Loaded<Format.Preference>>;
     }>;
     readonly repoRoot: (cwd: string | null) => Effect.Effect<string | null>;
+    /** The project a repository's entries are saved under: its main repository's folder name. */
+    readonly projectName: (root: string) => Effect.Effect<string>;
     /** The doubt to put in front of an entry whose files, or a linked entry's, have moved. */
     readonly staleNote: (input: {
       readonly name: string;
@@ -469,6 +471,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     proposePromotions,
     entries: cache.load,
     repoRoot: receipts.repoRoot,
+    projectName: receipts.projectName,
     staleNote: receipts.staleNote,
   });
 });

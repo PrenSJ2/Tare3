@@ -381,7 +381,8 @@ def do_stale_moved(home):
     live = [e for e in [*found, *prefs.load()] if e.status != "archived" and not e.superseded_by]
     due = sorted((e for e in live if lifecycle.due(e)), key=lifecycle.review_date)
     return {"stale": stale_listing(), "notes": notes, "attention": attention.counts(SHOP),
-            "review": [{"name": e.name, "review": lifecycle.review_date(e).isoformat()} for e in due]}
+            "review": [{"name": e.name, "review": lifecycle.review_date(e).isoformat()} for e in due],
+            "applies": applies([("raise the cache cap and edit the toml config", "shop", "@SHOP@", 5)])}
 
 
 QUERIES = [("cache rows", None), ("cache rows", "shop"), ("cache rows", "billing"),
@@ -466,6 +467,94 @@ def do_lint(home):
     return out
 
 
+MATCHING = [
+    (["website"], "open /Users/x/website-old/README and fix the typo"),
+    (["website"], "see https://example.com/website/pricing for the copy"),
+    (["website"], "rename src/pages/website.tsx"),
+    (["website"], "what does my_website_config do"),
+    (["website"], "the import of website.ts is broken"),
+    (["website"], "C:\\code\\website\\readme has a typo"),
+    (["website"], "the websiteless design"),
+    (["website"], "read config.website before you start"),
+    (["web app"], "rename webapp_test.py"),
+    (["landing page"], "page the on-call about landing"),
+    (["website"], "build a website/app for the bakery"),
+    (["website"], "we need a website."),
+    (["website"], "is it (a website)?"),
+    (["website"], "open /tmp/notes.md and then build me a website"),
+    (["website"], "Two WEBSITES, please"),
+    (["web app"], "make a webapp for the bakery"),
+    (["landing page"], "a landingpage, quickly"),
+    (["landing page"], "one landing-page and a landing\npage"),
+    (["go", "bus", "c++", "---", "Café menu"], "Go goes on the buses; C++ too, and the café_menus"),
+    (["pip install", "python", "pip"], "pip install it with Python, not pip3"),
+]
+APPLIES = [
+    ("please pip install the deps with Python", None, None, 5),
+    ("codesign the app", "tare", None, 5),
+    ("codesign the app", "TARE", None, 5),
+    ("codesign the app", None, None, 5),
+    ("raise the cache cap and edit the toml config", "shop", "@SHOP@", 5),
+    ("deploy with flyctl on the release-train", None, None, 5),
+    ("check the scope of the zsh change in homebrew", "tare", None, 5),
+    ("pip install, then deploy", None, None, 1),
+    ("   ", "shop", None, 5),
+    ("nothing saved is about this", "shop", None, 5),
+]
+
+
+def applies(cases):
+    out = []
+    for prompt, project, cwd, limit in cases:
+        found = prefs.applicable(prompt, project=project, limit=limit, cwd=SHOP if cwd else None)
+        out.append({"prompt": prompt, "project": project, "cwd": bool(cwd), "limit": limit,
+                    "applied": [{"name": a.name, "kind": a.kind, "text": a.text, "reason": a.reason}
+                                for a in found],
+                    "block": prefs.render(found)})
+    return out
+
+
+def do_injection(home):
+    long_body = ("Deploys go out with flyctl, from the release branch only.\n\n"
+                 + "Each deploy is  announced in the channel first, then watched for ten minutes. " * 4
+                 + "\n\nSee also [[keep-the-cache-cap-in-one-place]]\n\n"
+                 + "A rollback is one command and nobody needs to be asked, whatever the hour is. " * 4
+                 + "\n\nThis paragraph is past the cap and is never shown.")
+    write_entry(home, "preferences", "ship-with-flyctl",
+                "type: preference\nscope: tool\napplies_when: [deploy, release train]\ntools: [flyctl]\n"
+                "projects: []\nlearned: 2026-11\nsource:\nsuperseded_by: null\nstatus: contested\n"
+                "status_note: the team moved to kamal", long_body)
+    write_entry(home, "preferences", "one-long-rule",
+                "type: preference\nscope: universal\napplies_when: [deploy]\ntools: []\nprojects: []\n"
+                "learned: 2026-11\nsource:\nsuperseded_by: null",
+                "Never deploy on a Friday, " + "and never ever, " * 60 + "ever.")
+    write_entry(home, "findings", "toml-arrays-need-commas",
+                "type: finding\nscope: tool\ntools: [toml]\nprojects: []\nconfidence: verified\n"
+                "superseded_by: null\ntags: []\nreview_by: 2027-06-01",
+                "A TOML array needs commas between its items.")
+    write_entry(home, "findings", "toml-dates-are-typed",
+                "type: finding\nscope: tool\ntools: [toml]\nprojects: []\nconfidence: verified\n"
+                "superseded_by: null\ntags: []\nreview_by: 2026-01-01",
+                "A TOML date is a value of its own, not a string.")
+    write_entry(home, "findings", "assertions-need-a-scope",
+                "type: finding\nscope: tool\ntools: [TAGS: testing, scope]\nprojects: []\n"
+                "confidence: verified\nsuperseded_by: null\ntags: []\nreview_by: 2027-06-01",
+                "An assertion outside its scope passes for the wrong reason.")
+    matching = [{"terms": terms, "prompt": prompt, "hits": prefs._hits(terms, prompt)}
+                for terms, prompt in MATCHING]
+    found = applies(APPLIES)
+    hook = [json.loads(prefs.prompt_hook(json.dumps(event)) or "{}")
+            .get("hookSpecificOutput", {}).get("additionalContext", "")
+            for event in [
+                {"session_id": "sess-hook", "cwd": SHOP, "prompt": "raise the cache cap " + "now " * 60},
+                {"session_id": "sess-hook", "cwd": SHOP, "prompt": "nothing saved is about this"},
+                {"session_id": "sess-hook", "cwd": SHOP, "prompt": prefs.MARKER + ": pip install"},
+                {"session_id": "sess-hook", "cwd": SHOP,
+                 "prompt": "  You are tagging a single Claude Code capability for a local search index. pip install"},
+            ]]
+    return {"matching": matching, "applies": found, "hook": hook}
+
+
 expected["lint"] = LINT
 scenario("propose", do_propose)
 scenario("forget", do_forget)
@@ -473,6 +562,7 @@ scenario("remember", do_remember)
 scenario("stale-first", do_stale_first)
 scenario("recall", do_recall)
 scenario("lint", do_lint)
+scenario("injection", do_injection)
 scenario("stale-moved", do_stale_moved)  # last: it moves the repository on a commit
 shutil.rmtree(SHOP)
 
