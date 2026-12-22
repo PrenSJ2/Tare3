@@ -3,8 +3,9 @@
  * main checkout's folder name and checks them against that repository's files, so a project, or a
  * conversation in one of its worktrees, has to be turned into a root and a name first.
  */
-import type { ProjectId, TareMemoryStaleEntry } from "@t3tools/contracts";
+import type { ProjectId, TareMemoryList, TareMemoryStaleEntry } from "@t3tools/contracts";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -12,6 +13,13 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as Scheduler from "../scheduling/Scheduler.ts";
+
+// How stale the repositories' copies may be: when the Library is opened, and when nobody asks.
+// The second is what first fills a project's folder, and what picks up a pull or the Python's
+// writes, without any prompt waiting on it.
+const REPO_SYNC_ON_READ_MS = 15_000;
+const REPO_SYNC_IDLE_MS = 10 * 60_000;
 
 export interface TareMemoryRoot {
   /** The repository's top folder; null when the project is not in one. */
@@ -30,6 +38,13 @@ export class TareMemoryRoots extends Context.Service<
     ) => Effect.Effect<TareMemoryRoot>;
     /** Live entries whose files have changed since they were saved, across every project. */
     readonly stale: Effect.Effect<ReadonlyArray<TareMemoryStaleEntry>>;
+    /**
+     * Bring every project's `.tare/memory` into step with the brain, unless that was done less
+     * than `maxAgeMs` ago. Never on a prompt's path.
+     */
+    readonly syncRepos: (maxAgeMs?: number) => Effect.Effect<void>;
+    /** The memory list, each entry saying which repository folder also holds it. */
+    readonly withRepoFolders: (list: TareMemoryList) => Effect.Effect<TareMemoryList>;
   }
 >()("t3/tare/TareMemoryRoots") {}
 
@@ -81,7 +96,42 @@ const make = Effect.gen(function* () {
     return [...new Map(found.flat().map((entry) => [entry.name, entry])).values()];
   }).pipe(Effect.withSpan("TareMemoryRoots.stale"));
 
-  return TareMemoryRoots.of({ forProject, stale });
+  let syncedAt = Number.NEGATIVE_INFINITY;
+  const syncRepos = Effect.fn("TareMemoryRoots.syncRepos")(function* (maxAgeMs = 0) {
+    const now = yield* Clock.currentTimeMillis;
+    if (now - syncedAt < maxAgeMs) return;
+    syncedAt = now;
+    const shells = yield* projects.listShells().pipe(Effect.orElseSucceed(() => []));
+    yield* memory.syncRepos(shells.map((shell) => shell.workspaceRoot));
+  });
+
+  const withRepoFolders = Effect.fn("TareMemoryRoots.withRepoFolders")(function* (
+    list: TareMemoryList,
+  ) {
+    yield* syncRepos(REPO_SYNC_ON_READ_MS);
+    const kept = yield* memory.keptInRepos;
+    if (kept.size === 0) return list;
+    return {
+      ...list,
+      entries: list.entries.map((entry) => {
+        const repoFolder = entry.kind === "finding" ? kept.get(entry.name) : undefined;
+        return repoFolder === undefined ? entry : { ...entry, repoFolder };
+      }),
+    };
+  });
+
+  return TareMemoryRoots.of({ forProject, stale, syncRepos, withRepoFolders });
 });
 
 export const layer = Layer.effect(TareMemoryRoots, make);
+
+/** Keeps the repositories' copies in step while nobody is looking: see `REPO_SYNC_IDLE_MS`. */
+export const layerRepoSync = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const roots = yield* TareMemoryRoots;
+    yield* (yield* Scheduler.Scheduler).register(
+      "tare-repo-memory",
+      roots.syncRepos(REPO_SYNC_IDLE_MS),
+    );
+  }),
+);

@@ -260,6 +260,14 @@ function EntryDetail(props: {
           ...(entry.lastConfirmed
             ? [{ label: gt`Last said to hold`, value: day(entry.lastConfirmed) }]
             : []),
+          ...(entry.repoFolder
+            ? [
+                {
+                  label: gt({ context: "a second place a memory entry is saved" })`Also kept in`,
+                  value: entry.repoFolder,
+                },
+              ]
+            : []),
         ]}
       />
       {archiving ? (

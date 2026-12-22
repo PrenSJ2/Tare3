@@ -76,6 +76,24 @@ context as untrusted input, so how well it follows a saved choice is measured by
 provider a proposal is still the only way into memory through T3's tools, but nothing stops a shell
 command that writes the brain's files.
 
+**A project's findings are also kept in its repository.** The brain stays the one store every
+reader uses, the Python included. `packages/tare-library/src/repoMemory.ts` copies each live
+finding saved for exactly one project to `<main checkout>/.tare/memory/<name>.md`, byte for byte,
+so it travels with the code; preferences and anything wider than one project never leave the home.
+The copy is brought into step after a decision in the Library, when the Library is read, and
+every ten minutes otherwise, never on a prompt's path.
+
+- The brain wins a disagreement. Two things come in from the repository: a file the brain has
+  never held, and a file that changed while the brain's copy did not (a pulled edit). Which is
+  which is known from `<home>/tare/repo-memory.json`, the hash each name had when the two last
+  agreed.
+- A repository speaks only for itself. A file is taken in only if it is a live, project-scoped
+  finding naming this repository's folder and nothing else, so cloning a repository cannot plant
+  memory that applies elsewhere. What it does plant is injected into that project's conversations
+  as a kept finding, with no proposal to review: the same trust a repository's `CLAUDE.md` has.
+- Archiving or replacing a finding removes its copy. Deleting only the copy does nothing lasting:
+  it is written again.
+
 **What differs from the Python.**
 
 - A project-scoped entry applies when the conversation's folder or its main repository is named

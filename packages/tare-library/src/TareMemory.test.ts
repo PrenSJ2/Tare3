@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
+import * as Format from "./format.ts";
 import * as Receipts from "./receipts.ts";
 import * as TareLibrary from "./TareLibrary.ts";
 import type * as TareMemory from "./TareMemory.ts";
@@ -348,6 +349,119 @@ describe("TareMemory lint", () => {
         expect((yield* fs.readFileString(journal)).slice(was.length)).toBe(python.journal);
         expect(yield* memory.proposePromotions(yield* memory.lint)).toEqual(python.again);
         expect(yield* memory.promote(["no such repeat"])).toEqual([]);
+      }),
+    ),
+  );
+});
+
+describe("TareMemory keeps a project's findings in its repository", () => {
+  const SHOP = ["guide-explains-the-cache", "shop-config-is-toml", CACHE];
+  const teammate = (name: string, scope = "project") =>
+    Format.renderFindingFile({
+      name,
+      scope,
+      tools: [],
+      projects: ["shop"],
+      tags: [],
+      source: "a teammate",
+      accepted: "2026-12-01",
+      reviewBy: "2027-12-01",
+      evidenceSha: "",
+      commit: "",
+      text: `${name} is true of the shop.`,
+      why: "",
+      how: "",
+      excerpt: "",
+    });
+
+  it.effect("writes them to the main checkout, byte for byte, and takes them out again", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, dir, home, expected } = yield* pythonHome;
+        const { root, git } = yield* shopRepository(dir, expected.repo);
+        const worktree = path.join(dir, "shop-elsewhere");
+        yield* git("worktree", "add", "-q", worktree);
+        const outside = path.join(dir, "not-a-repository");
+        yield* fs.makeDirectory(outside);
+        const memory = yield* memoryAt(home);
+        const findings = path.join(home, "brain", "findings");
+        const brainBefore = yield* walk(findings);
+        const folder = path.join(root, ".tare", "memory");
+
+        const kept = yield* memory.syncRepos([worktree, outside]);
+
+        const inRepo = yield* walk(folder);
+        expect([...inRepo.keys()].toSorted()).toEqual(SHOP.map((n) => `${n}.md`).toSorted());
+        for (const [file, text] of inRepo) expect(text, file).toBe(brainBefore.get(file));
+        expect(yield* walk(findings)).toEqual(brainBefore);
+        expect([...kept].toSorted()).toEqual(SHOP.map((n) => [n, folder]).toSorted());
+        expect(yield* fs.exists(path.join(worktree, ".tare"))).toBe(false);
+        expect(yield* fs.exists(path.join(outside, ".tare"))).toBe(false);
+
+        // Archived in the brain: no longer the project's standing knowledge, so it leaves.
+        const archived = path.join(findings, "shop-config-is-toml.md");
+        yield* fs.writeFileString(
+          archived,
+          Format.setFrontmatterKey(yield* fs.readFileString(archived), "status", "archived"),
+        );
+        // Somebody deleted this one from the checkout; the brain still holds it.
+        yield* fs.remove(path.join(folder, `${CACHE}.md`));
+        const after = yield* memory.syncRepos([root]);
+        expect([...after.keys()].toSorted()).toEqual(
+          ["guide-explains-the-cache", CACHE].toSorted(),
+        );
+        expect(yield* fs.exists(path.join(folder, "shop-config-is-toml.md"))).toBe(false);
+        expect(yield* fs.readFileString(path.join(folder, `${CACHE}.md`))).toBe(
+          brainBefore.get(`${CACHE}.md`),
+        );
+        expect(yield* memory.keptInRepos).toEqual(after);
+      }),
+    ),
+  );
+
+  it.effect("takes in a file the brain never held, and lets the brain win a disagreement", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, dir, home, expected } = yield* pythonHome;
+        const { root } = yield* shopRepository(dir, expected.repo);
+        const memory = yield* memoryAt(home);
+        const findings = path.join(home, "brain", "findings");
+        const folder = path.join(root, ".tare", "memory");
+        yield* fs.makeDirectory(folder, { recursive: true });
+        yield* fs.writeFileString(path.join(folder, "pulled-in.md"), teammate("pulled-in"));
+        // A repository may only speak for itself: nothing it holds becomes memory everywhere.
+        yield* fs.writeFileString(
+          path.join(folder, "for-everyone.md"),
+          teammate("for-everyone", "universal"),
+        );
+        yield* fs.writeFileString(path.join(folder, "notes.md"), "No frontmatter here.\n");
+
+        const kept = yield* memory.syncRepos([root]);
+
+        expect(yield* fs.readFileString(path.join(findings, "pulled-in.md"))).toBe(
+          teammate("pulled-in"),
+        );
+        expect(kept.has("pulled-in")).toBe(true);
+        expect(kept.has("for-everyone")).toBe(false);
+        expect(yield* fs.exists(path.join(findings, "for-everyone.md"))).toBe(false);
+        expect(yield* fs.exists(path.join(folder, "for-everyone.md"))).toBe(true);
+        expect(yield* fs.exists(path.join(folder, "notes.md"))).toBe(true);
+        expect((yield* memory.entries).findings.map((f) => f.stem)).toContain("pulled-in");
+
+        // Only the checkout's copy changed since the two agreed: a pulled edit, so it comes in.
+        const ours = path.join(findings, "shop-config-is-toml.md");
+        const theirs = path.join(folder, "shop-config-is-toml.md");
+        const agreed = yield* fs.readFileString(ours);
+        yield* fs.writeFileString(theirs, `${agreed}\nPulled from a teammate.\n`);
+        yield* memory.syncRepos([root]);
+        expect(yield* fs.readFileString(ours)).toBe(`${agreed}\nPulled from a teammate.\n`);
+
+        // Both changed: the brain is the store of record, and the checkout's copy is rewritten.
+        yield* fs.writeFileString(ours, `${agreed}\nDecided here.\n`);
+        yield* fs.writeFileString(theirs, `${agreed}\nAnd changed there as well.\n`);
+        yield* memory.syncRepos([root]);
+        expect(yield* fs.readFileString(ours)).toBe(`${agreed}\nDecided here.\n`);
+        expect(yield* fs.readFileString(theirs)).toBe(`${agreed}\nDecided here.\n`);
       }),
     ),
   );

@@ -17,6 +17,7 @@ import * as Format from "./format.ts";
 import * as Memlint from "./memlint.ts";
 import * as MemoryCache from "./memoryCache.ts";
 import * as Recall from "./recall.ts";
+import * as RepoMemory from "./repoMemory.ts";
 import * as Receipts from "./receipts.ts";
 import * as TareLibrary from "./TareLibrary.ts";
 
@@ -124,6 +125,17 @@ export class TareMemory extends Context.Service<
       readonly findings: ReadonlyArray<MemoryCache.Loaded<Format.Finding>>;
       readonly preferences: ReadonlyArray<MemoryCache.Loaded<Format.Preference>>;
     }>;
+    /**
+     * Keep each repository's `.tare/memory` in step with the brain: its own findings written
+     * there, and a file the brain never held taken in. `workspaces` are project folders; the
+     * answer names the folder each entry is also kept in. Not for a prompt's path: it reads
+     * every repository's folder.
+     */
+    readonly syncRepos: (
+      workspaces: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyMap<string, string>>;
+    /** What the last `syncRepos` answered, without looking again. */
+    readonly keptInRepos: Effect.Effect<ReadonlyMap<string, string>>;
     readonly repoRoot: (cwd: string | null) => Effect.Effect<string | null>;
     /** The project a repository's entries are saved under: its main repository's folder name. */
     readonly projectName: (root: string) => Effect.Effect<string>;
@@ -166,6 +178,12 @@ export const make = Effect.fn("TareMemory.make")(function* () {
   const receipts = yield* Receipts.make(store);
   const memlint = yield* Memlint.make(store.home);
   const random = yield* SecureRandom.SecureRandom;
+  const repos = yield* RepoMemory.make({
+    tareDir: store.tareDir,
+    findingsDir: store.findingsDir,
+    load: cache.load,
+    mainRoot: receipts.mainRoot,
+  });
   let indexed: string | null = null;
 
   const proposals = store.allProposals.pipe(
@@ -495,6 +513,8 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     proposePromotions,
     promote,
     entries: cache.load,
+    syncRepos: repos.sync,
+    keptInRepos: repos.kept,
     repoRoot: receipts.repoRoot,
     projectName: receipts.projectName,
     staleNote: receipts.staleNote,

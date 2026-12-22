@@ -46,6 +46,8 @@ export const TareMemoryEntry = Schema.Struct({
   /** Times it was put in front of a prompt, ever and in the last 30 days. */
   injected: Schema.Number,
   injectedRecently: Schema.Number,
+  /** The project's own `.tare/memory` folder, when the entry is kept there as well. */
+  repoFolder: Schema.optional(Schema.String),
 });
 export type TareMemoryEntry = typeof TareMemoryEntry.Type;
 

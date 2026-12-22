@@ -662,6 +662,11 @@ function EntryDetail({
           where(entry.scope, entry.projects, entry.tools)
         )}
       </DetailSection>
+      {entry.repoFolder ? (
+        <DetailSection title={<T context="a second place a memory entry is saved">Also kept in</T>}>
+          <span className="break-all">{entry.repoFolder}</span>
+        </DetailSection>
+      ) : null}
       <DetailSection title={<T context="how often it was used">Use</T>}>
         {gt`${plural(
           { count: entry.injected },

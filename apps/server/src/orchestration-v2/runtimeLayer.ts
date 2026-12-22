@@ -482,6 +482,9 @@ export const layerProduction = Layer.mergeAll(
   TareCapabilities.layer.pipe(Layer.provide(TareHomeServices.layer)),
   TareHomeServices.layer,
   TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer)),
+  TareMemoryRoots.layerRepoSync.pipe(
+    Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
+  ),
   TareModel.layer,
   TareLearner.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),

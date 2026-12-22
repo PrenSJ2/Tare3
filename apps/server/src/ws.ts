@@ -4743,7 +4743,8 @@ const layerWsRpc = (
           [WS_METHODS.attachmentsCreateUploadUrl]: (input) => issueAttachmentUploadUrl(input),
           [WS_METHODS.attachmentsDelete]: (input) => deletePendingAttachment(input.attachmentId),
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
-          [WS_METHODS.tareLibraryMemory]: () => tareLibrary.listMemory,
+          [WS_METHODS.tareLibraryMemory]: () =>
+            tareLibrary.listMemory.pipe(Effect.flatMap(tareMemoryRoots.withRepoFolders)),
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
           [WS_METHODS.tareCapabilitiesLookup]: (input) => tareCapabilities.lookup(input),
           [WS_METHODS.tareCapabilitiesShelve]: (input) => tareCapabilities.shelve(input.name),
@@ -4764,11 +4765,18 @@ const layerWsRpc = (
           [WS_METHODS.tareLearningAcceptDraft]: (input) => tareLearner.acceptDraft(input.name),
           [WS_METHODS.tareLearningRejectDraft]: (input) => tareLearner.rejectDraft(input.name),
           [WS_METHODS.tareLearningOutcomes]: () => tareLearner.outcomes,
-          [WS_METHODS.tareLibraryConfirm]: (input) => tareLibrary.confirm(input.name),
-          [WS_METHODS.tareLibraryArchive]: (input) => tareLibrary.archive(input.name, input.reason),
-          [WS_METHODS.tareLibraryKeep]: (input) => tareLibrary.keep(input.id),
+          [WS_METHODS.tareLibraryConfirm]: (input) =>
+            tareLibrary.confirm(input.name).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
+          [WS_METHODS.tareLibraryArchive]: (input) =>
+            tareLibrary
+              .archive(input.name, input.reason)
+              .pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
+          [WS_METHODS.tareLibraryKeep]: (input) =>
+            tareLibrary.keep(input.id).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
           [WS_METHODS.tareLibraryKeepRevised]: (input) =>
-            tareLibrary.keepRevised(input.id, input.text, input.notes),
+            tareLibrary
+              .keepRevised(input.id, input.text, input.notes)
+              .pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
           [WS_METHODS.tareLibraryReject]: (input) => tareLibrary.reject(input.id, input.reason),
           [WS_METHODS.tareMemoryRecall]: (input) =>
             tareMemory

@@ -142,6 +142,16 @@ export const make = Effect.fn("TareReceipts.make")(function* (pins: PinStore) {
     return path.basename(path.basename(common) === ".git" ? path.dirname(common) : common);
   });
 
+  /**
+   * The main checkout's top folder, where a worktree's repository keeps what it shares; null for
+   * a folder outside a repository, and for a bare one, which has no checkout to write into.
+   */
+  const mainRoot = Effect.fn("TareReceipts.mainRoot")(function* (cwd: string | null) {
+    if (!cwd) return null;
+    const common = yield* gitLine(cwd, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    return common && path.basename(common) === ".git" ? path.dirname(common) : null;
+  });
+
   const isFile = (file: string) =>
     fs.stat(file).pipe(
       Effect.map((info) => info.type === "File"),
@@ -259,6 +269,7 @@ export const make = Effect.fn("TareReceipts.make")(function* (pins: PinStore) {
     repoRoot,
     head,
     projectName,
+    mainRoot,
     mentionedFiles,
     blobs,
     unsupportedIn,
