@@ -235,17 +235,16 @@ export const make = Effect.fn("TareLearner.make")(function* (options: LearnerOpt
 
     rejectDraft: Effect.fn("TareLearner.rejectDraft")(function* (name: string) {
       yield* draftName("rejectDraft", name);
-      const removed = yield* files(
+      yield* files(
         "rejectDraft",
         store.modify(
           Effect.fnUntraced(function* (state) {
-            const gone = yield* removeDraft(claudeHome, name);
-            if (gone) markRejected(state, name);
-            return gone;
+            // Failing here leaves `reflect.json` as it was: there is nothing to record.
+            if (!(yield* removeDraft(claudeHome, name))) return yield* noDraft("rejectDraft", name);
+            markRejected(state, name);
           }),
         ),
       );
-      if (!removed) return yield* noDraft("rejectDraft", name);
     }),
 
     outcomes: files("outcomes", readOutcomes(claudeHome)),

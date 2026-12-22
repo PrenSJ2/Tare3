@@ -158,13 +158,17 @@ export const tareHome = Effect.gen(function* () {
   );
 });
 
+/** `TARE3_PYTHON_HOOKS=1`: every job stays with the Python. */
+export const pythonHooksForced = Config.option(Config.String("TARE3_PYTHON_HOOKS")).pipe(
+  Effect.map(Option.exists((value) => value.trim() === "1")),
+);
+
 export const layer = Layer.effect(
   TareEngine,
   Effect.gen(function* () {
-    const forced = yield* Config.option(Config.String("TARE3_PYTHON_HOOKS"));
     return yield* make({
       claudeHome: yield* tareHome,
-      pythonHooksForced: Option.exists(forced, (value) => value.trim() === "1"),
+      pythonHooksForced: yield* pythonHooksForced,
     });
   }),
 );

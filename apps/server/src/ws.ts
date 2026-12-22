@@ -355,6 +355,7 @@ import {
   withUsageLimitsCommands,
 } from "@t3tools/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
+import * as TareLearner from "./tare/TareLearner.ts";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
@@ -3428,6 +3429,7 @@ const layerWsRpc = (
         const repositoryIdentityResolver =
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
+        const tareLearner = yield* TareLearner.TareLearner;
         const tareLibrary = yield* TareLibrary.TareLibrary;
         // The Claude session tare's hooks know this conversation by (its active one, else its
         // last), and the project scoping the dial it follows (`TARE_PANEL_SCOPE`).
@@ -4764,6 +4766,16 @@ const layerWsRpc = (
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
           [WS_METHODS.tareLibraryAttention]: () =>
             tareLibrary.listMemory.pipe(Effect.map(tareMemoryAttention)),
+          [WS_METHODS.tareLearningStatus]: () => tareLearner.status,
+          [WS_METHODS.tareLearningRunNow]: () => tareLearner.runNow,
+          [WS_METHODS.tareLearningLessons]: (input) => tareLearner.lessons(input.status ?? "all"),
+          [WS_METHODS.tareLearningSettleLesson]: (input) =>
+            tareLearner.settleLesson(input.number, input.accept),
+          [WS_METHODS.tareLearningDrafts]: () => tareLearner.drafts,
+          [WS_METHODS.tareLearningDraft]: (input) => tareLearner.draft(input.name),
+          [WS_METHODS.tareLearningAcceptDraft]: (input) => tareLearner.acceptDraft(input.name),
+          [WS_METHODS.tareLearningRejectDraft]: (input) => tareLearner.rejectDraft(input.name),
+          [WS_METHODS.tareLearningOutcomes]: () => tareLearner.outcomes,
           [WS_METHODS.tareLibraryConfirm]: (input) => tareLibrary.confirm(input.name),
           [WS_METHODS.tareLibraryArchive]: (input) => tareLibrary.archive(input.name, input.reason),
           [WS_METHODS.tareLibraryKeep]: (input) => tareLibrary.keep(input.id),

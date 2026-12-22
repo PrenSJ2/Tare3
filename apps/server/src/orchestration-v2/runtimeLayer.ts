@@ -19,6 +19,7 @@ import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
 import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as TareHomeServices from "../tare/TareHomeServices.ts";
 import * as TareModel from "../tare/TareModel.ts";
+import * as TareLearner from "../tare/TareLearner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -462,6 +463,7 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionImporterProvided,
   TareHomeServices.layer,
   TareModel.layer,
+  TareLearner.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

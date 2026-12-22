@@ -44,6 +44,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.tareLibraryArchive]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeep]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeepRevised]: AuthSettingsWriteScope,
+  // A pass writes memory agents read; a lesson becomes an instruction and a draft a skill.
+  [WS_METHODS.tareLearningRunNow]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLearningSettleLesson]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLearningAcceptDraft]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLearningRejectDraft]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryReject]: AuthSettingsWriteScope,
   // The dial lets every Tare3 conversation on it carry on without being asked.
   [WS_METHODS.tareAutonomySetDial]: AuthSettingsWriteScope,
