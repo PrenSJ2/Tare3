@@ -171,3 +171,22 @@ action that opens the Library's memory "needs a look" view.
 The counts refresh after Library decisions (`rereadMemory`). They are not polled; they go stale after
 60 seconds and refresh the next time the atom is read. On mobile, the source counts the first
 connected environment, which is the same one the Library opens on.
+
+## Learning from conversations
+
+Tare3 runs tare's learn pass itself (`apps/server/src/tare/TareLearner.ts`), every two hours and
+never two at once, over the same home and the same state files as the Python `tare learn`. Two
+schedulers over one `reflect.json` would read each session twice, so Tare3 stands down while the
+Python timer is installed (`com.tare.learn.plist` or `tare-learn.timer`) and the Library's Learning
+page says so. `tare learn --uninstall` removes the timer and hands the job to Tare3. The first pass
+waits five minutes after the server starts, so a short-lived server never begins one.
+
+The pass reads only Claude Code transcripts, the `.jsonl` files under `<claude home>/projects`. A
+Tare3 Claude conversation writes one there (see the table above), so it is learned from. Conversations
+with other providers (Codex, Cursor and the rest) write no such file and are not read in this
+version, and a project is known to the learner only once it has a Claude transcript.
+
+What the pass leaves for the developer shows in Needs you through one more decisions source,
+`tare-learning:decisions`: a row per lesson (a rule for the global `CLAUDE.md`) and per skill draft,
+each with an accept action and a Review action that opens Learning. Project feedback and findings
+harvested from fix commits are written without review, as the Python does.

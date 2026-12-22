@@ -451,7 +451,7 @@ export function createTareLearningDecisionSource(input: {
         return {
           key: `tare-learning:${environmentId}:${key}`,
           kind: "memory",
-          where: null,
+          where: lesson.project || null,
           text: lesson.rule,
           raisedAt: "",
           actions: actions(key, input.labels.acceptLesson, () =>
