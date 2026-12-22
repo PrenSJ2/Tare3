@@ -90,12 +90,19 @@ describe("memoryContext", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("leaves a Claude conversation to the Python hook while it is registered", () =>
+  it.effect("still tells a Claude conversation while the Python hook is registered", () =>
     Effect.gen(function* () {
-      const { turn, registerPythonHooks } = yield* scene;
+      const { turn, threads, registerPythonHooks } = yield* scene;
       yield* registerPythonHooks;
-      expect(yield* turn("build a website", { driver: "claudeAgent" })).toEqual([]);
-      // Codex runs no hooks, so nothing else would tell it.
+      // The supervisor is native too, so every Claude process carries SWARM_SUPERVISOR and the
+      // Python `prompt-hook` there does nothing: the block is Tare3's to send or nobody's.
+      const additions = yield* threads.forQuery({
+        thread,
+        cwd: null,
+        nativeThreadId: CLAUDE_SESSION,
+      });
+      expect(additions.environment.SWARM_SUPERVISOR).toBe("1");
+      expect(yield* turn("build a website", { driver: "claudeAgent" })).toHaveLength(1);
       expect(yield* turn("build a website")).toHaveLength(1);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );

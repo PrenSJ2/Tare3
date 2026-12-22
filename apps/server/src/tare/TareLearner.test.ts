@@ -1,6 +1,10 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderInstanceId, type TextGenerationError } from "@t3tools/contracts";
+import {
+  ProviderInstanceId,
+  tareMemoryAttention,
+  type TextGenerationError,
+} from "@t3tools/contracts";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import * as TareCapabilities from "@t3tools/tare-capabilities/TareCapabilities";
 import * as Learner from "@t3tools/tare-learner/Learner";
@@ -232,6 +236,12 @@ describe("TareLearner", () => {
           ["finding", "learner", "pending", "SST v3 fails silently on Node 18."],
           ["contest", "learner", "pending", "After it was injected, the develo"],
         ]);
+        // Needs you counts its memory rows from this list, so what the pass filed waits there.
+        const waiting = yield* Effect.service(TareLibrary.TareLibrary).pipe(
+          Effect.flatMap((library) => library.listMemory),
+          Effect.provide(context),
+        );
+        expect(tareMemoryAttention(waiting).proposals).toBe(2);
         expect(
           yield* fs.exists(path.join(home, "projects/-Users-x-shop/memory/deploy-with-sst.md")),
         ).toBe(true);

@@ -14,10 +14,10 @@ developer's own home, so everything tare installs in `~/.claude` applies:
 | tare behaviour                                                             | Reaches a Tare3 conversation? | Why                                                                                                                                                                                                                                                                                             |
 | -------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SessionStart` hooks (`tare hookline`, `swarm-autonomy`)                   | Yes                           | User hooks in `~/.claude/settings.json` load. The hookline's stdout becomes `additionalContext`, so the attention line (`tare memory: N memory proposal(s) …`) and the shelved-capabilities line reach the model. Without the hook, Tare3 sends the attention line itself ("Memory in a turn"). |
-| Memory injection per prompt (`tare prompt-hook`, `UserPromptSubmit`)       | Yes                           | Same reason. While the hook is registered it does the job on Claude conversations; everywhere else Tare3 does ("Memory in a turn").                                                                                                                                                             |
+| Memory injection per prompt (`tare prompt-hook`, `UserPromptSubmit`)       | No: Tare3 does it             | The hook loads and does nothing, because Tare3 sets `SWARM_SUPERVISOR=1` on its Claude processes. Tare3 sends the block itself ("Memory in a turn").                                                                                                                                            |
 | `CLAUDE.md`, the auto-memory `MEMORY.md`, and skills in `~/.claude/skills` | Yes                           | The `claude_code` system prompt preset is kept, and Tare3 only appends to it.                                                                                                                                                                                                                   |
 | Guard hook (`tare guard-hook`, `PreToolUse`)                               | Yes                           | User hook. Without it, Tare3's own guard refuses the same calls ("Memory in a turn").                                                                                                                                                                                                           |
-| Autonomy `Stop` / `PreToolUse` / `UserPromptSubmit` hooks                  | Yes                           | User hooks. The level they honour is covered below.                                                                                                                                                                                                                                             |
+| Autonomy `Stop` / `PreToolUse` / `UserPromptSubmit` hooks                  | No: Tare3 does it             | The hooks load, and `Stop` and `PreToolUse` do nothing under `SWARM_SUPERVISOR=1`; Tare3's supervisor answers the stop instead ("Who carries a conversation on"). `SessionStart` still joins the session to the dial.                                                                           |
 | Transcript the learner reads                                               | Yes                           | The SDK writes `~/.claude/projects/<cwd slug>/<session id>.jsonl`. Tare3 sets the session id itself (`sessionId: nativeThreadId`), and the conversation's provider thread stores it as `nativeThreadRef.nativeId`. That is the same file tare's learner and `tare` session tools read.          |
 | `statusLine`                                                               | No (not applicable)           | Tare3 has no terminal status line. The UI control below shows the level instead.                                                                                                                                                                                                                |
 
@@ -25,10 +25,10 @@ There are four exceptions:
 
 - **A custom Claude home turns the Python hooks off.** If the Claude provider is configured with a
   home path (or `CLAUDE_CONFIG_DIR`), the SDK reads that home's `settings.json` instead of the
-  developer's, so none of tare's hooks run. Memory still reaches such a conversation through Tare3
-  when tare's hooks are not installed in the default home. When they are, Tare3 cannot tell that
-  this conversation runs none of them and stands down for it (see "Who does the job"). Autonomy
-  still needs the default home.
+  developer's, so none of tare's hooks run. The memory block and the supervisor are Tare3's, so
+  they reach such a conversation all the same. The attention line and the memory guard do not when
+  tare's hooks are installed in the default home: Tare3 cannot tell that this conversation runs
+  none of them and stands down for it (see "Who does the job").
 - **Tool approvals are T3's.** Hooks that return `ask` or `deny` (the guard hook) are honoured by
   the SDK. Tools the hooks allow still go through T3's runtime mode (see the mapping below).
 - **Reopened processes.** When T3 starts a fresh Claude process for an existing conversation, it
@@ -98,13 +98,13 @@ command that writes the brain's files.
   attention line.
 
 **Who does the job.** `apps/server/src/tare/TareEngine.ts` records which areas are native;
-injection is. On a Claude conversation a native job still stands down while its Python hook is
-registered in `<home>/settings.json`, so nothing is said twice: `prompt-hook` for the memory block,
-`hookline` for the attention line, `guard-hook` for the guard. Other providers run no hooks, so
-Tare3 always does the job there. Once the supervisor is native too, Tare3 sets
-`SWARM_SUPERVISOR=1` on its Claude processes, which silences `prompt-hook`, and the memory block
-becomes Tare3's on Claude as well; `hookline` and `guard-hook` do not read that variable and keep
-their jobs while registered. `TARE3_PYTHON_HOOKS=1` on the server leaves everything to the Python.
+injection and the supervisor both are. With both native, Tare3 sets `SWARM_SUPERVISOR=1` on every
+Claude process it starts. The Python `prompt-hook` and the autonomy `Stop` and `PreToolUse` hooks
+read that variable and do nothing, so the memory block and carrying on are Tare3's on Claude too,
+whether or not the hooks are registered. `hookline` and `guard-hook` do not read it: while either
+is registered in `<home>/settings.json`, the attention line or the memory guard stands down for a
+Claude conversation, so nothing is said twice. Other providers run no hooks, so Tare3 always does
+the job there. `TARE3_PYTHON_HOOKS=1` on the server leaves everything to the Python.
 
 ## Autonomy: one source of truth
 
@@ -135,10 +135,11 @@ tare's console does:
 
 ### Who carries a conversation on
 
-One of two things answers a stop, never both. `TareEngine.runs` decides per driver: Tare3's
-supervisor (`apps/server/src/tare/TareSupervisor.ts`) acts unless tare's Python `Stop` hook is
-registered for that conversation's Claude process, and then the hook does. Other providers run no
-Claude hooks, so the supervisor is the only way they are carried on.
+One of two things answers a stop, never both, and `TareEngine.runs` decides which. Tare3's
+supervisor (`apps/server/src/tare/TareSupervisor.ts`) acts on every provider. On Claude the Python
+`Stop` hook may still be registered, and stands aside because the process carries
+`SWARM_SUPERVISOR=1`. With `TARE3_PYTHON_HOOKS=1` the supervisor does nothing and the hook carries
+Claude conversations on; other providers are then not carried on at all.
 
 The supervisor runs the same rules as the Python (`packages/tare-supervisor`) and asks the same two
 prompts through tare's model: a reviewer at `medium`, the ending judge at `high`. What differs is

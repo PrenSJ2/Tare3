@@ -110,6 +110,8 @@ describe("TareThreads", () => {
           // The project whose dial this conversation follows (`panel_scopes` in autonomy.json).
           TARE_PANEL_SCOPE: PROJECT,
           CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60",
+          // Injection and the supervisor are both Tare3's, so the Python hooks stand down.
+          SWARM_SUPERVISOR: "1",
         },
         mcpServers: {},
         disallowedTools: [],
@@ -139,7 +141,11 @@ describe("TareThreads", () => {
         });
         // Both blank, so neither an inherited TARE_PANEL_SESSION can put the child on the dial nor
         // an inherited TARE_PANEL_SCOPE can lend it the parent project's level.
-        expect(additions.environment).toEqual({ TARE_PANEL_SESSION: "", TARE_PANEL_SCOPE: "" });
+        expect(additions.environment).toEqual({
+          TARE_PANEL_SESSION: "",
+          TARE_PANEL_SCOPE: "",
+          SWARM_SUPERVISOR: "1",
+        });
       }
       // A fork is still the developer's own conversation.
       const fork = yield* threads.forQuery({
@@ -165,6 +171,7 @@ describe("TareThreads", () => {
         TARE_PANEL_SESSION: SESSION,
         TARE_PANEL_SCOPE: "",
         CLAUDE_CODE_STOP_HOOK_BLOCK_CAP: "60",
+        SWARM_SUPERVISOR: "1",
       });
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
