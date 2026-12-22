@@ -123,7 +123,7 @@ export function tareMemoryViewFromKey(key: string | undefined): TareMemoryView {
 }
 
 /** The project a search is made from: the one the page is filtered to, else none. */
-export const tareMemoryViewProject = (view: TareMemoryView) =>
+const tareMemoryViewProject = (view: TareMemoryView) =>
   view.kind === "project" ? view.project : null;
 
 /** Too short to tell from noise: the server is not asked, the page's own filter is enough. */
