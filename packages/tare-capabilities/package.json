@@ -1,0 +1,54 @@
+{
+  "name": "@t3tools/tare-capabilities",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./TareCapabilities": {
+      "types": "./src/TareCapabilities.ts",
+      "import": "./src/TareCapabilities.ts"
+    },
+    "./frontmatter": {
+      "types": "./src/frontmatter.ts",
+      "import": "./src/frontmatter.ts"
+    },
+    "./lookup": {
+      "types": "./src/lookup.ts",
+      "import": "./src/lookup.ts"
+    },
+    "./mine": {
+      "types": "./src/mine.ts",
+      "import": "./src/mine.ts"
+    },
+    "./scan": {
+      "types": "./src/scan.ts",
+      "import": "./src/scan.ts"
+    },
+    "./store": {
+      "types": "./src/store.ts",
+      "import": "./src/store.ts"
+    },
+    "./tag": {
+      "types": "./src/tag.ts",
+      "import": "./src/tag.ts"
+    },
+    "./vault": {
+      "types": "./src/vault.ts",
+      "import": "./src/vault.ts"
+    }
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@noble/hashes": "catalog:",
+    "@t3tools/tare-library": "workspace:*",
+    "effect": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
