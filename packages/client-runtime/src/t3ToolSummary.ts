@@ -1136,6 +1136,52 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "autonomy-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read tare's autonomy ${{ count }} time`,
+                other: part`Read tare's autonomy ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read tare's autonomy ${{ count }} time`,
+                other: part`Tried to read tare's autonomy ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "autonomy-set": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Lowered tare's autonomy ${{ count }} time`,
+                other: part`Lowered tare's autonomy ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to lower tare's autonomy ${{ count }} time`,
+                other: part`Tried to lower tare's autonomy ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "send-to-user": {
       const count = selected.length;
       label = done

@@ -914,6 +914,7 @@
   "b0fa7077d63b1b71": "ターミナルを開く",
   "e5303c69b96c06dc": "変更を確認",
   "d06b4f34bb41ab30": "PR のリンクまたはスレッドをコピー",
+  "8de1b37db552a3b9": "自律レベルを設定",
   "4e5476e3ca5fb3ab": ["新しいスレッド · ", ["environment"]],
   "02158996aa76f7f1": "検索しています…",
   "df1e5baf4cfc5d73": "メッセージを検索できませんでした",
@@ -5634,6 +5635,42 @@
       "plural",
       {
         "other": [["count"], " 件の HTML ページをレンダリングしようとしました"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare の自律レベルを ", ["count"], " 回読み取りました"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare の自律レベルの読み取りを ", ["count"], " 回試みました"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare の自律レベルを ", ["count"], " 回下げました"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare の自律レベルの引き下げを ", ["count"], " 回試みました"]
       }
     ]
   ],
@@ -12530,14 +12567,29 @@
   "ca2c02f7d1fb5f07": "Normal",
   "454151a01fb184c1": "Medium",
   "caec68b4debc7800": "High",
-  "a74a6e3ab9ae5ddb": "Stops when it stops",
-  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
-  "2d205da65a7638af": "Carries on as you while you are away",
+  "a74a6e3ab9ae5ddb": "止まったらそのまま止まります",
+  "dd62747a37baf32f": "スーパーバイザーが停止のたびに確認して続行します",
+  "2d205da65a7638af": "不在の間、あなたに代わって続行します",
+  "3e10441f677adedc": "続行しました",
+  "724aad3f34b93f0f": "あなたに戻しました",
+  "fd0ece771a4cebb2": "待機させました",
+  "cc17c7be45a55efc": "停止したままにしました",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 回連続で続行しました (最大 ", ["limit"], " 回)"]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "スーパーバイザーの判断",
+  "820c9266db6981c4": "まだありません。この会話が止まるたびに判断します。",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
-  "63379a4b50bef8be": "tare autonomy, for this project",
+  "63379a4b50bef8be": "tare の自律レベル (このプロジェクト)",
   "721cb639ea5ceb9c": "プロバイダーが管理するエージェントです。作業内容はトランスクリプトに表示されます。",
   "80c7d5ba3fa1bc47": "このエージェントのスレッドを開きます",
   "1d6d80b2f96bbc4e": ["このエージェントの ", ["label"], " 上のスレッドを読み取り専用で開きます"],
@@ -12547,6 +12599,8 @@
   "7f26d39b2e4645a9": "読み込み中",
   "b655b62eded46c1a": "以前のスレッドを読み込めませんでした。再試行",
   "aa485acaeb072b16": "ドラッグして並べ替え、ピン留め、対応済みにできます。ドロップすると変更が保存されます。",
+  "ab11cd4338c2cf9d": "tare の自律レベル",
+  "fb0ca7430d3a8793": "この会話を続行するものはありません。",
   "9a471246c0b75e69": "サブエージェント",
   "9aea90dd2673afd1": "コマンド出力の高さを変更",
   "a97a2bca7216d622": "承認を開く",

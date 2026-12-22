@@ -23,7 +23,7 @@ export type TareArea = "injection" | "supervisor";
 /** The unit that makes an area native flips its line. */
 const nativeAreas: Record<TareArea, boolean> = {
   injection: true,
-  supervisor: false,
+  supervisor: true,
 };
 
 export type TarePythonHook = "swarm-autonomy" | "prompt-hook" | "hookline" | "guard-hook";

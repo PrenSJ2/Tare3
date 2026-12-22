@@ -207,10 +207,10 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("says nothing over an empty home, and guards a Claude conversation's tools", () =>
+  it.effect("says nothing over an empty home, and guards what a conversation may do", () =>
     Effect.gen(function* () {
       // The layer the server builds, on a home of its own.
-      const { threads } = yield* TareHome.make();
+      const { threads, carryOn } = yield* TareHome.make();
       expect(threads.hasTurnContext).toBe(true);
       for (const driver of ["claudeAgent", "codex"]) {
         expect(
@@ -232,8 +232,25 @@ describe("TareThreads", () => {
         nativeThreadId: SESSION,
       });
       expect(additions.guardsTools).toBe(true);
-      // The supervisor is still the Python's, so its hooks are not told to stand down.
-      expect(additions.environment).not.toHaveProperty("SWARM_SUPERVISOR");
+      // Both areas are native, so the Python hooks in a Claude process are told to do nothing.
+      expect(additions.environment).toHaveProperty("SWARM_SUPERVISOR", "1");
+
+      const run = (command: string) =>
+        threads.preToolUse({
+          thread: turn.thread,
+          threadId: turn.threadId,
+          tool: "Bash",
+          input: { command },
+          cwd: null,
+        });
+      expect(yield* run("rm -rf ~")).toBeNull();
+      yield* carryOn.carriedOn(turn.threadId, "medium");
+      expect(yield* run("rm -rf ~")).toBeNull();
+      yield* carryOn.carriedOn(turn.threadId, "high");
+      expect((yield* run("cd / && sudo rm -rf ~"))?.deny).toContain("`rm -r ~`");
+      expect(yield* run("git push --force origin main")).toBeNull();
+      yield* carryOn.reset(turn.threadId);
+      expect(yield* run("rm -rf ~")).toBeNull();
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 

@@ -118,6 +118,8 @@ import { ToolSearchToolkit } from "./toolkits/toolSearch/tools.ts";
 import { PullRequestsToolkit } from "./toolkits/pullRequests/tools.ts";
 import * as IssuesHandlers from "./toolkits/issues/handlers.ts";
 import { IssuesToolkit } from "./toolkits/issues/tools.ts";
+import * as TareAutonomyHandlers from "./toolkits/tareAutonomy/handlers.ts";
+import { TareAutonomyToolkit } from "./toolkits/tareAutonomy/tools.ts";
 import * as DeviceHandlers from "./toolkits/device/handlers.ts";
 import * as TareCapabilitiesHandlers from "./toolkits/tareCapabilities/handlers.ts";
 import { TareCapabilitiesToolkit } from "./toolkits/tareCapabilities/tools.ts";
@@ -1761,6 +1763,7 @@ export const layerTools = Layer.mergeAll(
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,
   layerIssuesToolkit,
+  servedToolkitRegistration(TareAutonomyToolkit, TareAutonomyHandlers.layer),
   layerDeviceToolkit,
   servedToolkitRegistration(TareCapabilitiesToolkit, TareCapabilitiesHandlers.layer),
   layerHtmlToolkit,

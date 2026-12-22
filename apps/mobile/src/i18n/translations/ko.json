@@ -906,6 +906,7 @@
   "b0fa7077d63b1b71": "터미널 열기",
   "e5303c69b96c06dc": "변경 사항 검토",
   "d06b4f34bb41ab30": "PR 링크 또는 스레드 복사",
+  "8de1b37db552a3b9": "자율 수준 설정",
   "4e5476e3ca5fb3ab": ["새 스레드 · ", ["environment"]],
   "02158996aa76f7f1": "검색하는 중…",
   "df1e5baf4cfc5d73": "메시지를 검색할 수 없습니다",
@@ -5607,6 +5608,42 @@
       "plural",
       {
         "other": ["HTML 페이지 ", ["count"], "개 렌더링 시도함"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare 자율 수준을 ", ["count"], "회 읽음"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare 자율 수준 읽기를 ", ["count"], "회 시도함"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare 자율 수준을 ", ["count"], "회 낮춤"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["tare 자율 수준 낮추기를 ", ["count"], "회 시도함"]
       }
     ]
   ],
@@ -12434,14 +12471,29 @@
   "ca2c02f7d1fb5f07": "Normal",
   "454151a01fb184c1": "Medium",
   "caec68b4debc7800": "High",
-  "a74a6e3ab9ae5ddb": "Stops when it stops",
-  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
-  "2d205da65a7638af": "Carries on as you while you are away",
+  "a74a6e3ab9ae5ddb": "멈추면 그대로 멈춥니다",
+  "dd62747a37baf32f": "슈퍼바이저가 멈출 때마다 검토하고 이어갑니다",
+  "2d205da65a7638af": "자리를 비운 동안 사용자를 대신해 이어갑니다",
+  "3e10441f677adedc": "이어감",
+  "724aad3f34b93f0f": "사용자에게 넘김",
+  "fd0ece771a4cebb2": "기다리게 둠",
+  "cc17c7be45a55efc": "멈춘 채로 둠",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "회 연속으로 이어감 (최대 ", ["limit"], "회)"]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "슈퍼바이저가 한 일",
+  "820c9266db6981c4": "아직 없습니다. 이 대화가 멈출 때마다 결정합니다.",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
-  "63379a4b50bef8be": "tare autonomy, for this project",
+  "63379a4b50bef8be": "이 프로젝트의 tare 자율 수준",
   "721cb639ea5ceb9c": "제공자가 관리하는 에이전트입니다. 작업 내용은 대화 기록에 표시됩니다.",
   "80c7d5ba3fa1bc47": "이 에이전트의 스레드를 엽니다",
   "1d6d80b2f96bbc4e": [["label"], "에 있는 이 에이전트 스레드의 읽기 전용 보기를 엽니다"],
@@ -12451,6 +12503,8 @@
   "7f26d39b2e4645a9": "불러오는 중",
   "b655b62eded46c1a": "이전 스레드를 불러올 수 없습니다. 다시 시도",
   "aa485acaeb072b16": "끌어서 순서 변경, 고정, 정리를 할 수 있습니다. 놓으면 변경 사항이 저장됩니다.",
+  "ab11cd4338c2cf9d": "tare 자율 수준",
+  "fb0ca7430d3a8793": "이 대화를 이어가는 것이 없습니다.",
   "9a471246c0b75e69": "하위 에이전트",
   "9aea90dd2673afd1": "명령 출력 높이 조절",
   "a97a2bca7216d622": "승인 열기",

@@ -1510,6 +1510,54 @@
       }
     ]
   ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Чтение автономии tare: ", ["count"], " раз"],
+        "few": ["Чтение автономии tare: ", ["count"], " раза"],
+        "many": ["Чтение автономии tare: ", ["count"], " раз"],
+        "other": ["Чтение автономии tare: ", ["count"], " раза"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Попытка прочитать автономию tare: ", ["count"], " раз"],
+        "few": ["Попытка прочитать автономию tare: ", ["count"], " раза"],
+        "many": ["Попытка прочитать автономию tare: ", ["count"], " раз"],
+        "other": ["Попытка прочитать автономию tare: ", ["count"], " раза"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Понижение автономии tare: ", ["count"], " раз"],
+        "few": ["Понижение автономии tare: ", ["count"], " раза"],
+        "many": ["Понижение автономии tare: ", ["count"], " раз"],
+        "other": ["Понижение автономии tare: ", ["count"], " раза"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Попытка понизить автономию tare: ", ["count"], " раз"],
+        "few": ["Попытка понизить автономию tare: ", ["count"], " раза"],
+        "many": ["Попытка понизить автономию tare: ", ["count"], " раз"],
+        "other": ["Попытка понизить автономию tare: ", ["count"], " раза"]
+      }
+    ]
+  ],
   "2fdb19ea67ff5c1b": [
     [
       "count",
@@ -7662,6 +7710,8 @@
   "f844c41fac2d339c": "Текущий",
   "69154433587763c0": "Нет подходящих действий.",
   "90c3a382ecefa0ce": "Нет подходящих команд, проектов или тредов.",
+  "8de1b37db552a3b9": "Задать автономию",
+  "63379a4b50bef8be": "Автономия tare для этого проекта",
   "0462710704f77d56": "Системная",
   "4aba6b8ab9dc0484": "Светлая",
   "cfa1cbe98de1978a": "Тёмная",
@@ -11552,13 +11602,29 @@
   "f89100d54ae622a7": "отменён",
   "80c1884a08d542b2": "прерван",
   "ca2c02f7d1fb5f07": "Normal",
+  "a74a6e3ab9ae5ddb": "Останавливается, когда останавливается",
   "454151a01fb184c1": "Medium",
+  "dd62747a37baf32f": "Супервизор проверяет каждую остановку и продолжает",
   "caec68b4debc7800": "High",
+  "2d205da65a7638af": "Продолжает от вашего имени, пока вас нет",
+  "3e10441f677adedc": "Продолжено",
+  "724aad3f34b93f0f": "Возвращено вам",
+  "fd0ece771a4cebb2": "Оставлено ждать",
+  "cc17c7be45a55efc": "Оставлено остановленным",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Продолжено ", ["count"], " раз подряд, не более ", ["limit"]],
+        "few": ["Продолжено ", ["count"], " раза подряд, не более ", ["limit"]],
+        "many": ["Продолжено ", ["count"], " раз подряд, не более ", ["limit"]],
+        "other": ["Продолжено ", ["count"], " раза подряд, не более ", ["limit"]]
+      }
+    ]
+  ],
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
   "d5a2b4e82827e154": "tare autonomy, for this project",
-  "728e0478bea9d647": "Stops when it stops",
-  "7851968e95ed9951": "A supervisor reviews each stop and carries on",
-  "c4cb97ff3d63580c": "Carries on as you while you are away",
   "bf86097957b91f6b": "This conversation set its own level with /autonomy. Type /autonomy normal in it to follow the dial again.",
   "933d8f6e8107f356": "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
   "dbcba86207b4a37c": "In plan mode, carrying on only adds to the plan.",

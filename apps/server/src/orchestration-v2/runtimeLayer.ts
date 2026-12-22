@@ -16,6 +16,7 @@ import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
+import * as TareSupervisor from "../tare/TareSupervisor.ts";
 import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as TareCapabilities from "../tare/TareCapabilities.ts";
 import * as TareHomeServices from "../tare/TareHomeServices.ts";
@@ -462,6 +463,11 @@ export const layerProduction = Layer.mergeAll(
     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
   ),
   layerAgentSessionScannerProvided,
+  TareSupervisor.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(layerThreadManagementProvided, TareHomeServices.layer, TareModel.layer),
+    ),
+  ),
   layerAgentSessionImporterProvided,
   TareCapabilities.layer.pipe(Layer.provide(TareHomeServices.layer)),
   TareHomeServices.layer,

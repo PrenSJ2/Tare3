@@ -938,6 +938,7 @@
   "b0fa7077d63b1b71": "Abrir terminal",
   "e5303c69b96c06dc": "Revisar alterações",
   "d06b4f34bb41ab30": "Copiar link do PR ou thread",
+  "8de1b37db552a3b9": "Definir autonomia",
   "4e5476e3ca5fb3ab": ["Nova thread · ", ["environment"]],
   "02158996aa76f7f1": "Pesquisando…",
   "df1e5baf4cfc5d73": "Não foi possível pesquisar nas mensagens",
@@ -5869,6 +5870,46 @@
       {
         "one": ["Tentou renderizar ", ["count"], " página HTML"],
         "other": ["Tentou renderizar ", ["count"], " páginas HTML"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Autonomia do tare lida ", ["count"], " vez"],
+        "other": ["Autonomia do tare lida ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou ler a autonomia do tare ", ["count"], " vez"],
+        "other": ["Tentou ler a autonomia do tare ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Autonomia do tare reduzida ", ["count"], " vez"],
+        "other": ["Autonomia do tare reduzida ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou reduzir a autonomia do tare ", ["count"], " vez"],
+        "other": ["Tentou reduzir a autonomia do tare ", ["count"], " vezes"]
       }
     ]
   ],
@@ -13190,14 +13231,30 @@
   "ca2c02f7d1fb5f07": "Normal",
   "454151a01fb184c1": "Medium",
   "caec68b4debc7800": "High",
-  "a74a6e3ab9ae5ddb": "Stops when it stops",
-  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
-  "2d205da65a7638af": "Carries on as you while you are away",
+  "a74a6e3ab9ae5ddb": "Para quando parar",
+  "dd62747a37baf32f": "Um supervisor revisa cada parada e continua",
+  "2d205da65a7638af": "Continua em seu nome enquanto você está fora",
+  "3e10441f677adedc": "Continuou",
+  "724aad3f34b93f0f": "Devolveu para você",
+  "fd0ece771a4cebb2": "Deixou aguardar",
+  "cc17c7be45a55efc": "Deixou parado",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Continuou ", ["count"], " vez seguida, de no máximo ", ["limit"]],
+        "other": ["Continuou ", ["count"], " vezes seguidas, de no máximo ", ["limit"]]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "O que o supervisor fez",
+  "820c9266db6981c4": "Nada ainda. Ele decide cada vez que esta conversa para.",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
-  "63379a4b50bef8be": "tare autonomy, for this project",
+  "63379a4b50bef8be": "Autonomia do tare, para este projeto",
   "721cb639ea5ceb9c": "Agente gerenciado pelo provedor. O trabalho dele aparece na transcrição.",
   "80c7d5ba3fa1bc47": "Abre a thread deste agente",
   "1d6d80b2f96bbc4e": [
@@ -13210,6 +13267,8 @@
   "7f26d39b2e4645a9": "Carregando",
   "b655b62eded46c1a": "Não foi possível carregar threads mais antigas. Tentar novamente",
   "aa485acaeb072b16": "Arraste para reordenar, fixar ou concluir. As alterações são salvas quando você solta.",
+  "ab11cd4338c2cf9d": "Autonomia do tare",
+  "fb0ca7430d3a8793": "Nada faz esta conversa continuar.",
   "9a471246c0b75e69": "Subagentes",
   "9aea90dd2673afd1": "Ajustar a altura da saída do comando",
   "a97a2bca7216d622": "Abrir aprovação",

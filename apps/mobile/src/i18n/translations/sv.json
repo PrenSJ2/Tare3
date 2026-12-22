@@ -932,6 +932,7 @@
   "b0fa7077d63b1b71": "Öppna terminal",
   "e5303c69b96c06dc": "Granska ändringar",
   "d06b4f34bb41ab30": "Kopiera PR-länk eller tråd",
+  "8de1b37db552a3b9": "Ställ in autonomi",
   "4e5476e3ca5fb3ab": ["Ny tråd · ", ["environment"]],
   "02158996aa76f7f1": "Söker…",
   "df1e5baf4cfc5d73": "Kunde inte söka i meddelanden",
@@ -5828,6 +5829,46 @@
       {
         "one": ["Försökte rendera ", ["count"], " HTML-sida"],
         "other": ["Försökte rendera ", ["count"], " HTML-sidor"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Läste tares autonomi ", ["count"], " gång"],
+        "other": ["Läste tares autonomi ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte läsa tares autonomi ", ["count"], " gång"],
+        "other": ["Försökte läsa tares autonomi ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sänkte tares autonomi ", ["count"], " gång"],
+        "other": ["Sänkte tares autonomi ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte sänka tares autonomi ", ["count"], " gång"],
+        "other": ["Försökte sänka tares autonomi ", ["count"], " gånger"]
       }
     ]
   ],
@@ -13087,14 +13128,30 @@
   "ca2c02f7d1fb5f07": "Normal",
   "454151a01fb184c1": "Medium",
   "caec68b4debc7800": "High",
-  "a74a6e3ab9ae5ddb": "Stops when it stops",
-  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
-  "2d205da65a7638af": "Carries on as you while you are away",
+  "a74a6e3ab9ae5ddb": "Stannar när den stannar",
+  "dd62747a37baf32f": "En övervakare granskar varje stopp och fortsätter",
+  "2d205da65a7638af": "Fortsätter i ditt ställe medan du är borta",
+  "3e10441f677adedc": "Fortsatte",
+  "724aad3f34b93f0f": "Lämnade tillbaka till dig",
+  "fd0ece771a4cebb2": "Lät den vänta",
+  "cc17c7be45a55efc": "Lät den vara stoppad",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Fortsatte ", ["count"], " gång i rad, av högst ", ["limit"]],
+        "other": ["Fortsatte ", ["count"], " gånger i rad, av högst ", ["limit"]]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "Vad övervakaren gjorde",
+  "820c9266db6981c4": "Inget än. Den bestämmer varje gång konversationen stannar.",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
-  "63379a4b50bef8be": "tare autonomy, for this project",
+  "63379a4b50bef8be": "tares autonomi, för det här projektet",
   "721cb639ea5ceb9c": "Leverantörshanterad agent. Dess arbete visas i transkriptet.",
   "80c7d5ba3fa1bc47": "Öppnar agentens tråd",
   "1d6d80b2f96bbc4e": ["Öppnar en skrivskyddad vy av den här agentens tråd på ", ["label"]],
@@ -13104,6 +13161,8 @@
   "7f26d39b2e4645a9": "Läser in",
   "b655b62eded46c1a": "Kunde inte läsa in äldre trådar. Försök igen",
   "aa485acaeb072b16": "Dra för att ändra ordning, fästa eller markera som klar. Ändringarna sparas när du släpper.",
+  "ab11cd4338c2cf9d": "tares autonomi",
+  "fb0ca7430d3a8793": "Inget för den här konversationen vidare.",
   "9a471246c0b75e69": "Underagenter",
   "9aea90dd2673afd1": "Ändra höjd på kommandots utdata",
   "a97a2bca7216d622": "Öppna godkännande",

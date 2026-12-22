@@ -15,6 +15,7 @@ Write or run an eval when a change affects what a model sees or does: agent inst
 | [workflow-authoring](workflow-authoring/)       | Whether a model writes a working workflow file from the `t3-workflows` skill alone.                         |
 | [tare-memory-injection](tare-memory-injection/) | Whether a saved choice tare puts ahead of a prompt is followed, and the prompt wins when it says otherwise. |
 | [tare-learner](tare-learner/)                   | Whether tare's learner pulls corrections, standing rules and procedures out of a finished session.          |
+| [tare-supervisor](tare-supervisor/)             | Whether tare's supervisor carries a stopped conversation on, or hands it back, when it should.              |
 
 ## Run an eval
 

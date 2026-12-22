@@ -929,6 +929,7 @@
   "b0fa7077d63b1b71": "Open terminal",
   "e5303c69b96c06dc": "Review changes",
   "d06b4f34bb41ab30": "Copy PR link or thread",
+  "8de1b37db552a3b9": "Set autonomy",
   "4e5476e3ca5fb3ab": ["New thread · ", ["environment"]],
   "02158996aa76f7f1": "Searching…",
   "df1e5baf4cfc5d73": "Couldn't search messages",
@@ -5775,6 +5776,46 @@
       {
         "one": ["Tried to render ", ["count"], " HTML page"],
         "other": ["Tried to render ", ["count"], " HTML pages"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read tare's autonomy ", ["count"], " time"],
+        "other": ["Read tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read tare's autonomy ", ["count"], " time"],
+        "other": ["Tried to read tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Lowered tare's autonomy ", ["count"], " time"],
+        "other": ["Lowered tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to lower tare's autonomy ", ["count"], " time"],
+        "other": ["Tried to lower tare's autonomy ", ["count"], " times"]
       }
     ]
   ],
@@ -12997,9 +13038,25 @@
   "a74a6e3ab9ae5ddb": "Stops when it stops",
   "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
   "2d205da65a7638af": "Carries on as you while you are away",
+  "3e10441f677adedc": "Carried on",
+  "724aad3f34b93f0f": "Handed back to you",
+  "fd0ece771a4cebb2": "Let it wait",
+  "cc17c7be45a55efc": "Left it stopped",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Carried on ", ["count"], " time in a row, of ", ["limit"], " at most"],
+        "other": ["Carried on ", ["count"], " times in a row, of ", ["limit"], " at most"]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "What the supervisor did",
+  "820c9266db6981c4": "Nothing yet. It decides each time this conversation stops.",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
   "63379a4b50bef8be": "tare autonomy, for this project",
   "721cb639ea5ceb9c": "Provider-managed agent. Its work appears in the transcript.",
@@ -13011,6 +13068,8 @@
   "7f26d39b2e4645a9": "Loading",
   "b655b62eded46c1a": "Could not load older threads. Retry",
   "aa485acaeb072b16": "Drag to reorder, pin, or settle. Changes save when you drop.",
+  "ab11cd4338c2cf9d": "tare autonomy",
+  "fb0ca7430d3a8793": "Nothing carries this conversation on.",
   "9a471246c0b75e69": "Subagents",
   "9aea90dd2673afd1": "Resize command output",
   "a97a2bca7216d622": "Open approval",

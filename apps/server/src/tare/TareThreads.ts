@@ -74,7 +74,7 @@ const NOTHING: TareQueryAdditions = {
   guardsTools: false,
 };
 
-function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
+export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
   return thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true;
 }
 
@@ -83,7 +83,7 @@ function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
  * subagent, a delegated task, a workflow step) does not: the dial is the developer's say over
  * their own conversations, and a child carried on at `high` would run on with nobody watching it.
  */
-function followsAutonomyDial(thread: TareThread): boolean {
+export function followsAutonomyDial(thread: TareThread): boolean {
   return (
     thread.lineage?.relationshipToParent !== "subagent" &&
     thread.lineage?.workflowStep !== true &&

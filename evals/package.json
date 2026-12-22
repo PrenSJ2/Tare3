@@ -15,6 +15,7 @@
     "workflow-authoring": "node --env-file-if-exists=../.env workflow-authoring/run.ts",
     "tare-memory-injection": "node --env-file-if-exists=../.env tare-memory-injection/run.ts",
     "tare-learner": "node tare-learner/run.ts",
+    "tare-supervisor": "node tare-supervisor/run.ts",
     "test": "vp test run --config ../vite.config.ts --dir ."
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@t3tools/provider-core": "workspace:*",
     "@t3tools/shared": "workspace:*",
     "@t3tools/tare-learner": "workspace:*",
+    "@t3tools/tare-supervisor": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

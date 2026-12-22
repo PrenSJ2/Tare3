@@ -223,11 +223,13 @@ export const TareAutonomySetDialInput = Schema.Struct({
 export type TareAutonomySetDialInput = typeof TareAutonomySetDialInput.Type;
 
 export const TareAutonomyState = Schema.Struct({
-  /** False when tare's autonomy hook is not registered with Claude Code, so no level acts. */
+  /** False when nothing acts on a level: Tare3's supervisor is off and tare's hook is not registered. */
   installed: Schema.Boolean,
+  /** Tare3's own supervisor acts on this conversation, whichever provider runs it. */
+  native: Schema.optional(Schema.Boolean),
   /** The level this conversation's project carries on at, which is what the control turns. */
   dial: TareAutonomyLevel,
-  /** The conversation's own Claude session; null before it has one, or for other providers. */
+  /** The level this conversation carries on at; null where only tare's hook acts and has not met it. */
   thread: Schema.NullOr(
     Schema.Struct({
       level: TareAutonomyLevel,

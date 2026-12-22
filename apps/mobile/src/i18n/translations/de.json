@@ -953,6 +953,7 @@
   "b0fa7077d63b1b71": "Terminal öffnen",
   "e5303c69b96c06dc": "Änderungen prüfen",
   "d06b4f34bb41ab30": "PR-Link oder Thread kopieren",
+  "8de1b37db552a3b9": "Autonomie festlegen",
   "4e5476e3ca5fb3ab": ["Neuer Thread · ", ["environment"]],
   "02158996aa76f7f1": "Wird gesucht…",
   "df1e5baf4cfc5d73": "Nachrichten konnten nicht durchsucht werden",
@@ -5857,6 +5858,46 @@
       {
         "one": ["Versucht, ", ["count"], " HTML-Seite zu rendern"],
         "other": ["Versucht, ", ["count"], " HTML-Seiten zu rendern"]
+      }
+    ]
+  ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Autonomie von tare ", ["count"], "-mal gelesen"],
+        "other": ["Autonomie von tare ", ["count"], "-mal gelesen"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], "-mal versucht, die Autonomie von tare zu lesen"],
+        "other": [["count"], "-mal versucht, die Autonomie von tare zu lesen"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Autonomie von tare ", ["count"], "-mal gesenkt"],
+        "other": ["Autonomie von tare ", ["count"], "-mal gesenkt"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], "-mal versucht, die Autonomie von tare zu senken"],
+        "other": [["count"], "-mal versucht, die Autonomie von tare zu senken"]
       }
     ]
   ],
@@ -13228,14 +13269,30 @@
   "ca2c02f7d1fb5f07": "Normal",
   "454151a01fb184c1": "Medium",
   "caec68b4debc7800": "High",
-  "a74a6e3ab9ae5ddb": "Stops when it stops",
-  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
-  "2d205da65a7638af": "Carries on as you while you are away",
+  "a74a6e3ab9ae5ddb": "Hält an, wenn es anhält",
+  "dd62747a37baf32f": "Ein Supervisor prüft jeden Halt und macht weiter",
+  "2d205da65a7638af": "Macht in deinem Namen weiter, solange du weg bist",
+  "3e10441f677adedc": "Fortgesetzt",
+  "724aad3f34b93f0f": "An dich zurückgegeben",
+  "fd0ece771a4cebb2": "Warten gelassen",
+  "cc17c7be45a55efc": "Angehalten gelassen",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], "-mal in Folge fortgesetzt, höchstens ", ["limit"]],
+        "other": [["count"], "-mal in Folge fortgesetzt, höchstens ", ["limit"]]
+      }
+    ]
+  ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
   "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
+  "4c187366a646bbf2": "Was der Supervisor getan hat",
+  "820c9266db6981c4": "Noch nichts. Er entscheidet jedes Mal, wenn diese Unterhaltung anhält.",
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
-  "63379a4b50bef8be": "tare autonomy, for this project",
+  "63379a4b50bef8be": "tare-Autonomie für dieses Projekt",
   "721cb639ea5ceb9c": "Vom Anbieter verwalteter Agent. Seine Arbeit erscheint im Transkript.",
   "80c7d5ba3fa1bc47": "Öffnet den Thread dieses Agenten",
   "1d6d80b2f96bbc4e": [
@@ -13248,6 +13305,8 @@
   "7f26d39b2e4645a9": "Wird geladen",
   "b655b62eded46c1a": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
   "aa485acaeb072b16": "Ziehen zum Neuanordnen, Anheften oder Erledigen. Änderungen werden beim Loslassen gespeichert.",
+  "ab11cd4338c2cf9d": "tare-Autonomie",
+  "fb0ca7430d3a8793": "Nichts setzt diese Unterhaltung fort.",
   "9a471246c0b75e69": "Subagenten",
   "9aea90dd2673afd1": "Höhe der Befehlsausgabe ändern",
   "a97a2bca7216d622": "Genehmigung öffnen",

@@ -12,6 +12,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
+import * as TareCarryOn from "../src/tare/TareCarryOn.ts";
 import * as TareHomeServices from "../src/tare/TareHomeServices.ts";
 import * as TareThreads from "../src/tare/TareThreads.ts";
 
@@ -37,7 +38,7 @@ export const make = Effect.fn("TareHome.make")(function* () {
   yield* fs.makeDirectory(preferences, { recursive: true });
   const services = yield* Layer.build(
     TareThreads.layer.pipe(
-      Layer.provideMerge(TareHomeServices.layer),
+      Layer.provideMerge(Layer.mergeAll(TareHomeServices.layer, TareCarryOn.layer)),
       Layer.provide(NodeCrypto.layer),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: home }))),
     ),
@@ -81,6 +82,7 @@ export const make = Effect.fn("TareHome.make")(function* () {
     threads: Context.get(services, TareThreads.TareThreads),
     memory: Context.get(services, TareMemory.TareMemory),
     capabilities: Context.get(services, TareCapabilities.TareCapabilities),
+    carryOn: Context.get(services, TareCarryOn.TareCarryOn),
     savePreference,
     registerPythonHooks,
     injections: fs

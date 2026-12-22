@@ -1,66 +1,28 @@
-import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { tareAutonomyApplies, tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
-import type {
-  EnvironmentId,
-  ServerProvider,
-  TareAutonomyLevel,
-  TareAutonomyState,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { useGT } from "gt-react-native";
+import { useNavigation } from "@react-navigation/native";
+import {
+  tareAutonomyFit,
+  tareAutonomyLevelCopy,
+  TARE_AUTONOMY_LEVELS,
+} from "@t3tools/client-runtime/state/tare-library";
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import { useGT, useMessages } from "gt-react-native";
 
 import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
-import { tareLibraryEnvironment } from "../../state/tareLibrary";
-import { useAtomCommand } from "../../state/use-atom-command";
-
-const LEVELS: ReadonlyArray<TareAutonomyLevel> = ["normal", "medium", "high"];
-const NO_THREAD = Atom.make(AsyncResult.initial<TareAutonomyState>());
+import { useTareAutonomy } from "./useTareAutonomy";
 
 /**
- * tare's autonomy in the thread title menu: the level this conversation carries on at, and the
- * dial for its project. Absent where tare's autonomy hook is not installed, and on conversations
- * it does not act on: another provider's, or one an agent started for itself.
+ * tare's autonomy in the thread title menu: the level this conversation carries on at, the dial
+ * for its project, and the way to what the supervisor did. Absent where `useTareAutonomy` is.
  */
-export function useTareAutonomyMenuItem(
-  environmentId: EnvironmentId,
-  thread:
-    | Pick<
-        EnvironmentThreadShell,
-        | "id"
-        | "runtimeMode"
-        | "interactionMode"
-        | "lineage"
-        | "delegatedFrom"
-        | "modelSelection"
-        | "runtime"
-      >
-    | undefined,
-  providers: ReadonlyArray<ServerProvider> | undefined,
-): AppBarMenuItem | null {
+export function useTareAutonomyMenuItem(threadRef: ScopedThreadRef | null): AppBarMenuItem | null {
   const gt = useGT();
-  const result = useAtomValue(
-    thread === undefined
-      ? NO_THREAD
-      : tareLibraryEnvironment.autonomy({ environmentId, input: { threadId: thread.id } }),
-  );
-  const canSet = useAtomValue(tareLibraryEnvironment.setAutonomyDial.permissionAtom(environmentId));
-  const setDial = useAtomCommand(tareLibraryEnvironment.setAutonomyDial);
-  const state = AsyncResult.getOrElse(result, () => null);
-  if (thread === undefined || state === null || !state.installed) return null;
-  if (!tareAutonomyApplies({ thread, providers })) return null;
+  const m = useMessages();
+  const navigation = useNavigation();
+  const autonomy = useTareAutonomy(threadRef);
+  if (threadRef === null || autonomy === null) return null;
 
-  const label = {
-    normal: gt({ context: "autonomy level" })`Normal`,
-    medium: gt({ context: "autonomy level" })`Medium`,
-    high: gt({ context: "autonomy level" })`High`,
-  };
-  const detail = {
-    normal: gt`Stops when it stops`,
-    medium: gt`A supervisor reviews each stop and carries on`,
-    high: gt`Carries on as you while you are away`,
-  };
-  const level = state.thread?.level ?? state.dial;
+  const { state, level, thread } = autonomy;
+  const copy = tareAutonomyLevelCopy(m);
   const fit = tareAutonomyFit({
     level,
     runtimeMode: thread.runtimeMode,
@@ -76,7 +38,7 @@ export function useTareAutonomyMenuItem(
           : null;
   return {
     id: `tare-autonomy:${level}:${state.dial}`,
-    title: gt`tare autonomy: ${{ level: label[level] }}`,
+    title: gt`tare autonomy: ${{ level: copy[level].label }}`,
     icon: "arrow.clockwise",
     items: [
       // The web control's menu label, as the only row that says which dial these levels turn.
@@ -86,23 +48,22 @@ export function useTareAutonomyMenuItem(
         disabled: true,
         onPress: () => undefined,
       },
-      ...LEVELS.map((value) => ({
+      ...TARE_AUTONOMY_LEVELS.map((value) => ({
         id: `tare-autonomy:${value}`,
-        title: label[value],
-        subtitle: detail[value],
+        title: copy[value].label,
+        subtitle: copy[value].detail,
         selected: state.dial === value,
-        disabled: !canSet,
-        onPress: () => {
-          if (value === state.dial) return;
-          void setDial({
-            environmentId,
-            input: { threadId: thread.id, level: value },
-          });
-        },
+        disabled: !autonomy.canSet,
+        onPress: () => autonomy.setLevel(value),
       })),
       ...(note === null
         ? []
         : [{ id: "tare-autonomy:note", title: note, disabled: true, onPress: () => undefined }]),
+      {
+        id: "tare-autonomy:activity",
+        title: gt`What the supervisor did`,
+        onPress: () => navigation.navigate("ThreadAutonomy", threadRef),
+      },
     ],
   };
 }
