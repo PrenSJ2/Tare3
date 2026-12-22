@@ -460,6 +460,10 @@
       "types": "./src/state/tarePages.ts",
       "default": "./src/state/tarePages.ts"
     },
+    "./state/tare-memory-map": {
+      "types": "./src/state/tareMemoryMap.ts",
+      "default": "./src/state/tareMemoryMap.ts"
+    },
     "./state/tare-learning": {
       "types": "./src/state/tareLearning.ts",
       "default": "./src/state/tareLearning.ts"

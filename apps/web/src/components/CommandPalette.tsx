@@ -2196,6 +2196,16 @@ function OpenCommandPaletteDialog(props: {
     },
     {
       kind: "action",
+      value: "action:library-memory-map",
+      searchTerms: ["library", "memory", "map", "graph", "brain", "visualise", "links", "tare"],
+      title: gt`Open memory map`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/memory", search: { view: "map" } });
+      },
+    },
+    {
+      kind: "action",
       value: "action:library-learning",
       searchTerms: ["library", "learning", "learner", "lessons", "drafts", "tare", "learn pass"],
       title: gt`Open learning`,

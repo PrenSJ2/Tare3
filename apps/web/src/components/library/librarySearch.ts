@@ -5,6 +5,8 @@ export interface LibrarySearch {
   readonly item?: string | undefined;
   /** What a link from outside the page opens on it: the search box, or one of its dialogs. */
   readonly open?: LibraryOpen | undefined;
+  /** Memory drawn as a map; absent for the list. */
+  readonly view?: "map" | undefined;
 }
 
 const OPENS = ["search", "remember", "repeats"] as const;
@@ -21,4 +23,5 @@ export const librarySearchFromUrl = (raw: Record<string, unknown>): LibrarySearc
   q: param(raw.q),
   item: param(raw.item),
   open: OPENS.find((open) => open === raw.open),
+  view: raw.view === "map" ? "map" : undefined,
 });

@@ -7,6 +7,7 @@ import {
   type TareMemoryRow,
   type TareMemoryState,
 } from "@t3tools/client-runtime/state/tare-library";
+import { tareMemoryMap } from "@t3tools/client-runtime/state/tare-memory-map";
 import {
   searchTareMemoryRows,
   tareMemoryCanForget,
@@ -53,6 +54,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { Textarea } from "~/components/ui/textarea";
+import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
 import { ensureLocalApi } from "~/localApi";
@@ -70,6 +72,7 @@ import {
   type LibraryChip,
 } from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
+import { MemoryMap } from "./MemoryMap";
 import { MemoryRepeatsDialog } from "./MemoryRepeatsDialog";
 import { RememberDialog } from "./RememberDialog";
 
@@ -82,6 +85,9 @@ export function MemoryPage() {
   const { environmentId, environments } = useLibraryEnvironment(search);
   const onSearchChange = (patch: Partial<LibrarySearch>) =>
     void navigate({ search: { ...search, ...patch }, replace: true });
+  // Pushed, not replaced, so Back returns from the map to the list.
+  const onViewChange = (view: LibrarySearch["view"]) =>
+    void navigate({ search: { ...search, view } });
   if (environmentId === null) {
     return (
       <LibraryShell
@@ -107,6 +113,7 @@ export function MemoryPage() {
       availableEditors={availableEditors}
       search={search}
       onSearchChange={onSearchChange}
+      onViewChange={onViewChange}
     />
   );
 }
@@ -139,13 +146,16 @@ function MemoryLibrary({
   availableEditors,
   search,
   onSearchChange,
+  onViewChange,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environments: ReturnType<typeof useLibraryEnvironment>["environments"];
   readonly availableEditors: readonly EditorId[];
   readonly search: LibrarySearch;
   readonly onSearchChange: (patch: Partial<LibrarySearch>) => void;
+  readonly onViewChange: (view: LibrarySearch["view"]) => void;
 }) {
+  const gt = useGT();
   const resolve = useMessages();
   const registry = useContext(RegistryContext);
   const query = tareLibraryEnvironment.memory({ environmentId, input: {} });
@@ -223,6 +233,12 @@ function MemoryLibrary({
       ) : (
         <LibraryEmpty />
       )
+    ) : search.view === "map" ? (
+      <MemoryMap
+        map={tareMemoryMap(shown, new Set(stale.keys()))}
+        selectedKey={selected?.key ?? null}
+        onSelect={(key) => onSearchChange({ item: key })}
+      />
     ) : (
       <MemoryTable
         rows={shown}
@@ -242,6 +258,23 @@ function MemoryLibrary({
       onSearchChange={onSearchChange}
       actions={
         <>
+          <ToggleGroup
+            aria-label={gt`Show memory as`}
+            value={[search.view ?? "list"]}
+            onValueChange={(next) => {
+              const value = next[0];
+              if (typeof value === "string") {
+                onViewChange(value === "map" ? "map" : undefined);
+              }
+            }}
+          >
+            <Toggle value="list">
+              <T context="view switch, memory as a table">List</T>
+            </Toggle>
+            <Toggle value="map">
+              <T context="view switch, memory drawn as hubs and links">Map</T>
+            </Toggle>
+          </ToggleGroup>
           <Button size="sm" variant="outline" onClick={() => onSearchChange({ open: "repeats" })}>
             <T>Check for repeats</T>
           </Button>
