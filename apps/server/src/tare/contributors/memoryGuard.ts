@@ -56,6 +56,8 @@ export const make = Effect.gen(function* () {
     input: unknown,
     cwd: string | null,
   ) {
+    // Asked before every tool call: the ones that cannot write are answered without the disk.
+    if (tool !== "Bash" && !WRITE_TOOLS.has(tool)) return false;
     const args = Predicate.isObject(input) ? input : {};
     const brain = yield* resolve(store.brainDir);
     const inside = Effect.fn("memoryGuard.inside")(function* (target: string) {
@@ -69,7 +71,6 @@ export const make = Effect.gen(function* () {
       const target = text(args.file_path) || text(args.notebook_path);
       return target !== "" && (yield* inside(target));
     }
-    if (tool !== "Bash") return false;
     const command = text(args.command);
     if (DECIDE.test(command)) return true;
     const namesBrain =
