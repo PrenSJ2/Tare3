@@ -6,7 +6,9 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { TestClock } from "effect/testing";
 
+import * as Mine from "./mine.ts";
 import * as Store from "./store.ts";
+import * as Tag from "./tag.ts";
 import * as TareCapabilities from "./TareCapabilities.ts";
 import { capability, link, run, stashSkill, tempHome, write } from "./testing.ts";
 
@@ -21,6 +23,8 @@ interface Golden {
   };
   readonly replies: Record<string, string>;
   readonly edges: ReadonlyArray<readonly [src: string, dst: string, type: string]>;
+  readonly tagPrompt: string;
+  readonly ownPromptSignatures: ReadonlyArray<string>;
   readonly nowMs: number;
   readonly cwd: string;
   readonly expected: {
@@ -109,6 +113,9 @@ describe("TareCapabilities builds what the Python tare builds", () => {
         const { expected } = golden;
         yield* TestClock.setTime(golden.nowMs);
         const capabilities = yield* TareCapabilities.make({ claudeHome: home });
+        // Mining tells tare's own model calls from the developer's work by these exact lines.
+        expect(Tag.tagPrompt("alpha", "Deploys {things}.\nTwice.")).toBe(golden.tagPrompt);
+        expect(Mine.OWN_PROMPT_SIGNATURES).toEqual(golden.ownPromptSignatures);
 
         const built = yield* capabilities.rebuild({ ask: replyFrom(golden.replies) });
         expect(built.scanned).toEqual({

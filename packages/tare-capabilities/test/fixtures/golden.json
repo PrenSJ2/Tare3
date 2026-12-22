@@ -11,6 +11,13 @@
       "skills/folded-last/SKILL.md": "---\nname: folded-last\ndescription: >\n  A folded description that\n  ends the frontmatter.\n---\n\nBody.\n",
       "skills/literal-last/SKILL.md": "---\nname: literal-last\ndescription: |\n  Line one.\n  Line two.\n\n---\n",
       "skills/quoted/SKILL.md": "---\nname: \"it's quoted\"\ndescription: 'Reviews Rust code for performance: lifetimes, allocations.'\n---\n",
+      "skills/fm-tab/SKILL.md": "---\nname: fm-tab\ndescription: Has a\ttab in it.\n---\n",
+      "skills/fm-tab-quoted/SKILL.md": "---\nname: fm-tab-quoted\ndescription: \"Has a\ttab in quotes.\"\nnote: |\n  and\tin a block\n# and\tin a comment\n---\n",
+      "skills/fm-bare/SKILL.md": "---\nname: y\ndescription: 1e3\n---\n",
+      "skills/fm-number/SKILL.md": "---\nname: 1.5\ndescription: 2026-12-21\n---\n",
+      "skills/fm-bell/SKILL.md": "---\nname: fm-bell\ndescription: Rings a \u0007 bell.\n---\n",
+      "skills/fm-tagged/SKILL.md": "---\nname: fm-tagged\ndescription: !mine Tagged text.\n---\n",
+      "skills/fm-twice/SKILL.md": "---\nname: fm-twice\ndescription: The first one.\ndescription: >\n  The second one wins.\n---\n",
       "skills/README.txt": "Not a skill.\n",
       "tools/find-skills/SKILL.md": "---\nname: find-skills\ndescription: Finds skills that are not installed yet.\n---\n\nBody.\n",
       "agents/reviewer.md": "---\nname: code-reviewer\ndescription: Reviews code for security problems and style.\n---\n\nBody.\n",
@@ -64,6 +71,13 @@
     ["skill:alpha", "skill:plug@mkt:top", "routes-to"],
     ["plugin:plug@mkt", "skill:alpha", "provided-by"],
     ["agent:code-reviewer", "skill:alpha", "routes-to"]
+  ],
+  "tagPrompt": "You are tagging a single Claude Code capability for a local search index.\n\nReturn ONLY a JSON object with exactly these keys:\n  \"purpose_line\": one sentence saying what it does.\n  \"when_to_use\":  one sentence saying when it should fire.\n  \"tags\":         a list of 3-6 short lowercase keywords.\n\nCapability name: alpha\nDescription:\nDeploys {things}.\nTwice.\n",
+  "ownPromptSignatures": [
+    "You are tagging a single Claude Code capability for a local search index.",
+    "You are extracting a durable engineering finding for a local knowledge base.",
+    "You are routing one prompt to the project it belongs to on this machine.",
+    "You are deciding whether a new prompt continues a live Claude Code session."
   ],
   "nowMs": 1797845400250,
   "cwd": "/Users/me/Code/acme app",
@@ -181,7 +195,7 @@
     },
     "scanned": {
       "vaulted": 3,
-      "user": 20,
+      "user": 27,
       "agents": 5,
       "plugin": 3
     },
@@ -197,9 +211,9 @@
     "tagged": {
       "tagged": 5,
       "cached": 0,
-      "failed": 14
+      "failed": 17
     },
-    "indexed": 31,
+    "indexed": 38,
     "nodes": [
       {
         "id": "skill:lost",
@@ -389,6 +403,153 @@
         "tag_source": null,
         "content_hash": null,
         "parse_error": "dangling symlink"
+      },
+      {
+        "id": "skill:y",
+        "kind": "skill",
+        "name": "y",
+        "path": "<home>/skills/fm-bare/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "1e3",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 1,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
+      },
+      {
+        "id": "skill:fm-bell",
+        "kind": "skill",
+        "name": "fm-bell",
+        "path": "<home>/skills/fm-bell/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 2,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": "frontmatter is not valid YAML: ReaderError"
+      },
+      {
+        "id": "skill:fm-number",
+        "kind": "skill",
+        "name": "fm-number",
+        "path": "<home>/skills/fm-number/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 0,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
+      },
+      {
+        "id": "skill:fm-tab",
+        "kind": "skill",
+        "name": "fm-tab",
+        "path": "<home>/skills/fm-tab/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 2,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": "frontmatter is not valid YAML: ScannerError"
+      },
+      {
+        "id": "skill:fm-tab-quoted",
+        "kind": "skill",
+        "name": "fm-tab-quoted",
+        "path": "<home>/skills/fm-tab-quoted/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "Has a\ttab in quotes.",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 8,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
+      },
+      {
+        "id": "skill:fm-tagged",
+        "kind": "skill",
+        "name": "fm-tagged",
+        "path": "<home>/skills/fm-tagged/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 2,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": "frontmatter is not valid YAML: ConstructorError"
+      },
+      {
+        "id": "skill:fm-twice",
+        "kind": "skill",
+        "name": "fm-twice",
+        "path": "<home>/skills/fm-twice/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "The second one wins.",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 7,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
       },
       {
         "id": "skill:folded-last",
@@ -956,7 +1117,7 @@
         "ts": "2026-12-21T09:30:00.250000+00:00",
         "kind": "lookup",
         "node_id": "skill:alpha",
-        "payload": "{\"query\": \"deploy the site to aws\", \"top\": \"alpha\", \"state\": \"live\", \"returned\": [\"alpha\", \"alpha\", \"sleepy\", \"restored-skill\", \"restored-agent\"], \"project\": \"-Users-me-Code-acme app\"}"
+        "payload": "{\"query\": \"deploy the site to aws\", \"top\": \"alpha\", \"state\": \"live\", \"returned\": [\"alpha\", \"alpha\", \"sleepy\", \"fm-twice\", \"restored-skill\"], \"project\": \"-Users-me-Code-acme app\"}"
       },
       {
         "ts": "2026-12-21T09:30:00.250000+00:00",
@@ -1027,7 +1188,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
-            "score": 13.727924491073859,
+            "score": 13.92548325551508,
             "chains": [
               "plugin:plug@mkt --(provided-by)--> alpha",
               "code-reviewer --(routes-to)--> alpha",
@@ -1042,7 +1203,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 0,
-            "score": 6.0797147112672505,
+            "score": 6.1332805502870675,
             "chains": []
           },
           {
@@ -1053,7 +1214,18 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 0,
-            "score": 2.6167802261385846,
+            "score": 2.737005736970506,
+            "chains": []
+          },
+          {
+            "id": "skill:fm-twice",
+            "name": "fm-twice",
+            "kind": "skill",
+            "state": "live",
+            "purposeLine": "",
+            "whenToUse": "",
+            "invocations": 0,
+            "score": 1.6430456646659028,
             "chains": []
           },
           {
@@ -1064,18 +1236,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 0,
-            "score": 1.6671193299557847,
-            "chains": []
-          },
-          {
-            "id": "agent:restored-agent",
-            "name": "restored-agent",
-            "kind": "agent",
-            "state": "live",
-            "purposeLine": "",
-            "whenToUse": "",
-            "invocations": 0,
-            "score": 1.4825454041392512,
+            "score": 1.6430456646659028,
             "chains": []
           }
         ]
@@ -1091,7 +1252,7 @@
             "purposeLine": "Optimizes Unity builds.",
             "whenToUse": "When a Unity game build is slow.",
             "invocations": 1,
-            "score": 10.986530419415873,
+            "score": 11.233690730047456,
             "chains": []
           },
           {
@@ -1102,7 +1263,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 4.095206995926175,
+            "score": 4.272992133522608,
             "chains": []
           }
         ]
@@ -1118,7 +1279,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 1,
-            "score": 13.785574508016147,
+            "score": 14.277437144602288,
             "chains": ["code-reviewer --(routes-to)--> alpha"]
           },
           {
@@ -1129,7 +1290,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 13.254498455525022,
+            "score": 13.627415406353629,
             "chains": []
           },
           {
@@ -1140,7 +1301,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
-            "score": 2.029839781869105,
+            "score": 2.053799669552464,
             "chains": [
               "plugin:plug@mkt --(provided-by)--> alpha",
               "code-reviewer --(routes-to)--> alpha",
@@ -1155,7 +1316,7 @@
             "purposeLine": "Optimizes Unity builds.",
             "whenToUse": "When a Unity game build is slow.",
             "invocations": 1,
-            "score": 1.9476095424576763,
+            "score": 1.9818899883181904,
             "chains": []
           }
         ]
@@ -1171,7 +1332,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 4.998110700265474,
+            "score": 5.130220302648555,
             "chains": []
           }
         ]
