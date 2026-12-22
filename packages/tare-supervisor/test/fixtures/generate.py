@@ -447,7 +447,7 @@ for fields in (
 
 strategy_file = Path(HOME) / "swarm" / "strategy.json"
 strategy_file.write_text(json.dumps(
-    {"sessions": {"s0": {"approach": "tdd", "ask": "café", "start": ""}}, "checks": {},
+    {"sessions": {"s0": {"approach": "tdd", "ask": "café del\x7f", "start": ""}}, "checks": {},
      "custom": [1, "é", {"k": None}], "agenda": {"/other": [{"id": 7, "task": "elsewhere", "status": "open",
                                                              "at": "2026-12-01T00:00:00+00:00"}]}}, indent=1),
     encoding="utf-8")
@@ -480,7 +480,7 @@ strategy_file.unlink()
 # --- the decision log ------------------------------------------------------------
 
 ENTRIES = [
-    {"repo": REPO, "session": "s1", "event": "handback", "why": "café ☕ \U0001F680 \"quoted\" \\ \n tab\t",
+    {"repo": REPO, "session": "s1", "event": "handback", "why": "café ☕ \U0001F680 \"quoted\" \\ \n tab\t del\x7f",
      "round": 2, "level": "high", "where": "tab"},
     {"repo": "/other", "session": "s9", "event": "round", "ok": True, "said": "fine", "round": 1},
     {"repo": REPO, "session": "s1", "event": "reprompt", "why": "w", "message": "m", "items": ["a", "b"], "n": None},

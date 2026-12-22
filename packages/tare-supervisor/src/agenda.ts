@@ -48,15 +48,22 @@ const rank = (status: unknown) =>
   Math.max(0, (AGENDA_STATUSES as ReadonlyArray<unknown>).indexOf(status));
 const idOf = (item: Item) => Math.trunc(Number(item.id ?? 0)) || 0;
 
-export function parseStrategyState(text: string | null): StrategyState {
-  if (text === null) return {};
+/** The state in the file's text, or null when that is not a JSON object. */
+function stateIn(text: string): StrategyState | null {
   try {
     const state: unknown = JSON.parse(text);
-    return isRecord(state) ? state : {};
+    return isRecord(state) ? state : null;
   } catch {
-    return {};
+    return null;
   }
 }
+
+/** A file that is missing or is not a JSON object reads as no state, as it does in the Python. */
+export const parseStrategyState = (text: string | null): StrategyState =>
+  (text === null ? null : stateIn(text)) ?? {};
+
+/** Reads of a file that does not parse before it is taken to hold nothing. */
+const TORN_READS = 4;
 
 /** `json.dumps(state, indent=1)`. */
 export const renderStrategyState = (state: StrategyState) => pythonJsonIndent(state);
@@ -226,13 +233,24 @@ export const make = Effect.fn("TareAgenda.make")(function* (options: TareAgendaO
   const file = path.join(dir, "strategy.json");
   const writes = yield* Semaphore.make(1);
 
-  const read = fs.readFileString(file).pipe(
+  const readText = fs.readFileString(file).pipe(
     Effect.catchTags({
       PlatformError: (error) =>
         error.reason._tag === "NotFound" ? Effect.succeed(null) : Effect.fail(error),
     }),
-    Effect.map(parseStrategyState),
   );
+
+  // The Python rewrites this file in place, so a read can find it empty or cut short. Taking that
+  // for an empty state would write the agenda back without anything else the file held, so it is
+  // read again first. A file that stays unreadable is started over, as the Python does.
+  const read = Effect.gen(function* () {
+    for (let attempt = 1; attempt < TORN_READS; attempt++) {
+      const text = yield* readText;
+      const state = text === null ? {} : stateIn(text);
+      if (state !== null) return state;
+    }
+    return parseStrategyState(yield* readText);
+  });
 
   const update = Effect.fn("TareAgenda.update")(
     function* <A>(

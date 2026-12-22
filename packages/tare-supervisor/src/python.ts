@@ -117,19 +117,15 @@ export function pythonRepr(text: string): string {
   return out + quote;
 }
 
+// Python escapes everything outside space to `~`, so DEL goes too, which `JSON.stringify` leaves.
+const escapeAscii = (json: string) =>
+  json.replace(/[\u007f-\uffff]/g, (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** `json.dumps(value)`: Python's separators, everything outside ASCII escaped. */
-export const pythonJsonAscii = (value: unknown) =>
-  pythonJson(value).replace(
-    /[\u0080-\uffff]/g,
-    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
+export const pythonJsonAscii = (value: unknown) => escapeAscii(pythonJson(value));
 
 /** `json.dumps(value, indent=1)`, keys in the order they are held. */
-export const pythonJsonIndent = (value: unknown) =>
-  JSON.stringify(value, null, 1).replace(
-    /[\u0080-\uffff]/g,
-    (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
+export const pythonJsonIndent = (value: unknown) => escapeAscii(JSON.stringify(value, null, 1));
 
 /** `str(value)` of something `json.loads` returned. */
 export function pythonStr(value: unknown): string {
