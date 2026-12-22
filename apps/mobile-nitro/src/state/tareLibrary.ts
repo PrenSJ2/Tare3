@@ -6,8 +6,11 @@ import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime.ts";
 import { environmentPresentations } from "./environments.ts";
+import { environmentThreadShells } from "./threads.ts";
 
-export const tareLibraryEnvironment = createTareLibraryEnvironmentAtoms(connectionAtomRuntime);
+export const tareLibraryEnvironment = createTareLibraryEnvironmentAtoms(connectionAtomRuntime, {
+  threadShell: environmentThreadShells.quietThreadShellAtom,
+});
 
 export const tareCapabilitiesEnvironment = createTareCapabilitiesEnvironmentAtoms(
   connectionAtomRuntime,

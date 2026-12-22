@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
   tareAutonomyActivity,
+  tareAutonomyDeciding,
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
@@ -32,6 +33,7 @@ export function ThreadAutonomySheet({
     tareLibraryEnvironment.autonomyDecisions({ environmentId, input: { threadId } }),
   );
   const copy = tareAutonomyLevelCopy(m);
+  const deciding = autonomy === null ? null : tareAutonomyDeciding(autonomy, m);
   const activity = tareAutonomyActivity(
     AsyncResult.getOrElse(decisions, () => null),
     m,
@@ -47,7 +49,10 @@ export function ThreadAutonomySheet({
               {gt`Nothing carries this conversation on.`}
             </Text>
           ) : (
-            <ListSection title={gt`tare autonomy, for this project`}>
+            <ListSection
+              title={gt`tare autonomy, for this project`}
+              {...(deciding === null ? {} : { footer: deciding.detail })}
+            >
               {TARE_AUTONOMY_LEVELS.map((level) => (
                 <ListActionRow
                   key={level}

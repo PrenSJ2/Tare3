@@ -3,9 +3,11 @@ import {
   type EnvironmentId,
   type ProviderInteractionMode,
   type RuntimeMode,
+  type ScopedThreadRef,
   type TareAutonomyDecisionEvent,
   type TareAutonomyDecisions,
   type TareAutonomyLevel,
+  type TareAutonomyState,
   type TareMemoryAttention,
   type TareMemoryEntry,
   type TareMemoryList,
@@ -14,15 +16,27 @@ import {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { msg, part, plural, type M } from "gt-i18n";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
+import type { EnvironmentThreadShell } from "./models.ts";
 import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
 
+// How often the autonomy control asks again while the supervisor is deciding. It asks at most a
+// couple of minutes, and only for the conversation on screen.
+const TARE_AUTONOMY_DECIDING_RECHECK_MS = 3_000;
+
 export function createTareLibraryEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
+  options: {
+    /** The conversation's shell: the supervisor decides when its latest run stops. */
+    readonly threadShell?: (
+      ref: ScopedThreadRef,
+    ) => Atom.Atom<Pick<EnvironmentThreadShell, "latestRun"> | null>;
+  } = {},
 ) {
   const memory = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-library:memory",
@@ -48,6 +62,32 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     tag: WS_METHODS.tareAutonomyRead,
     staleTimeMs: 15_000,
     idleTtlMs: 60_000,
+    // Read again when the conversation's run changes, which is when the supervisor starts to
+    // decide, and every few seconds until it has: nothing else says a decision ended in silence.
+    refreshTrigger: (target, query) => {
+      const shell = options.threadShell?.({
+        environmentId: target.environmentId,
+        threadId: target.input.threadId,
+      });
+      let rechecks = 0;
+      return Atom.make((get) => {
+        const run = shell === undefined ? null : (get(shell)?.latestRun ?? null);
+        const result = get(query);
+        const deciding = Option.exists(
+          AsyncResult.value(result),
+          (state) => state.deciding === true,
+        );
+        if (deciding && !result.waiting) {
+          // oxlint-disable-next-line effecttsgo/global-timers -- Mirrors `refreshEveryUntilFinal`, outside an Effect runtime.
+          const handle = setTimeout(() => {
+            rechecks += 1;
+            get.refreshSelf();
+          }, TARE_AUTONOMY_DECIDING_RECHECK_MS);
+          get.addFinalizer(() => clearTimeout(handle));
+        }
+        return `${run?.runId ?? ""}:${run?.status ?? ""}:${rechecks}`;
+      });
+    },
   });
   // Read when the control opens: the supervisor adds a decision each time the conversation stops.
   const autonomyDecisions = createEnvironmentRpcQueryAtomFamily(runtime, {
@@ -629,6 +669,30 @@ export function tareAutonomyLevelCopy(
       label: m(msg({ context: "autonomy level" })`High`),
       detail: m(msg("Carries on as you while you are away")),
     },
+  };
+}
+
+/**
+ * What the control says while Tare3's supervisor works out what to do about the conversation's
+ * last stop, and how to call it off. Null when it is not deciding, or the conversation is already
+ * running again.
+ */
+export function tareAutonomyDeciding(
+  input: {
+    readonly state: Pick<TareAutonomyState, "deciding"> | null;
+    readonly thread: { readonly latestRun: { readonly status: string } | null } | null;
+  },
+  m: M,
+): { readonly label: string; readonly status: string; readonly detail: string } | null {
+  if (input.state?.deciding !== true || input.thread?.latestRun?.status !== "completed") {
+    return null;
+  }
+  return {
+    label: m(msg({ context: "autonomy supervisor is choosing its next step" })`Deciding…`),
+    status: m(msg("tare is deciding what to do next")),
+    detail: m(
+      msg("tare is deciding whether to carry this conversation on. Choose Normal to stop it."),
+    ),
   };
 }
 

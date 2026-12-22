@@ -6,6 +6,7 @@ import {
   type TareSkill,
 } from "@t3tools/contracts";
 import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
+import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -15,6 +16,7 @@ import {
   groupTareMemoryRows,
   groupTareSkills,
   tareAutonomyApplies,
+  tareAutonomyDeciding,
   tareAutonomyFit,
   tareMemoryFilterFromKey,
   tareMemoryNeedsYouDecisions,
@@ -349,5 +351,15 @@ describe("tareAutonomyApplies", () => {
     ]) {
       expect(tareAutonomyApplies({ thread: thread("claude", options), providers })).toBe(false);
     }
+  });
+
+  it("says the supervisor is deciding only while the conversation is stopped", () => {
+    const deciding = (state: { deciding?: boolean }, status: "completed" | "running") =>
+      tareAutonomyDeciding({ state, thread: { latestRun: { status } } }, mSource);
+
+    expect(deciding({ deciding: true }, "completed")?.detail).toContain("Choose Normal");
+    // The developer typed, or the carry-on was sent: the conversation is running again.
+    expect(deciding({ deciding: true }, "running")).toBeNull();
+    expect(deciding({}, "completed")).toBeNull();
   });
 });

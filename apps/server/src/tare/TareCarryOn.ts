@@ -29,11 +29,15 @@ export class TareCarryOn extends Context.Service<
     readonly setIdle: (threadId: string, idle: number) => Effect.Effect<void>;
     /** The conversation was let stop, or the developer took it back. */
     readonly reset: (threadId: string) => Effect.Effect<void>;
+    /** Whether the supervisor is working out what to do about this conversation's last stop. */
+    readonly deciding: (threadId: string) => Effect.Effect<boolean>;
+    readonly setDeciding: (threadId: string, deciding: boolean) => Effect.Effect<void>;
   }
 >()("t3/tare/TareCarryOn") {}
 
 const make = Effect.sync(() => {
   const held = new Map<string, CarriedOn>();
+  const deciding = new Set<string>();
   const get = (threadId: string) => held.get(threadId) ?? NOT_CARRIED;
   return TareCarryOn.of({
     get: Effect.fn("TareCarryOn.get")((threadId) => Effect.sync(() => get(threadId))),
@@ -52,6 +56,12 @@ const make = Effect.sync(() => {
     ),
     reset: Effect.fn("TareCarryOn.reset")((threadId) =>
       Effect.sync(() => void held.delete(threadId)),
+    ),
+    deciding: Effect.fn("TareCarryOn.deciding")((threadId) =>
+      Effect.sync(() => deciding.has(threadId)),
+    ),
+    setDeciding: Effect.fn("TareCarryOn.setDeciding")((threadId, on) =>
+      Effect.sync(() => void (on ? deciding.add(threadId) : deciding.delete(threadId))),
     ),
   });
 });

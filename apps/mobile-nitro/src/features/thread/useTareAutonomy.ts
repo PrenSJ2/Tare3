@@ -4,6 +4,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   tareAutonomyActivity,
   tareAutonomyApplies,
+  tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
@@ -53,6 +54,7 @@ export function useTareAutonomy(
   }
 
   const copy = tareAutonomyLevelCopy(m);
+  const deciding = tareAutonomyDeciding({ state, thread }, m);
   const fit = tareAutonomyFit({
     level,
     runtimeMode: thread.runtimeMode,
@@ -84,6 +86,7 @@ export function useTareAutonomy(
     alert(
       m(msg("What the supervisor did")),
       [
+        deciding?.detail ?? null,
         note,
         activity.carriedOn,
         ...activity.rows.map((row) => (row.why === "" ? row.title : `${row.title}: ${row.why}`)),
@@ -94,10 +97,14 @@ export function useTareAutonomy(
   };
   return {
     title: m(msg`tare autonomy: ${{ level: copy[level].label }}`),
+    /** What the header says while the supervisor works out what to do about a stop. */
+    deciding: deciding?.status ?? null,
     canSet,
     open: async () => {
       if (!canSet) return showActivity();
-      const index = await chooseOption(m(msg("tare autonomy, for this project")), [
+      // While it decides, the sheet's heading is how to call it off.
+      const heading = deciding?.detail ?? m(msg("tare autonomy, for this project"));
+      const index = await chooseOption(heading, [
         ...TARE_AUTONOMY_LEVELS.map((value) => ({
           title: `${copy[value].label} · ${copy[value].detail}`,
           selected: state.dial === value,

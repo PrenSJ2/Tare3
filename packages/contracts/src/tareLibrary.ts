@@ -227,6 +227,11 @@ export const TareAutonomyState = Schema.Struct({
   installed: Schema.Boolean,
   /** Tare3's own supervisor acts on this conversation, whichever provider runs it. */
   native: Schema.optional(Schema.Boolean),
+  /**
+   * Tare3's supervisor is working out what to do about this conversation's last stop, which can
+   * take a couple of minutes while the conversation looks idle. Absent when it is not.
+   */
+  deciding: Schema.optional(Schema.Boolean),
   /** The level this conversation's project carries on at, which is what the control turns. */
   dial: TareAutonomyLevel,
   /** The level this conversation carries on at; null where only tare's hook acts and has not met it. */

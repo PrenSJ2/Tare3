@@ -38,6 +38,7 @@ export function useTareAutonomy(threadRef: ScopedThreadRef | null) {
   if (!tareAutonomyApplies({ thread: shell, providers, native: state.native })) return null;
   return {
     state,
+    thread: shell,
     level: state.thread?.level ?? state.dial,
     canSet,
     setLevel: (level: TareAutonomyLevel) => {

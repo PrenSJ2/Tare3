@@ -24,6 +24,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
+import { TestClock } from "effect/testing";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
@@ -84,6 +85,8 @@ const setup = Effect.fn("test.setup")(function* (options: {
   const items: Array<OrchestrationV2TurnItem> = [];
   const authors = new Map<MessageId, OrchestrationV2Actor>();
   let level = options.level;
+  let held: TareCarryOn.TareCarryOn["Service"] | undefined;
+  const decidingWhenAsked: Array<boolean> = [];
   let thread: TareSupervisor.SupervisedThread = {
     projectId: PROJECT,
     archivedAt: null,
@@ -115,11 +118,20 @@ const setup = Effect.fn("test.setup")(function* (options: {
                 level = next;
               });
               const reply = replies.shift() ?? null;
-              return reply === null
-                ? Effect.fail(
-                    new TextGenerationError({ operation: "generateStructured", detail: "down" }),
-                  )
-                : TextGenerationOperations.decodeJsonReply(request, "Test", JSON.stringify(reply));
+              const answer =
+                reply === null
+                  ? Effect.fail(
+                      new TextGenerationError({ operation: "generateStructured", detail: "down" }),
+                    )
+                  : TextGenerationOperations.decodeJsonReply(
+                      request,
+                      "Test",
+                      JSON.stringify(reply),
+                    );
+              return (held?.deciding(THREAD) ?? Effect.succeed(false)).pipe(
+                Effect.tap((deciding) => Effect.sync(() => void decidingWhenAsked.push(deciding))),
+                Effect.andThen(answer),
+              );
             }),
           ),
           ServerSettings.layerTest({
@@ -153,6 +165,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
     }),
     carryOn: TareCarryOn.TareCarryOn,
   }).pipe(Effect.provide(layer));
+  held = carryOn;
 
   const event = (ordinal: number, stopped: Stopped): OrchestrationV2DomainEvent => ({
     id: EventId.make(`event-${ordinal}-${stopped.status ?? "completed"}`),
@@ -231,7 +244,9 @@ const setup = Effect.fn("test.setup")(function* (options: {
     sent,
     prompts,
     log,
-    continues: Effect.map(carryOn.get(THREAD), (held) => held.continues),
+    continues: Effect.map(carryOn.get(THREAD), (carried) => carried.continues),
+    deciding: carryOn.deciding(THREAD),
+    decidingWhenAsked,
     change: (next: Partial<TareSupervisor.SupervisedThread>) => {
       thread = { ...thread, ...next };
     },
@@ -462,6 +477,37 @@ describe("TareSupervisor", () => {
           expect(yield* continues).toBe(0);
         }),
       ),
+  );
+
+  it.effect("says it is deciding while the model is asked, and not after", () =>
+    provided(
+      Effect.gen(function* () {
+        const { stop, deciding, decidingWhenAsked } = yield* setup({
+          level: "medium",
+          replies: [{ action: "stop", message: "", why: "it is finished" }],
+        });
+        yield* stop(1, { by: "user", says: "Half done." });
+        expect(decidingWhenAsked).toEqual([true]);
+        expect(yield* deciding).toBe(false);
+      }),
+    ),
+  );
+
+  it.effect("does not answer a stop from before it started, however late it is reported", () =>
+    provided(
+      Effect.gen(function* () {
+        // The server restarted after run 1 completed; its checkpoint report arrives now.
+        yield* TestClock.setTime(DateTime.toEpochMillis(at) + 60_000);
+        const { stop, sent, prompts, continues } = yield* setup({
+          level: "high",
+          replies: [{ answer: "next", why: "more is left" }],
+        });
+        yield* stop(1, { by: "user", says: "Next I will add the retry." });
+        expect(prompts).toEqual([]);
+        expect(sent).toEqual([]);
+        expect(yield* continues).toBe(0);
+      }),
+    ),
   );
 
   it.effect("leaves alone a stop that is not the supervisor's to answer", () =>

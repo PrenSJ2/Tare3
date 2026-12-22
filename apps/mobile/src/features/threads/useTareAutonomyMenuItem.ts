@@ -1,5 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import {
+  tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
@@ -13,8 +14,11 @@ import { useTareAutonomy } from "./useTareAutonomy";
 /**
  * tare's autonomy in the thread title menu: the level this conversation carries on at, the dial
  * for its project, and the way to what the supervisor did. Absent where `useTareAutonomy` is.
+ * `deciding` is what the header says while the supervisor works out what to do about a stop.
  */
-export function useTareAutonomyMenuItem(threadRef: ScopedThreadRef | null): AppBarMenuItem | null {
+export function useTareAutonomyMenuItem(
+  threadRef: ScopedThreadRef | null,
+): { readonly item: AppBarMenuItem; readonly deciding: string | null } | null {
   const gt = useGT();
   const m = useMessages();
   const navigation = useNavigation();
@@ -36,11 +40,22 @@ export function useTareAutonomyMenuItem(threadRef: ScopedThreadRef | null): AppB
         : fit === "plans-only"
           ? gt`In plan mode, carrying on only adds to the plan.`
           : null;
-  return {
-    id: `tare-autonomy:${level}:${state.dial}`,
+  const deciding = tareAutonomyDeciding(autonomy, m);
+  const item: AppBarMenuItem = {
+    id: `tare-autonomy:${level}:${state.dial}:${deciding === null ? "idle" : "deciding"}`,
     title: gt`tare autonomy: ${{ level: copy[level].label }}`,
     icon: "arrow.clockwise",
     items: [
+      ...(deciding === null
+        ? []
+        : [
+            {
+              id: "tare-autonomy:deciding",
+              title: deciding.detail,
+              disabled: true,
+              onPress: () => undefined,
+            },
+          ]),
       // The web control's menu label, as the only row that says which dial these levels turn.
       {
         id: "tare-autonomy:scope",
@@ -66,4 +81,5 @@ export function useTareAutonomyMenuItem(threadRef: ScopedThreadRef | null): AppB
       },
     ],
   };
+  return { item, deciding: deciding?.status ?? null };
 }
