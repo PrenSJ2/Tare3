@@ -153,7 +153,7 @@ import * as ServerOwnership from "./serverOwnership.ts";
 import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import { hasCloudPublicConfig } from "./cloud/publicConfig.ts";
 import * as ServerSettings from "./serverSettings.ts";
-import * as TareLibraryHome from "./library/TareLibraryHome.ts";
+import * as TareHomeServices from "./tare/TareHomeServices.ts";
 import * as TareThreads from "./tare/TareThreads.ts";
 import * as ManagedLimits from "./policy/managedLimits.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
@@ -1501,8 +1501,8 @@ const layerMakeServer = Layer.unwrap(
       Layer.provideMerge(AgentScopeLive.layer),
       // Read by the Claude adapter, which its drivers build lazily from the context they run in.
       Layer.provideMerge(TareThreads.layer),
-      // The same TareLibrary the runtime reads, so tare's files have one reader.
-      Layer.provide(TareLibraryHome.layer),
+      // The same tare services the runtime reads, so tare's files have one reader and one writer.
+      Layer.provide(TareHomeServices.layer),
       Layer.provideMerge(layerPlatformServices),
       Layer.provideMerge(FeatureFlags.layer),
       Layer.provide(Layer.succeed(HostProcess.InvokedAs, invokedAs)),

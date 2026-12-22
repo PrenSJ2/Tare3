@@ -1207,9 +1207,18 @@ importers:
       '@t3tools/source-control-tanstack-source':
         specifier: workspace:*
         version: link:../../packages/source-control-tanstack-source
+      '@t3tools/tare-capabilities':
+        specifier: workspace:*
+        version: link:../../packages/tare-capabilities
+      '@t3tools/tare-learner':
+        specifier: workspace:*
+        version: link:../../packages/tare-learner
       '@t3tools/tare-library':
         specifier: workspace:*
         version: link:../../packages/tare-library
+      '@t3tools/tare-supervisor':
+        specifier: workspace:*
+        version: link:../../packages/tare-supervisor
       character-entities:
         specifier: 2.0.2
         version: 2.0.2
