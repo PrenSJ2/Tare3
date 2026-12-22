@@ -77,6 +77,18 @@ function investigationSettings(
   return deny.length > 0 ? { ...settings, permissions: { deny: [...new Set(deny)] } } : settings;
 }
 
+/**
+ * tare's `supervised_env`: `SWARM_SUPERVISOR` tells tare's own hooks the call is made on its behalf,
+ * and a blank `TARE_PANEL_SESSION` keeps the call off the autonomy dial. The Claude session
+ * variables that would attach it to a parent session are already gone
+ * (`mergeClaudeProcessEnvironment`).
+ */
+const quietClaudeEnvironment = (environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv => ({
+  ...environment,
+  TARE_PANEL_SESSION: "",
+  SWARM_SUPERVISOR: "1",
+});
+
 const NO_SESSION_PERSISTENCE = "--no-session-persistence";
 // Claude Code before 2.0.63 exits with this on stderr; those runs retry without the flag.
 const NO_SESSION_PERSISTENCE_REJECTED = `error: unknown option '${NO_SESSION_PERSISTENCE}'`;
@@ -213,12 +225,16 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     outputSchema: outputSchemaJson,
     modelSelection,
     investigate,
+    quiet,
     attachments,
   }: TextGenerationOperations.Request<S>): Effect.fn.Return<
     S["Type"],
     TextGenerationError,
     S["DecodingServices"] | Scope.Scope
   > {
+    // Both run with `--setting-sources ""`, so the settings they still need travel in `--settings`.
+    const isolated = investigate !== undefined || quiet === true;
+    const environment = quiet ? quietClaudeEnvironment(claudeEnvironment) : claudeEnvironment;
     // One fixed folder: Claude Code keeps a ~/.claude/projects entry for every cwd it runs in.
     const titleDirectory = path.join(serverConfig.providerStatusCacheDir, "claude-title");
     const workingDirectory =
@@ -279,7 +295,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       ),
     );
     const settings = {
-      ...(investigate
+      ...(isolated
         ? investigationSettings(
             yield* readClaudeUserSettings(claudeSettings, workingDirectory, claudeEnvironment).pipe(
               Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -299,7 +315,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
       "Failed to encode Claude CLI settings.",
     );
     // The user's settings can hold credentials; a file keeps them out of the process list.
-    const settingsArgument = investigate
+    const settingsArgument = isolated
       ? yield* fileSystem
           .makeTempFileScoped({ prefix: "t3code-claude-settings-", suffix: ".json" })
           .pipe(
@@ -356,7 +372,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
                 CLAUDE_INVESTIGATION_DENIED,
               ]
             : ["--tools", ""]),
-          ...(investigate ? ["--setting-sources", ""] : []),
+          ...(isolated ? ["--setting-sources", ""] : []),
           "--disable-slash-commands",
           ...(noSessionPersistence ? [NO_SESSION_PERSISTENCE] : []),
           // managed-mcp.json already isolates servers and makes Claude reject this flag.
@@ -364,10 +380,10 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
           "--permission-mode",
           "dontAsk",
         ],
-        { env: claudeEnvironment },
+        { env: environment },
       );
       const command = ChildProcess.make(spawnCommand.command, spawnCommand.args, {
-        env: claudeEnvironment,
+        env: environment,
         cwd: workingDirectory,
         shell: spawnCommand.shell,
         stdin: {

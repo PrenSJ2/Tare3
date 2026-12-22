@@ -11,7 +11,11 @@ import * as DateTime from "effect/DateTime";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
 import { fallbackTextGenerationModelSelection } from "@t3tools/shared/serverSettings";
 import * as ServerSettings from "../serverSettings.ts";
-import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
+import type {
+  ProviderTextGeneration,
+  StructuredGenerationInput,
+  StructuredOutputSchema,
+} from "@t3tools/provider-core/server/textGeneration";
 import { TextGenerationError } from "@t3tools/contracts";
 
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
@@ -42,6 +46,7 @@ export class TextGeneration extends Context.Service<TextGeneration, ProviderText
 ) {}
 
 type TextGenerationOp =
+  | "generateStructured"
   | "generateCommitMessage"
   | "generatePrContent"
   | "generateBranchName"
@@ -82,10 +87,11 @@ export const make = Effect.gen(function* () {
       service: ProviderTextGeneration,
       modelSelection: ModelSelection,
     ) => Effect.Effect<A, TextGenerationError>,
+    readsCheckout = operation === "generateReviewGuide",
   ) {
     const textGenerator = yield* textGenerators.runner(selection.instanceId);
     const rejectedId = selection.instanceId;
-    if (textGenerator !== undefined && operation !== "generateReviewGuide") {
+    if (textGenerator !== undefined && !readsCheckout) {
       return yield* invoke(
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
         selection,
@@ -100,9 +106,9 @@ export const make = Effect.gen(function* () {
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
     const selectedDisabled = selected?.enabled === false;
-    // A review guide reaches a text generator or non-investigating agent only through a fallback.
+    // Reading a checkout reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =
-      operation === "generateReviewGuide" &&
+      readsCheckout &&
       (textGenerator !== undefined ||
         (selected !== undefined && !investigates(selected.instanceId)));
     // Only a failed probe counts: a pending one is also not installed yet.
@@ -143,7 +149,7 @@ export const make = Effect.gen(function* () {
               isProviderTextGenerationCapable(provider) &&
               provider.models.find((candidate) => candidate.slug === model)
                 ?.supportsTextGeneration !== false &&
-              (operation !== "generateReviewGuide" || investigates(instanceId)) &&
+              (!readsCheckout || investigates(instanceId)) &&
               !exhaustedUsageWindow(provider, now, model)
             );
           },
@@ -156,7 +162,9 @@ export const make = Effect.gen(function* () {
       return yield* new TextGenerationError({
         operation,
         detail:
-          "Review guides need a coding agent that can read the checkout. None is ready. Pick Codex or Claude as the review guide model in Settings → Source control & issues.",
+          operation === "generateReviewGuide"
+            ? "Review guides need a coding agent that can read the checkout. None is ready. Pick Codex or Claude as the review guide model in Settings → Source control & issues."
+            : "No coding agent that can read the checkout is ready.",
       });
     }
     if (selectedDisabled && selection.instanceId === selected.instanceId) {
@@ -174,6 +182,17 @@ export const make = Effect.gen(function* () {
     );
   });
   return TextGeneration.of({
+    generateStructured: Effect.fn("TextGeneration.generateStructured")(function <
+      S extends StructuredOutputSchema,
+    >(input: StructuredGenerationInput<S>) {
+      return generate(
+        "generateStructured",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateStructured({ ...input, modelSelection }),
+        input.readOnlyTools === true,
+      );
+    }),
     generateCommitMessage: Effect.fn("TextGeneration.generateCommitMessage")(function (input) {
       return generate(
         "generateCommitMessage",

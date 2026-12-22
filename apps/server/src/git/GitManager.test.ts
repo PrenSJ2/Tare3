@@ -321,10 +321,13 @@ function createTextGeneration(
     generateReviewGuide: () => Effect.succeed({ stops: [] }),
     generateTranscriptionPostProcessing: () =>
       Effect.succeed({ transcription: "processed transcript" }),
+    generateStructured: () =>
+      Effect.fail(new TextGenerationError({ operation: "generateStructured", detail: "unused" })),
     ...overrides,
   };
 
   return {
+    generateStructured: implementation.generateStructured,
     generateCommitMessage: (input) =>
       implementation.generateCommitMessage(input).pipe(
         Effect.mapError(
