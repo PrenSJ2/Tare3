@@ -21,6 +21,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
+import * as Semaphore from "effect/Semaphore";
 
 import * as Autonomy from "./autonomy.ts";
 import * as Format from "./format.ts";
@@ -36,7 +37,7 @@ export interface TareLibraryOptions {
 }
 
 /** A journal line read as `proposals.Proposal`, its decision applied. */
-interface Proposal {
+export interface Proposal {
   id: string;
   kind: string;
   text: string;
@@ -115,7 +116,7 @@ const readJsonLines = (text: string) =>
     return value ? [value] : [];
   });
 
-const toProposalView = (p: Proposal): TareProposal => ({
+export const toProposalView = (p: Proposal): TareProposal => ({
   id: p.id,
   kind: (KINDS as ReadonlyArray<string>).includes(p.kind)
     ? (p.kind as TareProposal["kind"])
@@ -206,7 +207,7 @@ const io = (operation: string) => (cause: unknown) =>
     cause,
   });
 
-export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibraryOptions) {
+const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLibraryOptions) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const home = options.claudeHome;
@@ -217,6 +218,7 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
   const decisionsPath = path.join(brainDir, "decisions.jsonl");
   const tareDir = path.join(home, "tare");
   const pinsPath = path.join(tareDir, "pins.json");
+  const pinsWrites = yield* Semaphore.make(1);
 
   const readIfPresent = (file: string) =>
     fs.readFileString(file).pipe(
@@ -327,19 +329,24 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
     return yield* fail(operation, "not-found", `No finding or preference is called ${name}.`);
   });
 
+  /** `receipts._load`: a missing or damaged file reads as no pins. */
+  const readPins = readIfPresent(pinsPath).pipe(
+    Effect.map((text) => (Option.isSome(text) ? (Format.parseJsonObject(text.value) ?? {}) : {})),
+    Effect.orElseSucceed((): Record<string, unknown> => ({})),
+  );
+
   const updatePins = Effect.fn("TareLibrary.updatePins")(function* (
     change: (pins: Record<string, unknown>) => void,
   ) {
     yield* fs.makeDirectory(tareDir, { recursive: true });
     // The Python opens this to flock it; it is created (empty) the same way here.
     yield* fs.writeFileString(path.join(tareDir, "pins.lock"), "");
-    const current = yield* readIfPresent(pinsPath);
-    const pins = Option.isSome(current) ? (Format.parseJsonObject(current.value) ?? {}) : {};
+    const pins = yield* readPins;
     change(pins);
     const tmp = path.join(tareDir, "pins.tmp");
     yield* fs.writeFileString(tmp, Format.pythonJsonIndented(pins));
     yield* fs.rename(tmp, pinsPath);
-  });
+  }, pinsWrites.withPermits(1));
 
   /** `lifecycle.set_status`. */
   const setStatus = Effect.fn("TareLibrary.setStatus")(function* (
@@ -362,13 +369,20 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
     return file;
   });
 
-  /** `prefs.remember`, as `proposals.accept` calls it: validated, merged, or refused. */
+  /** `prefs.remember`: validated, merged into the same choice, or refused. */
   const remember = Effect.fn("TareLibrary.remember")(function* (
     operation: string,
-    p: Proposal,
-    text: string,
+    p: {
+      readonly text: string;
+      readonly when: ReadonlyArray<string>;
+      readonly scope: string;
+      readonly tools: ReadonlyArray<string>;
+      readonly projects: ReadonlyArray<string>;
+      readonly source: string;
+      readonly name?: string;
+    },
   ) {
-    const body = text.trim();
+    const body = p.text.trim();
     if (!body) return yield* fail(operation, "invalid", "A preference needs the choice itself.");
     const terms = Format.cleanTerms(p.when);
     if (terms.length === 0) {
@@ -404,7 +418,7 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
         "A project-scoped preference has to name its project.",
       );
     }
-    const slug = Format.preferenceSlug(body);
+    const slug = Format.preferenceSlug(p.name || body);
     if (!slug) return yield* fail(operation, "invalid", "Could not derive a name for it.");
     const file = path.join(prefsDir, `${slug}.md`);
     const original = yield* readIfPresent(file);
@@ -551,7 +565,7 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
         p.text +
         (p.why ? `\n\n**Why:** ${p.why}` : "") +
         (p.how ? `\n\n**How to apply:** ${p.how}` : "");
-      written = yield* remember(operation, p, text);
+      written = yield* remember(operation, { ...p, text });
     } else if (p.kind === "contest") {
       written = yield* setStatus(operation, p.target, "contested", p.text);
     } else if (p.kind === "supersede") {
@@ -945,18 +959,51 @@ export const make = Effect.fn("TareLibrary.make")(function* (options: TareLibrar
     yield* fs.rename(scratch, autonomyPath);
   }, mapIo("setAutonomyDial"));
 
-  return TareLibrary.of({
-    readAutonomy,
-    setAutonomyDial,
-    listMemory,
-    listProposals,
-    listSkills,
-    confirm,
-    archive,
-    keep,
-    keepRevised,
-    reject,
-  });
+  return {
+    library: TareLibrary.of({
+      readAutonomy,
+      setAutonomyDial,
+      listMemory,
+      listProposals,
+      listSkills,
+      confirm,
+      archive,
+      keep,
+      keepRevised,
+      reject,
+    }),
+    store: {
+      home,
+      brainDir,
+      findingsDir,
+      prefsDir,
+      journalPath,
+      tareDir,
+      today,
+      allProposals,
+      pendingCards,
+      findEntry,
+      readPins,
+      updatePins,
+      remember,
+    },
+  };
 });
 
-export const layer = (options: TareLibraryOptions) => Layer.effect(TareLibrary, make(options));
+/** The brain's files as `TareLibrary` reads and writes them, for the services built beside it. */
+export class TareLibraryStore extends Context.Service<
+  TareLibraryStore,
+  Effect.Success<ReturnType<typeof makeStore>>["store"]
+>()("@t3tools/tare-library/TareLibrary/TareLibraryStore") {}
+
+export const make = (options: TareLibraryOptions) =>
+  makeStore(options).pipe(Effect.map(({ library }) => library));
+
+export const layer = (options: TareLibraryOptions) =>
+  Layer.effectContext(
+    makeStore(options).pipe(
+      Effect.map(({ library, store }) =>
+        Context.make(TareLibrary, library).pipe(Context.add(TareLibraryStore, store)),
+      ),
+    ),
+  );
