@@ -35,7 +35,7 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 
 import type { LibrarySearch } from "./librarySearch";
 
-export type LibraryView = "memory" | "skills";
+export type LibraryView = "memory" | "skills" | "learning";
 
 /** The machine whose `~/.claude` is shown: the one in the URL, else the primary one. */
 export function useLibraryEnvironment(search: LibrarySearch) {
@@ -95,7 +95,23 @@ export function LibraryShell({
   readonly detail: ReactNode;
 }) {
   const gt = useGT();
-  const to = view === "memory" ? "/library/skills" : "/library/memory";
+  const pages = [
+    {
+      view: "memory",
+      to: "/library/memory",
+      label: <T context="page title, what tare has learned">Memory</T>,
+    },
+    {
+      view: "skills",
+      to: "/library/skills",
+      label: <T context="page title, Claude Code skills and agents">Skills</T>,
+    },
+    {
+      view: "learning",
+      to: "/library/learning",
+      label: <T context="page title, what tare's learner did and left to decide">Learning</T>,
+    },
+  ] as const;
   return (
     <SidebarInset
       {...workspaceAreaProps("library", 1)}
@@ -109,13 +125,7 @@ export function LibraryShell({
             </WorkspaceBreadcrumbItem>
             <WorkspaceBreadcrumbSeparator />
             <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">
-                {view === "memory" ? (
-                  <T context="page title, what tare has learned">Memory</T>
-                ) : (
-                  <T context="page title, Claude Code skills and agents">Skills</T>
-                )}
-              </h1>
+              <h1 className="truncate">{pages.find((page) => page.view === view)?.label}</h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
           <div className="min-w-0 flex-1" />
@@ -141,17 +151,18 @@ export function LibraryShell({
                 </SelectPopup>
               </Select>
             ) : null}
-            <Link
-              to={to}
-              search={search.env ? { env: search.env } : {}}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              {view === "memory" ? (
-                <T context="link to the skills page">Skills</T>
-              ) : (
-                <T context="link to the memory page">Memory</T>
-              )}
-            </Link>
+            {pages
+              .filter((page) => page.view !== view)
+              .map((page) => (
+                <Link
+                  key={page.view}
+                  to={page.to}
+                  search={search.env ? { env: search.env } : {}}
+                  className="text-sm text-muted-foreground hover:text-foreground"
+                >
+                  {page.label}
+                </Link>
+              ))}
           </div>
         </WorkspacePageHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pt-2 pb-6">

@@ -2150,6 +2150,16 @@ function OpenCommandPaletteDialog(props: {
         await navigate({ to: "/library/skills" });
       },
     },
+    {
+      kind: "action",
+      value: "action:library-learning",
+      searchTerms: ["library", "learning", "learner", "lessons", "drafts", "tare", "learn pass"],
+      title: gt`Open learning`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/learning" });
+      },
+    },
   );
 
   actionItems.push({

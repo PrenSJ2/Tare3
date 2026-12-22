@@ -3,6 +3,7 @@ import {
   filterTareSkills,
   tareSkillFilterFromKey,
 } from "@t3tools/client-runtime/state/tare-library";
+import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BlocksIcon } from "lucide-react";
@@ -31,6 +32,7 @@ import {
 import { formatEnvironmentQueryError } from "~/state/query";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
 
+import { SkillDraftActions } from "./learningActions";
 import { formatLibraryDay } from "./libraryFormat";
 import {
   LibraryNoMatches,
@@ -181,7 +183,12 @@ function SkillsLibrary({
       table={table}
       detail={
         selected === null ? null : (
-          <SkillDetail key={selected.id} skill={selected} indexed={list?.indexed ?? false} />
+          <SkillDetail
+            key={selected.id}
+            environmentId={environmentId}
+            skill={selected}
+            indexed={list?.indexed ?? false}
+          />
         )
       }
     />
@@ -310,9 +317,18 @@ function SkillsTable({
   );
 }
 
-function SkillDetail({ skill, indexed }: { readonly skill: TareSkill; readonly indexed: boolean }) {
+function SkillDetail({
+  environmentId,
+  skill,
+  indexed,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly skill: TareSkill;
+  readonly indexed: boolean;
+}) {
   const kindLabel = useSkillKind();
   const describeUse = useSkillUse();
+  const draftName = tareSkillDraftName(skill);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
@@ -360,6 +376,9 @@ function SkillDetail({ skill, indexed }: { readonly skill: TareSkill; readonly i
         </p>
       )}
       <p className="text-xs break-all text-muted-foreground">{skill.path}</p>
+      {draftName === null ? null : (
+        <SkillDraftActions environmentId={environmentId} name={draftName} />
+      )}
       {skill.state === "shelved" ? (
         <p className="text-xs text-muted-foreground">
           <T>
