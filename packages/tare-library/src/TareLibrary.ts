@@ -822,12 +822,13 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     }
 
     const dbPath = yield* indexPath;
-    const use: ReadonlyMap<string, SkillUse> = Option.isSome(dbPath)
+    const indexed = Option.isSome(dbPath)
       ? yield* Effect.try({
           try: () => readSkillUse(dbPath.value),
           catch: io("listSkills"),
-        }).pipe(Effect.orElseSucceed(() => new Map<string, SkillUse>()))
-      : new Map<string, SkillUse>();
+        }).pipe(Effect.orElseSucceed(() => null))
+      : null;
+    const use: ReadonlyMap<string, SkillUse> = indexed ?? new Map<string, SkillUse>();
     const skills = found.map((skill): TareSkill => {
       const counts = use.get(skill.id);
       const offered = counts?.offered ?? 0;
@@ -842,7 +843,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
           skill.state === "live" && offered >= MIN_OFFERS && usedAfterOffer / offered < 1 / 3,
       };
     });
-    return { skills, indexed: Option.isSome(dbPath) };
+    return { skills, indexed: indexed !== null };
   }).pipe(Effect.mapError(io("listSkills")), Effect.withSpan("TareLibrary.listSkills"));
 
   /** `paths.db_path`: `tare.db`, or the older `harness.db` when it is the only one. */

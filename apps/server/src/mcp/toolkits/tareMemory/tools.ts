@@ -1,0 +1,146 @@
+import { OrchestratorMcpFailure, TrimmedNonEmptyString } from "@t3tools/contracts";
+import * as TareMemory from "@t3tools/tare-library/TareMemory";
+import * as Schema from "effect/Schema";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
+
+import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
+import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as TareMemoryRoots from "../../../tare/TareMemoryRoots.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
+
+const shared = {
+  failure: OrchestratorMcpFailure,
+  failureMode: "return" as const,
+  dependencies: [
+    McpInvocationContext.McpInvocationContext,
+    Orchestrator.OrchestratorV2,
+    ThreadManagementService.ThreadManagementService,
+    TareMemory.TareMemory,
+    TareMemoryRoots.TareMemoryRoots,
+  ],
+};
+
+/** Results past this are a later page: a tool result is held to a few kilobytes. */
+export const RECALL_PAGE_MAX = 10;
+/** No search reaches further down the ranking than this. */
+export const RECALL_REACH = 50;
+
+const Name = TrimmedNonEmptyString.check(Schema.isMaxLength(200));
+const Terms = Schema.Array(Name).check(Schema.isMaxLength(20));
+
+export const TareRecallInput = Schema.Struct({
+  query: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(500)).annotate({
+      description: "What you want to know, in a few words.",
+    }),
+  ),
+  name: Schema.optional(
+    Name.annotate({ description: "Read one finding in full, by the name a search returned." }),
+  ),
+  limit: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: RECALL_PAGE_MAX })).annotate({
+      description: "Results per page. Default 5.",
+    }),
+  ),
+  offset: Schema.optional(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: RECALL_REACH })).annotate({
+      description: "Pass a result's nextOffset for the next page.",
+    }),
+  ),
+});
+
+const TareRecallResult = Schema.Struct({
+  results: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      summary: Schema.String,
+      scope: Schema.String,
+      /** Present when tare was less than sure of it. */
+      confidence: Schema.optional(Schema.String),
+      supersededBy: Schema.optional(Schema.String),
+      anotherProject: Schema.optional(Schema.Literal(true)),
+    }),
+  ),
+  nextOffset: Schema.NullOr(Schema.Number),
+  entry: Schema.optional(
+    Schema.Struct({
+      name: Schema.String,
+      scope: Schema.String,
+      projects: Schema.Array(Schema.String),
+      status: Schema.String,
+      supersededBy: Schema.optional(Schema.String),
+      body: Schema.String,
+      truncated: Schema.Boolean,
+    }),
+  ),
+});
+
+export const TareProposeMemoryInput = Schema.Struct({
+  text: TrimmedNonEmptyString.check(Schema.isMaxLength(4000)).annotate({
+    description:
+      "The claim or the standing choice, in one or two sentences that stand alone. With `contests`, what you saw instead. With `supersedes`, the name of the saved entry that replaces it.",
+  }),
+  evidence: TrimmedNonEmptyString.check(Schema.isMaxLength(2000)).annotate({
+    description:
+      "The exact words it rests on, quoted from the user or from tool output. Not a paraphrase: numbers and file names in `text` that the quote lacks are flagged to the developer.",
+  }),
+  when: Schema.optional(
+    Terms.annotate({
+      description:
+        "Makes it a preference: words a later prompt would contain when the choice applies, such as `migration` or `go service`.",
+    }),
+  ),
+  scope: Schema.optional(
+    Schema.Literals(["project", "tool", "universal"]).annotate({
+      description: "Where it holds. Default project.",
+    }),
+  ),
+  project: Schema.optional(
+    Name.annotate({ description: "The project it is about. Defaults to this thread's project." }),
+  ),
+  tools: Schema.optional(Terms.annotate({ description: "For scope tool: the tools it is about." })),
+  why: Schema.optional(Schema.String.check(Schema.isMaxLength(1000))),
+  how: Schema.optional(
+    Schema.String.check(Schema.isMaxLength(1000)).annotate({ description: "How to apply it." }),
+  ),
+  contests: Schema.optional(
+    Name.annotate({
+      description: "The name of a saved finding or preference you were given that proved wrong.",
+    }),
+  ),
+  supersedes: Schema.optional(
+    Name.annotate({ description: "The name of a saved entry that a newer saved entry replaces." }),
+  ),
+});
+
+const TareProposeMemoryResult = Schema.Struct({
+  id: Schema.String,
+  kind: Schema.String,
+  message: Schema.String,
+  /** A saved entry, a waiting proposal or an earlier rejection that says the same. */
+  looksLike: Schema.optional(Schema.String),
+  /** Parts of the claim the evidence does not show. */
+  unsupported: Schema.optional(Schema.Array(Schema.String)),
+});
+
+export const TareMemoryToolkit = Toolkit.make(
+  Tool.make("tare_recall", {
+    ...shared,
+    description:
+      "Search the findings this developer has kept from earlier conversations: how their code, tools and services were found to behave. Check here before investigating something that may already be settled. Results are claims, best match first; one from another project is marked, and a superseded one names what replaced it. Pass `name` instead of `query` to read one in full. Preferences are not searched: the ones that apply arrive with the prompt.",
+    parameters: TareRecallInput,
+    success: TareRecallResult,
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.Destructive, false)
+    .annotate(Tool.Idempotent, true),
+  Tool.make("tare_propose_memory", {
+    ...shared,
+    description:
+      "Propose something worth knowing in every later conversation: a finding (how something was found to behave) or, with `when`, a preference (a standing choice the user stated). It is not remembered until the developer keeps it in the Library, and you cannot keep it yourself. Propose only what the user said or what you verified, with the words it rests on; not guesses, and not things true only for this task. If a saved finding or preference you were given turned out wrong, pass `contests`.",
+    parameters: TareProposeMemoryInput,
+    success: TareProposeMemoryResult,
+  })
+    .annotate(Tool.Destructive, false)
+    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients),
+);

@@ -97,6 +97,8 @@ export type T3McpToolSummaryAction =
   | "html-render"
   | "send-to-user"
   | "feedback"
+  | "memory-recall"
+  | "memory-propose"
   | "tool-search";
 
 export interface T3McpToolDefinition {
@@ -491,6 +493,8 @@ const T3_MCP_TOOL_DEFINITIONS = {
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "Tare3 tools"], "tool-search"),
+  tare_recall: tool(["Search", "Searching", "Searched", "memory"], "memory-recall"),
+  tare_propose_memory: tool(["Propose", "Proposing", "Proposed", "a memory"], "memory-propose"),
 } satisfies Record<string, T3McpToolDefinition>;
 
 /** Every T3 MCP tool with row and summary copy; the server type-checks its toolkits against it. */

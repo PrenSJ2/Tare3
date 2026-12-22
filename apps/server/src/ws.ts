@@ -356,6 +356,9 @@ import {
 } from "@t3tools/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
+import * as TareMemlint from "@t3tools/tare-library/memlint";
+import * as TareMemory from "@t3tools/tare-library/TareMemory";
+import * as TareMemoryRoots from "./tare/TareMemoryRoots.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import { requestUrl } from "./requestUrl.ts";
@@ -3429,6 +3432,8 @@ const layerWsRpc = (
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
         const tareLibrary = yield* TareLibrary.TareLibrary;
+        const tareMemory = yield* TareMemory.TareMemory;
+        const tareMemoryRoots = yield* TareMemoryRoots.TareMemoryRoots;
         // The Claude session tare's hooks know this conversation by (its active one, else its
         // last), and the project scoping the dial it follows (`TARE_PANEL_SCOPE`).
         const tareAutonomySession = (threadId: ThreadId) =>
@@ -4770,6 +4775,22 @@ const layerWsRpc = (
           [WS_METHODS.tareLibraryKeepRevised]: (input) =>
             tareLibrary.keepRevised(input.id, input.text, input.notes),
           [WS_METHODS.tareLibraryReject]: (input) => tareLibrary.reject(input.id, input.reason),
+          [WS_METHODS.tareMemoryRecall]: (input) =>
+            tareMemory
+              .recall(input.query, { project: input.project, limit: TareMemory.SEARCH_LIMIT })
+              .pipe(Effect.map((results) => ({ results }))),
+          [WS_METHODS.tareMemoryRemember]: (input) =>
+            tareMemory
+              .remember({ ...input, source: "saved from Tare3" })
+              .pipe(Effect.map((file) => ({ name: TareMemory.entryName(file) }))),
+          [WS_METHODS.tareMemoryForget]: (input) =>
+            tareMemory.forget(input.name).pipe(Effect.asVoid),
+          [WS_METHODS.tareMemoryStale]: () =>
+            tareMemoryRoots.stale.pipe(Effect.map((entries) => ({ entries }))),
+          [WS_METHODS.tareMemoryLint]: () =>
+            tareMemory.lint.pipe(Effect.map(TareMemlint.reportView)),
+          [WS_METHODS.tareMemoryProposePromotions]: (input) =>
+            tareMemory.promote(input.keys).pipe(Effect.map((filed) => ({ filed }))),
           [WS_METHODS.tareAutonomyRead]: (input) =>
             tareAutonomySession(input.threadId).pipe(Effect.flatMap(tareLibrary.readAutonomy)),
           [WS_METHODS.tareAutonomySetDial]: (input) =>

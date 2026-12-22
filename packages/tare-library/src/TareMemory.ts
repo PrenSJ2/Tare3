@@ -24,6 +24,8 @@ import * as TareLibrary from "./TareLibrary.ts";
 const SAME = 0.6;
 const EXCERPT_CAP = 600;
 const RECALL_LIMIT = 5;
+/** The most findings a search a person types is answered with. */
+export const SEARCH_LIMIT = 20;
 
 export interface ProposeInput {
   readonly kind: TareProposalKind;
@@ -83,6 +85,8 @@ export class TareMemory extends Context.Service<
     readonly stale: (input: {
       readonly root: string;
       readonly project?: string;
+      /** Leave out entries another has replaced: they are never put in front of a prompt. */
+      readonly live?: boolean;
     }) => Effect.Effect<
       ReadonlyArray<MemoryEntryRef & { readonly changed: ReadonlyArray<string> }>
     >;
@@ -99,12 +103,21 @@ export class TareMemory extends Context.Service<
     /** Findings matching `query`, most relevant first; another project's are ranked down. */
     readonly recall: (
       query: string,
-      options?: { readonly project?: string | null; readonly limit?: number },
+      options?: {
+        readonly project?: string | null;
+        readonly limit?: number;
+        /** How many of the best matches to pass over, for the page after them. */
+        readonly offset?: number;
+      },
     ) => Effect.Effect<ReadonlyArray<Recall.Recalled>>;
     readonly lint: Effect.Effect<Memlint.LintReport>;
     /** File each repeated rule as a universal preference to keep or reject; the ids filed. */
     readonly proposePromotions: (
       report: Memlint.LintReport,
+    ) => Effect.Effect<ReadonlyArray<string>, TareLibraryError>;
+    /** Run the lint and file the repeats named by `keys` (see `Memlint.reportView`), or all. */
+    readonly promote: (
+      keys: ReadonlyArray<string> | null,
     ) => Effect.Effect<ReadonlyArray<string>, TareLibraryError>;
     /** Every finding and preference, parsed, re-read only when a file changed. */
     readonly entries: Effect.Effect<{
@@ -112,6 +125,8 @@ export class TareMemory extends Context.Service<
       readonly preferences: ReadonlyArray<MemoryCache.Loaded<Format.Preference>>;
     }>;
     readonly repoRoot: (cwd: string | null) => Effect.Effect<string | null>;
+    /** The name a repository's entries are filed under: its main checkout's folder. */
+    readonly projectName: (root: string) => Effect.Effect<string>;
     /** The doubt to put in front of an entry whose files, or a linked entry's, have moved. */
     readonly staleNote: (input: {
       readonly name: string;
@@ -364,9 +379,10 @@ export const make = Effect.fn("TareMemory.make")(function* () {
   const stale = Effect.fn("TareMemory.stale")(function* (input: {
     readonly root: string;
     readonly project?: string;
+    readonly live?: boolean;
   }) {
     const project = input.project ?? (yield* receipts.projectName(input.root));
-    return yield* changedFor(input.root, project, false);
+    return yield* changedFor(input.root, project, input.live ?? false);
   });
 
   const reviewDue = Effect.gen(function* () {
@@ -396,8 +412,13 @@ export const make = Effect.fn("TareMemory.make")(function* () {
   const recall = Effect.fn("TareMemory.recall")(
     function* (
       query: string,
-      options: { readonly project?: string | null; readonly limit?: number } = {},
+      options: {
+        readonly project?: string | null;
+        readonly limit?: number;
+        readonly offset?: number;
+      } = {},
     ) {
+      const offset = options.offset ?? 0;
       const { findings } = yield* cache.load;
       const current = path.join(store.home, "tare.db");
       const old = path.join(store.home, "harness.db");
@@ -412,8 +433,8 @@ export const make = Effect.fn("TareMemory.make")(function* () {
           }
           return Recall.recall(dbPath, query, {
             project: options.project ?? null,
-            limit: options.limit ?? RECALL_LIMIT,
-          });
+            limit: offset + (options.limit ?? RECALL_LIMIT),
+          }).slice(offset);
         },
         catch: (cause) => {
           indexed = null;
@@ -457,6 +478,11 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     Effect.mapError(io("proposePromotions")),
   );
 
+  const promote = Effect.fn("TareMemory.promote")(function* (keys: ReadonlyArray<string> | null) {
+    const report = yield* lint;
+    return yield* proposePromotions(keys === null ? report : Memlint.repeatsNamed(report, keys));
+  });
+
   return TareMemory.of({
     propose,
     remember,
@@ -467,10 +493,15 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     recall,
     lint,
     proposePromotions,
+    promote,
     entries: cache.load,
     repoRoot: receipts.repoRoot,
+    projectName: receipts.projectName,
     staleNote: receipts.staleNote,
   });
 });
+
+/** The name the memory list gives the entry saved at `file`. */
+export const entryName = (file: string) => file.replace(/^.*[\\/]/, "").replace(/\.md$/, "");
 
 export const layer = Layer.effect(TareMemory, make());

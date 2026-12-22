@@ -18,6 +18,7 @@ import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.
 import * as AgentSessionImporter from "../project/AgentSessionImporter.ts";
 import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as TareHomeServices from "../tare/TareHomeServices.ts";
+import * as TareMemoryRoots from "../tare/TareMemoryRoots.ts";
 import * as TareModel from "../tare/TareModel.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
@@ -461,6 +462,7 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionScannerProvided,
   layerAgentSessionImporterProvided,
   TareHomeServices.layer,
+  TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer)),
   TareModel.layer,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
