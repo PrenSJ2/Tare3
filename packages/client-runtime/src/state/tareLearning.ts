@@ -11,6 +11,7 @@ import {
   type TareSkillDraftSummary,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { msg, part, plural, type M } from "gt-i18n";
 
@@ -19,6 +20,43 @@ import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
 
 type Target = { readonly environmentId: EnvironmentId };
+
+// A pass ends in silence, so the status is asked again this often while one runs, and for this
+// long: a pass still running after that has lost its server.
+const TARE_LEARNING_RUNNING_RECHECK_MS = 3_000;
+const TARE_LEARNING_RUNNING_RECHECKS = 400;
+
+/**
+ * The signal the learning queries re-read on: every few seconds while a pass runs, so the status
+ * sees it end, and once more when it has, so the lists show what the pass left.
+ */
+export function tareLearningPassSignal(
+  status: Atom.Atom<AsyncResult.AsyncResult<TareLearningStatus, unknown>>,
+): Atom.Atom<string> {
+  let rechecks = 0;
+  let ended = 0;
+  let wasRunning = false;
+  return Atom.make((get) => {
+    const result = get(status);
+    const state = Option.getOrNull(AsyncResult.value(result));
+    if (state !== null) {
+      if (wasRunning && !state.running) {
+        ended += 1;
+        rechecks = 0;
+      }
+      wasRunning = state.running;
+    }
+    if (state?.running === true && !result.waiting && rechecks < TARE_LEARNING_RUNNING_RECHECKS) {
+      // oxlint-disable-next-line effecttsgo/global-timers -- Mirrors `refreshEveryUntilFinal`, outside an Effect runtime.
+      const handle = setTimeout(() => {
+        rechecks += 1;
+        get.refreshSelf();
+      }, TARE_LEARNING_RUNNING_RECHECK_MS);
+      get.addFinalizer(() => clearTimeout(handle));
+    }
+    return `${ended}:${rechecks}`;
+  });
+}
 type Refresher = { readonly refresh: (atom: Atom.Atom<unknown>) => void };
 
 export function createTareLearningEnvironmentAtoms<R, E>(
@@ -33,18 +71,28 @@ export function createTareLearningEnvironmentAtoms<R, E>(
     tag: WS_METHODS.tareLearningStatus,
     staleTimeMs: 15_000,
     idleTtlMs: 5 * 60_000,
+    refreshTrigger: (_target, query) => tareLearningPassSignal(query),
   });
+  // Counts the passes seen to end, so the lists are read again once and not on every recheck.
+  const passesEnded = Atom.family((environmentId: EnvironmentId) =>
+    Atom.make(
+      (get) => get(tareLearningPassSignal(status({ environmentId, input: {} }))).split(":")[0],
+    ),
+  );
+  const afterPass = (target: Target) => passesEnded(target.environmentId);
   const lessons = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-learning:lessons",
     tag: WS_METHODS.tareLearningLessons,
     staleTimeMs: 60_000,
     idleTtlMs: 5 * 60_000,
+    refreshTrigger: afterPass,
   });
   const drafts = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-learning:drafts",
     tag: WS_METHODS.tareLearningDrafts,
     staleTimeMs: 60_000,
     idleTtlMs: 5 * 60_000,
+    refreshTrigger: afterPass,
   });
   const draft = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-learning:draft",
@@ -57,6 +105,7 @@ export function createTareLearningEnvironmentAtoms<R, E>(
     tag: WS_METHODS.tareLearningOutcomes,
     staleTimeMs: 60_000,
     idleTtlMs: 5 * 60_000,
+    refreshTrigger: afterPass,
   });
   const lessonsAtom = (environmentId: EnvironmentId) => lessons({ environmentId, input: {} });
   const draftsAtom = (environmentId: EnvironmentId) => drafts({ environmentId, input: {} });

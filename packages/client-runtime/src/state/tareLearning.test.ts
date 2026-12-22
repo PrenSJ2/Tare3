@@ -1,10 +1,11 @@
-import type { EnvironmentId, TareLesson } from "@t3tools/contracts";
+import type { EnvironmentId, TareLearningStatus, TareLesson } from "@t3tools/contracts";
 import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   createTareLearningDecisionSource,
   filterTareLearningRows,
+  tareLearningPassSignal,
   tareLearningRows,
   tareSkillDraftName,
 } from "./tareLearning.ts";
@@ -96,5 +97,40 @@ describe("createTareLearningDecisionSource", () => {
       ["review"],
       ["review"],
     ]);
+  });
+});
+
+describe("tareLearningPassSignal", () => {
+  it("asks again while a pass runs and counts the pass once it ends", () => {
+    vi.useFakeTimers();
+    try {
+      const state = (running: boolean): TareLearningStatus => ({
+        running,
+        standingDown: null,
+        everyMinutes: 120,
+        nextPassAt: null,
+        lastPass: null,
+      });
+      const query = Atom.make(AsyncResult.success<TareLearningStatus>(state(false)));
+      const registry = AtomRegistry.make();
+      const seen: string[] = [];
+      const stop = registry.subscribe(tareLearningPassSignal(query), (value) => seen.push(value), {
+        immediate: true,
+      });
+
+      vi.advanceTimersByTime(60_000);
+      expect(seen).toEqual(["0:0"]);
+
+      registry.set(query, AsyncResult.success(state(true)));
+      vi.advanceTimersByTime(6_000);
+      expect(seen.at(-1)).toBe("0:2");
+
+      registry.set(query, AsyncResult.success(state(false)));
+      vi.advanceTimersByTime(60_000);
+      expect(seen.at(-1)).toBe("1:0");
+      stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
