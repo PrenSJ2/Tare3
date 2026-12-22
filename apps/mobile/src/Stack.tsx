@@ -157,6 +157,7 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
 import { LibraryMemoryRouteScreen } from "./features/library/LibraryMemoryRouteScreen";
 import { LibrarySkillRouteScreen } from "./features/library/LibrarySkillRouteScreen";
+import { LibraryLearningRouteScreen } from "./features/library/LibraryLearning";
 import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
 import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
@@ -843,6 +844,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
     LibrarySkill: createNativeStackScreen({
       screen: LibrarySkillRouteScreen,
       linking: { path: "library/skills/:environmentId/:skillId" },
+      options: pageRoute(),
+    }),
+    LibraryLearning: createNativeStackScreen({
+      screen: LibraryLearningRouteScreen,
+      linking: { path: "library/learning/:environmentId" },
       options: pageRoute(),
     }),
     WorkflowStep: createNativeStackScreen({
