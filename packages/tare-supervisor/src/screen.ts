@@ -4,6 +4,7 @@
  * handed back instead of sent.
  */
 import type { TareAutonomyLevel } from "@t3tools/contracts";
+import { CARRY_ON_OPENING } from "@t3tools/tare-library/promptSignatures";
 
 import { productionHit } from "./gate.ts";
 import { isRecord, pythonRegex, pythonRepr, pythonStr, strip, truthy } from "./python.ts";
@@ -97,8 +98,7 @@ export function screen(
 }
 
 /** `supervisor.as_instruction`: how a reprompt reads to the session it is sent to. */
-export const asInstruction = (verdict: Verdict) =>
-  `[autonomy -- speaking for the developer while they are away]\n\n${verdict.message}\n`;
+export const asInstruction = (verdict: Verdict) => `${CARRY_ON_OPENING}\n\n${verdict.message}\n`;
 
 /** What the developer is shown when a session is let stop: the hook's closing `_tell`. */
 export const stopNotice = (verdict: Verdict, waiting = false) =>

@@ -13,7 +13,7 @@ import { utcIsoSeconds } from "@t3tools/tare-library/format";
 import type { Ask } from "./ports.ts";
 import { replaceFile } from "./state.ts";
 import { head, strip, tail } from "./text.ts";
-import { isAssistant, isTyped, messageText, sessionCwds, transcriptLines } from "./transcript.ts";
+import { isAssistant, messageText, sessionCwds, transcriptLines, typedText } from "./transcript.ts";
 
 const ASSISTANT_CHARS = 900;
 const OPERATOR_CHARS = 1200;
@@ -32,15 +32,16 @@ interface Exchange {
   readonly session: string;
 }
 
-const exchangesIn = (content: string, session: string) => {
+/** The developer's replies in a transcript, each after what the assistant had just said. */
+export const exchangesIn = (content: string, session: string) => {
   const found: Exchange[] = [];
   let last = "";
   for (const line of transcriptLines(content)) {
     if (isAssistant(line)) {
       last = strip(messageText(line)) || last;
     } else if (line.type === "user") {
-      const said = messageText(line);
-      if (!isTyped(line, said)) continue;
+      const said = typedText(line);
+      if (!strip(said)) continue;
       found.push({
         assistant: tail(last, ASSISTANT_CHARS),
         operator: head(strip(said), OPERATOR_CHARS),

@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import { parseJsonObject } from "@t3tools/tare-library/format";
+import { isCarryOn } from "@t3tools/tare-library/promptSignatures";
 
 import { isObject, type Json, strip, text } from "./text.ts";
 
@@ -37,10 +38,30 @@ export const messageText = (line: Json) => {
     .join("\n");
 };
 
-export const isTyped = (line: Json, said: string) => {
-  if (line.isMeta || line.isSidechain) return false;
+// Tare3 sends app notes ahead of the typed text as their own `<external_KEY>` blocks.
+const APP_NOTE = /^<external_([\w.-]+)[^>]*>[\s\S]*<\/external_\1>$/;
+
+const typedContent = (line: Json) => {
+  const content = isObject(line.message) ? line.message.content : undefined;
+  if (!Array.isArray(content)) return messageText(line);
+  return content
+    .filter(isObject)
+    .filter((block) => block.type === "text" && typeof block.text === "string")
+    .map((block) => text(block.text))
+    .filter((said) => !APP_NOTE.test(said))
+    .join("\n");
+};
+
+/**
+ * What the developer typed in a user record, or `""` when the record is not the developer
+ * speaking. The supervisor's carry-on message is a user turn too, and is never the developer.
+ */
+export const typedText = (line: Json) => {
+  if (line.isMeta || line.isSidechain) return "";
+  const said = typedContent(line);
   const stripped = strip(said);
-  return stripped !== "" && !NOT_TYPED_PREFIXES.some((prefix) => stripped.startsWith(prefix));
+  if (NOT_TYPED_PREFIXES.some((prefix) => stripped.startsWith(prefix))) return "";
+  return isCarryOn(stripped) ? "" : said;
 };
 
 export const isAssistant = (line: Json) => line.type === "assistant" && !line.isSidechain;

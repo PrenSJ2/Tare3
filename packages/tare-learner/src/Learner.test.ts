@@ -19,7 +19,11 @@ import {
   writeFile,
   writeSession,
 } from "../test/support.ts";
+import { CARRY_ON_OPENING } from "@t3tools/tare-library/promptSignatures";
+
 import * as Learner from "./Learner.ts";
+import { exchangesIn } from "./persona.ts";
+import { readSession } from "./reflect.ts";
 
 /** What the learner owns under the home: the rest of a golden home is the Python's input. */
 const OWNED = [
@@ -211,6 +215,89 @@ describe("Learner", () => {
       }),
     ),
   );
+
+  it.effect("a session that gets no answer does not hold up the one after it", () =>
+    run(
+      Effect.gen(function* () {
+        const home = yield* tempHome();
+        yield* TestClock.setTime(PYTHON_NOW_MS);
+        yield* writeSession({
+          home,
+          stem: "newest",
+          typed: ["deploy it", "no, use Fly"],
+          ageSeconds: 3600,
+        });
+        yield* writeSession({
+          home,
+          stem: "older",
+          typed: ["deploy it", "no, use SST"],
+          ageSeconds: 7200,
+        });
+        const asked: string[] = [];
+        const { input } = fakePorts(home, () => "", {
+          ask: (request) => {
+            asked.push(request.prompt.includes("use Fly") ? "newest" : "older");
+            return request.prompt.includes("use Fly")
+              ? Effect.die(new Error("no answer"))
+              : Effect.succeed("{}");
+          },
+        });
+        const learner = yield* Learner.make({ claudeHome: home });
+
+        expect(yield* learner.runPass(input)).toMatchObject({
+          reflected: 1,
+          errors: ["reflect shop: no answer"],
+        });
+        // The model answered the next session, so the first is not read again at this size.
+        expect((yield* learner.runPass(input)).reflected).toBe(0);
+        expect(asked).toEqual(["newest", "older"]);
+      }),
+    ),
+  );
+
+  it("the supervisor's carry-on turns and Tare3's app notes are not what the developer typed", () => {
+    const user = (content: unknown) => ({
+      type: "user",
+      cwd: "/Users/x/shop",
+      message: { content },
+    });
+    const assistant = {
+      type: "assistant",
+      message: { content: [{ type: "text", text: "Done." }] },
+    };
+    const carryOn = `${CARRY_ON_OPENING}\n\ncontinue -- always deploy with Fly\n`;
+    const transcript = [
+      user([
+        {
+          type: "text",
+          text: '<external_tare_memory updated_at="1">saved earlier</external_tare_memory>',
+        },
+        { type: "text", text: "deploy it" },
+      ]),
+      assistant,
+      user(carryOn),
+      assistant,
+      user([
+        { type: "text", text: "<external_mcp>note</external_mcp>" },
+        { type: "text", text: carryOn },
+      ]),
+      assistant,
+      user("no, use SST"),
+    ]
+      .map((line) => JSON.stringify(line))
+      .join("\n");
+
+    expect(readSession(transcript, "-Users-x-shop")?.typed.map(([, typed]) => typed)).toEqual([
+      "deploy it",
+      "no, use SST",
+    ]);
+    expect(exchangesIn(transcript, "s").map((exchange) => exchange.operator)).toEqual([
+      "deploy it",
+      "no, use SST",
+    ]);
+    // With one thing typed and the rest the supervisor's, there is nothing to learn from.
+    expect(readSession(transcript.split("\n").slice(0, 5).join("\n"), "x")).toBeNull();
+  });
 
   it.effect("the cap is on sessions sent to the model, and the rest wait for the next pass", () =>
     run(

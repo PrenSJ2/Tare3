@@ -10,7 +10,7 @@ import * as Path from "effect/Path";
 
 import * as Format from "./format.ts";
 import type * as MemoryCache from "./memoryCache.ts";
-import { isTarePrompt } from "./promptSignatures.ts";
+import { isCarryOn, isTarePrompt } from "./promptSignatures.ts";
 import * as TareLibrary from "./TareLibrary.ts";
 import * as TareMemory from "./TareMemory.ts";
 
@@ -21,7 +21,6 @@ export const MARKER = "tare: standing knowledge that applies to this prompt";
  * How the supervisor's carry-on message opens (`asInstruction` in `@t3tools/tare-supervisor`).
  * It speaks for the developer about work already under way, so nothing is matched against it.
  */
-export const CARRY_ON_OPENING = "[autonomy -- speaking for the developer while they are away]";
 
 /** The tool a session contests an entry with, named in the block's last line. */
 const PROPOSE_TOOL = "tare_propose_memory";
@@ -317,7 +316,7 @@ export const skipsInjection = (prompt: string) =>
   Format.strip(prompt) === "" ||
   prompt.includes(MARKER) ||
   isTarePrompt(prompt) ||
-  prompt.trimStart().startsWith(CARRY_ON_OPENING);
+  isCarryOn(prompt);
 
 /** `prefs.log_injection`'s line: the record of what a prompt was told, and why later. */
 export const injectionLogLine = (entry: {
