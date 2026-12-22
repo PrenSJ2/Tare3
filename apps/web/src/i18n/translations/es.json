@@ -18323,6 +18323,7 @@
   "bf5097d7f3e74ee8": "¿Olvidar esta preferencia? Su archivo se elimina y no se puede deshacer.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
+  "245c6668c83e6ff7": ["Enlace sugerido desde ", ["target"]],
   "101681c041873a23": "Proposed preference",
   "6ca648a88e513442": "Proposed finding",
   "c0f36f9829665dbf": "What to keep",
@@ -23057,6 +23058,7 @@
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",
+  "240dfcf24a3e21c5": ["enlazado desde ", ["target"]],
   "ca0ee795ea447470": [
     [
       "count",

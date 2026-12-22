@@ -23,6 +23,10 @@
       "types": "./src/injection.ts",
       "import": "./src/injection.ts"
     },
+    "./links": {
+      "types": "./src/links.ts",
+      "import": "./src/links.ts"
+    },
     "./memlint": {
       "types": "./src/memlint.ts",
       "import": "./src/memlint.ts"

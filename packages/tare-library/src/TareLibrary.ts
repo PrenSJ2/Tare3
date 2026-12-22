@@ -25,6 +25,7 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as Autonomy from "./autonomy.ts";
 import * as Format from "./format.ts";
+import * as Links from "./links.ts";
 import { readSkillUse, type SkillUse } from "./tareIndex.ts";
 
 const KINDS = ["finding", "preference", "supersede", "contest"] as const;
@@ -218,6 +219,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
   const prefsDir = path.join(brainDir, "preferences");
   const journalPath = path.join(brainDir, "proposals.jsonl");
   const decisionsPath = path.join(brainDir, "decisions.jsonl");
+  // Not the proposals journal: the Python would read a kind it does not know as a `supersede`.
+  const linkDecisionsPath = path.join(brainDir, "link-decisions.jsonl");
   const tareDir = path.join(home, "tare");
   const pinsPath = path.join(tareDir, "pins.json");
   const pinsWrites = yield* Semaphore.make(1);
@@ -594,6 +597,70 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     }
   });
 
+  let linkMemo: { readonly key: string; readonly found: ReadonlyArray<Links.Suggestion> } | null =
+    null;
+
+  /**
+   * Links tare would add between findings, most alike first. A pair the developer has decided,
+   * either way, is never suggested again, so a link they later delete stays deleted.
+   */
+  const linkSuggestions = Effect.fn("TareLibrary.linkSuggestions")(function* (
+    findings: ReadonlyArray<Links.Linkable>,
+  ) {
+    const decisions = Option.getOrElse(yield* readIfPresent(linkDecisionsPath), () => "");
+    const key = `${decisions.length}\u0000${findings
+      .map((f) => `${f.name}\u0000${f.status}\u0000${f.supersededBy ?? ""}\u0000${f.body}`)
+      .join("\u0001")}`;
+    if (linkMemo?.key === key) return linkMemo.found;
+    const decided = new Set(
+      readJsonLines(decisions).flatMap((d) =>
+        typeof d.from === "string" && typeof d.to === "string"
+          ? [Links.refusedKey(d.from, d.to)]
+          : [],
+      ),
+    );
+    const found = Links.suggest(findings, decided);
+    linkMemo = { key, found };
+    return found;
+  });
+
+  const loadLinkable = Effect.gen(function* () {
+    const findings: Links.Linkable[] = [];
+    for (const fileName of yield* listMarkdown(findingsDir)) {
+      const text = yield* fs.readFileString(path.join(findingsDir, fileName)).pipe(Effect.option);
+      const stem = fileName.slice(0, -3);
+      const item = Option.isSome(text) ? Format.parseFinding(stem, text.value) : null;
+      if (item) findings.push({ ...item, name: stem });
+    }
+    return findings;
+  });
+
+  /** The suggestion with this id, if it still stands. */
+  const findLinkSuggestion = Effect.fn("TareLibrary.findLinkSuggestion")(function* (id: string) {
+    if (!/^[0-9a-f]{40}$/.test(id.trim())) return null;
+    const found = yield* linkSuggestions(yield* loadLinkable);
+    return found.find((suggestion) => suggestion.id === id.trim()) ?? null;
+  });
+
+  const decideLink = Effect.fn("TareLibrary.decideLink")(function* (
+    suggestion: Links.Suggestion,
+    status: "accepted" | "rejected",
+    reason: string,
+  ) {
+    if (status === "accepted") {
+      const file = path.join(findingsDir, `${suggestion.from}.md`);
+      const text = yield* fs.readFileString(file);
+      yield* fs.writeFileString(file, Links.withLink(text, suggestion.to));
+    }
+    const at = new Format.PyFloat((yield* Clock.currentTimeMillis) / 1000);
+    yield* fs.makeDirectory(brainDir, { recursive: true });
+    yield* fs.writeFileString(
+      linkDecisionsPath,
+      `${Format.pythonJson({ from: suggestion.from, to: suggestion.to, status, at, ...(reason ? { reason } : {}) })}\n`,
+      { flag: "a" },
+    );
+  });
+
   const listProposals = allProposals.pipe(
     Effect.map((all) => pendingCards(all).map(toProposalView)),
     Effect.mapError(io("listProposals")),
@@ -624,7 +691,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
         injected.set(name, count);
       }
     }
-    const entries: TareMemoryEntry[] = [];
+    const entries: Array<Omit<TareMemoryEntry, "backlinks">> = [];
+    const linkable: Links.Linkable[] = [];
     for (const [dir, kind] of [
       [findingsDir, "finding"],
       [prefsDir, "preference"],
@@ -639,6 +707,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
             ? Format.parseFinding(stem, text.value)
             : Format.parsePreference(stem, text.value);
         if (!item) continue;
+        if (item.kind === "finding") linkable.push({ ...item, name: stem });
         const reviewBy = Format.reviewDate(item, yield* fileDay(file, now));
         const proposal = evidenceFromProposal.get(stem);
         const counts = injected.get(item.name) ?? { total: 0, recent: 0 };
@@ -672,10 +741,47 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
           due: item.status !== "archived" && reviewBy <= Format.formatDay(day),
           injected: counts.total,
           injectedRecently: counts.recent,
+          links: item.kind === "finding" ? item.links.filter((link) => link !== stem) : [],
         });
       }
     }
-    return { entries, proposals: pendingCards(all).map(toProposalView) };
+    const backlinks = Links.backlinks(linkable);
+    const byName = new Map(linkable.map((finding) => [finding.name, finding]));
+    const linkCards = (yield* linkSuggestions(linkable))
+      .slice(0, Links.SUGGESTION_CAP)
+      .flatMap((suggestion): TareProposal[] => {
+        const from = byName.get(suggestion.from);
+        const to = byName.get(suggestion.to);
+        if (!from || !to) return [];
+        return [
+          {
+            id: suggestion.id,
+            kind: "link",
+            text: to.name,
+            at: Math.floor(now / 1000),
+            when: [],
+            scope: from.scope,
+            projects: [...from.projects],
+            tools: [...from.tools],
+            why: "",
+            how: "",
+            target: from.name,
+            source: "",
+            excerpt: to.summary,
+            by: "tare",
+            duplicateOf: "",
+            unsupported: [],
+            also: [],
+          },
+        ];
+      });
+    return {
+      entries: entries.map((entry) => ({
+        ...entry,
+        backlinks: entry.kind === "finding" ? (backlinks.get(entry.name) ?? []) : [],
+      })),
+      proposals: [...pendingCards(all).map(toProposalView), ...linkCards],
+    };
   }).pipe(Effect.mapError(io("listMemory")), Effect.withSpan("TareLibrary.listMemory"));
 
   const readCapability = (file: string) =>
@@ -884,6 +990,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
   }, mapIo("archive"));
 
   const keep = Effect.fn("TareLibrary.keep")(function* (id: string) {
+    const link = yield* findLinkSuggestion(id);
+    if (link) return yield* decideLink(link, "accepted", "");
     const { proposal, all } = yield* getProposal("keep", id);
     yield* accept("keep", proposal, all);
   }, mapIo("keep"));
@@ -908,6 +1016,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
   }, mapIo("keepRevised"));
 
   const reject = Effect.fn("TareLibrary.reject")(function* (id: string, reason: string) {
+    const link = yield* findLinkSuggestion(id);
+    if (link) return yield* decideLink(link, "rejected", Format.collapse(reason));
     const { proposal, all } = yield* getProposal("reject", id);
     if (proposal.status !== "pending") {
       return yield* fail("reject", "decided", `That proposal was already ${proposal.status}.`);

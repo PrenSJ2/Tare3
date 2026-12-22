@@ -790,9 +790,11 @@ function ProposalDetail({
       ? gt`Disputes ${{ target: proposal.target }}`
       : proposal.kind === "supersede"
         ? gt`Replaces ${{ target: proposal.target }}`
-        : proposal.kind === "preference"
-          ? gt`Proposed preference`
-          : gt`Proposed finding`;
+        : proposal.kind === "link"
+          ? gt`Suggested link from ${{ target: proposal.target }}`
+          : proposal.kind === "preference"
+            ? gt`Proposed preference`
+            : gt`Proposed finding`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">

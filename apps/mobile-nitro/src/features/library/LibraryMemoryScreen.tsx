@@ -281,9 +281,11 @@ function ProposalDetail(props: {
       ? m(msg`Disputes ${{ target: proposal.target }}`)
       : proposal.kind === "supersede"
         ? m(msg`Replaces ${{ target: proposal.target }}`)
-        : proposal.kind === "preference"
-          ? m(msg("Proposed preference"))
-          : m(msg("Proposed finding"));
+        : proposal.kind === "link"
+          ? m(msg`Suggested link from ${{ target: proposal.target }}`)
+          : proposal.kind === "preference"
+            ? m(msg("Proposed preference"))
+            : m(msg("Proposed finding"));
   const keepLabel = m(msg({ context: "verb, accept a proposal" })`Keep`);
   const keepIt = async () => {
     if (keeping) return;
