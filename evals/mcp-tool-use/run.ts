@@ -90,6 +90,8 @@ import {
   PullRequestsToolkit,
 } from "../../apps/server/src/mcp/toolkits/pullRequests/tools.ts";
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
+import { TareCapabilitiesToolkit } from "../../apps/server/src/mcp/toolkits/tareCapabilities/tools.ts";
+import { capabilityNotice } from "../../apps/server/src/tare/contributors/capabilityNotice.ts";
 import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
 import { WorktreeToolkit } from "../../apps/server/src/mcp/toolkits/worktree/tools.ts";
@@ -395,6 +397,14 @@ export const McpToolUseCase = Schema.Struct({
     /** delegate_task `role` for a delegated child. T3 builds the child's first message from it. */
     delegateRole: Schema.optional(OrchestratorMcpTaskRole),
     context: Schema.optional(Schema.String),
+    /** What tare has shelved; T3 sends its notice about them ahead of the message. */
+    tareShelved: Schema.optional(
+      Schema.Struct({
+        count: Schema.Number,
+        kinds: Schema.Array(Schema.Tuple([Schema.String, Schema.Number])),
+        tags: Schema.Array(Schema.String),
+      }),
+    ),
     precedingScheduledResponse: Schema.optional(Schema.String),
     remoteQuestion: Schema.optional(
       Schema.Struct({
@@ -560,6 +570,7 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   PreviewToolkit,
   IssuesToolkit,
   DeviceToolkit,
+  TareCapabilitiesToolkit,
   HtmlToolkit,
   MessageToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
@@ -1343,8 +1354,17 @@ export const buildMessages = (sample: Sample) => {
     userText,
   );
   const childPrompt = () => taskPrompt({ task: prompt, role: delegateRole });
+  const { tareShelved } = testCase.setup;
+  const shelvedNotice = tareShelved === undefined ? null : capabilityNotice(tareShelved);
   if (testCase.prompt !== "")
-    push("user", text(role === "delegated-child" ? childPrompt() : prompt));
+    push(
+      "user",
+      // As ClaudeAdapter sends a turn's app context: ahead of the message, one tag per entry.
+      ...(shelvedNotice === null
+        ? []
+        : [text(`<external_tare_capabilities>${shelvedNotice}</external_tare_capabilities>`)]),
+      text(role === "delegated-child" ? childPrompt() : prompt),
+    );
   // Claude Code gives a subagent its SubagentStart hooks' context as a reminder after the task.
   if (native && base.subagentContext) {
     push("user", reminder(`SubagentStart hook additional context: ${base.subagentContext}`));

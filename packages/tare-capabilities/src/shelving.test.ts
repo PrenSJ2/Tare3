@@ -484,7 +484,12 @@ describe("edges and lookups under load", () => {
         const home = yield* tempHome;
         yield* write(home, "skills/alpha/SKILL.md", capability("alpha", "Deploys the site."));
         const capabilities = yield* TareCapabilities.make({ claudeHome: home });
-        yield* capabilities.rebuild();
+        // A home nothing has indexed yet is indexed by its first search.
+        expect(
+          (yield* capabilities.lookup({ query: "deploys", cwd: home })).map(
+            (result) => result.name,
+          ),
+        ).toEqual(["alpha"]);
         const writer = yield* Effect.acquireRelease(
           Effect.sync(() => new NodeSqlite.DatabaseSync(path.join(home, "tare.db"))),
           (db) => Effect.sync(() => db.close()),
@@ -496,7 +501,7 @@ describe("edges and lookups under load", () => {
         writer.exec("ROLLBACK");
         expect(
           writer.prepare("SELECT COUNT(*) AS n FROM events WHERE kind = 'lookup'").get()?.n,
-        ).toBe(0);
+        ).toBe(1);
       }),
     ),
   );

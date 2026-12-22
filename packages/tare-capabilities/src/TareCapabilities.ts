@@ -139,6 +139,12 @@ export const make = Effect.fn("TareCapabilities.make")(function* (
   const lookup: TareCapabilities["Service"]["lookup"] = Effect.fn("TareCapabilities.lookup")(
     function* (input) {
       const db = yield* Store.open(home, interactive);
+      // Nothing has built the graph on this home yet: a search of it would find nothing at all.
+      const unbuilt = yield* Store.attempt(
+        "lookup",
+        () => db.prepare("SELECT 1 FROM nodes LIMIT 1").get() === undefined,
+      );
+      if (unbuilt) yield* settle(db).pipe(Semaphore.withPermit(writes));
       const results = yield* Store.attempt("lookup", () =>
         Lookup.lookup(db, input.query, input.limit),
       );
@@ -175,11 +181,11 @@ export const make = Effect.fn("TareCapabilities.make")(function* (
     yield* Store.attempt("reindex", () => Lookup.reindex(db));
   });
 
-  /** After a change the paths in the graph are stale; the next rebuild fixes what this cannot. */
+  /** After a change the paths in the graph are stale; a rebuild fixes what this cannot. */
   const settle = (db: Store.Store) =>
     reconcile(db).pipe(
       Effect.catch((error) =>
-        Effect.logWarning("tare could not refresh the capability graph after a change", error),
+        Effect.logWarning("tare could not refresh the capability graph", error),
       ),
     );
 
