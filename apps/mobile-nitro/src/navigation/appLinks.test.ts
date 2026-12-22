@@ -83,6 +83,17 @@ describe("parseAppLink", () => {
       environmentId: "env-1",
       runId: "run-9",
     });
+    expect(parseAppLink("t3nitro://library/memory/env-1/proposal%3Ap1")).toEqual({
+      kind: "library-memory",
+      environmentId: "env-1",
+      item: "proposal:p1",
+    });
+    expect(parseAppLink("t3nitro://library/skills/env-1/skill-1")).toEqual({
+      kind: "library-skill",
+      environmentId: "env-1",
+      skillId: "skill-1",
+    });
+    expect(parseAppLink("t3nitro://library/memory/env-1")).toBeNull();
     expect(parseAppLink("t3nitro://threads/env-1/thread-1/files")).toEqual({
       kind: "thread-files",
       environmentId: "env-1",

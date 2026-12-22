@@ -13,6 +13,7 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import { Atom, AsyncResult } from "effect/reactivity";
+import { msg, part, plural, type M } from "gt-i18n";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
@@ -339,6 +340,104 @@ export function formatTareLibraryDay(day: string, locale?: string): string {
     dayFormatters.set(key, formatter);
   }
   return formatter.format(Date.UTC(Number(match[1]), month - 1, date));
+}
+
+/** Where an entry or proposal is put in front of a prompt. */
+export function tareWhere(
+  scope: string,
+  projects: ReadonlyArray<string>,
+  tools: ReadonlyArray<string>,
+  resolve: M,
+): string {
+  return scope === "universal"
+    ? resolve(msg({ context: "applies in every project" })`Everywhere`)
+    : scope === "tool"
+      ? tools.join(", ") || resolve(msg("Wherever its tools are used"))
+      : projects.join(", ") || resolve(msg("One project"));
+}
+
+/** The second line of a Memory row: where it applies, why it is listed, and how much it is used. */
+export function tareMemoryRowLine(row: TareMemoryRow, resolve: M, locale?: string): string {
+  if (row.kind === "proposal") {
+    const { proposal } = row;
+    const raised = proposal.also.length + 1;
+    return [
+      tareWhere(proposal.scope, proposal.projects, proposal.tools, resolve),
+      resolve(
+        msg`${plural(
+          { count: raised },
+          {
+            one: part`${{ count: raised }} conversation`,
+            other: part`${{ count: raised }} conversations`,
+          },
+        )}`,
+      ),
+    ].join(" · ");
+  }
+  const { entry } = row;
+  const state = tareMemoryRowState(row);
+  const status =
+    state === "review-due"
+      ? resolve(msg`overdue since ${{ day: formatTareLibraryDay(entry.reviewBy, locale) }}`)
+      : state === "contested"
+        ? resolve(msg({ context: "memory state, a session saw it fail" })`disputed`)
+        : state === "superseded"
+          ? resolve(msg({ context: "memory state, another entry took its place" })`replaced`)
+          : state === "archived"
+            ? resolve(msg({ context: "memory state" })`archived`)
+            : entry.lastConfirmed
+              ? resolve(
+                  msg`confirmed ${{ day: formatTareLibraryDay(entry.lastConfirmed, locale) }}`,
+                )
+              : null;
+  const use =
+    entry.injectedRecently > 0
+      ? resolve(
+          msg`${plural(
+            { count: entry.injectedRecently },
+            {
+              one: part`used ${{ count: entry.injectedRecently }} time in 30 days`,
+              other: part`used ${{ count: entry.injectedRecently }} times in 30 days`,
+            },
+          )}`,
+        )
+      : null;
+  return [tareWhere(entry.scope, entry.projects, entry.tools, resolve), status, use]
+    .filter((piece) => piece !== null)
+    .join(" · ");
+}
+
+export function tareSkillKind(skill: TareSkill, resolve: M): string {
+  return skill.state === "draft"
+    ? resolve(msg("draft by tare"))
+    : skill.state === "shelved"
+      ? resolve(msg({ context: "skill state, put away" })`shelved`)
+      : skill.origin === "plugin"
+        ? resolve(msg({ context: "skill from a Claude Code plugin" })`plugin`)
+        : skill.kind === "agent"
+          ? resolve(msg({ context: "a Claude Code subagent" })`agent`)
+          : resolve(msg({ context: "skill state, Claude can use it" })`live`);
+}
+
+/** How often lookup offered a skill and Claude then used it; empty when tare has no index. */
+export function tareSkillUse(skill: TareSkill, indexed: boolean, resolve: M): string {
+  if (!indexed) return "";
+  if (skill.offered > 0) {
+    return resolve(
+      msg`offered ${{ offered: skill.offered }} · used ${{ used: skill.usedAfterOffer }}`,
+    );
+  }
+  return skill.invocations > 0
+    ? resolve(
+        msg`${plural(
+          { count: skill.invocations },
+          {
+            one: part`used ${{ count: skill.invocations }} time`,
+            other: part`used ${{ count: skill.invocations }} times`,
+          },
+        )}`,
+      )
+    : resolve(msg("not used"));
 }
 
 const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];

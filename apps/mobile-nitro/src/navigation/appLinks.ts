@@ -12,6 +12,8 @@ export type AppLink =
   | { readonly kind: "usage" }
   | { readonly kind: "workflows" }
   | { readonly kind: "workflow-run"; readonly environmentId: string; readonly runId: string }
+  | { readonly kind: "library-memory"; readonly environmentId: string; readonly item: string }
+  | { readonly kind: "library-skill"; readonly environmentId: string; readonly skillId: string }
   | { readonly kind: "new-chat"; readonly promptSearch?: string }
   | {
       readonly kind: "thread";
@@ -222,6 +224,14 @@ export function parseAppLink(href: string): AppLink | null {
       const runId = decode(segments[2]);
       if (!environmentId || !runId || segments.length !== 3) return null;
       return { kind: "workflow-run", environmentId, runId };
+    }
+    case "library": {
+      const environmentId = decode(segments[2]);
+      const id = decode(segments[3]);
+      if (!environmentId || !id || segments.length !== 4) return null;
+      if (segments[1] === "memory") return { kind: "library-memory", environmentId, item: id };
+      if (segments[1] === "skills") return { kind: "library-skill", environmentId, skillId: id };
+      return null;
     }
     case "threads": {
       const environmentId = decode(segments[1]);

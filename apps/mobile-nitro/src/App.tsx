@@ -24,6 +24,8 @@ import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectD
 import { WelcomeCoordinator } from "./features/connection/WelcomeCoordinator.tsx";
 import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
+import { TareProposalDecisions } from "./features/library/TareProposalDecisions.tsx";
+import { TareMemoryNeedsYouSource } from "./features/needsYou/TareMemoryNeedsYouSource.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
@@ -194,6 +196,8 @@ export function App() {
     <RegistryContext.Provider value={appAtomRegistry}>
       <ConnectDeviceApprovalCoordinator />
       <WidgetSyncCoordinator />
+      <TareProposalDecisions />
+      <TareMemoryNeedsYouSource />
       <NavigationContainer
         ref={attachRootNavigation}
         onReady={flushRootNavigation}
