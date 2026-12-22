@@ -13,7 +13,9 @@ import {
   ProjectId,
   ProviderInstanceId,
   ProviderThreadId,
+  TARE_ORCHESTRATOR_THREAD_TAG,
   ThreadId,
+  ThreadTag,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
@@ -129,6 +131,25 @@ it("starts a subagent child with none of the parent's issue links", () => {
     creationSource: "mcp",
   });
   assert.deepStrictEqual(child.issues ?? [], []);
+});
+
+it("does not hand a project orchestrator's role down to what it starts", () => {
+  const child = makeSubagentChildThread({
+    parentThread: {
+      ...makeParentThread(),
+      tags: [ThreadTag.make(TARE_ORCHESTRATOR_THREAD_TAG), ThreadTag.make("billing")],
+    },
+    childThreadId: ThreadId.make("thread:subagent-child"),
+    parentNodeId: NodeId.make("node:delegated-task"),
+    activeProviderThreadId: null,
+    providerInstanceId: parentProviderInstanceId,
+    modelSelection: parentModelSelection,
+    title: "Child",
+    now: childCreatedAt,
+    createdBy: "agent",
+    creationSource: "mcp",
+  });
+  assert.deepStrictEqual(child.tags, ["billing"]);
 });
 
 it("truncates long subagent titles at a grapheme boundary", () => {

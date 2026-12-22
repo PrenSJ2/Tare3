@@ -13,8 +13,14 @@ import {
   applyThreadMark,
   bindDraftThreadMark,
   groupProjectTickets,
+  isOrchestratorThread,
   localTicketPath,
+  ORCHESTRATOR_LABEL,
   ORCHESTRATOR_THREAD_TAG,
+  orchestratorChildren,
+  orchestratorChildRows,
+  orchestratorChildTitle,
+  threadDisplayTitle,
   summarizeProjectTickets,
   ticketColumn,
   ticketNextState,
@@ -116,6 +122,81 @@ describe("ticketStartState", () => {
 
   it("leaves an issue whose tracker has no in-progress state where it is", () => {
     expect(ticketStartState(open, [open, { category: "closed", name: "Closed" }])).toBeNull();
+  });
+});
+
+describe("what the orchestrator started", () => {
+  const shell = (id: string, parent: string | null, patch: object = {}) => ({
+    environmentId: "e1",
+    id,
+    title: id,
+    archivedAt: null,
+    updatedAt: `2026-12-0${id.length}T00:00:00.000Z`,
+    lineage: { parentThreadId: parent },
+    source: { tags: [ORCHESTRATOR_THREAD_TAG], pendingRuntimeRequest: null },
+    issues: [] as ThreadIssueLink[],
+    runtime: null,
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    ...patch,
+  });
+
+  it("is told from the orchestrator by its parent, though it carries the same tag", () => {
+    const orchestrator = shell("o", null);
+    const child = shell("child", "o");
+    expect(isOrchestratorThread(orchestrator)).toBe(true);
+    expect(isOrchestratorThread(child)).toBe(false);
+    expect(threadDisplayTitle(orchestrator, null)).toBe(ORCHESTRATOR_LABEL);
+    const others = [child, shell("gone", "o", { archivedAt: "x" }), shell("elsewhere", "other")];
+    expect(orchestratorChildren(orchestrator, others).map((t) => t.id)).toEqual(["child"]);
+  });
+
+  it("drops a number that is the orchestrator's own and keeps a ticket's", () => {
+    const issue = link(ticket("872", open));
+    expect(orchestratorChildTitle({ title: "#43 Fix #872: pin the input", issues: [issue] })).toBe(
+      "Fix #872: pin the input",
+    );
+    expect(orchestratorChildTitle({ title: "#872 Pin the input", issues: [issue] })).toBe(
+      "#872 Pin the input",
+    );
+    expect(orchestratorChildTitle({ title: "#74 Warm-up warms a copy", issues: [] })).toBe(
+      "Warm-up warms a copy",
+    );
+    expect(orchestratorChildTitle({ title: "Review #932", issues: [] })).toBe("Review #932");
+    expect(threadDisplayTitle(shell("c", "o", { title: "#7 Research" }), shell("o", null))).toBe(
+      "Research",
+    );
+  });
+
+  it("sits under its ticket, moving it only while live, or with the orchestrator", () => {
+    const waiting = ticket("1", open);
+    const worked = ticket("2", open);
+    const done = shell("done", "o", { issues: [link(waiting)] });
+    const busy = shell("busy", "o", { issues: [link(worked)] });
+    const review = shell("review", "o");
+    const grouped = groupProjectTickets({
+      entries: [waiting, worked],
+      threads: [shell("o", null)],
+      delegated: { threads: [done, busy, review], live: (thread) => thread === busy },
+    });
+    expect(grouped.delegated).toEqual([review]);
+    const columns = Object.fromEntries(
+      grouped.columns.map(({ column, tickets }) => [
+        column,
+        tickets.map((group) => [group.ticket.key, group.threads.map((t) => t.id)]),
+      ]),
+    );
+    expect(columns.backlog).toEqual([["1", ["done"]]]);
+    expect(columns.inProgress).toEqual([["2", ["busy"]]]);
+  });
+
+  it("lists the ones still going first and holds back the older finished ones", () => {
+    const finished = Array.from({ length: 10 }, (_, index) => shell(`f${index}`, "o"));
+    const asking = shell("asking", "o", { hasPendingApprovals: true });
+    const folded = orchestratorChildRows([...finished, asking], false);
+    expect(folded.rows[0]).toEqual({ thread: asking, state: "needsYou" });
+    expect([folded.rows.length, folded.live, folded.hidden]).toEqual([9, 1, 2]);
+    expect(orchestratorChildRows([...finished, asking], true).hidden).toBe(0);
   });
 });
 

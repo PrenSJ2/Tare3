@@ -71,6 +71,7 @@ import { useDelayedStatus } from "../../lib/useDelayedStatus";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { connectionRetryLabel } from "./floating-working-status";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { threadDisplayTitle } from "@t3tools/client-runtime/state/tickets";
 import { useQuietThreadShell } from "../../state/entities";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 import { connectionTone } from "../connection/connectionTone";
@@ -932,6 +933,14 @@ function ThreadRouteContent(
       : scopeThreadRef(delegatedFrom.environmentId, delegatedFrom.threadId);
   // The title it had at delegation, until this client sees the parent itself.
   const delegatedFromThread = useQuietThreadShell(delegatedFromRef);
+  const parentThreadId = selectedThread?.lineage.parentThreadId ?? null;
+  const parentThread = useQuietThreadShell(
+    selectedThread == null || parentThreadId === null
+      ? null
+      : scopeThreadRef(selectedThread.environmentId, parentThreadId),
+  );
+  const shownTitle = selectedThread == null ? "" : threadDisplayTitle(selectedThread, parentThread);
+  const headerTitle = typeof shownTitle === "string" ? shownTitle : m(shownTitle);
   // A linked environment's delegated task names its parent; other linked work its origin.
   const headerOriginLabel =
     delegatedFrom !== null
@@ -1627,7 +1636,7 @@ function ThreadRouteContent(
           props.inspectorPresentation ? null : (
             <ThreadRouteHeader
               {...(selectedThreadListed ? { thread: selectedThread } : {})}
-              title={selectedThread.title}
+              title={headerTitle}
               project={selectedThreadProject}
               statusLabel={threadStatusLabel}
               statusAccent={syncingMessages}

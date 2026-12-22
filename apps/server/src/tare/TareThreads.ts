@@ -3,7 +3,7 @@
  * process, so a change there reaches the next process and never restarts a running one;
  * `turnContext` and `preToolUse` are asked each time and fan out to `TareContributors`.
  */
-import { TARE_ORCHESTRATOR_THREAD_TAG } from "@t3tools/contracts";
+import { isTareOrchestratorThread } from "@t3tools/contracts";
 import { projectRole } from "@t3tools/tare-library/orchestratorBrief";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -37,8 +37,8 @@ const NOTHING: TareQueryAdditions = {
   guardsTools: false,
 };
 
-export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
-  return thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true;
+export function isOrchestratorThread(thread: Pick<TareThread, "tags" | "lineage">) {
+  return isTareOrchestratorThread(thread);
 }
 
 /**

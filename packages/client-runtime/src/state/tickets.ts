@@ -5,6 +5,8 @@
  */
 import {
   EnvironmentId,
+  isListedThreadLineage,
+  isTareOrchestratorThread,
   ProjectId,
   TARE_ORCHESTRATOR_THREAD_TAG,
   ThreadId,
@@ -148,6 +150,8 @@ export interface TicketGroup<T, D = never> {
 
 export interface ProjectTickets<T, D = never> {
   readonly orchestrator: T | null;
+  /** Conversations the orchestrator started that are tied to no ticket: reviews, research. */
+  readonly delegated: ReadonlyArray<T>;
   readonly columns: ReadonlyArray<{
     readonly column: TicketColumn;
     readonly tickets: ReadonlyArray<TicketGroup<T, D>>;
@@ -162,22 +166,139 @@ type TicketDraft = { readonly issue: TicketRef };
 type TicketThread = {
   readonly source: { readonly tags?: ReadonlyArray<string> | undefined };
   readonly issues?: ReadonlyArray<ThreadIssueLink> | undefined;
+  readonly lineage?: { readonly parentThreadId: string | null } | undefined;
 };
 
+/**
+ * The project's own orchestrator. A conversation it starts is built from it and so carries its
+ * tag too, which is why the tag alone does not say: the orchestrator is the one with no parent.
+ */
 export function isOrchestratorThread(thread: TicketThread): boolean {
-  return thread.source.tags?.includes(ORCHESTRATOR_THREAD_TAG) === true;
+  return isTareOrchestratorThread({ tags: thread.source.tags, lineage: thread.lineage });
+}
+
+/** What a client calls the orchestrator wherever it names it, whatever its first message was. */
+export const ORCHESTRATOR_LABEL = msg({
+  context: "the project's general conversation",
+})`Orchestrator`;
+
+type ChildThread = {
+  readonly environmentId: string;
+  readonly id: string;
+  readonly archivedAt: string | null;
+  readonly updatedAt: string;
+  readonly lineage: { readonly parentThreadId: string | null };
+};
+
+/** The conversations the orchestrator started and nobody has archived, newest first. */
+export function orchestratorChildren<T extends ChildThread>(
+  orchestrator: Pick<ChildThread, "environmentId" | "id"> | null,
+  threads: ReadonlyArray<T>,
+): ReadonlyArray<T> {
+  if (orchestrator === null) return [];
+  return threads
+    .filter(
+      (thread) =>
+        thread.lineage.parentThreadId === orchestrator.id &&
+        thread.environmentId === orchestrator.environmentId &&
+        thread.archivedAt === null,
+    )
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+}
+
+const OWN_NUMBER = /^#(\d+)[\s:.-]+(?=\S)/;
+
+/**
+ * The title to show for a conversation the orchestrator started. An orchestrator numbers its
+ * hand-offs for itself, and that number sits where a ticket's would. It is dropped unless it is
+ * the key of a ticket the conversation is linked to.
+ */
+export function orchestratorChildTitle(thread: {
+  readonly title: string;
+  readonly issues?: ReadonlyArray<Pick<ThreadIssueLink, "key" | "displayKey">> | undefined;
+}): string {
+  const own = OWN_NUMBER.exec(thread.title);
+  if (own === null) return thread.title;
+  const number = own[1];
+  const isTicket = (thread.issues ?? []).some(
+    (issue) => issue.key === number || issue.displayKey === `#${number}`,
+  );
+  return isTicket ? thread.title : thread.title.slice(own[0].length);
+}
+
+/**
+ * What a conversation's title reads as: the orchestrator by its role, as the sidebar names it,
+ * and what it started without its private number. Renaming still edits the stored title.
+ */
+export function threadDisplayTitle(
+  thread: TicketThread & { readonly title: string },
+  parent: TicketThread | null | undefined,
+): string | typeof ORCHESTRATOR_LABEL {
+  if (isOrchestratorThread(thread)) return ORCHESTRATOR_LABEL;
+  return parent != null && isOrchestratorThread(parent)
+    ? orchestratorChildTitle(thread)
+    : thread.title;
+}
+
+export type OrchestratorChildState = "needsYou" | "working" | "stopped" | "reported";
+
+export const ORCHESTRATOR_CHILD_STATE_LABELS = {
+  needsYou: msg({ context: "state of a conversation the orchestrator started" })`Needs you`,
+  working: msg({ context: "state of a conversation the orchestrator started" })`Working`,
+  stopped: msg({ context: "state of a conversation the orchestrator started" })`Stopped`,
+  reported: msg({ context: "state of a conversation the orchestrator started" })`Reported back`,
+} as const;
+
+/** Where a conversation the orchestrator started stands, from what a thread row already knows. */
+export function orchestratorChildState(thread: ThreadListStatusInput): OrchestratorChildState {
+  if (resolveThreadRequest(thread) !== null) return "needsYou";
+  const status = resolveThreadListStatus(thread);
+  if (status === "working" || status === "preparing") return "working";
+  if (status === "waiting" && thread.runtime?.status === "running") return "working";
+  if (status === "failed" || status === "limited") return "stopped";
+  return "reported";
+}
+
+/** How many finished conversations a folded-open list shows before it asks to show the rest. */
+const ORCHESTRATOR_CHILDREN_SHOWN = 8;
+
+/**
+ * The orchestrator's ticketless conversations as a list draws them: the ones still going first,
+ * then the newest that reported back, with the count of those left out.
+ */
+export function orchestratorChildRows<T extends ThreadListStatusInput>(
+  threads: ReadonlyArray<T>,
+  showAll: boolean,
+): {
+  readonly rows: ReadonlyArray<{ readonly thread: T; readonly state: OrchestratorChildState }>;
+  readonly live: number;
+  readonly hidden: number;
+} {
+  const rows = threads.map((thread) => ({ thread, state: orchestratorChildState(thread) }));
+  const live = rows.filter((row) => row.state !== "reported");
+  const reported = rows.filter((row) => row.state === "reported");
+  const shown = showAll ? reported : reported.slice(0, ORCHESTRATOR_CHILDREN_SHOWN);
+  return {
+    rows: [...live, ...shown],
+    live: live.length,
+    hidden: reported.length - shown.length,
+  };
 }
 
 /**
  * One project's tickets, newest first, with its conversations and unsent ticket drafts filed
  * under them; the first orchestrator thread is the orchestrator. A link to an unlisted ticket
- * still finds it. A draft never moves its ticket: only a sent message starts one.
+ * still finds it. A draft never moves its ticket, and a `delegated` conversation only while live.
  */
 export function groupProjectTickets<T extends TicketThread, D extends TicketDraft = never>(input: {
   readonly entries: ReadonlyArray<IssueListEntry>;
   readonly threads: ReadonlyArray<T>;
   readonly drafts?: ReadonlyArray<D>;
   readonly columns?: ReadonlyArray<TicketColumn>;
+  readonly delegated?: {
+    readonly threads: ReadonlyArray<T>;
+    readonly live: (thread: T) => boolean;
+  };
 }): ProjectTickets<T, D> {
   const tickets = new Map<string, { ticket: TicketRef; entry: IssueListEntry | null }>();
   for (const entry of input.entries) {
@@ -210,6 +331,26 @@ export function groupProjectTickets<T extends TicketThread, D extends TicketDraf
       else threadsByTicket.set(identity, [thread]);
     }
   }
+  const delegated: T[] = [];
+  const started = new Set<string>(threadsByTicket.keys());
+  for (const thread of input.delegated?.threads ?? []) {
+    const links = thread.issues ?? [];
+    if (links.length === 0) {
+      delegated.push(thread);
+      continue;
+    }
+    const seen = new Set<string>();
+    for (const link of links) {
+      const identity = ticketIdentity(link);
+      if (seen.has(identity)) continue;
+      seen.add(identity);
+      if (!tickets.has(identity)) tickets.set(identity, { ticket: link, entry: null });
+      if (input.delegated?.live(thread)) started.add(identity);
+      const list = threadsByTicket.get(identity);
+      if (list) list.push(thread);
+      else threadsByTicket.set(identity, [thread]);
+    }
+  }
   const draftsByTicket = new Map<string, D[]>();
   for (const draft of input.drafts ?? []) {
     const identity = ticketIdentity(draft.issue);
@@ -221,7 +362,7 @@ export function groupProjectTickets<T extends TicketThread, D extends TicketDraf
   const byColumn = new Map<TicketColumn, TicketGroup<T, D>[]>();
   for (const [identity, { ticket, entry }] of tickets) {
     const threads = threadsByTicket.get(identity) ?? [];
-    const column = ticketColumn(entry?.state ?? null, threads.length > 0);
+    const column = ticketColumn(entry?.state ?? null, started.has(identity));
     const drafts = draftsByTicket.get(identity) ?? [];
     const group = { identity, ticket, entry, column, threads, drafts };
     const list = byColumn.get(column);
@@ -230,12 +371,38 @@ export function groupProjectTickets<T extends TicketThread, D extends TicketDraf
   }
   return {
     orchestrator,
+    delegated,
     columns: (input.columns ?? TICKET_SIDEBAR_COLUMNS).map((column) => ({
       column,
       tickets: byColumn.get(column) ?? [],
     })),
     other,
   };
+}
+
+type BoardThread = TicketThread &
+  ChildThread &
+  ThreadListStatusInput & { readonly lineage: Parameters<typeof isListedThreadLineage>[0] };
+
+/**
+ * A project's board from every conversation it has that is not archived: the listed ones as
+ * themselves, and what its orchestrator started filed in with them.
+ */
+export function groupProjectBoard<T extends BoardThread, D extends TicketDraft = never>(input: {
+  readonly entries: ReadonlyArray<IssueListEntry>;
+  readonly threads: ReadonlyArray<T>;
+  readonly drafts?: ReadonlyArray<D>;
+  readonly columns?: ReadonlyArray<TicketColumn>;
+}): ProjectTickets<T, D> {
+  const listed = input.threads.filter((thread) => isListedThreadLineage(thread.lineage));
+  return groupProjectTickets({
+    ...input,
+    threads: listed,
+    delegated: {
+      threads: orchestratorChildren(listed.find(isOrchestratorThread) ?? null, input.threads),
+      live: (thread) => orchestratorChildState(thread) !== "reported",
+    },
+  });
 }
 
 /**
@@ -422,7 +589,7 @@ export interface ProjectTicketSummary {
 export function summarizeProjectTickets<T extends ActivityThread>(
   grouped: ProjectTickets<T, unknown>,
 ): ProjectTicketSummary {
-  const threads = new Set<T>(grouped.other);
+  const threads = new Set<T>([...grouped.other, ...grouped.delegated]);
   if (grouped.orchestrator !== null) threads.add(grouped.orchestrator);
   const count = (column: TicketColumn) =>
     grouped.columns.find((entry) => entry.column === column)?.tickets.length ?? 0;

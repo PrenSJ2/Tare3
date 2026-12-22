@@ -4,7 +4,7 @@
  * Python's files under `<home>/tare/orchestrator`. The brief reads them at each message.
  */
 import {
-  TARE_ORCHESTRATOR_THREAD_TAG,
+  isTareOrchestratorThread,
   TareLibraryError,
   type IssueListEntry,
   type ProjectId,
@@ -197,9 +197,7 @@ export const layer = Layer.effect(
         .getShellSnapshot({ location: "active", unsettledOnly: true })
         .pipe(
           Effect.map(({ threads }) =>
-            threads
-              .filter((thread) => thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true)
-              .map((thread) => thread.projectId),
+            threads.filter(isTareOrchestratorThread).map((thread) => thread.projectId),
           ),
           Effect.orElseSucceed(() => []),
         ),

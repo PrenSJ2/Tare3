@@ -1,6 +1,6 @@
 import {
   OrchestratorMcpFailure,
-  TARE_ORCHESTRATOR_THREAD_TAG,
+  isTareOrchestratorThread,
   type TareProposalKind,
 } from "@t3tools/contracts";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
@@ -110,7 +110,7 @@ const make = Effect.gen(function* () {
             scope,
             excerpt: input.evidence,
             root,
-            by: shell?.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) ? "orchestrator" : "session",
+            by: shell !== null && isTareOrchestratorThread(shell) ? "orchestrator" : "session",
             ...(shell === null ? {} : { source: `t3:${shell.id}` }),
             ...(input.when === undefined ? {} : { when: input.when }),
             ...(scope === "project" && project !== null ? { projects: [project] } : {}),

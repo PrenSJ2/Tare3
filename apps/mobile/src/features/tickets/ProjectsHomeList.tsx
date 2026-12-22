@@ -3,12 +3,11 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import {
-  groupProjectTickets,
+  groupProjectBoard,
   summarizeProjectTickets,
   ticketSourceName,
   type ProjectTicketSummary,
 } from "@t3tools/client-runtime/state/tickets";
-import { isListedThreadLineage } from "@t3tools/contracts";
 import { part, plural, useGT } from "gt-react-native";
 import { use } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
@@ -135,7 +134,7 @@ export function ProjectsHomeList(props: {
   );
   const threadsByProject = new Map<string, EnvironmentThreadShell[]>();
   for (const thread of props.threads) {
-    if (thread.archivedAt !== null || !isListedThreadLineage(thread.lineage)) continue;
+    if (thread.archivedAt !== null) continue;
     const key = scopedProjectKey(thread.environmentId, thread.projectId);
     const list = threadsByProject.get(key);
     if (list) list.push(thread);
@@ -150,7 +149,7 @@ export function ProjectsHomeList(props: {
   const rows = projects.map((project) => {
     const ref = { environmentId: project.environmentId, projectId: project.id };
     const summary = summarizeProjectTickets(
-      groupProjectTickets({
+      groupProjectBoard({
         entries: listing.entriesFor([ref]),
         threads: threadsByProject.get(scopedProjectKey(project.environmentId, project.id)) ?? [],
       }),

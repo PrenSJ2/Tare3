@@ -203,6 +203,18 @@ export const isTareLibraryError = Schema.is(TareLibraryError);
 /** The tag that marks a project's orchestrator: its general conversation, tied to no ticket. */
 export const TARE_ORCHESTRATOR_THREAD_TAG = "orchestrator";
 
+/**
+ * Whether a conversation is its project's orchestrator. The tag alone does not say: conversations
+ * an orchestrator started before the tag stopped being handed down still carry it, so the
+ * orchestrator is the tagged one with no parent.
+ */
+export const isTareOrchestratorThread = (thread: {
+  readonly tags?: ReadonlyArray<string> | undefined;
+  readonly lineage?: { readonly parentThreadId?: string | null | undefined } | undefined;
+}): boolean =>
+  thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true &&
+  (thread.lineage?.parentThreadId ?? null) === null;
+
 /** tare's autonomy dial (`swarm.autonomy.LEVELS`): how far a conversation carries on unasked. */
 export const TareAutonomyLevel = Schema.Literals(["normal", "medium", "high"]);
 export type TareAutonomyLevel = typeof TareAutonomyLevel.Type;

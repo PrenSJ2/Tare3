@@ -1,4 +1,5 @@
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
+import { threadDisplayTitle } from "@t3tools/client-runtime/state/tickets";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import {
   resolveThreadWorkingStartedAt,
@@ -460,6 +461,14 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const thread = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef));
   const syncingMessages = useSyncingMessages(threadRef, thread !== null);
   const shell = useAtomValue(environmentThreadShells.quietThreadShellAtom(threadRef));
+  // The parent names the title: the orchestrator's conversations drop its own numbering.
+  const parentThreadId = shell?.lineage.parentThreadId ?? null;
+  const parentOrSelf = useAtomValue(
+    environmentThreadShells.quietThreadShellAtom(
+      parentThreadId === null ? threadRef : { environmentId, threadId: parentThreadId },
+    ),
+  );
+  const parentShell = parentThreadId === null ? null : parentOrSelf;
   const threadTitleMenu = useThreadTitleMenu(environmentId, inspectorPreview ? null : shell);
   const titleMenu = threadTitleMenu && {
     items: threadTitleMenu.items,
@@ -1179,7 +1188,13 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
         ) ?? null)
       : null;
 
-  const title = shell?.title ?? params.title;
+  const shownTitle = shell === null ? null : threadDisplayTitle(shell, parentShell);
+  const title =
+    shownTitle === null
+      ? params.title
+      : typeof shownTitle === "string"
+        ? shownTitle
+        : m(shownTitle);
   // A running git action shows here, like apps/mobile's progress toast.
   // The conversation looks idle while tare's supervisor decides, so the header says it is not.
   const subtitle =
