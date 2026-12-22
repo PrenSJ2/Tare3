@@ -18,7 +18,7 @@ import { buildPersona, profilePath } from "./persona.ts";
 import type { Ask, Known, LearnerProject, Propose, RebuildCapabilities, Recall } from "./ports.ts";
 import { reflect } from "./reflect.ts";
 import { emptyRecord, lastPass, type PassRecord, type ReflectStore } from "./state.ts";
-import { describe, parseTime } from "./text.ts";
+import { failureText, parseTime } from "./text.ts";
 
 const DAY_MS = 24 * 60 * 60_000;
 /** How far back a first pass looks, with no earlier pass to measure from. */
@@ -51,7 +51,7 @@ const part = <A, E, R>(errors: string[], label: string, effect: Effect.Effect<A,
       Cause.hasInterruptsOnly(cause)
         ? Effect.interrupt
         : Effect.sync(() => {
-            errors.push(`${label}: ${describe(Cause.squash(cause))}`);
+            errors.push(`${label}: ${failureText(Cause.squash(cause))}`);
             return Option.none<A>();
           }),
     ),
@@ -87,7 +87,10 @@ export const runOnce = Effect.fn("TareLearner.runOnce")(function* (
     nowMs - FIRST_WINDOW_MS;
 
   const built = yield* part(errors, "build", input.rebuildCapabilities);
-  if (Option.isSome(built)) record.build = { ...built.value };
+  if (Option.isSome(built)) {
+    const { transcripts, invocations, tagged, tag_failed } = built.value;
+    record.build = { transcripts, invocations, tagged, tag_failed };
+  }
 
   // A folder of repositories that is not itself one is never harvested.
   const active: LearnerProject[] = [];

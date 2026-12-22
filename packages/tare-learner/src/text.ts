@@ -75,5 +75,5 @@ export const parseTime = (value: unknown) => {
 };
 
 /** What a caught failure says, for the pass record. */
-export const describe = (error: unknown) =>
+export const failureText = (error: unknown) =>
   error instanceof Error && error.message ? error.message : String(error);

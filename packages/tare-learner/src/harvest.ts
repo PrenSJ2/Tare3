@@ -12,7 +12,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { collapse, type Scope, SCOPES } from "@t3tools/tare-library/format";
 
 import type { Ask, Recall } from "./ports.ts";
-import { listDirectory } from "./state.ts";
+import { listDirectory, writeNew } from "./state.ts";
 import { head, length } from "./text.ts";
 
 const HARVEST_TIMEOUT_SECONDS = 120;
@@ -224,7 +224,6 @@ export const harvestCommits = Effect.fn("TareLearner.harvestCommits")(function* 
   readonly ask: Ask;
   readonly recall: Recall;
 }) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const findings = path.join(input.claudeHome, "brain", "findings");
   const results: Harvested[] = [];
@@ -250,16 +249,12 @@ export const harvestCommits = Effect.fn("TareLearner.harvestCommits")(function* 
       continue;
     }
     const file = path.join(findings, `${parsed.name}.md`);
+    // A finding refined by hand is never rewritten.
     const skipped = (yield* alreadyHarvested(findings, candidate))
       ? `${candidate.sha} already produced a finding`
-      : (yield* fs.exists(file))
-        ? `a finding named ${parsed.name} already exists`
-        : "";
-    if (!skipped) {
-      yield* fs.makeDirectory(findings, { recursive: true });
-      // `wx`: a finding refined by hand is never rewritten, even one that appeared just now.
-      yield* fs.writeFileString(file, renderFinding(parsed), { flag: "wx" });
-    }
+      : (yield* writeNew(file, renderFinding(parsed)))
+        ? ""
+        : `a finding named ${parsed.name} already exists`;
     results.push({ ...parsed, skipped });
   }
   return results;

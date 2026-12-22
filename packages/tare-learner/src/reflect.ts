@@ -18,7 +18,7 @@ import { indexLines, repairIndexes } from "./memoryIndex.ts";
 import { observe } from "./outcomes.ts";
 import type { Ask, Known, KnownMemory, Propose } from "./ports.ts";
 import { listDirectory, objectAt, type ReflectStore } from "./state.ts";
-import { describe, flat, head, isObject, type Json, objects, tail, text } from "./text.ts";
+import { failureText, flat, head, isObject, type Json, objects, tail, text } from "./text.ts";
 import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
 
 const REFLECT_SIGNATURE = "You are reading one Claude Code session to learn from it.";
@@ -101,7 +101,7 @@ export const readSession = (content: string, folderName: string): Session | null
     }
   }
   if (typed.length < MIN_TYPED) return null;
-  const project = cwd.replace(/\/+$/, "").split("/").at(-1) || folderName;
+  const project = cwd.split(/[\\/]+/).findLast(Boolean) ?? folderName;
   return { project, cwd, typed, final: tail(last, ASSISTANT_CHARS) };
 };
 
@@ -277,7 +277,7 @@ const learnFrom = Effect.fn("TareLearner.learnFrom")(function* (
     // Outcomes are a signal, never the reason a session teaches nothing.
     Effect.catch((error) =>
       Effect.sync(() => {
-        out.errors.push(`outcomes: ${describe(error)}`);
+        out.errors.push(`outcomes: ${failureText(error)}`);
         return { disputed: [] as string[] };
       }),
     ),
@@ -378,7 +378,7 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
         Effect.catchTags({
           PlatformError: (error) =>
             Effect.sync(() => {
-              out.errors.push(`${session.project}: ${describe(error)}`);
+              out.errors.push(`${session.project}: ${failureText(error)}`);
             }),
         }),
       );

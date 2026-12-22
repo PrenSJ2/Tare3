@@ -46,6 +46,26 @@ export const replaceFile = Effect.fn("TareLearner.replaceFile")(function* (
   yield* fs.rename(scratch, file);
 });
 
+/**
+ * Create `file`, never replacing one: false when it is already there. The learner writes into
+ * folders Claude Code and the developer write into too, and what they wrote stays.
+ */
+export const writeNew = Effect.fn("TareLearner.writeNew")(function* (
+  file: string,
+  content: string,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+  return yield* fs.writeFileString(file, content, { flag: "wx" }).pipe(
+    Effect.as(true),
+    Effect.catchTags({
+      PlatformError: (error) =>
+        error.reason._tag === "AlreadyExists" ? Effect.succeed(false) : Effect.fail(error),
+    }),
+  );
+});
+
 export interface ReflectStore {
   /** The state on disk now; `{}` when the file is missing or is not a JSON object. */
   readonly read: Effect.Effect<Json, PlatformError.PlatformError, FileSystem.FileSystem>;

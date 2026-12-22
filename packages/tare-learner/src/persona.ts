@@ -147,7 +147,7 @@ const transcriptsFor = Effect.fn("TareLearner.transcriptsFor")(function* (
     if (!relative.endsWith(".jsonl") || relative.split(path.sep).includes("subagents")) continue;
     const file = path.join(projects, relative);
     const cwd = yield* sessionCwd(file).pipe(Effect.orElseSucceed(() => ""));
-    if (cwd !== root && !cwd.startsWith(`${root}/`)) continue;
+    if (cwd !== root && !cwd.startsWith(`${root}${path.sep}`)) continue;
     const info = yield* fs.stat(file).pipe(Effect.option);
     if (Option.isNone(info)) continue;
     const mtimeMs = Option.match(info.value.mtime, {

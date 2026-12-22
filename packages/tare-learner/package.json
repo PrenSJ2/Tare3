@@ -7,9 +7,9 @@
       "types": "./src/Learner.ts",
       "import": "./src/Learner.ts"
     },
-    "./pass": {
-      "types": "./src/pass.ts",
-      "import": "./src/pass.ts"
+    "./persona": {
+      "types": "./src/persona.ts",
+      "import": "./src/persona.ts"
     }
   },
   "scripts": {

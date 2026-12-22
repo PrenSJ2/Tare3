@@ -6,10 +6,10 @@
 import * as NodeCrypto from "node:crypto";
 
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
 import { indexAdd } from "./memoryIndex.ts";
+import { writeNew } from "./state.ts";
 import { flat, head, type Json, slug, text } from "./text.ts";
 
 /** `receipts.evidence_hash`: so a later edit to the stored quote shows. */
@@ -48,18 +48,13 @@ export const writeFeedback = Effect.fn("TareLearner.writeFeedback")(function* (
   item: Json,
   source: string,
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const name = slug(item.name);
   const rule = flat(item.rule);
   if (!name || !rule) return null;
-  const file = path.join(folder, `${name}.md`);
-  if (yield* fs.exists(file)) return null;
   const description = head(flat(text(item.description) || rule), 200);
-  yield* fs.makeDirectory(folder, { recursive: true });
-  // `wx`: a memory Claude Code wrote since the check above is kept, and the write fails.
-  yield* fs.writeFileString(
-    file,
+  const written = yield* writeNew(
+    path.join(folder, `${name}.md`),
     renderFeedback({
       name,
       description,
@@ -69,8 +64,8 @@ export const writeFeedback = Effect.fn("TareLearner.writeFeedback")(function* (
       quote: head(flat(item.quote), 300),
       source,
     }),
-    { flag: "wx" },
   );
+  if (!written) return null;
   yield* indexAdd(folder, name, description);
   return name;
 });
