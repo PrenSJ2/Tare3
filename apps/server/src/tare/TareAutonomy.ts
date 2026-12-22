@@ -99,6 +99,16 @@ const io = (operation: string) => (cause: unknown) =>
     cause,
   });
 
+/** What an agent is told when it asks for a level above the dial's; null when it asks for less. */
+export const agentRaiseRefusal = (dial: TareAutonomyLevel, level: TareAutonomyLevel) =>
+  AUTONOMY_LEVELS.indexOf(level) <= AUTONOMY_LEVELS.indexOf(dial)
+    ? null
+    : new TareLibraryError({
+        operation: "setAutonomyDial",
+        reason: "invalid",
+        detail: `Autonomy is at ${dial}. An agent can lower it, and only the developer can raise it.`,
+      });
+
 const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claudeHome: string }) {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const library = yield* TareLibrary.TareLibrary;
@@ -206,14 +216,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
     by: "developer" | "agent",
   ) {
     const found = yield* lookUp(input.threadId);
-    const lowers =
-      AUTONOMY_LEVELS.indexOf(input.level) <= AUTONOMY_LEVELS.indexOf(found.state.dial);
-    if (by === "agent" && !lowers) {
-      return yield* new TareLibraryError({
-        operation: "setAutonomyDial",
-        reason: "invalid",
-        detail: `Autonomy is at ${found.state.dial}. An agent can lower it, and only the developer can raise it.`,
-      });
+    if (by === "agent") {
+      const refusal = agentRaiseRefusal(found.state.dial, input.level);
+      if (refusal !== null) return yield* refusal;
     }
     yield* library.setAutonomyDial({
       level: input.level,
