@@ -123,7 +123,10 @@ tare's console does:
   conversation's session to the panel under the project, which is what the console's `set_autonomy`
   does without a project.
 - If a conversation sets its own level with `/autonomy`, that level wins until the next
-  `SessionStart` clears it. The UI says so.
+  `SessionStart` clears it. The UI says so. Turning the conversation down, from the control or by
+  its agent, removes an own level above the one chosen (`withOwnLevelsLowered`, as the Python's
+  `autonomy.clear` does), so it follows the dial again. Without that the dial would move and the
+  conversation would be carried on as far as before.
 - The control appears where something carries the conversation on: Tare3's own supervisor (any
   provider), or tare's autonomy hook among the `Stop` hooks in `~/.claude/settings.json` (Claude
   only). Child conversations stay at `normal` and show none (`tareAutonomyApplies`).
@@ -145,7 +148,16 @@ it never steers a run the developer started.
 
 - **What it leaves alone.** A run that did not complete (interrupted, failed, out of usage), a
   thread waiting on an approval or a question, one with background work or subagents still running,
-  and any thread that does not follow the dial. Those stops are someone else's to answer.
+  and any thread that does not follow the dial. Those stops are someone else's to answer. So is a
+  run that completed before this server started: a restart reports old stops again, and one that
+  completed in the moments before it is never carried on.
+- **While it decides, the control says so.** `tareAutonomy.read` reports `deciding` from the moment
+  the supervisor takes up a stop until it has answered. The supervisor and the client hear of a
+  stop on separate streams, so the client cannot rely on asking once: it asks again shortly after a
+  stop, then every few seconds while the answer is `deciding`, up to a cap
+  (`tareAutonomyRefreshSignal` in `packages/client-runtime/src/state/tareLibrary.ts`). Choosing
+  Normal hides it at once and nothing is sent, though the model call already made is not
+  interrupted.
 - **The count is in memory.** How many times in a row a thread was carried on is not written down,
   so a server restart starts it at zero and the limit of 25 counts from there. A message the
   developer types, an interrupt, or the dial at `normal` resets it.
@@ -154,7 +166,9 @@ it never steers a run the developer started.
   shows the last of them (`tareAutonomy.decisions`), which is the only place a hand-back's reason
   appears: nothing is posted into the thread when the supervisor lets it stop.
 - **`high` has no production screen**, as in the Python: the judge may send a thread on to push or
-  deploy. `medium` hands back any instruction that would reach production. While `high` carries a
+  deploy. `medium` hands back any instruction that would reach production, and checks the
+  instruction more strictly than the Python's gate does (`instructionProductionHit` in
+  `packages/tare-supervisor/src/gate.ts`), so it hands back more often. While `high` carries a
   Claude thread on, its Bash calls go through `inTabDenied`
   (`contributors/autonomyGuard.ts`), which refuses an `rm -r` of the home folder or the disk.
 - **Agents may lower the dial, never raise it** (`tare_autonomy_set`), so a carried-on agent cannot
@@ -182,8 +196,9 @@ Tare3 conversations whose process started before `TARE_PANEL_SCOPE` existed. tar
 therefore still global; scoping it is a larger change in tare and is not part of this.
 
 **Writes.** The Python takes `flock` on `autonomy.lock`. Node has no `flock`, so Tare3 reads the file
-immediately before writing, keeps every key it does not own (`levels`, `sessions`, `plans`,
-`protected`, `prompted`, `idle`, and any new ones), and writes through a temporary file and a rename.
+immediately before writing, keeps every key it does not own (`sessions`, `plans`, `protected`,
+`prompted`, `idle`, and any new ones), and writes through a temporary file and a rename. In `levels`
+it only ever removes the own level of a conversation being turned down.
 A concurrent Python write in the few milliseconds between the read and the rename can still be lost.
 `panel_sessions` keeps its newest 200 entries, as the Python does.
 
@@ -305,6 +320,10 @@ The pass reads only Claude Code transcripts, the `.jsonl` files under `<claude h
 Tare3 Claude conversation writes one there (see the table above), so it is learned from. Conversations
 with other providers (Codex, Cursor and the rest) write no such file and are not read in this
 version, and a project is known to the learner only once it has a Claude transcript.
+
+Two things in a Tare3 transcript are not the developer speaking, and the pass reads past both
+(`packages/tare-learner/src/transcript.ts`): a user turn that opens with the supervisor's carry-on
+header, and the app-note blocks Tare3 puts ahead of what was typed.
 
 What the pass leaves for the developer shows in Needs you through one more decisions source,
 `tare-learning:decisions`: a row per lesson (a rule for the global `CLAUDE.md`) and per skill draft,
