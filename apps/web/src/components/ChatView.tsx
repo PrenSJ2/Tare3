@@ -70,6 +70,11 @@ import {
   hasActiveFamilySubagents,
 } from "./chat/threadSubagentsPanel.logic";
 import { subagentRequest } from "@t3tools/client-runtime/state/threads";
+import {
+  isOrchestratorThread,
+  ORCHESTRATOR_LABEL,
+  orchestratorChildTitle,
+} from "@t3tools/client-runtime/state/tickets";
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/state/thread-repositories";
@@ -604,6 +609,8 @@ function createPromptHistoryReader(input: {
 }
 
 const selectShellTitle = (shell: EnvironmentThreadShell | null) => shell?.title ?? null;
+const selectIsOrchestrator = (shell: EnvironmentThreadShell | null) =>
+  shell !== null && isOrchestratorThread(shell);
 const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
   shell?.worktreePath ?? null;
 
@@ -1126,10 +1133,18 @@ export default function ChatView(props: ChatViewProps) {
     }
     return scopeThreadRef(parentSubagentEnvironmentId, parentSubagentThreadId);
   })();
-  const parentSubagentTitle = useQuietThreadShellSelector(
+  const parentSubagentShellTitle = useQuietThreadShellSelector(
     parentSubagentThreadRef,
     selectShellTitle,
   );
+  // tare: the orchestrator goes by its role, as the sidebar names it, not by its first message.
+  const parentIsOrchestrator = useQuietThreadShellSelector(
+    parentSubagentThreadRef,
+    selectIsOrchestrator,
+  );
+  const parentSubagentTitle = parentIsOrchestrator
+    ? messages(ORCHESTRATOR_LABEL)
+    : parentSubagentShellTitle;
   // Workflow threads open with a script; their replacement plan lives on the parent's coordinator row.
   const workflowOpeningParentId =
     serverProjection === null
@@ -1322,6 +1337,14 @@ export default function ChatView(props: ChatViewProps) {
   );
   const browserAvailable = isPreviewSupportedInRuntime() || activeEnvironmentServerBrowser;
   const activeThreadShell = serverThread;
+  const activeThreadDisplayTitle =
+    activeThreadShell == null
+      ? undefined
+      : isOrchestratorThread(activeThreadShell)
+        ? messages(ORCHESTRATOR_LABEL)
+        : parentIsOrchestrator
+          ? orchestratorChildTitle(activeThreadShell)
+          : undefined;
   const limitRecoveryRun =
     serverRuntime?.status === "failed" && serverRuntime.lastErrorClass === "usage_limit"
       ? (activeThreadShell?.latestRun ?? null)
@@ -4210,6 +4233,7 @@ export default function ChatView(props: ChatViewProps) {
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
               activeThreadTitle={activeThread.title}
+              {...(activeThreadDisplayTitle === undefined ? {} : { activeThreadDisplayTitle })}
               activeThreadLinkOrigin={
                 activeThreadShell?.linkOrigin == null
                   ? null

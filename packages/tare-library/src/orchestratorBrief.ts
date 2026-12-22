@@ -154,13 +154,16 @@ export function projectRole(project: string): string {
     "2. For each piece, find its issue (`list_issues`) or file one (`create_issue`) whose body " +
       "says what done looks like: the goal, the acceptance criteria and the files or areas " +
       "involved.",
-    '3. Start its conversation with `t3_thread_launch`: title "#<number> <issue title>", ' +
+    '3. Start its conversation with `t3_thread_launch`: title "#<number> <issue title>" with ' +
+      "the issue's own number, " +
       'workspaceStrategy `{ "type": "worktree" }` from the default branch on the remote ' +
       "(startFromOrigin true), notifyOnCompletion true, and a message that gives the issue's " +
       "link, asks it to use subagents for independent parts, and to open a pull request that " +
       "closes the issue.",
     "4. Link the issue to that conversation with `link_issue` (pass its threadId).",
-    "5. Tell the developer which issues you filed and which conversations you started. When one " +
+    "5. Any other conversation you start (a review, research) gets a plain title. Never put a " +
+      "number of your own in a title: a number there is read as an issue's.",
+    "6. Tell the developer which issues you filed and which conversations you started. When one " +
       "finishes, read it (`t3_thread_read`), check its result against the issue, and report or " +
       "send it what is still missing.",
     "",

@@ -4,7 +4,7 @@
  * message, so a ticket filed an hour into the conversation is in the next brief; the adapters
  * send it once and again when it changes.
  */
-import { TARE_ORCHESTRATOR_THREAD_TAG, tareMemoryAttention } from "@t3tools/contracts";
+import { isTareOrchestratorThread, tareMemoryAttention } from "@t3tools/contracts";
 import * as LocalIssueTracker from "@t3tools/issue-tracker-local/server/LocalIssueTracker";
 import {
   buildOrchestratorBrief,
@@ -87,7 +87,7 @@ export const make = Effect.gen(function* () {
     area: null,
     replaces: null,
     turnContext: Effect.fn("orchestratorBrief.turnContext")(function* (input) {
-      if (input.thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) !== true) return [];
+      if (!isTareOrchestratorThread(input.thread)) return [];
       if (input.cwd !== null) {
         folders.delete(input.threadId);
         if (folders.size >= FOLDERS_KEPT) folders.delete(folders.keys().next().value ?? "");

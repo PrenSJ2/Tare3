@@ -26,7 +26,11 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import { derive } from "./IdAllocator.ts";
-import { isOrchestrationV2WorkActive, latestProviderTurnForAttempt } from "@t3tools/contracts";
+import {
+  isOrchestrationV2WorkActive,
+  latestProviderTurnForAttempt,
+  TARE_ORCHESTRATOR_THREAD_TAG,
+} from "@t3tools/contracts";
 
 function trimmed(value: string | null | undefined): string | undefined {
   const result = value?.trim();
@@ -70,10 +74,14 @@ export function makeSubagentChildThread(input: {
     delegatedFrom: _delegatedFrom,
     handoff: _handoff,
     group: _group,
+    tags,
     ...inherited
   } = input.parentThread;
+  // tare: a project has one orchestrator, so what it starts does not take its role with it.
+  const childTags = tags?.filter((tag) => tag !== TARE_ORCHESTRATOR_THREAD_TAG) ?? [];
   return {
     ...inherited,
+    ...(childTags.length === 0 ? {} : { tags: childTags }),
     createdBy: input.createdBy,
     creationSource: input.creationSource,
     id: input.childThreadId,

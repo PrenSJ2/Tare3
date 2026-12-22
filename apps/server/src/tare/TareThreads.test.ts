@@ -173,6 +173,19 @@ describe("TareThreads", () => {
       expect(additions.instructions).toContain("# You are the orchestrator of acme");
       expect(additions.instructions).toContain("`tare_note`");
       expect(additions.instructions).not.toContain("tare mcp");
+
+      // What it starts is built from it and so carries its tag, but is no orchestrator.
+      const started = yield* threads.forQuery({
+        thread: {
+          tags: ["orchestrator"],
+          projectId: PROJECT,
+          lineage: { parentThreadId: "thread:orchestrator", relationshipToParent: "subagent" },
+        },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(started.instructions).toBe("");
+      expect(started.environment.TARE_STATION).toBeUndefined();
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 

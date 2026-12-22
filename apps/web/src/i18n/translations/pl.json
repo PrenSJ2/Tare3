@@ -26330,6 +26330,8 @@
     " nie ma narzędzia, w którym ten komputer może tworzyć zgłoszenia."
   ],
   "b4b06ce1d4464c35": ["Otwórz ", ["ticket"]],
+  "050166cf05839b07": "Rozpoczęte przez orkiestratora",
+  "789ab3d2e226c7fa": ["Pokaż starsze: ", ["count"]],
   "59332512081ff2c6": "Inne rozmowy",
   "f6756a5fc7ac0877": "Otwórz zgłoszenie",
   "c2fa49b888764b6f": [
@@ -26348,6 +26350,11 @@
   "f9c16677b11cd682": "W toku",
   "9f44c3d4fdca3548": "Przegląd",
   "680ad1f864a922f0": "Zrobione",
+  "4de8ddcfb3964baf": "Orkiestrator",
+  "77a9846b78ea35b4": "Czeka na ciebie",
+  "ddc833031a8f577c": "Pracuje",
+  "c9177adeb658ccc4": "Zatrzymana",
+  "9306d48024864e85": "Zdała raport",
   "985cb9b4cadc73c1": "Open Needs you",
   "11f3b540d6c64070": "Needs you breadcrumb",
   "fe2af9eb2cd7b4f7": "Needs you",

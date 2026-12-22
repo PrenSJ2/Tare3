@@ -3,7 +3,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import {
   groupProjectTickets,
   isOrchestratorThread,
+  ORCHESTRATOR_CHILD_STATE_LABELS,
+  orchestratorChildren,
+  orchestratorChildRows,
+  orchestratorChildState,
+  orchestratorChildTitle,
   TICKET_COLUMN_LABELS,
+  type OrchestratorChildState,
   type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
@@ -22,6 +28,7 @@ import type { ReactNode } from "react";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 import { cn } from "~/lib/utils";
+import { buildThreadRouteParams } from "~/threadRoutes";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { Button } from "../ui/button";
@@ -43,6 +50,13 @@ const NO_KEYS: ReadonlyArray<string> = [];
 
 const ROW_CLASS_NAME =
   "flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-(--sidebar-row-content-inset) text-left text-sm outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+const CHILD_DOT_CLASS_NAME: Record<OrchestratorChildState, string> = {
+  needsYou: "bg-warning",
+  working: "bg-info",
+  stopped: "bg-destructive",
+  reported: "bg-sidebar-muted-foreground/50",
+};
 
 function threadKeyOf(thread: Pick<EnvironmentThreadShell, "environmentId" | "id">) {
   return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
@@ -75,14 +89,9 @@ export function SidebarTicketFolder(props: {
     group.memberProjectRefs.some(
       (member) => member.environmentId === ref.environmentId && member.projectId === ref.projectId,
     );
-  const grouped = groupProjectTickets({
-    entries: listing.entriesFor(group.memberProjectRefs),
-    threads: props.threads,
-    drafts: ticketDrafts.filter(inFolder),
-  });
   const projectRef = { environmentId: group.environmentId, projectId: group.id };
   const orchestrator =
-    grouped.orchestrator ??
+    props.threads.find(isOrchestratorThread) ??
     props.projectThreads.find(
       (thread) =>
         thread.archivedAt === null &&
@@ -92,6 +101,18 @@ export function SidebarTicketFolder(props: {
         ),
     ) ??
     null;
+  // What the orchestrator started lives inside it and is in no thread list, so it is filed here.
+  const children = orchestratorChildren(orchestrator, props.projectThreads);
+  const childKeys = new Set(children.map(threadKeyOf));
+  const grouped = groupProjectTickets({
+    entries: listing.entriesFor(group.memberProjectRefs),
+    threads: props.threads,
+    drafts: ticketDrafts.filter(inFolder),
+    delegated: {
+      threads: children,
+      live: (thread) => orchestratorChildState(thread) !== "reported",
+    },
+  });
   const toggleKey = (key: string) => `${group.projectKey}\u0000${key}`;
   const isToggled = (key: string) => toggled.includes(toggleKey(key));
   const toggle = (key: string) => {
@@ -106,6 +127,48 @@ export function SidebarTicketFolder(props: {
   ) =>
     (routeThreadKey !== null && threads.some((thread) => threadKeyOf(thread) === routeThreadKey)) ||
     (routeDraftId !== null && drafts.some((draft) => draft.draftId === routeDraftId));
+
+  const renderChild = (
+    thread: EnvironmentThreadShell,
+    state: OrchestratorChildState,
+    parentRow: string,
+  ) => {
+    const key = threadKeyOf(thread);
+    const active = key === routeThreadKey;
+    return (
+      <li key={`${parentRow}:${key}`} className="list-none ps-3">
+        <button
+          type="button"
+          data-sidebar-row={`${parentRow}:${key}`}
+          data-sidebar-parent={parentRow}
+          aria-current={active ? "page" : undefined}
+          onClick={() =>
+            void router.navigate({
+              to: "/$environmentId/$threadId",
+              params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
+            })
+          }
+          className={cn(
+            ROW_CLASS_NAME,
+            active
+              ? "bg-sidebar-row-active text-sidebar-foreground"
+              : state === "reported"
+                ? "text-sidebar-muted-foreground"
+                : "text-sidebar-foreground/85",
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn("size-1.5 shrink-0 rounded-full", CHILD_DOT_CLASS_NAME[state])}
+          />
+          <span className="min-w-0 flex-1 truncate">{orchestratorChildTitle(thread)}</span>
+          <span className="shrink-0 text-xs text-sidebar-muted-foreground">
+            {m(ORCHESTRATOR_CHILD_STATE_LABELS[state])}
+          </span>
+        </button>
+      </li>
+    );
+  };
 
   const drawn = new Set<string>();
   const renderTicket = (
@@ -239,6 +302,10 @@ export function SidebarTicketFolder(props: {
         const key = threadKeyOf(thread);
         if (drawn.has(key)) continue;
         drawn.add(key);
+        if (childKeys.has(key)) {
+          out.push(renderChild(thread, orchestratorChildState(thread), rowId));
+          continue;
+        }
         out.push(
           <li key={`${rowId}:${threadKeyOf(thread)}`} className="list-none ps-3">
             <ul>{props.renderThreadRow(thread)}</ul>
@@ -278,6 +345,48 @@ export function SidebarTicketFolder(props: {
       </button>
     </li>,
   );
+
+  if (grouped.delegated.length > 0) {
+    const delegatedRow = `${folderRow}:delegated`;
+    const expanded = isToggled("delegated") || holdsRoute(grouped.delegated);
+    const { rows: childRows, hidden } = orchestratorChildRows(
+      grouped.delegated,
+      isToggled("delegated-all"),
+    );
+    rows.push(
+      <li key="delegated" className="list-none ps-3">
+        <CollapsibleSectionHeader
+          data-sidebar-row={delegatedRow}
+          data-sidebar-parent={folderRow}
+          expanded={expanded}
+          onClick={() => toggle("delegated")}
+          accessory={<span className="font-normal tabular-nums">{grouped.delegated.length}</span>}
+        >
+          {gt`Started by the orchestrator`}
+        </CollapsibleSectionHeader>
+      </li>,
+    );
+    if (expanded) {
+      for (const { thread, state } of childRows) {
+        rows.push(renderChild(thread, state, delegatedRow));
+      }
+      if (hidden > 0 || isToggled("delegated-all")) {
+        rows.push(
+          <li key="delegated-more" className="list-none ps-3">
+            <button
+              type="button"
+              data-sidebar-row={`${delegatedRow}:more`}
+              data-sidebar-parent={delegatedRow}
+              onClick={() => toggle("delegated-all")}
+              className={cn(ROW_CLASS_NAME, "text-xs text-sidebar-muted-foreground")}
+            >
+              {hidden > 0 ? gt`Show ${{ count: hidden }} older` : gt`Show fewer`}
+            </button>
+          </li>,
+        );
+      }
+    }
+  }
 
   // tare: a project with nothing filed yet says where its first ticket goes.
   const hasTickets = grouped.columns.some(({ tickets }) => tickets.length > 0);

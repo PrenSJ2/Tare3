@@ -24602,6 +24602,8 @@
     " não tem um rastreador em que esta máquina possa criar tickets."
   ],
   "b4b06ce1d4464c35": ["Abrir ", ["ticket"]],
+  "050166cf05839b07": "Iniciadas pelo orquestrador",
+  "789ab3d2e226c7fa": ["Mostrar ", ["count"], " mais antigas"],
   "59332512081ff2c6": "Outras conversas",
   "f6756a5fc7ac0877": "Abrir ticket",
   "c2fa49b888764b6f": [
@@ -24620,6 +24622,11 @@
   "f9c16677b11cd682": "Em andamento",
   "9f44c3d4fdca3548": "Revisão",
   "680ad1f864a922f0": "Concluído",
+  "4de8ddcfb3964baf": "Orquestrador",
+  "77a9846b78ea35b4": "Precisa de você",
+  "ddc833031a8f577c": "Trabalhando",
+  "c9177adeb658ccc4": "Parada",
+  "9306d48024864e85": "Já relatou",
   "985cb9b4cadc73c1": "Open Needs you",
   "11f3b540d6c64070": "Needs you breadcrumb",
   "fe2af9eb2cd7b4f7": "Needs you",

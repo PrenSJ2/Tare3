@@ -23,6 +23,7 @@ export interface TareThread {
   readonly projectId?: string | undefined;
   readonly lineage?:
     | {
+        readonly parentThreadId?: string | null | undefined;
         readonly relationshipToParent: "fork" | "subagent" | null;
         readonly workflowStep?: boolean | undefined;
       }

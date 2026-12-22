@@ -225,8 +225,10 @@ interaction→`plan`.
 
 ## The orchestrator conversation
 
-A project's orchestrator is the thread tagged `orchestrator` (`TARE_ORCHESTRATOR_THREAD_TAG`): its
-general conversation, tied to no ticket. It plans and dispatches, and every piece of work runs in
+A project's orchestrator is the thread tagged `orchestrator` (`TARE_ORCHESTRATOR_THREAD_TAG`) that
+has no parent (`isTareOrchestratorThread`): its general conversation, tied to no ticket. The tag
+alone does not say, because conversations an orchestrator started used to be built with its tags;
+they are no orchestrators, and get neither the role nor the brief. It plans and dispatches, and every piece of work runs in
 its own conversation. Nothing of the Python is started for it. What it is told comes in two parts,
 split by how often each changes:
 

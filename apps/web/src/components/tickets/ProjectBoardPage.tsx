@@ -1,5 +1,5 @@
 import {
-  groupProjectTickets,
+  groupProjectBoard,
   TICKET_BOARD_COLUMNS,
   TICKET_COLUMN_LABELS,
   ticketStateBesideColumn,
@@ -7,7 +7,7 @@ import {
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { isListedThreadLineage, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { MessageSquarePlusIcon, PlusIcon, BotIcon } from "lucide-react";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
@@ -46,14 +46,13 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
   const listing = useTicketListing();
   const shells = useQuietThreadShells();
   const [creating, setCreating] = useState(false);
-  const grouped = groupProjectTickets({
+  const grouped = groupProjectBoard({
     entries: listing.entriesFor([projectRef]),
     threads: shells.filter(
       (thread) =>
         thread.environmentId === environmentId &&
         thread.projectId === projectId &&
-        thread.archivedAt === null &&
-        isListedThreadLineage(thread.lineage),
+        thread.archivedAt === null,
     ),
     columns: TICKET_BOARD_COLUMNS,
   });

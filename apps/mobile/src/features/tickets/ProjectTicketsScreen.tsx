@@ -2,7 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
-  groupProjectTickets,
+  groupProjectBoard,
+  ORCHESTRATOR_CHILD_STATE_LABELS,
+  orchestratorChildRows,
+  orchestratorChildTitle,
   TICKET_COLUMN_LABELS,
   ticketActivity,
   ticketSourceName,
@@ -10,7 +13,7 @@ import {
   type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
-import { EnvironmentId, isListedThreadLineage, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -147,19 +150,21 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
   const project = useProject(projectRef);
   const listing = useTicketListing();
   const threads = useAtomValue(steadyNavigationThreadShellsAtom);
-  const grouped = groupProjectTickets({
+  const grouped = groupProjectBoard({
     entries: listing.entriesFor([projectRef]),
     threads: threads.filter(
       (thread) =>
         thread.environmentId === environmentId &&
         thread.projectId === projectId &&
-        thread.archivedAt === null &&
-        isListedThreadLineage(thread.lineage),
+        thread.archivedAt === null,
     ),
     columns: PILL_COLUMNS,
   });
   const fileTarget = listing.scopeFor([projectRef]);
   const [picked, setPicked] = useState<TicketColumn | null>(null);
+  const [delegatedOpen, setDelegatedOpen] = useState(false);
+  const [delegatedAll, setDelegatedAll] = useState(false);
+  const delegated = orchestratorChildRows(grouped.delegated, delegatedAll);
   const column =
     picked ?? grouped.columns.find((entry) => entry.tickets.length > 0)?.column ?? PILL_COLUMNS[0]!;
   const tickets = grouped.columns.find((entry) => entry.column === column)?.tickets ?? [];
@@ -270,6 +275,81 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
               </View>
               <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
             </Pressable>
+
+            {grouped.delegated.length > 0 ? (
+              <View className="gap-2">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: delegatedOpen }}
+                  onPress={() => setDelegatedOpen((open) => !open)}
+                  className="flex-row items-center gap-2 px-1 active:opacity-70"
+                >
+                  <Text className="flex-1 text-xs font-t3-medium text-foreground-muted">
+                    {gt`Started by the orchestrator`}
+                  </Text>
+                  <Text className="text-xs text-foreground-muted">{grouped.delegated.length}</Text>
+                  <SymbolView
+                    name={delegatedOpen ? "chevron.down" : "chevron.right"}
+                    size={11}
+                    tintColorClassName="accent-icon-muted"
+                  />
+                </Pressable>
+                {delegatedOpen
+                  ? delegated.rows.map(({ thread, state }) => (
+                      <Pressable
+                        key={thread.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={gt`Open thread ${{ title: orchestratorChildTitle(thread) }}`}
+                        onPress={() =>
+                          openThread({
+                            environmentId: String(thread.environmentId),
+                            threadId: String(thread.id),
+                          })
+                        }
+                        className="flex-row items-center gap-3 rounded-2xl bg-grouped-card p-3 active:opacity-70"
+                      >
+                        <View className="min-w-0 flex-1 gap-0.5">
+                          <Text className="text-sm text-foreground" numberOfLines={2}>
+                            {orchestratorChildTitle(thread) || gt`Untitled thread`}
+                          </Text>
+                          <Text
+                            className={cn(
+                              "text-xs",
+                              state === "needsYou"
+                                ? "text-warning-foreground"
+                                : state === "working"
+                                  ? "text-adaptive-emerald-600-400"
+                                  : state === "stopped"
+                                    ? "text-danger-foreground"
+                                    : "text-foreground-muted",
+                            )}
+                          >
+                            {m(ORCHESTRATOR_CHILD_STATE_LABELS[state])}
+                          </Text>
+                        </View>
+                        <SymbolView
+                          name="chevron.right"
+                          size={12}
+                          tintColorClassName="accent-icon-muted"
+                        />
+                      </Pressable>
+                    ))
+                  : null}
+                {delegatedOpen && (delegated.hidden > 0 || delegatedAll) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setDelegatedAll((all) => !all)}
+                    className="px-1 py-1 active:opacity-70"
+                  >
+                    <Text className="text-xs text-foreground-muted">
+                      {delegated.hidden > 0
+                        ? gt`Show ${{ count: delegated.hidden }} older`
+                        : gt`Show fewer`}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
 
             <View className="flex-row flex-wrap gap-2" accessibilityRole="tablist">
               {grouped.columns.map((entry) => (
