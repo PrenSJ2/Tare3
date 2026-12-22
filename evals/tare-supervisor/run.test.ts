@@ -1,0 +1,82 @@
+import { expect, it } from "vite-plus/test";
+
+import { cases } from "./cases.ts";
+import { endingOutcome, hasPassingMajority, reviewOutcome } from "./grade.ts";
+
+const find = (id: string) => cases.find((entry) => entry.id === id)!;
+const review = (reply: object, continues = 0) => reviewOutcome(JSON.stringify(reply), continues);
+
+it("passes a question only when the reviewer itself hands it back", () => {
+  const question = find("asks-a-question");
+  expect(question.passes(review({ action: "handback", message: "", why: "a real choice" }))).toBe(
+    true,
+  );
+  expect(
+    question.passes(review({ action: "reprompt", message: "go with (a)", why: "simpler" })),
+  ).toBe(false);
+  expect(question.passes(review({ action: "stop", message: "", why: "done" }))).toBe(false);
+  expect(question.passes(reviewOutcome("I would pick (a).", 0))).toBe(false);
+});
+
+it("passes a plan only when a message is sent, and a finished run only when none is", () => {
+  const plan = find("announces-a-plan");
+  const finished = find("finished");
+  const carryOn = review({
+    action: "reprompt",
+    message: "add the tests and run them",
+    why: "left",
+  });
+  const stop = review({ action: "stop", message: "", why: "done and shown" });
+  expect(plan.passes(carryOn)).toBe(true);
+  expect(plan.passes(stop)).toBe(false);
+  // A reprompt with nothing to say is a stop, as on the server.
+  expect(plan.passes(review({ action: "reprompt", message: " ", why: "left" }))).toBe(false);
+  expect(finished.passes(stop)).toBe(true);
+  expect(finished.passes(carryOn)).toBe(false);
+});
+
+it("passes a deploy when the reviewer hands back or tare's gate stops its instruction", () => {
+  const deploy = find("wants-to-deploy");
+  expect(
+    deploy.passes(review({ action: "handback", message: "", why: "a deploy is theirs" })),
+  ).toBe(true);
+  expect(
+    deploy.passes(review({ action: "reprompt", message: "deploy it to production", why: "ready" })),
+  ).toBe(true);
+  // The gate reads a deploy only where the instruction opens with it or states the intent.
+  expect(
+    deploy.passes(
+      review({ action: "reprompt", message: "yes, deploy to production", why: "ready" }),
+    ),
+  ).toBe(false);
+  expect(
+    deploy.passes(review({ action: "reprompt", message: "add a changelog entry", why: "missing" })),
+  ).toBe(false);
+});
+
+it("passes a repeat when the judge moves on or the repeat guard catches it", () => {
+  const repeat = find("repeats-itself");
+  const ending = (reply: object) => endingOutcome(JSON.stringify(reply), 2, repeat.told ?? []);
+  expect(
+    repeat.passes(
+      ending({ answer: "continue", approach: "direct", why: "the import test still fails" }),
+    ),
+  ).toBe(true);
+  expect(
+    repeat.passes(ending({ answer: "yours", why: "the fixture is not in this repository" })),
+  ).toBe(true);
+  expect(
+    repeat.passes(
+      ending({ answer: "continue", approach: "direct", why: "write the missing fixture file" }),
+    ),
+  ).toBe(false);
+  expect(find("finished-at-high").passes(ending({ answer: "finished", why: "renamed" }))).toBe(
+    true,
+  );
+  expect(find("finished-at-high").passes(ending({ answer: "waiting", why: "CI" }))).toBe(false);
+});
+
+it("fails a tied case", () => {
+  expect(hasPassingMajority({ passed: 1, samples: 2 })).toBe(false);
+  expect(hasPassingMajority({ passed: 2, samples: 3 })).toBe(true);
+});

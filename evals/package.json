@@ -13,6 +13,7 @@
     "voice-cleanup": "node --env-file-if-exists=../.env voice-cleanup/run.ts",
     "test-signal": "node --env-file-if-exists=../.env test-signal/run.ts",
     "workflow-authoring": "node --env-file-if-exists=../.env workflow-authoring/run.ts",
+    "tare-supervisor": "node tare-supervisor/run.ts",
     "test": "vp test run --config ../vite.config.ts --dir ."
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@t3tools/contracts": "workspace:*",
     "@t3tools/provider-core": "workspace:*",
     "@t3tools/shared": "workspace:*",
+    "@t3tools/tare-supervisor": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

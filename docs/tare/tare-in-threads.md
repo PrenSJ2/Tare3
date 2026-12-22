@@ -60,17 +60,47 @@ tare's console does:
   not follow the dial. Its process gets `TARE_PANEL_SESSION` and `TARE_PANEL_SCOPE` blank, so even
   ones the server inherited can neither join it to the panel nor lend it a project's level, and it
   stays at `normal` (`followsAutonomyDial` in `apps/server/src/tare/TareThreads.ts`).
-- The UI control (web: the thread header; mobile: the thread title menu) shows the conversation's
-  effective level, which is `level_for(session)` in Python and `sessionAutonomy` in
+- The UI control (web: the thread header; mobile: the thread title menu; all three: "Set autonomy"
+  in the command palette) shows the conversation's effective level, which is `level_for(session)` in Python and `sessionAutonomy` in
   `packages/tare-library/src/autonomy.ts`. Setting it moves that project's dial and joins the
   conversation's session to the panel under the project, which is what the console's `set_autonomy`
   does without a project.
 - If a conversation sets its own level with `/autonomy`, that level wins until the next
   `SessionStart` clears it. The UI says so.
-- The control appears only when tare's autonomy hook is installed (`swarm-autonomy` among the
-  `Stop` hooks in `~/.claude/settings.json`), and only on Claude conversations the user started
-  (`tareAutonomyApplies`). Codex and other providers do not run Claude Code's hooks, and child
-  conversations stay at `normal`, so neither shows it.
+- The control appears where something carries the conversation on: Tare3's own supervisor (any
+  provider), or tare's autonomy hook among the `Stop` hooks in `~/.claude/settings.json` (Claude
+  only). Child conversations stay at `normal` and show none (`tareAutonomyApplies`).
+
+### Who carries a conversation on
+
+One of two things answers a stop, never both. `TareEngine.runs` decides per driver: Tare3's
+supervisor (`apps/server/src/tare/TareSupervisor.ts`) acts unless tare's Python `Stop` hook is
+registered for that conversation's Claude process, and then the hook does. Other providers run no
+Claude hooks, so the supervisor is the only way they are carried on.
+
+The supervisor runs the same rules as the Python (`packages/tare-supervisor`) and asks the same two
+prompts through tare's model: a reviewer at `medium`, the ending judge at `high`. What differs is
+how the conversation hears the answer. The hook blocks the stop; the supervisor sends the next
+message into the thread as `system`, under the header
+`[autonomy -- speaking for the developer while they are away]`, queued behind anything running so
+it never steers a run the developer started.
+
+- **What it leaves alone.** A run that did not complete (interrupted, failed, out of usage), a
+  thread waiting on an approval or a question, one with background work or subagents still running,
+  and any thread that does not follow the dial. Those stops are someone else's to answer.
+- **The count is in memory.** How many times in a row a thread was carried on is not written down,
+  so a server restart starts it at zero and the limit of 25 counts from there. A message the
+  developer types, an interrupt, or the dial at `normal` resets it.
+- **The record is tare's.** Every decision is one line in `<claude home>/swarm/supervisor.jsonl`,
+  in the Python's shape, under the session `t3:<thread id>`; `swarm autonomy` reads it. The control
+  shows the last of them (`tareAutonomy.decisions`), which is the only place a hand-back's reason
+  appears: nothing is posted into the thread when the supervisor lets it stop.
+- **`high` has no production screen**, as in the Python: the judge may send a thread on to push or
+  deploy. `medium` hands back any instruction that would reach production. While `high` carries a
+  Claude thread on, its Bash calls go through `inTabDenied`
+  (`contributors/autonomyGuard.ts`), which refuses an `rm -r` of the home folder or the disk.
+- **Agents may lower the dial, never raise it** (`tare_autonomy_set`), so a carried-on agent cannot
+  give itself more room.
 
 **Why the level is per project, not per conversation.** tare has two kinds of level. A session's
 own level (`levels[session]`, what `/autonomy` sets) is cleared on every `SessionStart`, and an own
