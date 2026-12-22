@@ -117,8 +117,12 @@ const together = (a: LintEntry, b: LintEntry) =>
 const projectsOf = (group: ReadonlyArray<LintEntry>) =>
   new Set(group.map((entry) => entry.project).filter(Boolean));
 
+// Every pair of entries is compared, so a few thousand rules is millions of pairs. The loop hands
+// the event loop back after this many, a few milliseconds' work, so the server keeps answering.
+const PAIRS_PER_SLICE = 20_000;
+
 /** `memlint.lint`. Entries with fewer than six words are left out: overlap there is chance. */
-export function lint(all: ReadonlyArray<LintEntry>): LintReport {
+export const lint = Effect.fn("TareMemory.lintEntries")(function* (all: ReadonlyArray<LintEntry>) {
   const entries = all
     .map((entry) => ({ entry, words: words(entry.text) }))
     .filter(({ words: w }) => w.size >= MIN_WORDS)
@@ -138,7 +142,13 @@ export function lint(all: ReadonlyArray<LintEntry>): LintReport {
     return i;
   };
   const conflicts: Array<{ score: number; pair: readonly [LintEntry, LintEntry] }> = [];
-  entries.forEach((a, i) => {
+  let compared = 0;
+  for (const [i, a] of entries.entries()) {
+    compared += entries.length - i - 1;
+    if (compared >= PAIRS_PER_SLICE) {
+      compared = 0;
+      yield* Effect.yieldNow;
+    }
     for (let j = i + 1; j < entries.length; j++) {
       const b = entries[j]!;
       // One file's lines are its author's own context.
@@ -156,7 +166,7 @@ export function lint(all: ReadonlyArray<LintEntry>): LintReport {
         parent[find(i)] = find(j);
       }
     }
-  });
+  }
   const groups = new Map<number, LintEntry[]>();
   entries.forEach(({ entry }, i) => {
     const root = find(i);
@@ -181,8 +191,8 @@ export function lint(all: ReadonlyArray<LintEntry>): LintReport {
       .toSorted((a, b) => b.score - a.score)
       .slice(0, MAX_CONFLICTS)
       .map(({ pair }) => pair),
-  };
-}
+  } satisfies LintReport;
+});
 
 /**
  * What `memlint.propose_promotions` files for one repeated rule. The Python takes the three
