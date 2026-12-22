@@ -8,6 +8,8 @@
       "skills/badyaml/SKILL.md": "---\nname: badyaml\ndescription: Use when: things break\n---\n",
       "skills/notmap/SKILL.md": "---\n- one\n- two\n---\n",
       "skills/yamltypes/SKILL.md": "---\nname: yes\ndescription: >\n  Folded text\n  continues here.\nmodel: opus\n---\n",
+      "skills/folded-last/SKILL.md": "---\nname: folded-last\ndescription: >\n  A folded description that\n  ends the frontmatter.\n---\n\nBody.\n",
+      "skills/literal-last/SKILL.md": "---\nname: literal-last\ndescription: |\n  Line one.\n  Line two.\n\n---\n",
       "skills/quoted/SKILL.md": "---\nname: \"it's quoted\"\ndescription: 'Reviews Rust code for performance: lifetimes, allocations.'\n---\n",
       "skills/README.txt": "Not a skill.\n",
       "tools/find-skills/SKILL.md": "---\nname: find-skills\ndescription: Finds skills that are not installed yet.\n---\n\nBody.\n",
@@ -179,7 +181,7 @@
     },
     "scanned": {
       "vaulted": 3,
-      "user": 18,
+      "user": 20,
       "agents": 5,
       "plugin": 3
     },
@@ -195,9 +197,9 @@
     "tagged": {
       "tagged": 5,
       "cached": 0,
-      "failed": 12
+      "failed": 14
     },
-    "indexed": 29,
+    "indexed": 31,
     "nodes": [
       {
         "id": "skill:lost",
@@ -389,6 +391,27 @@
         "parse_error": "dangling symlink"
       },
       {
+        "id": "skill:folded-last",
+        "kind": "skill",
+        "name": "folded-last",
+        "path": "<home>/skills/folded-last/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "A folded description that ends the frontmatter.",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 15,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
+      },
+      {
         "id": "skill:find-skills",
         "kind": "skill",
         "name": "find-skills",
@@ -429,6 +452,27 @@
         "tag_source": null,
         "content_hash": null,
         "parse_error": "duplicate name 'find-skills'; disambiguated from 'skill:find-skills'"
+      },
+      {
+        "id": "skill:literal-last",
+        "kind": "skill",
+        "name": "literal-last",
+        "path": "<home>/skills/literal-last/SKILL.md",
+        "origin": "user-authored",
+        "provider_plugin": null,
+        "marketplace": null,
+        "upstream_ref": null,
+        "update_command": null,
+        "desc_raw": "Line one.\nLine two.\n",
+        "purpose_line": "",
+        "when_to_use": "",
+        "tags": "",
+        "est_tokens": 8,
+        "bucket": null,
+        "state": "live",
+        "tag_source": null,
+        "content_hash": null,
+        "parse_error": null
       },
       {
         "id": "skill:loop-a",
@@ -983,7 +1027,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
-            "score": 13.573523164974098,
+            "score": 13.727924491073859,
             "chains": [
               "plugin:plug@mkt --(provided-by)--> alpha",
               "code-reviewer --(routes-to)--> alpha",
@@ -998,7 +1042,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 0,
-            "score": 6.064316783013633,
+            "score": 6.0797147112672505,
             "chains": []
           },
           {
@@ -1009,7 +1053,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 0,
-            "score": 2.537327804813208,
+            "score": 2.6167802261385846,
             "chains": []
           },
           {
@@ -1020,7 +1064,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 0,
-            "score": 1.8354644333396044,
+            "score": 1.6671193299557847,
             "chains": []
           },
           {
@@ -1031,7 +1075,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 0,
-            "score": 1.631654087837951,
+            "score": 1.4825454041392512,
             "chains": []
           }
         ]
@@ -1047,7 +1091,7 @@
             "purposeLine": "Optimizes Unity builds.",
             "whenToUse": "When a Unity game build is slow.",
             "invocations": 1,
-            "score": 10.70116009954655,
+            "score": 10.986530419415873,
             "chains": []
           },
           {
@@ -1058,7 +1102,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 3.9703534233988917,
+            "score": 4.095206995926175,
             "chains": []
           }
         ]
@@ -1074,7 +1118,7 @@
             "purposeLine": "",
             "whenToUse": "",
             "invocations": 1,
-            "score": 13.384428774207377,
+            "score": 13.785574508016147,
             "chains": ["code-reviewer --(routes-to)--> alpha"]
           },
           {
@@ -1085,7 +1129,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 12.863661953614564,
+            "score": 13.254498455525022,
             "chains": []
           },
           {
@@ -1096,7 +1140,7 @@
             "purposeLine": "Deploys a site with SST.",
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
-            "score": 1.9646830927426275,
+            "score": 2.029839781869105,
             "chains": [
               "plugin:plug@mkt --(provided-by)--> alpha",
               "code-reviewer --(routes-to)--> alpha",
@@ -1111,7 +1155,7 @@
             "purposeLine": "Optimizes Unity builds.",
             "whenToUse": "When a Unity game build is slow.",
             "invocations": 1,
-            "score": 1.885681920086934,
+            "score": 1.9476095424576763,
             "chains": []
           }
         ]
@@ -1127,7 +1171,7 @@
             "purposeLine": "Reviews Rust performance.",
             "whenToUse": "On Rust code review for performance.",
             "invocations": 1,
-            "score": 4.875301900603737,
+            "score": 4.998110700265474,
             "chains": []
           }
         ]

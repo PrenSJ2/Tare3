@@ -43,7 +43,8 @@ export function parse(text: string): Parsed {
   });
   if (closing === -1) return failed("frontmatter block is not closed");
 
-  const document = Yaml.parseDocument(lines.slice(1, closing).join("\n"), {
+  const source = lines.slice(1, closing).join("\n");
+  const document = Yaml.parseDocument(source, {
     version: "1.1",
     uniqueKeys: false,
     logLevel: "silent",
@@ -61,13 +62,30 @@ export function parse(text: string): Parsed {
     return failed("frontmatter is not a mapping");
   }
   const { name, description } = data as Record<string, unknown>;
+  const field = (key: string, value: unknown) =>
+    typeof value === "string"
+      ? value.slice(0, value.length - unwrittenBreak(document, key, source))
+      : "";
   return {
-    frontmatter: {
-      name: typeof name === "string" ? name : "",
-      description: typeof description === "string" ? description : "",
-    },
+    frontmatter: { name: field("name", name), description: field("description", description) },
     error: null,
   };
+}
+
+/**
+ * A `>` or `|` block that ends the frontmatter has no line break after it, the closing `---`
+ * being cut off first. PyYAML keeps only a break that is written; `yaml` adds one regardless.
+ */
+function unwrittenBreak(document: Yaml.Document, key: string, source: string) {
+  const node = Yaml.isMap(document.contents) ? document.contents.get(key, true) : undefined;
+  return Yaml.isScalar(node) &&
+    (node.type === "BLOCK_FOLDED" || node.type === "BLOCK_LITERAL") &&
+    node.range?.[1] === source.length &&
+    !source.endsWith("\n") &&
+    typeof node.value === "string" &&
+    node.value.endsWith("\n")
+    ? 1
+    : 0;
 }
 
 /** `paths.est_tokens`: Python's `len` counts code points, not UTF-16 units. */

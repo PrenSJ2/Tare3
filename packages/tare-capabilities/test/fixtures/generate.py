@@ -40,6 +40,8 @@ FILES = {
     "skills/badyaml/SKILL.md": "---\nname: badyaml\ndescription: Use when: things break\n---\n",
     "skills/notmap/SKILL.md": "---\n- one\n- two\n---\n",
     "skills/yamltypes/SKILL.md": "---\nname: yes\ndescription: >\n  Folded text\n  continues here.\nmodel: opus\n---\n",
+    "skills/folded-last/SKILL.md": "---\nname: folded-last\ndescription: >\n  A folded description that\n  ends the frontmatter.\n---\n\nBody.\n",
+    "skills/literal-last/SKILL.md": "---\nname: literal-last\ndescription: |\n  Line one.\n  Line two.\n\n---\n",
     "skills/quoted/SKILL.md": "---\nname: \"it's quoted\"\ndescription: 'Reviews Rust code for performance: lifetimes, allocations.'\n---\n",
     "skills/README.txt": "Not a skill.\n",
     "tools/find-skills/SKILL.md": skill("find-skills", "Finds skills that are not installed yet."),
