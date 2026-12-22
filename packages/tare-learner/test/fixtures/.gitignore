@@ -1,0 +1,2 @@
+# The root ignores *.log; the Python tare's learn.log is a fixture the tests compare.
+!*.log
