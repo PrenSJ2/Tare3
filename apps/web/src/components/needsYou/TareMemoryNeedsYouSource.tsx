@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
+import { tareStaleNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-memory";
 import { useNavigate } from "@tanstack/react-router";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { part, plural, useGT } from "gt-react";
@@ -8,10 +9,12 @@ import { useEffect } from "react";
 import { registerNeedsYouDecisionSource } from "~/state/needsYou";
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
+import { tareMemoryEnvironment } from "~/state/tareMemory";
 
 /**
- * tare's `tare memory: …` line in Needs you's "To decide": the proposals waiting and the entries
- * due for review, each opening the Library on what needs a look. Mounted with the badge.
+ * tare's `tare memory: …` line in Needs you's "To decide": the proposals waiting, the entries due
+ * for review and the ones whose files have changed, each opening the Library on them. Mounted
+ * with the badge.
  */
 export function TareMemoryNeedsYouSource() {
   const gt = useGT();
@@ -21,8 +24,9 @@ export function TareMemoryNeedsYouSource() {
   useEffect(() => {
     if (environmentId === null) return;
     const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
-    const decisionsAtom = Atom.make((get) =>
-      tareMemoryNeedsYouDecisions({
+    const stale = tareMemoryEnvironment.stale({ environmentId, input: {} });
+    const decisionsAtom = Atom.make((get) => [
+      ...tareMemoryNeedsYouDecisions({
         // Each waiting proposal has its own row (TareProposalDecisions); this source adds only
         // what is due for review, so proposals are not counted twice.
         attention: dueOnly(AsyncResult.getOrElse(get(attention), () => null)),
@@ -49,7 +53,24 @@ export function TareMemoryNeedsYouSource() {
             search: { env: environmentId, filter: "needs-a-look" },
           }),
       }),
-    );
+      ...tareStaleNeedsYouDecisions({
+        stale: AsyncResult.getOrElse(get(stale), () => null)?.entries ?? null,
+        text: (count) =>
+          gt`${plural(
+            { count },
+            {
+              one: part`${{ count }} saved memory may be out of date`,
+              other: part`${{ count }} saved memories may be out of date`,
+            },
+          )}`,
+        openLabel: gt({ context: "button, opens memory in the Library" })`Review`,
+        open: () =>
+          navigate({
+            to: "/library/memory",
+            search: { env: environmentId, filter: "out-of-date" },
+          }),
+      }),
+    ]);
     return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });
   }, [environmentId, gt, navigate]);
   return null;

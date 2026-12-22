@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import * as Receipts from "./receipts.ts";
+import * as TareLibrary from "./TareLibrary.ts";
 import type * as TareMemory from "./TareMemory.ts";
 import { type LintRef, memoryAt, pythonHome, run, shopRepository, walk } from "./testing.ts";
 
@@ -242,7 +243,14 @@ describe("TareMemory recall", () => {
             `${query} in ${project}`,
           ).toEqual(results.map(({ name, in_scope }) => ({ name, in_scope })));
           found.forEach((r, index) => expect(r.score).toBeCloseTo(results[index]!.score, 12));
+          const rest = yield* memory.recall(query, { project, offset: 1 });
+          expect(rest.slice(0, results.length - 1).map((r) => r.name)).toEqual(
+            results.slice(1).map((r) => r.name),
+          );
         }
+        // Search made tare.db, but it holds no use table: skill use is still unknown.
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        expect((yield* library.listSkills).indexed).toBe(false);
         yield* fs.remove(path.join(home, "brain", "findings", "old-cache-lived-in-redis.md"));
         expect(yield* memory.recall("redis", { project: "shop" })).toEqual([]);
       }),
@@ -339,6 +347,7 @@ describe("TareMemory lint", () => {
         expect(filed.map((id) => id.slice(0, 8))).toEqual(python.filed);
         expect((yield* fs.readFileString(journal)).slice(was.length)).toBe(python.journal);
         expect(yield* memory.proposePromotions(yield* memory.lint)).toEqual(python.again);
+        expect(yield* memory.promote(["no such repeat"])).toEqual([]);
       }),
     ),
   );

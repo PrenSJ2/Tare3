@@ -130,6 +130,8 @@ import * as HtmlHandlers from "./toolkits/html/handlers.ts";
 import * as TareLearningHandlers from "./toolkits/tareLearning/handlers.ts";
 import { TareLearningToolkit } from "./toolkits/tareLearning/tools.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
+import * as TareMemoryHandlers from "./toolkits/tareMemory/handlers.ts";
+import { TareMemoryToolkit } from "./toolkits/tareMemory/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
 import { MCP_HTTP_PATH } from "../httpCors.ts";
@@ -1764,6 +1766,7 @@ export const layerTools = Layer.mergeAll(
   layerHtmlToolkit,
   servedToolkitRegistration(TareLearningToolkit, TareLearningHandlers.layer),
   layerMessageToolkit,
+  servedToolkitRegistration(TareMemoryToolkit, TareMemoryHandlers.layer),
 );
 
 const enabledWhenFallbackClient = {

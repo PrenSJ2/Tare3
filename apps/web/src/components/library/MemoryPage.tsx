@@ -1,8 +1,5 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
-  filterTareMemoryRows,
-  tareMemoryFilterFromKey,
-  tareMemoryFilterKey,
   tareMemoryNeedsALook,
   tareMemoryProjects,
   tareMemoryRowState,
@@ -10,13 +7,27 @@ import {
   type TareMemoryRow,
   type TareMemoryState,
 } from "@t3tools/client-runtime/state/tare-library";
+import {
+  searchTareMemoryRows,
+  tareMemoryCanForget,
+  tareMemoryRecallInput,
+  tareMemoryStaleByName,
+  tareMemoryViewFromKey,
+  tareMemoryViewKey,
+} from "@t3tools/client-runtime/state/tare-memory";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EditorId, EnvironmentId, TareMemoryEntry, TareProposal } from "@t3tools/contracts";
+import type {
+  EditorId,
+  EnvironmentId,
+  TareMemoryEntry,
+  TareMemoryStaleEntry,
+  TareProposal,
+} from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BrainIcon } from "lucide-react";
 import { AsyncResult } from "effect/reactivity";
@@ -44,8 +55,11 @@ import {
 import { Textarea } from "~/components/ui/textarea";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
+import { ensureLocalApi } from "~/localApi";
+import { useDebouncedValue } from "~/state/queries";
 import { formatEnvironmentQueryError } from "~/state/query";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
+import { tareMemoryEnvironment } from "~/state/tareMemory";
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { formatLibraryDay } from "./libraryFormat";
@@ -56,6 +70,11 @@ import {
   type LibraryChip,
 } from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
+import { MemoryRepeatsDialog } from "./MemoryRepeatsDialog";
+import { RememberDialog } from "./RememberDialog";
+
+/** Long enough that a search is sent for a word, not for each letter of it. */
+const RECALL_DEBOUNCE_MS = 250;
 
 export function MemoryPage() {
   const search = useSearch({ from: "/_chat/library/memory" });
@@ -133,8 +152,20 @@ function MemoryLibrary({
   const result = useAtomValue(query);
   const list = AsyncResult.getOrElse(result, () => null);
   const rows = list ? tareMemoryRows(list) : [];
-  const filter = tareMemoryFilterFromKey(search.filter);
-  const shown = filterTareMemoryRows(rows, filter, search.q ?? "");
+  const view = tareMemoryViewFromKey(search.filter);
+  const stale = tareMemoryStaleByName(
+    AsyncResult.getOrElse(
+      useAtomValue(tareMemoryEnvironment.stale({ environmentId, input: {} })),
+      () => null,
+    )?.entries ?? null,
+  );
+  const settledQuery = useDebouncedValue(search.q, RECALL_DEBOUNCE_MS);
+  const recalled = useAtomValue(
+    tareMemoryEnvironment.recalled(environmentId, tareMemoryRecallInput(settledQuery, view)),
+  );
+  const shown = searchTareMemoryRows({ rows, view, query: search.q ?? "", stale, recalled });
+  const canRemember = useAtomValue(tareMemoryEnvironment.remember.permissionAtom(environmentId));
+  const projects = tareMemoryProjects(rows);
   const selected = shown.find((row) => row.key === search.item) ?? shown[0] ?? null;
   const needsALook = rows.filter(tareMemoryNeedsALook).length;
   const chips: LibraryChip[] = [
@@ -147,13 +178,26 @@ function MemoryLibrary({
         </T>
       ),
     },
-    ...tareMemoryProjects(rows)
-      .slice(0, 6)
-      .map((project) => ({ key: `project:${project}`, label: project })),
+    ...projects.slice(0, 6).map((project) => ({ key: `project:${project}`, label: project })),
     {
       key: "everywhere",
       label: <T context="filter chip, entries for every project">Everywhere</T>,
     },
+    {
+      key: "out-of-date",
+      label:
+        stale.size > 0 ? (
+          <T context="filter chip, entries whose files have changed since they were saved">
+            Out of date <Var>{stale.size}</Var>
+          </T>
+        ) : (
+          <T context="filter chip, entries whose files have changed since they were saved">
+            Out of date
+          </T>
+        ),
+    },
+    { key: "due", label: <T context="filter chip, entries due for review">Due</T> },
+    { key: "archived", label: <T context="filter chip, archived entries">Archived</T> },
   ];
   const table =
     list === null ? (
@@ -182,6 +226,7 @@ function MemoryLibrary({
     ) : (
       <MemoryTable
         rows={shown}
+        stale={stale}
         selectedKey={selected?.key ?? null}
         onSelect={(key) => onSearchChange({ item: key })}
       />
@@ -193,9 +238,45 @@ function MemoryLibrary({
       environmentId={environmentId}
       environments={environments}
       chips={chips}
-      filter={tareMemoryFilterKey(filter)}
+      filter={tareMemoryViewKey(view)}
       onSearchChange={onSearchChange}
-      table={table}
+      actions={
+        <>
+          <Button size="sm" variant="outline" onClick={() => onSearchChange({ open: "repeats" })}>
+            <T>Check for repeats</T>
+          </Button>
+          {canRemember ? (
+            <Button size="sm" onClick={() => onSearchChange({ open: "remember" })}>
+              <T context="button, opens the form that saves a preference">Remember…</T>
+            </Button>
+          ) : null}
+        </>
+      }
+      table={
+        <>
+          {table}
+          {search.open === "remember" && canRemember ? (
+            <RememberDialog
+              environmentId={environmentId}
+              projects={projects}
+              onClose={() => onSearchChange({ open: undefined })}
+              onSaved={(name) =>
+                onSearchChange({
+                  open: undefined,
+                  filter: undefined,
+                  q: undefined,
+                  item: `entry:${name}`,
+                })
+              }
+            />
+          ) : search.open === "repeats" ? (
+            <MemoryRepeatsDialog
+              environmentId={environmentId}
+              onClose={() => onSearchChange({ open: undefined })}
+            />
+          ) : null}
+        </>
+      }
       detail={
         selected === null ? null : selected.kind === "entry" ? (
           <EntryDetail
@@ -204,6 +285,8 @@ function MemoryLibrary({
             availableEditors={availableEditors}
             entry={selected.entry}
             state={tareMemoryRowState(selected)}
+            stale={stale.get(selected.entry.name) ?? null}
+            canForget={tareMemoryCanForget(selected)}
           />
         ) : (
           <ProposalDetail
@@ -297,10 +380,12 @@ function StateBadge({
 
 function MemoryTable({
   rows,
+  stale,
   selectedKey,
   onSelect,
 }: {
   readonly rows: ReadonlyArray<TareMemoryRow>;
+  readonly stale: ReadonlyMap<string, TareMemoryStaleEntry>;
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
 }) {
@@ -389,10 +474,16 @@ function MemoryTable({
                 </span>
               </TableCell>
               <TableCell>
-                <StateBadge
-                  state={tareMemoryRowState(row)}
-                  {...(entry ? { reviewBy: entry.reviewBy } : {})}
-                />
+                {entry && stale.has(entry.name) && tareMemoryRowState(row) === "active" ? (
+                  <Badge variant="warning">
+                    <T context="memory state, its files changed since it was saved">out of date</T>
+                  </Badge>
+                ) : (
+                  <StateBadge
+                    state={tareMemoryRowState(row)}
+                    {...(entry ? { reviewBy: entry.reviewBy } : {})}
+                  />
+                )}
               </TableCell>
             </TableRow>
           );
@@ -496,18 +587,24 @@ function EntryDetail({
   availableEditors,
   entry,
   state,
+  stale,
+  canForget,
 }: {
   readonly environmentId: EnvironmentId;
   readonly availableEditors: readonly EditorId[];
   readonly entry: TareMemoryEntry;
   readonly state: TareMemoryState;
+  /** The files it rests on that have changed since it was saved, when any have. */
+  readonly stale: TareMemoryStaleEntry | null;
+  readonly canForget: boolean;
 }) {
   const gt = useGT();
   const m = useMessages();
   const where = useWhere();
   const [archiving, setArchiving] = useState(false);
-  const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
-  const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const confirm = useAtomCommand(tareMemoryEnvironment.confirm);
+  const archive = useAtomCommand(tareMemoryEnvironment.archive);
+  const forget = useAtomCommand(tareMemoryEnvironment.forget);
   const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
   const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
@@ -543,6 +640,14 @@ function EntryDetail({
       ) : null}
       {entry.supersededBy ? (
         <DetailSection title={<T>Replaced by</T>}>{entry.supersededBy}</DetailSection>
+      ) : null}
+      {stale ? (
+        <DetailSection title={<T>Changed since it was saved</T>}>
+          <span className="text-warning-foreground">{stale.changed.join(", ")}</span>
+          <p className="text-xs text-muted-foreground">
+            <T>If it still holds, say so. If not, archive it.</T>
+          </p>
+        </DetailSection>
       ) : null}
       <DetailSection title={<T>Where it applies</T>}>
         {entry.appliesWhen.length > 0 ? (
@@ -635,6 +740,24 @@ function EntryDetail({
               <T context="verb">Archive</T>
             </Button>
           )}
+          {canForget ? (
+            <Button
+              size="sm"
+              variant="destructive-outline"
+              disabled={!canDecide}
+              onClick={async () => {
+                const confirmed = await ensureLocalApi().dialogs.confirm(
+                  gt`Forget this preference? Its file is deleted, and that cannot be undone.`,
+                  { variant: "destructive" },
+                );
+                if (confirmed) {
+                  decided(await forget({ environmentId, input: { name: entry.name } }));
+                }
+              }}
+            >
+              <T context="verb, delete a saved preference">Forget</T>
+            </Button>
+          ) : null}
         </div>
       )}
     </div>

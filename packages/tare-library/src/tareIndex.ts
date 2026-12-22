@@ -60,8 +60,11 @@ function measurePrecision(rows: ReadonlyArray<EventRow>) {
   return out;
 }
 
-/** Use counts from tare's index (`tare.db`), opened read-only. Absent tables read as empty. */
-export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> {
+/**
+ * Use counts from tare's index (`tare.db`), opened read-only; null when it holds neither use
+ * table. Memory search keeps its own tables in the same file, so the file alone says nothing.
+ */
+export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> | null {
   const db = new NodeSqlite.DatabaseSync(dbPath, { readOnly: true, allowExtension: false });
   try {
     const tables = new Set(
@@ -70,6 +73,7 @@ export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> {
         .all()
         .map((row) => String(row.name)),
     );
+    if (!tables.has("usage") && !tables.has("events")) return null;
     const usage = tables.has("usage")
       ? db.prepare("SELECT node_id, invocations, last_used FROM usage").all()
       : [];

@@ -23,6 +23,10 @@
       "types": "./src/injection.ts",
       "import": "./src/injection.ts"
     },
+    "./memlint": {
+      "types": "./src/memlint.ts",
+      "import": "./src/memlint.ts"
+    },
     "./orchestratorBrief": {
       "types": "./src/orchestratorBrief.ts",
       "import": "./src/orchestratorBrief.ts"

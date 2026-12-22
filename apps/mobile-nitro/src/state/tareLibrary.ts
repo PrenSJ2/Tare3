@@ -1,5 +1,6 @@
 import { createTareCapabilitiesEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-capabilities";
 import { createTareLibraryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-library";
+import { createTareMemoryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-memory";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
@@ -9,6 +10,11 @@ import { environmentPresentations } from "./environments.ts";
 export const tareLibraryEnvironment = createTareLibraryEnvironmentAtoms(connectionAtomRuntime);
 
 export const tareCapabilitiesEnvironment = createTareCapabilitiesEnvironmentAtoms(
+  connectionAtomRuntime,
+  tareLibraryEnvironment,
+);
+
+export const tareMemoryEnvironment = createTareMemoryEnvironmentAtoms(
   connectionAtomRuntime,
   tareLibraryEnvironment,
 );

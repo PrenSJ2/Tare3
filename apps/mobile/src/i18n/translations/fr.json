@@ -11842,6 +11842,8 @@
   "c68bd27284c78ed2": "Activer projets et tickets d’abord",
   "fce679c6487f1cf4": "Projets et tickets d’abord",
   "f15f47075f96886d": "Bibliothèque",
+  "926cd2a9f18c0e54": "Rechercher dans la mémoire",
+  "9e86ff8d356e2eaf": "Mémoriser…",
   "f101ed3586e8039c": "Fermer la palette de commandes",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
   "dbc0288da29ce1d4": "Recherche dans les messages…",
@@ -11867,6 +11869,8 @@
   "82f8ecf4f9d0c262": "Pourquoi il a été archivé",
   "ec3edfda7b3ad7af": "Ce qui a été constaté",
   "3fc4a62fe3b1396b": "Remplacé par",
+  "8994f19ef65a2ac1": "Modifié depuis l'enregistrement",
+  "f8b520c2adac28fb": "Si c'est toujours vrai, confirmez-le. Sinon, archivez-le.",
   "f1e91fd7d120dd3e": "S'applique",
   "dee0ba3b7665f5ff": ["Quand un prompt mentionne ", ["terms"]],
   "c8bb99201be23a8c": ["Partout où ", ["tools"], " sont utilisés"],
@@ -11890,6 +11894,9 @@
   "d68f43f7f1e108e3": "Pourquoi ce n'est plus vrai",
   "38cff4f1fa314e4a": "Restaurer",
   "747ec79bfe72d565": "Toujours vrai",
+  "ff1daadb79f56dc5": "Oublier",
+  "4524350a30b7e6c8": "Oublier cette préférence ?",
+  "90d001f7db60a35c": "Son fichier est supprimé, et c'est irréversible.",
   "1d659b3b6585bcab": ["Modifier sur ", ["machine"]],
   "6a41a8535aba6dd3": "Archiver",
   "05c29d15bcf65424": ["Conteste ", ["target"]],
@@ -11912,12 +11919,23 @@
   "5a92111be71fa580": "Modifier",
   "fcb33cf051a3c7c7": "Rejeter",
   "8397cdadf18dff69": "Mémoire",
+  "36cf332db1884060": "Mémoriser",
+  "d8df79ed95f407ec": "Chercher les répétitions",
   "722685d752fae307": "Lecture de la mémoire de tare…",
   "2ac358df19c5a784": "Impossible de lire la mémoire de tare",
   "fba08410289a1999": "Ceci n'est plus en mémoire",
   "aeef2793ef581c77": "Il a été tranché ou supprimé depuis la lecture de la liste.",
+  "32dedba8b1e1851e": "Dites ce qu'il faut mémoriser.",
+  "6433fc6079e42680": "Ajoutez au moins un mot qui dit quand cela s'applique.",
+  "392799dbcc2c6180": "Un choix que toutes les conversations suivantes doivent respecter. Il est placé devant un prompt qui mentionne l'un de ses mots.",
+  "d4c6ace169e61dc9": "Ce qu'il faut mémoriser",
+  "ae5122172c22aa08": "Utiliser uv pour Python, jamais pip.",
+  "b680e16cea28a2cf": "Quand un prompt mentionne",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "cce42b91a76eeadb": "Seulement dans le projet (facultatif)",
   "6e8103ce3148ef88": "tare n'a gardé aucune citation pour celui-ci.",
   "6d68eb92988afd54": "Cette connexion peut lire la mémoire de tare, mais pas décider.",
+  "1376db9e9306148f": "Proposer",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "À revoir",
   "a069b8e067b76254": "En attente de vous",
@@ -11929,6 +11947,13 @@
   "ac99c1e85bc673a3": "Les plus utilisés",
   "93542083e4574d64": "Prêts à l'emploi",
   "9478a45786113a6e": "Rangés",
+  "7efda9bd40c7ceed": "Tout",
+  "3c96191aa1031e9b": "Obsolètes",
+  "c9535d0940be805c": "À revoir",
+  "a05b4fb080a9bae4": "Archivées",
+  "3baf87ebbdc2ca10": "Mémoriser…",
+  "4e4e43e162b49612": "Rien ici",
+  "3a02c8128fe020a9": "Aucune entrée enregistrée ne correspond à ce filtre.",
   "7eb65315994962c1": "Rien en mémoire pour l'instant",
   "c14850edff407a8d": "Ce que tare apprend de vos sessions, et ce qu'il propose de garder, apparaît ici.",
   "2fd8f7b2b667030c": "Aucun résultat",
@@ -13777,6 +13802,19 @@
   "e221492ee6826dbe": "jamais",
   "e525238d97a31d35": "Examiner",
   "13d3fca9c92aad0f": "Partout",
+  "68d4307d65007f49": "Mémoriser",
+  "64cf9a1ba0c75a70": "Proposer",
+  "eb4f64b51ec2bc5e": "Proposée",
+  "6cac230abc8c3b46": "Déjà enregistrée ou en attente",
+  "63c99807f9859716": [["count"], " autres non affichés."],
+  "35d25bd97becb638": "Lecture de toutes les règles…",
+  "fe9be7c38b066c8b": "Impossible de chercher les répétitions",
+  "a2bccdb61cb5d86d": "Rien n'est répété",
+  "5ae9750cc17eeb04": "Aucune règle n'est répétée d'un projet à l'autre, et aucune ne se contredit.",
+  "e20860533d5408bf": "Des règles écrites à plusieurs endroits : la mémoire de tare, la mémoire propre à Claude et vos fichiers CLAUDE.md. Rien ici ne modifie un fichier.",
+  "f4022a28b25d55d5": "Dit dans plusieurs projets, et nulle part pour tous",
+  "cb1478b8fd2848a9": "Dit deux fois au même endroit",
+  "ae469a515b4a2fec": "Sur le même sujet, et l'une dit de ne pas le faire",
   "5a8c3e0f1c53f321": "Partout où ses outils sont utilisés",
   "78fe01805ad3aaa1": "Un projet",
   "7097c7d210167d35": ["en retard depuis le ", ["day"]],
@@ -13811,6 +13849,9 @@
     ]
   ],
   "80169c6962cf6fec": "non utilisé",
+  "db1c97e0815b2093": "Mémoire de Claude, écrite par tare",
+  "6ab79c635c623b4f": "Mémoire de Claude",
+  "56aa4b92a724af07": "tous les projets",
   "bd3eb121e41826a9": "Les brouillons n’ont pas pu être chargés.",
   "cfabf3f8789b1423": ["Impossible de déplacer le ticket vers ", ["state"]],
   "2fb50136186574af": "Tri",
@@ -15037,6 +15078,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A cherché dans la mémoire ", ["count"], " fois"],
+        "other": ["A cherché dans la mémoire ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de chercher dans la mémoire ", ["count"], " fois"],
+        "other": ["A tenté de chercher dans la mémoire ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A proposé ", ["count"], " souvenir"],
+        "other": ["A proposé ", ["count"], " souvenirs"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de proposer ", ["count"], " souvenir"],
+        "other": ["A tenté de proposer ", ["count"], " souvenirs"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -15263,6 +15344,16 @@
     ]
   ],
   "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " souvenir enregistré est peut-être obsolète"],
+        "other": [["count"], " souvenirs enregistrés sont peut-être obsolètes"]
+      }
+    ]
+  ],
   "696dfecf42a87f56": "En attente de votre part. Ouvrez la conversation sur votre téléphone pour voir ce dont elle a besoin.",
   "95ffbc960864f5e4": "L’agent s’est arrêté avant votre réponse. Ouvrez la conversation pour continuer.",
   "d7647cf424d66095": "Ouvrez la conversation sur votre téléphone pour répondre.",

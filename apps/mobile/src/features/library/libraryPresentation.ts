@@ -21,6 +21,11 @@ export type LibraryMemoryParams = {
   readonly item: string;
 };
 
+/** A Library page that is about one machine's memory as a whole. */
+export type LibraryEnvironmentParams = {
+  readonly environmentId: string;
+};
+
 export type LibrarySkillParams = {
   readonly environmentId: string;
   readonly skillId: string;

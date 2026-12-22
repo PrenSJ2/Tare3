@@ -11822,6 +11822,8 @@
   "c68bd27284c78ed2": "Projekte und Tickets zuerst einschalten",
   "fce679c6487f1cf4": "Projekte und Tickets zuerst",
   "f15f47075f96886d": "Bibliothek",
+  "926cd2a9f18c0e54": "Memory durchsuchen",
+  "9e86ff8d356e2eaf": "Merken…",
   "f101ed3586e8039c": "Befehlspalette schließen",
   "fc080539514cc277": "Befehle, Projekte und Threads durchsuchen",
   "dbc0288da29ce1d4": "Nachrichten werden durchsucht…",
@@ -11847,6 +11849,8 @@
   "82f8ecf4f9d0c262": "Warum es archiviert wurde",
   "ec3edfda7b3ad7af": "Was beobachtet wurde",
   "3fc4a62fe3b1396b": "Ersetzt durch",
+  "8994f19ef65a2ac1": "Seit dem Speichern geändert",
+  "f8b520c2adac28fb": "Wenn es noch gilt, bestätige es. Wenn nicht, archiviere es.",
   "f1e91fd7d120dd3e": "Gilt",
   "dee0ba3b7665f5ff": ["Wenn ein Prompt ", ["terms"], " erwähnt"],
   "c8bb99201be23a8c": ["Überall, wo ", ["tools"], " verwendet werden"],
@@ -11870,6 +11874,9 @@
   "d68f43f7f1e108e3": "Warum es nicht mehr stimmt",
   "38cff4f1fa314e4a": "Wiederherstellen",
   "747ec79bfe72d565": "Stimmt noch",
+  "ff1daadb79f56dc5": "Vergessen",
+  "4524350a30b7e6c8": "Diese Präferenz vergessen?",
+  "90d001f7db60a35c": "Ihre Datei wird gelöscht, und das lässt sich nicht rückgängig machen.",
   "1d659b3b6585bcab": ["Auf ", ["machine"], " bearbeiten"],
   "6a41a8535aba6dd3": "Archivieren",
   "05c29d15bcf65424": ["Bestreitet ", ["target"]],
@@ -11892,12 +11899,23 @@
   "5a92111be71fa580": "Bearbeiten",
   "fcb33cf051a3c7c7": "Ablehnen",
   "8397cdadf18dff69": "Gedächtnis",
+  "36cf332db1884060": "Merken",
+  "d8df79ed95f407ec": "Auf Wiederholungen prüfen",
   "722685d752fae307": "tares Gedächtnis wird gelesen…",
   "2ac358df19c5a784": "tares Gedächtnis konnte nicht gelesen werden",
   "fba08410289a1999": "Das ist nicht mehr im Gedächtnis",
   "aeef2793ef581c77": "Es wurde entschieden oder entfernt, seit die Liste gelesen wurde.",
+  "32dedba8b1e1851e": "Sag, was gemerkt werden soll.",
+  "6433fc6079e42680": "Füge mindestens ein Wort hinzu, das sagt, wann es gilt.",
+  "392799dbcc2c6180": "Eine Entscheidung, der jede spätere Unterhaltung folgen soll. Sie wird einem Prompt vorangestellt, der eines ihrer Wörter erwähnt.",
+  "d4c6ace169e61dc9": "Was gemerkt werden soll",
+  "ae5122172c22aa08": "Für Python uv verwenden, nie pip.",
+  "b680e16cea28a2cf": "Wenn ein Prompt Folgendes erwähnt",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "cce42b91a76eeadb": "Nur im Projekt (optional)",
   "6e8103ce3148ef88": "tare hat dazu kein Zitat behalten.",
   "6d68eb92988afd54": "Diese Verbindung kann tares Gedächtnis lesen, aber nicht darüber entscheiden.",
+  "1376db9e9306148f": "Vorschlagen",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Zur Überprüfung fällig",
   "a069b8e067b76254": "Wartet auf dich",
@@ -11909,6 +11927,13 @@
   "ac99c1e85bc673a3": "Am meisten genutzt",
   "93542083e4574d64": "Einsatzbereit",
   "9478a45786113a6e": "Weggelegt",
+  "7efda9bd40c7ceed": "Alle",
+  "3c96191aa1031e9b": "Veraltet",
+  "c9535d0940be805c": "Fällig",
+  "a05b4fb080a9bae4": "Archiviert",
+  "3baf87ebbdc2ca10": "Merken…",
+  "4e4e43e162b49612": "Nichts hier",
+  "3a02c8128fe020a9": "Kein gespeicherter Eintrag passt zu diesem Filter.",
   "7eb65315994962c1": "Noch nichts im Gedächtnis",
   "c14850edff407a8d": "Was tare aus deinen Sitzungen lernt und was es behalten möchte, erscheint hier.",
   "2fd8f7b2b667030c": "Keine Treffer",
@@ -13767,6 +13792,19 @@
   "e221492ee6826dbe": "nie",
   "e525238d97a31d35": "Prüfen",
   "13d3fca9c92aad0f": "Überall",
+  "68d4307d65007f49": "Merken",
+  "64cf9a1ba0c75a70": "Vorschlagen",
+  "eb4f64b51ec2bc5e": "Vorgeschlagen",
+  "6cac230abc8c3b46": "Bereits gespeichert oder wartet",
+  "63c99807f9859716": [["count"], " weitere nicht angezeigt."],
+  "35d25bd97becb638": "Alle Regeln werden gelesen…",
+  "fe9be7c38b066c8b": "Wiederholungen konnten nicht geprüft werden",
+  "a2bccdb61cb5d86d": "Nichts wiederholt sich",
+  "5ae9750cc17eeb04": "Keine Regel wiederholt sich über Projekte hinweg, und keine widersprechen sich.",
+  "e20860533d5408bf": "Regeln, die an mehr als einer Stelle stehen: in tares Memory, in Claudes eigenem Memory und in deinen CLAUDE.md-Dateien. Hier wird keine Datei geändert.",
+  "f4022a28b25d55d5": "In mehreren Projekten gesagt, aber nirgends für alle",
+  "cb1478b8fd2848a9": "Zweimal an derselben Stelle gesagt",
+  "ae469a515b4a2fec": "Zum selben Thema, und eine sagt, es nicht zu tun",
   "5a8c3e0f1c53f321": "Überall, wo seine Tools verwendet werden",
   "78fe01805ad3aaa1": "Ein Projekt",
   "7097c7d210167d35": ["überfällig seit ", ["day"]],
@@ -13801,6 +13839,9 @@
     ]
   ],
   "80169c6962cf6fec": "nicht genutzt",
+  "db1c97e0815b2093": "Claudes Memory, von tare geschrieben",
+  "6ab79c635c623b4f": "Claudes Memory",
+  "56aa4b92a724af07": "jedes Projekt",
   "bd3eb121e41826a9": "Entwürfe konnten nicht geladen werden.",
   "cfabf3f8789b1423": ["Ticket konnte nicht nach ", ["state"], " verschoben werden"],
   "2fb50136186574af": "Triage",
@@ -15022,6 +15063,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Memory ", ["count"], "-mal durchsucht"],
+        "other": ["Memory ", ["count"], "-mal durchsucht"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], "-mal versucht, Memory zu durchsuchen"],
+        "other": [["count"], "-mal versucht, Memory zu durchsuchen"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Eintrag vorgeschlagen"],
+        "other": [["count"], " Einträge vorgeschlagen"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Eintrag vorzuschlagen"],
+        "other": ["Versucht, ", ["count"], " Einträge vorzuschlagen"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -15248,6 +15329,16 @@
     ]
   ],
   "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " gespeicherter Eintrag ist möglicherweise veraltet"],
+        "other": [["count"], " gespeicherte Einträge sind möglicherweise veraltet"]
+      }
+    ]
+  ],
   "696dfecf42a87f56": "Wartet auf dich. Öffne die Unterhaltung auf deinem Telefon, um zu sehen, was sie braucht.",
   "95ffbc960864f5e4": "Der Agent hat aufgehört, bevor du geantwortet hast. Öffne die Unterhaltung, um weiterzumachen.",
   "d7647cf424d66095": "Öffne die Unterhaltung auf deinem Telefon, um zu antworten.",

@@ -11591,6 +11591,8 @@
   "c68bd27284c78ed2": "Turn on projects and tickets first",
   "fce679c6487f1cf4": "Projects and tickets first",
   "f15f47075f96886d": "Library",
+  "926cd2a9f18c0e54": "Search memory",
+  "9e86ff8d356e2eaf": "Remember…",
   "f101ed3586e8039c": "Close command palette",
   "fc080539514cc277": "Search commands, projects, and threads",
   "dbc0288da29ce1d4": "Searching messages…",
@@ -11616,6 +11618,8 @@
   "82f8ecf4f9d0c262": "Why it was archived",
   "ec3edfda7b3ad7af": "What was seen",
   "3fc4a62fe3b1396b": "Replaced by",
+  "8994f19ef65a2ac1": "Changed since it was saved",
+  "f8b520c2adac28fb": "If it still holds, say so. If not, archive it.",
   "f1e91fd7d120dd3e": "Applies",
   "dee0ba3b7665f5ff": ["When a prompt mentions ", ["terms"]],
   "c8bb99201be23a8c": ["Wherever ", ["tools"], " are used"],
@@ -11639,6 +11643,9 @@
   "d68f43f7f1e108e3": "Why it no longer holds",
   "38cff4f1fa314e4a": "Restore",
   "747ec79bfe72d565": "Still true",
+  "ff1daadb79f56dc5": "Forget",
+  "4524350a30b7e6c8": "Forget this preference?",
+  "90d001f7db60a35c": "Its file is deleted, and that cannot be undone.",
   "1d659b3b6585bcab": ["Edit on ", ["machine"]],
   "6a41a8535aba6dd3": "Archive",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
@@ -11661,12 +11668,23 @@
   "5a92111be71fa580": "Edit",
   "fcb33cf051a3c7c7": "Reject",
   "8397cdadf18dff69": "Memory",
+  "36cf332db1884060": "Remember",
+  "d8df79ed95f407ec": "Check for repeats",
   "722685d752fae307": "Reading tare's memory…",
   "2ac358df19c5a784": "Could not read tare's memory",
   "fba08410289a1999": "This is no longer in memory",
   "aeef2793ef581c77": "It was decided or removed since the list was read.",
+  "32dedba8b1e1851e": "Say what to remember.",
+  "6433fc6079e42680": "Add at least one word that says when it applies.",
+  "392799dbcc2c6180": "A choice you want every later conversation to follow. It is put in front of a prompt that mentions one of its words.",
+  "d4c6ace169e61dc9": "What to remember",
+  "ae5122172c22aa08": "Use uv for Python, never pip.",
+  "b680e16cea28a2cf": "When a prompt mentions",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "cce42b91a76eeadb": "Only in project (optional)",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "6d68eb92988afd54": "This connection can read tare's memory but not decide on it.",
+  "1376db9e9306148f": "Propose",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Due for review",
   "a069b8e067b76254": "Waiting for you",
@@ -11678,6 +11696,13 @@
   "ac99c1e85bc673a3": "Used most",
   "93542083e4574d64": "Ready to use",
   "9478a45786113a6e": "Shelved",
+  "7efda9bd40c7ceed": "All",
+  "3c96191aa1031e9b": "Out of date",
+  "c9535d0940be805c": "Due",
+  "a05b4fb080a9bae4": "Archived",
+  "3baf87ebbdc2ca10": "Remember…",
+  "4e4e43e162b49612": "Nothing here",
+  "3a02c8128fe020a9": "No saved memory matches this filter.",
   "7eb65315994962c1": "Nothing in memory yet",
   "c14850edff407a8d": "What tare learns from your sessions, and what it proposes to keep, shows up here.",
   "2fd8f7b2b667030c": "No matches",
@@ -13504,6 +13529,19 @@
   "e221492ee6826dbe": "never",
   "e525238d97a31d35": "Review",
   "13d3fca9c92aad0f": "Everywhere",
+  "68d4307d65007f49": "Remember",
+  "64cf9a1ba0c75a70": "Propose",
+  "eb4f64b51ec2bc5e": "Proposed",
+  "6cac230abc8c3b46": "Already saved or waiting",
+  "63c99807f9859716": [["count"], " more not shown."],
+  "35d25bd97becb638": "Reading every rule…",
+  "fe9be7c38b066c8b": "Could not check for repeats",
+  "a2bccdb61cb5d86d": "Nothing repeated",
+  "5ae9750cc17eeb04": "No rule is repeated across projects, and none contradict each other.",
+  "e20860533d5408bf": "Rules written down in more than one place: tare's memory, Claude's own memory and your CLAUDE.md files. Nothing here changes a file.",
+  "f4022a28b25d55d5": "Said in several projects, and nowhere for all of them",
+  "cb1478b8fd2848a9": "Said twice in the same place",
+  "ae469a515b4a2fec": "About the same thing, and one says not to",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",
   "7097c7d210167d35": ["overdue since ", ["day"]],
@@ -13538,6 +13576,9 @@
     ]
   ],
   "80169c6962cf6fec": "not used",
+  "db1c97e0815b2093": "Claude's memory, written by tare",
+  "6ab79c635c623b4f": "Claude's memory",
+  "56aa4b92a724af07": "every project",
   "bd3eb121e41826a9": "Drafts could not be loaded.",
   "cfabf3f8789b1423": ["Could not move the ticket to ", ["state"]],
   "2fb50136186574af": "Triage",
@@ -14752,6 +14793,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched memory ", ["count"], " time"],
+        "other": ["Searched memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search memory ", ["count"], " time"],
+        "other": ["Tried to search memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Proposed ", ["count"], " memory"],
+        "other": ["Proposed ", ["count"], " memories"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to propose ", ["count"], " memory"],
+        "other": ["Tried to propose ", ["count"], " memories"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -14978,6 +15059,16 @@
     ]
   ],
   "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " saved memory may be out of date"],
+        "other": [["count"], " saved memories may be out of date"]
+      }
+    ]
+  ],
   "696dfecf42a87f56": "Waiting on you. Open the conversation on your phone to see what it needs.",
   "95ffbc960864f5e4": "The agent stopped before you answered. Open the conversation to carry on.",
   "d7647cf424d66095": "Open the conversation on your phone to answer.",

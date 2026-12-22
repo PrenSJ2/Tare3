@@ -156,6 +156,8 @@ import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
 import { LibraryMemoryRouteScreen } from "./features/library/LibraryMemoryRouteScreen";
+import { LibraryRememberRouteScreen } from "./features/library/LibraryRememberRouteScreen";
+import { LibraryRepeatsRouteScreen } from "./features/library/LibraryRepeatsRouteScreen";
 import { LibrarySkillRouteScreen } from "./features/library/LibrarySkillRouteScreen";
 import { LibraryLearningRouteScreen } from "./features/library/LibraryLearning";
 import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
@@ -839,6 +841,16 @@ const RootStackConfig = createWorkspaceStackNavigator({
     LibraryMemory: createNativeStackScreen({
       screen: LibraryMemoryRouteScreen,
       linking: { path: "library/memory/:environmentId/:item" },
+      options: pageRoute(),
+    }),
+    LibraryRemember: createNativeStackScreen({
+      screen: LibraryRememberRouteScreen,
+      linking: { path: "library/remember/:environmentId" },
+      options: pageRoute(),
+    }),
+    LibraryRepeats: createNativeStackScreen({
+      screen: LibraryRepeatsRouteScreen,
+      linking: { path: "library/repeats/:environmentId" },
       options: pageRoute(),
     }),
     LibrarySkill: createNativeStackScreen({

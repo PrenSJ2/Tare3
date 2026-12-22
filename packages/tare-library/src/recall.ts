@@ -10,8 +10,9 @@ import type { Loaded } from "./memoryCache.ts";
 
 const SUPERSEDED_WEIGHT = 0.4;
 const OUT_OF_SCOPE_WEIGHT = 0.7;
-// The Python and the capability index hold their own connections to the same file.
-const BUSY_TIMEOUT_MS = 2000;
+// The wait is synchronous, so it is kept short: the Python and the capability index hold their
+// own connections to this file, and a search that meets a lock finds nothing and is tried again.
+const BUSY_TIMEOUT_MS = 250;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS findings (

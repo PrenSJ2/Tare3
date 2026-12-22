@@ -6904,6 +6904,8 @@
   "610add3f1338a074": "Utiliser Tare3 dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "e6ed2d60342d8ba9": "Open memory",
+  "926cd2a9f18c0e54": "Rechercher dans la mémoire",
+  "9e86ff8d356e2eaf": "Mémoriser…",
   "6a725327493f7e12": "Open skills",
   "d5d4ed152620e5f5": "Ouvrir l'apprentissage",
   "cb786d50180baabf": "Ouvrir l’utilisation",
@@ -14153,6 +14155,9 @@
   "96cb2416079b7259": ["confirmé le ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
+  "db1c97e0815b2093": "Mémoire de Claude, écrite par tare",
+  "6ab79c635c623b4f": "Mémoire de Claude",
+  "56aa4b92a724af07": "tous les projets",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -18343,6 +18348,7 @@
   "d2c450be66287f70": "Les projets épinglés apparaissent en premier dans les sélecteurs de projet.",
   "3da73251e71a30f9": "Archives",
   "f0c0984e82216433": "Could not open the file",
+  "bf5097d7f3e74ee8": "Oublier cette préférence ? Son fichier est supprimé, et c'est irréversible.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
   "101681c041873a23": "Proposed preference",
@@ -18365,7 +18371,19 @@
     }
   ],
   "0b90f0575d3f840b": "Everywhere",
+  "7483810635af8a9a": [
+    "Obsolètes ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e1e390260aba6f1b": "Obsolètes",
+  "03eb02d9804a3c9b": "À revoir",
+  "a78863541eb75804": "Archivées",
   "c011c10f2fed1158": "Reading tare's memory…",
+  "28d357df5122c9b8": "Chercher les répétitions",
+  "5bc70f88e08346b5": "Mémoriser…",
   "382a5e202cb39c03": "proposed",
   "7be8525e31b0ebf9": "disputed",
   "be5ffaa432068506": "review overdue",
@@ -18381,6 +18399,7 @@
   "def21a22d5233f93": "What tare knows",
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
+  "2a4bda17ef8cac69": "obsolète",
   "4256eab4e8a71480": "State",
   "a1942fb97f0d8c98": "Leçon",
   "e4363716ad823630": "Pourquoi",
@@ -18394,6 +18413,8 @@
   "b8616e218e18ef85": "Why it was archived",
   "36e11888fa102b81": "What was seen",
   "cd0859404043b65f": "Replaced by",
+  "163d2bf945bcd04b": "Modifié depuis l'enregistrement",
+  "e089091a39e56ae7": "Si c'est toujours vrai, confirmez-le. Sinon, archivez-le.",
   "9d3084d36bc39812": "Where it applies",
   "f2b836d8c76c6b7e": [
     "When a prompt mentions ",
@@ -19718,6 +19739,7 @@
   "6e8fabf52aa4278a": "Still true",
   "6bb82d6dc0fa81c7": "Edit",
   "009f04442b199b35": "Archive",
+  "e59d224e63263ef4": "Oublier",
   "5d2a84dc1955480e": "Why it matters",
   "377724ccd08fe6bd": "How to apply it",
   "068b640c3c9492f3": "Not backed by the quote",
@@ -19726,6 +19748,33 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "5b8c680c657ba79f": ["La proposer pour tous les projets : ", ["projects"]],
+  "3232e2a4683dfbb8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " autres non affichés."
+  ],
+  "c4225ce0e7dc3d05": "Proposée",
+  "564bc4670caa8e20": "Déjà enregistrée ou en attente",
+  "20a968eb15b52093": "Proposer",
+  "5a80bf8ba7f7a505": "Des règles écrites à plusieurs endroits : la mémoire de tare, la mémoire propre à Claude et vos fichiers CLAUDE.md. Rien ici ne modifie un fichier.",
+  "4a93b614539ba77f": "Lecture de toutes les règles…",
+  "3bc44ea0d8540a2c": "Aucune règle n'est répétée d'un projet à l'autre, et aucune ne se contredit.",
+  "aec20eeefc71e0cb": "Dit dans plusieurs projets, et nulle part pour tous",
+  "3f01e44c2b886447": "Dit deux fois au même endroit",
+  "6e85bc7f78a48212": "Sur le même sujet, et l'une dit de ne pas le faire",
+  "32dedba8b1e1851e": "Dites ce qu'il faut mémoriser.",
+  "6433fc6079e42680": "Ajoutez au moins un mot qui dit quand cela s'applique.",
+  "ae5122172c22aa08": "Utiliser uv pour Python, jamais pip.",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "51e95b20934c2e71": "Mémoriser",
+  "d8071633e25beca0": "Un choix que toutes les conversations suivantes doivent respecter. Il est placé devant un prompt qui mentionne l'un de ses mots.",
+  "672d09a51710befc": "Ce qu'il faut mémoriser",
+  "2026b2d78c54346a": "Quand un prompt mentionne",
+  "4347e73a1aa91697": "Seulement dans le projet (facultatif)",
+  "0d2f4f77a381b4ef": "Mémoriser",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -24207,6 +24256,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A cherché dans la mémoire ", ["count"], " fois"],
+        "other": ["A cherché dans la mémoire ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de chercher dans la mémoire ", ["count"], " fois"],
+        "other": ["A tenté de chercher dans la mémoire ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A proposé ", ["count"], " souvenir"],
+        "other": ["A proposé ", ["count"], " souvenirs"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["A tenté de proposer ", ["count"], " souvenir"],
+        "other": ["A tenté de proposer ", ["count"], " souvenirs"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -24609,5 +24698,15 @@
       }
     ]
   ],
-  "edc9a4696a9654c8": "Review"
+  "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " souvenir enregistré est peut-être obsolète"],
+        "other": [["count"], " souvenirs enregistrés sont peut-être obsolètes"]
+      }
+    ]
+  ]
 }

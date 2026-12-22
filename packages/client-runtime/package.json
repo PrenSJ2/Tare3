@@ -464,6 +464,10 @@
       "types": "./src/state/tareCapabilities.ts",
       "default": "./src/state/tareCapabilities.ts"
     },
+    "./state/tare-memory": {
+      "types": "./src/state/tareMemory.ts",
+      "default": "./src/state/tareMemory.ts"
+    },
     "./state/pull-requests": {
       "types": "./src/state/pullRequests.ts",
       "default": "./src/state/pullRequests.ts"

@@ -300,6 +300,10 @@ export type DetailRoutes = AddProjectRoutes & {
   LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
   LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
   LibraryLearning: { readonly environmentId: EnvironmentId };
+  /** The form that saves a preference to one environment's memory. */
+  LibraryRemember: { readonly environmentId: EnvironmentId };
+  /** Rules repeated, doubled or contradicted across one environment's memory stores. */
+  LibraryRepeats: { readonly environmentId: EnvironmentId };
   /** Standalone Workflows runs list across connected environments. */
   Workflows: undefined;
   /** apps/mobile's WorkflowRun: one workflow run; `title` names it until the run loads. */

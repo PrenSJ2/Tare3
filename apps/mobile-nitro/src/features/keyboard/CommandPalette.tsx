@@ -70,6 +70,7 @@ import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
+import { libraryEnvironmentsAtom, tareMemoryEnvironment } from "../../state/tareLibrary.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
 import {
@@ -386,6 +387,14 @@ function OpenCommandPaletteContent() {
     serverEnvironment.configValueAtom(activeThreadRef?.environmentId ?? null),
     (config) => canShareWithGuest(guestSharePermitted, config ?? undefined),
   );
+  // The Library opens on the first machine, so that is the memory a preference is saved to.
+  const memoryEnvironmentId = useAtomValue(
+    libraryEnvironmentsAtom,
+    (environments) => environments[0]?.environmentId ?? null,
+  );
+  const canRememberMemory = useAtomValue(
+    tareMemoryEnvironment.remember.permissionAtom(memoryEnvironmentId),
+  );
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
 
   const contentMatchByKey = useMemo(
@@ -487,6 +496,31 @@ function OpenCommandPaletteContent() {
         searchTerms: ["memory", "skills", "tare", "preferences", "findings", "agents"],
         run: () => openSettingsPage("Library"),
       },
+      {
+        key: "library-memory-search",
+        kind: "action",
+        title: m(msg("Search memory")),
+        searchTerms: ["recall", "tare", "findings", "find"],
+        run: () => openSettingsPage("Library"),
+      },
+      ...(memoryEnvironmentId === null || !canRememberMemory
+        ? []
+        : [
+            {
+              key: "library-memory-remember",
+              kind: "action" as const,
+              title: m(
+                msg({ context: "command, opens the form that saves a preference" })`Remember…`,
+              ),
+              searchTerms: ["memory", "preference", "tare", "save", "always"],
+              run: () => {
+                openSettingsPage("Library");
+                openTabDetail("SettingsTab", "LibraryRemember", {
+                  environmentId: memoryEnvironmentId,
+                });
+              },
+            },
+          ]),
       {
         key: "archive",
         kind: "action",
@@ -671,6 +705,8 @@ function OpenCommandPaletteContent() {
     activeThreadRef,
     boringSidebarEnabled,
     canMoveWorkspace,
+    canRememberMemory,
+    memoryEnvironmentId,
     shareWithGuestAllowed,
     canTriage,
     labelByEnvironmentId,

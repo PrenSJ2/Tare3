@@ -67,6 +67,7 @@ import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
+import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -273,6 +274,8 @@ export function CommandPalette(props: {
   const [query, setQuery] = useState("");
   // Ranking is relative to when the palette opened, so rows do not reorder as time passes.
   const [now] = useState(() => Date.now());
+  // The Library opens on the first machine, so that is the memory a preference is saved to.
+  const memoryEnvironmentId = environments[0]?.environmentId;
   const [selection, setSelection] = useState<string | null>(null);
   const [visible, setVisible] = useState(true);
   const pendingAction = useRef<(() => void) | null>(null);
@@ -324,6 +327,9 @@ export function CommandPalette(props: {
     useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
     triageEnvironmentId !== null &&
     serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
+  const canRememberMemory = useAtomValue(
+    tareMemoryEnvironment.remember.permissionAtom(memoryEnvironmentId ?? null),
+  );
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
@@ -411,6 +417,25 @@ export function CommandPalette(props: {
         searchTerms: ["memory", "skills", "tare", "preferences"],
         run: () => selectTab("library"),
       },
+      {
+        key: "library-memory-search",
+        kind: "action",
+        title: gt`Search memory`,
+        searchTerms: ["recall", "tare", "findings", "find"],
+        run: () => selectTab("library"),
+      },
+      ...(memoryEnvironmentId === undefined || !canRememberMemory
+        ? []
+        : [
+            {
+              key: "library-memory-remember",
+              kind: "action" as const,
+              title: gt({ context: "command, opens the form that saves a preference" })`Remember…`,
+              searchTerms: ["memory", "preference", "tare", "save", "always"],
+              run: () =>
+                navigation.navigate("LibraryRemember", { environmentId: memoryEnvironmentId }),
+            },
+          ]),
       {
         key: "archive",
         kind: "action",
@@ -611,6 +636,8 @@ export function CommandPalette(props: {
     ticketsHomeEnabled,
     savePreferences,
     environments.length,
+    memoryEnvironmentId,
+    canRememberMemory,
     canTriage,
     canShareWithGuest,
     canMoveThreads,

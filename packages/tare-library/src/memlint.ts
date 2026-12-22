@@ -4,6 +4,7 @@
  * preferences. It reports rules repeated across projects, rules said twice in one place, and
  * pairs where one says not to. A list to read, never a verdict: nothing here changes a file.
  */
+import type { TareMemoryLintGroup, TareMemoryLintReport } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -202,6 +203,41 @@ export function promotion(group: ReadonlyArray<LintEntry>) {
       .map((entry) => `${entry.project}: ${cut(entry.text, 120)}`)
       .join(" | "),
     why: `the same rule is saved separately in ${[...projectsOf(group)].toSorted().join(", ")}`,
+  };
+}
+
+/** How a repeat is named when the developer asks for it to be proposed. */
+const groupKey = (group: ReadonlyArray<LintEntry>) => group[0]?.ref ?? "";
+
+/** The repeats named by `keys`, as a report `proposePromotions` can file. */
+export const repeatsNamed = (report: LintReport, keys: ReadonlyArray<string>): LintReport => ({
+  repeats: report.repeats.filter((group) => keys.includes(groupKey(group))),
+  twice: [],
+  conflicts: [],
+});
+
+const VIEW_GROUPS = 40;
+const VIEW_TEXT = 240;
+
+/** The report as a client is sent it: texts cut short and each list capped. */
+export function reportView(report: LintReport): TareMemoryLintReport {
+  const view = (groups: ReadonlyArray<ReadonlyArray<LintEntry>>): TareMemoryLintGroup[] =>
+    groups.slice(0, VIEW_GROUPS).map((group) => ({
+      key: groupKey(group),
+      entries: group.map(({ store, project, ref, text }) => ({
+        store,
+        project,
+        ref,
+        text: cut(text, VIEW_TEXT),
+      })),
+    }));
+  return {
+    repeats: view(report.repeats),
+    repeatCount: report.repeats.length,
+    twice: view(report.twice),
+    twiceCount: report.twice.length,
+    conflicts: view(report.conflicts),
+    conflictCount: report.conflicts.length,
   };
 }
 

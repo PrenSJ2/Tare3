@@ -176,6 +176,19 @@ import {
   TareSkillList,
 } from "./tareLibrary.ts";
 import {
+  TareMemoryForgetInput,
+  TareMemoryLintInput,
+  TareMemoryLintReport,
+  TareMemoryPromotionsFiled,
+  TareMemoryProposePromotionsInput,
+  TareMemoryRecallInput,
+  TareMemoryRecallResult,
+  TareMemoryRememberInput,
+  TareMemoryRemembered,
+  TareMemoryStaleInput,
+  TareMemoryStaleResult,
+} from "./tare/memory.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -621,6 +634,12 @@ export const WS_METHODS = {
   tareLibraryKeep: "tareLibrary.keep",
   tareLibraryKeepRevised: "tareLibrary.keepRevised",
   tareLibraryReject: "tareLibrary.reject",
+  tareMemoryRecall: "tareMemory.recall",
+  tareMemoryRemember: "tareMemory.remember",
+  tareMemoryForget: "tareMemory.forget",
+  tareMemoryStale: "tareMemory.stale",
+  tareMemoryLint: "tareMemory.lint",
+  tareMemoryProposePromotions: "tareMemory.proposePromotions",
   tareAutonomyRead: "tareAutonomy.read",
   tareAutonomySetDial: "tareAutonomy.setDial",
   assetsCreateUrl: "assets.createUrl",
@@ -2152,6 +2171,44 @@ const WsTareLibraryRejectRpc = Rpc.make(WS_METHODS.tareLibraryReject, {
   error: TareLibraryRpcError,
 });
 
+/** Search over what tare has learned: claims only, the entries are in the memory list. */
+const WsTareMemoryRecallRpc = Rpc.make(WS_METHODS.tareMemoryRecall, {
+  payload: TareMemoryRecallInput,
+  success: TareMemoryRecallResult,
+  error: TareLibraryRpcError,
+});
+
+const WsTareMemoryRememberRpc = Rpc.make(WS_METHODS.tareMemoryRemember, {
+  payload: TareMemoryRememberInput,
+  success: TareMemoryRemembered,
+  error: TareLibraryRpcError,
+});
+
+const WsTareMemoryForgetRpc = Rpc.make(WS_METHODS.tareMemoryForget, {
+  payload: TareMemoryForgetInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+/** Saved entries whose files have changed since, across this environment's projects. */
+const WsTareMemoryStaleRpc = Rpc.make(WS_METHODS.tareMemoryStale, {
+  payload: TareMemoryStaleInput,
+  success: TareMemoryStaleResult,
+  error: TareLibraryRpcError,
+});
+
+const WsTareMemoryLintRpc = Rpc.make(WS_METHODS.tareMemoryLint, {
+  payload: TareMemoryLintInput,
+  success: TareMemoryLintReport,
+  error: TareLibraryRpcError,
+});
+
+const WsTareMemoryProposePromotionsRpc = Rpc.make(WS_METHODS.tareMemoryProposePromotions, {
+  payload: TareMemoryProposePromotionsInput,
+  success: TareMemoryPromotionsFiled,
+  error: TareLibraryRpcError,
+});
+
 /** tare's autonomy for one conversation, and the dial Tare3's conversations are on. */
 const WsTareAutonomyReadRpc = Rpc.make(WS_METHODS.tareAutonomyRead, {
   payload: TareAutonomyThreadInput,
@@ -3200,6 +3257,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLibraryKeepRpc,
   WsTareLibraryKeepRevisedRpc,
   WsTareLibraryRejectRpc,
+  WsTareMemoryRecallRpc,
+  WsTareMemoryRememberRpc,
+  WsTareMemoryForgetRpc,
+  WsTareMemoryStaleRpc,
+  WsTareMemoryLintRpc,
+  WsTareMemoryProposePromotionsRpc,
   WsTareAutonomyReadRpc,
   WsTareAutonomySetDialRpc,
   WsAssetsCreateUrlRpc,

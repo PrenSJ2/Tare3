@@ -83,6 +83,7 @@ export function LibraryShell({
   onSearchChange,
   table,
   detail,
+  actions,
 }: {
   readonly view: LibraryView;
   readonly search: LibrarySearch;
@@ -93,6 +94,8 @@ export function LibraryShell({
   readonly onSearchChange: (patch: Partial<LibrarySearch>) => void;
   readonly table: ReactNode;
   readonly detail: ReactNode;
+  /** The page's own buttons, at the end of the search row. */
+  readonly actions?: ReactNode;
 }) {
   const gt = useGT();
   const pages = [
@@ -171,6 +174,7 @@ export function LibraryShell({
               className="w-64"
               size="sm"
               type="search"
+              autoFocus={search.open === "search"}
               value={search.q ?? ""}
               aria-label={gt`Search`}
               placeholder={gt`Search`}
@@ -192,6 +196,7 @@ export function LibraryShell({
                 </Toggle>
               ))}
             </ToggleGroup>
+            {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
           </div>
           <div className="flex min-h-0 flex-1 gap-5">
             <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">{table}</div>

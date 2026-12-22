@@ -3,7 +3,12 @@ export interface LibrarySearch {
   readonly filter?: string | undefined;
   readonly q?: string | undefined;
   readonly item?: string | undefined;
+  /** What a link from outside the page opens on it: the search box, or one of its dialogs. */
+  readonly open?: LibraryOpen | undefined;
 }
+
+const OPENS = ["search", "remember", "repeats"] as const;
+export type LibraryOpen = (typeof OPENS)[number];
 
 const PARAM_MAX = 300;
 
@@ -15,4 +20,5 @@ export const librarySearchFromUrl = (raw: Record<string, unknown>): LibrarySearc
   filter: param(raw.filter),
   q: param(raw.q),
   item: param(raw.item),
+  open: OPENS.find((open) => open === raw.open),
 });

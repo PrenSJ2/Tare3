@@ -11779,6 +11779,8 @@
   "c68bd27284c78ed2": "Ativar projetos e tickets primeiro",
   "fce679c6487f1cf4": "Projetos e tickets primeiro",
   "f15f47075f96886d": "Biblioteca",
+  "926cd2a9f18c0e54": "Buscar na memória",
+  "9e86ff8d356e2eaf": "Lembrar…",
   "f101ed3586e8039c": "Fechar paleta de comandos",
   "fc080539514cc277": "Pesquisar comandos, projetos e threads",
   "dbc0288da29ce1d4": "Pesquisando mensagens…",
@@ -11804,6 +11806,8 @@
   "82f8ecf4f9d0c262": "Por que foi arquivado",
   "ec3edfda7b3ad7af": "O que foi visto",
   "3fc4a62fe3b1396b": "Substituído por",
+  "8994f19ef65a2ac1": "Alterado desde que foi salvo",
+  "f8b520c2adac28fb": "Se ainda vale, confirme. Se não, arquive.",
   "f1e91fd7d120dd3e": "Aplica-se",
   "dee0ba3b7665f5ff": ["Quando um prompt menciona ", ["terms"]],
   "c8bb99201be23a8c": ["Onde quer que ", ["tools"], " sejam usados"],
@@ -11827,6 +11831,9 @@
   "d68f43f7f1e108e3": "Por que não vale mais",
   "38cff4f1fa314e4a": "Restaurar",
   "747ec79bfe72d565": "Ainda é verdade",
+  "ff1daadb79f56dc5": "Esquecer",
+  "4524350a30b7e6c8": "Esquecer esta preferência?",
+  "90d001f7db60a35c": "O arquivo dela é excluído, e isso não pode ser desfeito.",
   "1d659b3b6585bcab": ["Editar em ", ["machine"]],
   "6a41a8535aba6dd3": "Arquivar",
   "05c29d15bcf65424": ["Contesta ", ["target"]],
@@ -11849,12 +11856,23 @@
   "5a92111be71fa580": "Editar",
   "fcb33cf051a3c7c7": "Rejeitar",
   "8397cdadf18dff69": "Memória",
+  "36cf332db1884060": "Lembrar",
+  "d8df79ed95f407ec": "Verificar repetições",
   "722685d752fae307": "Lendo a memória do tare…",
   "2ac358df19c5a784": "Não foi possível ler a memória do tare",
   "fba08410289a1999": "Isto não está mais na memória",
   "aeef2793ef581c77": "Foi decidido ou removido desde que a lista foi lida.",
+  "32dedba8b1e1851e": "Diga o que lembrar.",
+  "6433fc6079e42680": "Adicione pelo menos uma palavra que diga quando se aplica.",
+  "392799dbcc2c6180": "Uma escolha que você quer que todas as conversas seguintes sigam. Ela é colocada antes de um prompt que mencione uma de suas palavras.",
+  "d4c6ace169e61dc9": "O que lembrar",
+  "ae5122172c22aa08": "Use uv para Python, nunca pip.",
+  "b680e16cea28a2cf": "Quando um prompt menciona",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "cce42b91a76eeadb": "Somente no projeto (opcional)",
   "6e8103ce3148ef88": "O tare não guardou nenhuma citação para isto.",
   "6d68eb92988afd54": "Esta conexão pode ler a memória do tare, mas não decidir sobre ela.",
+  "1376db9e9306148f": "Propor",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Revisão pendente",
   "a069b8e067b76254": "Aguardando você",
@@ -11866,6 +11884,13 @@
   "ac99c1e85bc673a3": "Mais usadas",
   "93542083e4574d64": "Prontas para usar",
   "9478a45786113a6e": "Guardadas",
+  "7efda9bd40c7ceed": "Tudo",
+  "3c96191aa1031e9b": "Desatualizadas",
+  "c9535d0940be805c": "A revisar",
+  "a05b4fb080a9bae4": "Arquivadas",
+  "3baf87ebbdc2ca10": "Lembrar…",
+  "4e4e43e162b49612": "Nada aqui",
+  "3a02c8128fe020a9": "Nenhuma entrada salva corresponde a este filtro.",
   "7eb65315994962c1": "Ainda não há nada na memória",
   "c14850edff407a8d": "O que o tare aprende com suas sessões, e o que ele propõe manter, aparece aqui.",
   "2fd8f7b2b667030c": "Nenhum resultado",
@@ -13716,6 +13741,19 @@
   "e221492ee6826dbe": "nunca",
   "e525238d97a31d35": "Revisar",
   "13d3fca9c92aad0f": "Em todo lugar",
+  "68d4307d65007f49": "Lembrar",
+  "64cf9a1ba0c75a70": "Propor",
+  "eb4f64b51ec2bc5e": "Proposta",
+  "6cac230abc8c3b46": "Já salva ou aguardando",
+  "63c99807f9859716": ["Mais ", ["count"], " não exibidos."],
+  "35d25bd97becb638": "Lendo todas as regras…",
+  "fe9be7c38b066c8b": "Não foi possível verificar repetições",
+  "a2bccdb61cb5d86d": "Nada se repete",
+  "5ae9750cc17eeb04": "Nenhuma regra se repete entre projetos, e nenhuma se contradiz.",
+  "e20860533d5408bf": "Regras escritas em mais de um lugar: a memória do tare, a memória do próprio Claude e seus arquivos CLAUDE.md. Nada aqui altera um arquivo.",
+  "f4022a28b25d55d5": "Dito em vários projetos, e em nenhum lugar para todos",
+  "cb1478b8fd2848a9": "Dito duas vezes no mesmo lugar",
+  "ae469a515b4a2fec": "Sobre a mesma coisa, e uma diz para não fazer",
   "5a8c3e0f1c53f321": "Onde quer que suas ferramentas sejam usadas",
   "78fe01805ad3aaa1": "Um projeto",
   "7097c7d210167d35": ["atrasado desde ", ["day"]],
@@ -13750,6 +13788,9 @@
     ]
   ],
   "80169c6962cf6fec": "não usada",
+  "db1c97e0815b2093": "Memória do Claude, escrita pelo tare",
+  "6ab79c635c623b4f": "Memória do Claude",
+  "56aa4b92a724af07": "todos os projetos",
   "bd3eb121e41826a9": "Não foi possível carregar os rascunhos.",
   "cfabf3f8789b1423": ["Não foi possível mover o ticket para ", ["state"]],
   "2fb50136186574af": "Triagem",
@@ -14976,6 +15017,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Buscou na memória ", ["count"], " vez"],
+        "other": ["Buscou na memória ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou buscar na memória ", ["count"], " vez"],
+        "other": ["Tentou buscar na memória ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Propôs ", ["count"], " memória"],
+        "other": ["Propôs ", ["count"], " memórias"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou propor ", ["count"], " memória"],
+        "other": ["Tentou propor ", ["count"], " memórias"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -15202,6 +15283,16 @@
     ]
   ],
   "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " memória salva pode estar desatualizada"],
+        "other": [["count"], " memórias salvas podem estar desatualizadas"]
+      }
+    ]
+  ],
   "696dfecf42a87f56": "Esperando por você. Abra a conversa no seu celular para ver o que ela precisa.",
   "95ffbc960864f5e4": "O agente parou antes de você responder. Abra a conversa para continuar.",
   "d7647cf424d66095": "Abra a conversa no seu celular para responder.",

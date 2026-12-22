@@ -6863,6 +6863,8 @@
   "610add3f1338a074": "Usar o Tare3 em outro app (MCP)",
   "c4a57796810f295b": "Abrir workflows",
   "e6ed2d60342d8ba9": "Open memory",
+  "926cd2a9f18c0e54": "Buscar na memória",
+  "9e86ff8d356e2eaf": "Lembrar…",
   "6a725327493f7e12": "Open skills",
   "d5d4ed152620e5f5": "Abrir aprendizado",
   "cb786d50180baabf": "Abrir uso",
@@ -14114,6 +14116,9 @@
   "96cb2416079b7259": ["confirmado em ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
+  "db1c97e0815b2093": "Memória do Claude, escrita pelo tare",
+  "6ab79c635c623b4f": "Memória do Claude",
+  "56aa4b92a724af07": "todos os projetos",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -18287,6 +18292,7 @@
   "d2c450be66287f70": "Os projetos fixados aparecem primeiro nos seletores de projeto.",
   "3da73251e71a30f9": "Arquivar",
   "f0c0984e82216433": "Could not open the file",
+  "bf5097d7f3e74ee8": "Esquecer esta preferência? O arquivo dela é excluído, e isso não pode ser desfeito.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
   "101681c041873a23": "Proposed preference",
@@ -18309,7 +18315,19 @@
     }
   ],
   "0b90f0575d3f840b": "Everywhere",
+  "7483810635af8a9a": [
+    "Desatualizadas ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e1e390260aba6f1b": "Desatualizadas",
+  "03eb02d9804a3c9b": "A revisar",
+  "a78863541eb75804": "Arquivadas",
   "c011c10f2fed1158": "Reading tare's memory…",
+  "28d357df5122c9b8": "Verificar repetições",
+  "5bc70f88e08346b5": "Lembrar…",
   "382a5e202cb39c03": "proposed",
   "7be8525e31b0ebf9": "disputed",
   "be5ffaa432068506": "review overdue",
@@ -18325,6 +18343,7 @@
   "def21a22d5233f93": "What tare knows",
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
+  "2a4bda17ef8cac69": "desatualizada",
   "4256eab4e8a71480": "State",
   "a1942fb97f0d8c98": "Lição",
   "e4363716ad823630": "Por quê",
@@ -18338,6 +18357,8 @@
   "b8616e218e18ef85": "Why it was archived",
   "36e11888fa102b81": "What was seen",
   "cd0859404043b65f": "Replaced by",
+  "163d2bf945bcd04b": "Alterado desde que foi salvo",
+  "e089091a39e56ae7": "Se ainda vale, confirme. Se não, arquive.",
   "9d3084d36bc39812": "Where it applies",
   "f2b836d8c76c6b7e": [
     "When a prompt mentions ",
@@ -19644,6 +19665,7 @@
   "6e8fabf52aa4278a": "Still true",
   "6bb82d6dc0fa81c7": "Edit",
   "009f04442b199b35": "Archive",
+  "e59d224e63263ef4": "Esquecer",
   "5d2a84dc1955480e": "Why it matters",
   "377724ccd08fe6bd": "How to apply it",
   "068b640c3c9492f3": "Not backed by the quote",
@@ -19652,6 +19674,34 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "5b8c680c657ba79f": ["Propor para todos os projetos: ", ["projects"]],
+  "3232e2a4683dfbb8": [
+    "Mais ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " não exibidos."
+  ],
+  "c4225ce0e7dc3d05": "Proposta",
+  "564bc4670caa8e20": "Já salva ou aguardando",
+  "20a968eb15b52093": "Propor",
+  "5a80bf8ba7f7a505": "Regras escritas em mais de um lugar: a memória do tare, a memória do próprio Claude e seus arquivos CLAUDE.md. Nada aqui altera um arquivo.",
+  "4a93b614539ba77f": "Lendo todas as regras…",
+  "3bc44ea0d8540a2c": "Nenhuma regra se repete entre projetos, e nenhuma se contradiz.",
+  "aec20eeefc71e0cb": "Dito em vários projetos, e em nenhum lugar para todos",
+  "3f01e44c2b886447": "Dito duas vezes no mesmo lugar",
+  "6e85bc7f78a48212": "Sobre a mesma coisa, e uma diz para não fazer",
+  "32dedba8b1e1851e": "Diga o que lembrar.",
+  "6433fc6079e42680": "Adicione pelo menos uma palavra que diga quando se aplica.",
+  "ae5122172c22aa08": "Use uv para Python, nunca pip.",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "51e95b20934c2e71": "Lembrar",
+  "d8071633e25beca0": "Uma escolha que você quer que todas as conversas seguintes sigam. Ela é colocada antes de um prompt que mencione uma de suas palavras.",
+  "672d09a51710befc": "O que lembrar",
+  "2026b2d78c54346a": "Quando um prompt menciona",
+  "4347e73a1aa91697": "Somente no projeto (opcional)",
+  "0d2f4f77a381b4ef": "Lembrar",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -24108,6 +24158,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Buscou na memória ", ["count"], " vez"],
+        "other": ["Buscou na memória ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou buscar na memória ", ["count"], " vez"],
+        "other": ["Tentou buscar na memória ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Propôs ", ["count"], " memória"],
+        "other": ["Propôs ", ["count"], " memórias"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou propor ", ["count"], " memória"],
+        "other": ["Tentou propor ", ["count"], " memórias"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -24510,5 +24600,15 @@
       }
     ]
   ],
-  "edc9a4696a9654c8": "Review"
+  "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " memória salva pode estar desatualizada"],
+        "other": [["count"], " memórias salvas podem estar desatualizadas"]
+      }
+    ]
+  ]
 }
