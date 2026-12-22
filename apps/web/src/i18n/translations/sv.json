@@ -6847,6 +6847,7 @@
   "926cd2a9f18c0e54": "Sök i minnet",
   "9e86ff8d356e2eaf": "Kom ihåg…",
   "6a725327493f7e12": "Open skills",
+  "2cefaf4cee64a1a7": "Öppna minnessidor",
   "d5d4ed152620e5f5": "Öppna inlärning",
   "cb786d50180baabf": "Öppna användning",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
@@ -14081,6 +14082,33 @@
   "db1c97e0815b2093": "Claudes minne, skrivet av tare",
   "6ab79c635c623b4f": "Claudes minne",
   "56aa4b92a724af07": "alla projekt",
+  "75935053f30e0f9b": "Överallt",
+  "50f37944badf03bc": "Du",
+  "f6f6337f905836c5": "Projekt",
+  "2475082616233f57": "Verktyg",
+  "e54261a8acaf06a2": "Alla projekt",
+  "6dd7e90950f46e70": "Preferenser",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " preferens"],
+        "other": [["count"], " preferenser"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fynd"],
+        "other": [["count"], " fynd"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Allmänt",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -19614,6 +19642,15 @@
   "aec20eeefc71e0cb": "Sagt i flera projekt, men ingenstans för alla",
   "3f01e44c2b886447": "Sagt två gånger på samma ställe",
   "6e85bc7f78a48212": "Om samma sak, och en säger att låta bli",
+  "ab0b8b98de50840e": "Alla",
+  "4918e56074160388": "Projekt",
+  "2276de2d86f6ace5": "Verktyg",
+  "96ffba7ed3fe8ab1": "Inga sidor ännu",
+  "035c2be34138c93d": "Varje projekt och verktyg får en sida här när tare har ett fynd om det som du har behållit.",
+  "385b689cdfffc302": "Läser vad tare vet…",
+  "eefb2661c8b83c2e": "dags för granskning",
+  "4e0f4b5165fa335a": "När en prompt nämner",
+  "803afe130e86b127": "Se även",
   "32dedba8b1e1851e": "Skriv vad som ska kommas ihåg.",
   "6433fc6079e42680": "Lägg till minst ett ord som säger när det gäller.",
   "ae5122172c22aa08": "Använd uv för Python, aldrig pip.",
@@ -22895,6 +22932,7 @@
   "a0b4a63ba7ba7085": "Visa allt",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
+  "fde44a615caab59b": "Sidor",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Inlärning",
   "13d3fca9c92aad0f": "Everywhere",

@@ -300,6 +300,8 @@ export type DetailRoutes = AddProjectRoutes & {
   LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
   LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
   LibraryLearning: { readonly environmentId: EnvironmentId };
+  /** `page` is a page key from `tareMemoryPages`: `project:<name>`, `tool:<name>`, `everywhere` or `you`. */
+  LibraryPage: { readonly environmentId: EnvironmentId; readonly page: string };
   /** The form that saves a preference to one environment's memory. */
   LibraryRemember: { readonly environmentId: EnvironmentId };
   /** Rules repeated, doubled or contradicted across one environment's memory stores. */

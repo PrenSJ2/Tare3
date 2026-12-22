@@ -11970,6 +11970,15 @@
   "2ac358df19c5a784": "Impossible de lire la mémoire de tare",
   "fba08410289a1999": "Ceci n'est plus en mémoire",
   "aeef2793ef581c77": "Il a été tranché ou supprimé depuis la lecture de la liste.",
+  "ecdf689577e86337": "Pas encore de pages",
+  "371f5a9ebf24b118": "Chaque projet et outil obtient une page ici dès que tare a un constat à son sujet que vous avez gardé.",
+  "c25aa2f611e5a096": "Aucun résultat",
+  "3d8ea50d2c7f37d5": "Essayez une autre recherche.",
+  "5a9cb824b36aabac": "Cette page est maintenant vide",
+  "3f2ef3f6f805859f": "Plus rien de ce que tare conserve n'y est classé.",
+  "0b7ff30c9df7fa83": "révision à faire",
+  "99d5a08bacbf9be1": "Quand un prompt mentionne",
+  "095d04557ffad046": "Voir aussi",
   "32dedba8b1e1851e": "Dites ce qu'il faut mémoriser.",
   "6433fc6079e42680": "Ajoutez au moins un mot qui dit quand cela s'applique.",
   "392799dbcc2c6180": "Un choix que toutes les conversations suivantes doivent respecter. Il est placé devant un prompt qui mentionne l'un de ses mots.",
@@ -11980,6 +11989,7 @@
   "cce42b91a76eeadb": "Seulement dans le projet (facultatif)",
   "6e8103ce3148ef88": "tare n'a gardé aucune citation pour celui-ci.",
   "6d68eb92988afd54": "Cette connexion peut lire la mémoire de tare, mais pas décider.",
+  "215e91fc1c7bacdf": "Ouvre cette entrée dans Mémoire",
   "1376db9e9306148f": "Proposer",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "À revoir",
@@ -12025,6 +12035,7 @@
   "3d498d4b7898d560": "Rechercher dans la bibliothèque",
   "7fa60c933775a3f6": ["Ranger ", ["name"]],
   "421928b60a88556b": "Rechercher constats et préférences",
+  "fc9aca127093999d": "Rechercher des pages",
   "a5acd11d6090b010": "Rechercher skills et agents",
   "47145aab11eed8a6": "Rechercher leçons et brouillons de skills",
   "9b5a1817d9f88b5f": "Impossible de ranger les skills",
@@ -13858,6 +13869,7 @@
   "96e3b0357ff09b65": ["Tapez plutôt ", ["command"], "."],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "c5b6a7d2f95500dd": "Page",
   "a22452935c8ff41e": "Apprentissage",
   "bfb2fb0ca04d57f1": "Ce skill a disparu",
   "7a401b09dd6abc2c": "Il a été déplacé ou supprimé depuis la lecture de la liste.",
@@ -13881,6 +13893,7 @@
   "f4022a28b25d55d5": "Dit dans plusieurs projets, et nulle part pour tous",
   "cb1478b8fd2848a9": "Dit deux fois au même endroit",
   "ae469a515b4a2fec": "Sur le même sujet, et l'une dit de ne pas le faire",
+  "eca8c94412939fef": "Pages",
   "5a8c3e0f1c53f321": "Partout où ses outils sont utilisés",
   "78fe01805ad3aaa1": "Un projet",
   "7097c7d210167d35": ["en retard depuis le ", ["day"]],
@@ -13918,6 +13931,33 @@
   "db1c97e0815b2093": "Mémoire de Claude, écrite par tare",
   "6ab79c635c623b4f": "Mémoire de Claude",
   "56aa4b92a724af07": "tous les projets",
+  "75935053f30e0f9b": "Partout",
+  "50f37944badf03bc": "Vous",
+  "f6f6337f905836c5": "Projet",
+  "2475082616233f57": "Outil",
+  "e54261a8acaf06a2": "Tous les projets",
+  "6dd7e90950f46e70": "Préférences",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " préférence"],
+        "other": [["count"], " préférences"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " constat"],
+        "other": [["count"], " constats"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Général",
   "bd3eb121e41826a9": "Les brouillons n’ont pas pu être chargés.",
   "cfabf3f8789b1423": ["Impossible de déplacer le ticket vers ", ["state"]],
   "2fb50136186574af": "Tri",

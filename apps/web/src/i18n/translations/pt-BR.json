@@ -6910,6 +6910,7 @@
   "926cd2a9f18c0e54": "Buscar na memória",
   "9e86ff8d356e2eaf": "Lembrar…",
   "6a725327493f7e12": "Open skills",
+  "2cefaf4cee64a1a7": "Abrir páginas de memória",
   "d5d4ed152620e5f5": "Abrir aprendizado",
   "cb786d50180baabf": "Abrir uso",
   "43bf8f748f083289": "Focar a próxima área do workspace",
@@ -14182,6 +14183,33 @@
   "db1c97e0815b2093": "Memória do Claude, escrita pelo tare",
   "6ab79c635c623b4f": "Memória do Claude",
   "56aa4b92a724af07": "todos os projetos",
+  "75935053f30e0f9b": "Em todo lugar",
+  "50f37944badf03bc": "Você",
+  "f6f6337f905836c5": "Projeto",
+  "2475082616233f57": "Ferramenta",
+  "e54261a8acaf06a2": "Todos os projetos",
+  "6dd7e90950f46e70": "Preferências",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " preferência"],
+        "other": [["count"], " preferências"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " descoberta"],
+        "other": [["count"], " descobertas"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Geral",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -19755,6 +19783,15 @@
   "aec20eeefc71e0cb": "Dito em vários projetos, e em nenhum lugar para todos",
   "3f01e44c2b886447": "Dito duas vezes no mesmo lugar",
   "6e85bc7f78a48212": "Sobre a mesma coisa, e uma diz para não fazer",
+  "ab0b8b98de50840e": "Todas",
+  "4918e56074160388": "Projetos",
+  "2276de2d86f6ace5": "Ferramentas",
+  "96ffba7ed3fe8ab1": "Ainda não há páginas",
+  "035c2be34138c93d": "Cada projeto e ferramenta ganha uma página aqui assim que o tare tiver uma descoberta sobre ele que você manteve.",
+  "385b689cdfffc302": "Lendo o que o tare sabe…",
+  "eefb2661c8b83c2e": "revisão pendente",
+  "4e0f4b5165fa335a": "Quando um prompt menciona",
+  "803afe130e86b127": "Veja também",
   "32dedba8b1e1851e": "Diga o que lembrar.",
   "6433fc6079e42680": "Adicione pelo menos uma palavra que diga quando se aplica.",
   "ae5122172c22aa08": "Use uv para Python, nunca pip.",
@@ -23069,6 +23106,7 @@
   "a0b4a63ba7ba7085": "Mostrar tudo",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
+  "fde44a615caab59b": "Páginas",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Aprendizado",
   "13d3fca9c92aad0f": "Everywhere",

@@ -11907,6 +11907,15 @@
   "2ac358df19c5a784": "Não foi possível ler a memória do tare",
   "fba08410289a1999": "Isto não está mais na memória",
   "aeef2793ef581c77": "Foi decidido ou removido desde que a lista foi lida.",
+  "ecdf689577e86337": "Ainda não há páginas",
+  "371f5a9ebf24b118": "Cada projeto e ferramenta ganha uma página aqui assim que o tare tiver uma descoberta sobre ele que você manteve.",
+  "c25aa2f611e5a096": "Nada corresponde",
+  "3d8ea50d2c7f37d5": "Tente outra busca.",
+  "5a9cb824b36aabac": "Esta página está vazia agora",
+  "3f2ef3f6f805859f": "Nada do que o tare guarda está mais arquivado aqui.",
+  "0b7ff30c9df7fa83": "revisão pendente",
+  "99d5a08bacbf9be1": "Quando um prompt menciona",
+  "095d04557ffad046": "Veja também",
   "32dedba8b1e1851e": "Diga o que lembrar.",
   "6433fc6079e42680": "Adicione pelo menos uma palavra que diga quando se aplica.",
   "392799dbcc2c6180": "Uma escolha que você quer que todas as conversas seguintes sigam. Ela é colocada antes de um prompt que mencione uma de suas palavras.",
@@ -11917,6 +11926,7 @@
   "cce42b91a76eeadb": "Somente no projeto (opcional)",
   "6e8103ce3148ef88": "O tare não guardou nenhuma citação para isto.",
   "6d68eb92988afd54": "Esta conexão pode ler a memória do tare, mas não decidir sobre ela.",
+  "215e91fc1c7bacdf": "Abre esta entrada em Memória",
   "1376db9e9306148f": "Propor",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Revisão pendente",
@@ -11962,6 +11972,7 @@
   "3d498d4b7898d560": "Pesquisar na biblioteca",
   "7fa60c933775a3f6": ["Guardar ", ["name"]],
   "421928b60a88556b": "Pesquisar descobertas e preferências",
+  "fc9aca127093999d": "Pesquisar páginas",
   "a5acd11d6090b010": "Pesquisar skills e agentes",
   "47145aab11eed8a6": "Pesquisar lições e rascunhos de skills",
   "9b5a1817d9f88b5f": "Não foi possível guardar as skills",
@@ -13797,6 +13808,7 @@
   "96e3b0357ff09b65": ["Digite ", ["command"], "."],
   "ab7adb8aa6ccf98b": "Agente",
   "a4965ed221dd6403": "Skill",
+  "c5b6a7d2f95500dd": "Página",
   "a22452935c8ff41e": "Aprendizado",
   "bfb2fb0ca04d57f1": "Esta skill não existe mais",
   "7a401b09dd6abc2c": "Foi movida ou removida desde que a lista foi lida.",
@@ -13820,6 +13832,7 @@
   "f4022a28b25d55d5": "Dito em vários projetos, e em nenhum lugar para todos",
   "cb1478b8fd2848a9": "Dito duas vezes no mesmo lugar",
   "ae469a515b4a2fec": "Sobre a mesma coisa, e uma diz para não fazer",
+  "eca8c94412939fef": "Páginas",
   "5a8c3e0f1c53f321": "Onde quer que suas ferramentas sejam usadas",
   "78fe01805ad3aaa1": "Um projeto",
   "7097c7d210167d35": ["atrasado desde ", ["day"]],
@@ -13857,6 +13870,33 @@
   "db1c97e0815b2093": "Memória do Claude, escrita pelo tare",
   "6ab79c635c623b4f": "Memória do Claude",
   "56aa4b92a724af07": "todos os projetos",
+  "75935053f30e0f9b": "Em todo lugar",
+  "50f37944badf03bc": "Você",
+  "f6f6337f905836c5": "Projeto",
+  "2475082616233f57": "Ferramenta",
+  "e54261a8acaf06a2": "Todos os projetos",
+  "6dd7e90950f46e70": "Preferências",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " preferência"],
+        "other": [["count"], " preferências"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " descoberta"],
+        "other": [["count"], " descobertas"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Geral",
   "bd3eb121e41826a9": "Não foi possível carregar os rascunhos.",
   "cfabf3f8789b1423": ["Não foi possível mover o ticket para ", ["state"]],
   "2fb50136186574af": "Triagem",

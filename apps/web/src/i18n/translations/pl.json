@@ -7672,6 +7672,7 @@
   "926cd2a9f18c0e54": "Szukaj w pamięci",
   "9e86ff8d356e2eaf": "Zapamiętaj…",
   "6a725327493f7e12": "Open skills",
+  "2cefaf4cee64a1a7": "Otwórz strony pamięci",
   "d5d4ed152620e5f5": "Otwórz naukę",
   "cb786d50180baabf": "Otwórz użycie",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
@@ -15363,6 +15364,37 @@
   "db1c97e0815b2093": "Pamięć Claude'a, zapisana przez tare",
   "6ab79c635c623b4f": "Pamięć Claude'a",
   "56aa4b92a724af07": "każdy projekt",
+  "75935053f30e0f9b": "Wszędzie",
+  "50f37944badf03bc": "Ty",
+  "f6f6337f905836c5": "Projekt",
+  "2475082616233f57": "Narzędzie",
+  "e54261a8acaf06a2": "Każdy projekt",
+  "6dd7e90950f46e70": "Preferencje",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " preferencje"],
+        "many": [["count"], " preferencji"],
+        "one": [["count"], " preferencja"],
+        "other": [["count"], " preferencji"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " ustalenia"],
+        "many": [["count"], " ustaleń"],
+        "one": [["count"], " ustalenie"],
+        "other": [["count"], " ustaleń"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Ogólne",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -21240,6 +21272,15 @@
   "aec20eeefc71e0cb": "Powiedziane w kilku projektach, a nigdzie dla wszystkich",
   "3f01e44c2b886447": "Powiedziane dwa razy w tym samym miejscu",
   "6e85bc7f78a48212": "O tym samym, a jedna mówi, żeby tego nie robić",
+  "ab0b8b98de50840e": "Wszystkie",
+  "4918e56074160388": "Projekty",
+  "2276de2d86f6ace5": "Narzędzia",
+  "96ffba7ed3fe8ab1": "Brak stron",
+  "035c2be34138c93d": "Każdy projekt i narzędzie dostaje tu stronę, gdy tare ma o nim ustalenie, które zachowałeś.",
+  "385b689cdfffc302": "Wczytywanie tego, co wie tare…",
+  "eefb2661c8b83c2e": "do przeglądu",
+  "4e0f4b5165fa335a": "Gdy prompt wspomina",
+  "803afe130e86b127": "Zobacz też",
   "32dedba8b1e1851e": "Napisz, co zapamiętać.",
   "6433fc6079e42680": "Dodaj co najmniej jedno słowo, które mówi, kiedy to obowiązuje.",
   "ae5122172c22aa08": "Do Pythona używaj uv, nigdy pip.",
@@ -24757,6 +24798,7 @@
   "a0b4a63ba7ba7085": "Pokaż wszystko",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
+  "fde44a615caab59b": "Strony",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Nauka",
   "13d3fca9c92aad0f": "Everywhere",

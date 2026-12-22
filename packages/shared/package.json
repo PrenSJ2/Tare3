@@ -566,6 +566,10 @@
       "types": "./src/orchestrationV2Timeline.ts",
       "import": "./src/orchestrationV2Timeline.ts"
     },
+    "./tareMemoryPages": {
+      "types": "./src/tareMemoryPages.ts",
+      "import": "./src/tareMemoryPages.ts"
+    },
     "./t3McpToolPresentation": {
       "types": "./src/t3McpToolPresentation.ts",
       "import": "./src/t3McpToolPresentation.ts"

@@ -35,7 +35,7 @@ import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";
 
 import type { LibrarySearch } from "./librarySearch";
 
-export type LibraryView = "memory" | "skills" | "learning";
+export type LibraryView = "memory" | "pages" | "skills" | "learning";
 
 /** The machine whose `~/.claude` is shown: the one in the URL, else the primary one. */
 export function useLibraryEnvironment(search: LibrarySearch) {
@@ -103,6 +103,13 @@ export function LibraryShell({
       view: "memory",
       to: "/library/memory",
       label: <T context="page title, what tare has learned">Memory</T>,
+    },
+    {
+      view: "pages",
+      to: "/library/pages",
+      label: (
+        <T context="page title, tare's memory as one readable page per project and tool">Pages</T>
+      ),
     },
     {
       view: "skills",

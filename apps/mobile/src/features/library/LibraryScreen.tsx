@@ -38,6 +38,7 @@ import { tareLearningEnvironment } from "../../state/tareLearning";
 import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { LearningList } from "./LibraryLearning";
+import { PagesList } from "./LibraryPages";
 import { LibraryShelveUnused } from "./LibraryShelveUnused";
 import {
   useMemoryRowLine,
@@ -48,6 +49,12 @@ import {
 
 const VIEWS = [
   { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
+  {
+    value: "pages",
+    label: msg({
+      context: "page title, tare's memory as one readable page per project and tool",
+    })`Pages`,
+  },
   { value: "skills", label: msg({ context: "page title, skills and agents" })`Skills` },
   {
     value: "learning",
@@ -452,6 +459,7 @@ export function LibraryScreen() {
   const [view, setView] = useState<LibraryView>("memory");
   const [queries, setQueries] = useState<Readonly<Record<LibraryView, string>>>({
     memory: "",
+    pages: "",
     skills: "",
     learning: "",
   });
@@ -460,7 +468,7 @@ export function LibraryScreen() {
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
   const refreshTarget: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | null = environment
-    ? view === "memory"
+    ? view === "memory" || view === "pages"
       ? tareLibraryEnvironment.memory({ environmentId: environment.environmentId, input: {} })
       : view === "skills"
         ? tareLibraryEnvironment.skills({ environmentId: environment.environmentId, input: {} })
@@ -511,9 +519,11 @@ export function LibraryScreen() {
             placeholder={
               view === "memory"
                 ? gt`Search facts and preferences`
-                : view === "skills"
-                  ? gt`Search skills and agents`
-                  : gt`Search lessons and skill drafts`
+                : view === "pages"
+                  ? gt`Search pages`
+                  : view === "skills"
+                    ? gt`Search skills and agents`
+                    : gt`Search lessons and skill drafts`
             }
             value={query}
             onChangeText={(text) => setQueries((current) => ({ ...current, [view]: text }))}
@@ -539,6 +549,8 @@ export function LibraryScreen() {
       ) : null}
       {view === "memory" ? (
         <MemoryList environmentId={environment.environmentId} query={query} />
+      ) : view === "pages" ? (
+        <PagesList environmentId={environment.environmentId} query={query} />
       ) : view === "skills" ? (
         <SkillsList environmentId={environment.environmentId} query={query} />
       ) : (

@@ -39,13 +39,20 @@ import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilterChips, ListMessage } from "../forge/ForgeUI.tsx";
 import { LearningPage } from "./LibraryLearning.tsx";
+import { PagesPage } from "./LibraryPages.tsx";
 import { LibraryShelveUnused } from "./LibraryShelveUnused.tsx";
 import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
 
-type LibraryView = "memory" | "skills" | "learning";
+type LibraryView = "memory" | "pages" | "skills" | "learning";
 
 const VIEWS = [
   { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
+  {
+    value: "pages",
+    label: msg({
+      context: "page title, tare's memory as one readable page per project and tool",
+    })`Pages`,
+  },
   { value: "skills", label: msg({ context: "page title, skills and agents" })`Skills` },
   {
     value: "learning",
@@ -527,14 +534,23 @@ export function LibraryScreen() {
           placeholder:
             view === "memory"
               ? m(msg("Search facts and preferences"))
-              : view === "skills"
-                ? m(msg("Search skills and agents"))
-                : m(msg("Search lessons and skill drafts")),
+              : view === "pages"
+                ? m(msg("Search pages"))
+                : view === "skills"
+                  ? m(msg("Search skills and agents"))
+                  : m(msg("Search lessons and skill drafts")),
           onChange: setQuery,
         }}
       />
       {view === "memory" ? (
         <MemoryPage
+          key={environment.environmentId}
+          environmentId={environment.environmentId}
+          query={query}
+          header={header}
+        />
+      ) : view === "pages" ? (
+        <PagesPage
           key={environment.environmentId}
           environmentId={environment.environmentId}
           query={query}

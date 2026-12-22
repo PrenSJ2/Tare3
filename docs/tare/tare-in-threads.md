@@ -302,6 +302,17 @@ The counts refresh after Library decisions (`rereadMemory`). They are not polled
 60 seconds and refresh the next time the atom is read. On mobile, the source counts the first
 connected environment, which is the same one the Library opens on.
 
+## Memory pages
+
+The Library's Pages are the memory list grouped, not a second store and not written by a model: one
+page per project, one per tool, one for what holds everywhere and one for preferences
+(`packages/shared/src/tareMemoryPages.ts`). A line is one entry's own summary and names that entry,
+so a page cannot say what no entry says, and it is current whenever the list is. Only entries in
+force are on a page: active and not replaced, so a contested entry drops off until it is settled.
+Clients compile pages from the list they already hold; nothing more crosses the wire. The agent
+tool `tare_memory_page` compiles the same pages on the server and leaves the preferences page out,
+because preferences reach an agent with the prompt they apply to.
+
 ## Learning from conversations
 
 Tare3 runs tare's learn pass itself (`apps/server/src/tare/TareLearner.ts`), every two hours and

@@ -1,4 +1,5 @@
 import { OrchestratorMcpFailure, TrimmedNonEmptyString } from "@t3tools/contracts";
+import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
@@ -15,6 +16,7 @@ const shared = {
     McpInvocationContext.McpInvocationContext,
     Orchestrator.OrchestratorV2,
     ThreadManagementService.ThreadManagementService,
+    TareLibrary.TareLibrary,
     TareMemory.TareMemory,
     TareMemoryRoots.TareMemoryRoots,
   ],
@@ -75,6 +77,23 @@ const TareRecallResult = Schema.Struct({
   ),
 });
 
+export const TareMemoryPageInput = Schema.Struct({
+  page: Schema.optional(
+    Name.annotate({
+      description:
+        "A project or tool from `pages`, or `everywhere`. Defaults to this thread's project.",
+    }),
+  ),
+});
+
+const TareMemoryPageResult = Schema.Struct({
+  /** The page as markdown; absent when none was asked for and this thread's project has none. */
+  text: Schema.optional(Schema.String),
+  pages: Schema.Array(
+    Schema.Struct({ page: Schema.String, kind: Schema.String, findings: Schema.Number }),
+  ),
+});
+
 export const TareProposeMemoryInput = Schema.Struct({
   text: TrimmedNonEmptyString.check(Schema.isMaxLength(4000)).annotate({
     description:
@@ -130,6 +149,16 @@ export const TareMemoryToolkit = Toolkit.make(
       "Search the findings this developer has kept from earlier conversations: how their code, tools and services were found to behave. Check here before investigating something that may already be settled. Results are claims, best match first; one from another project is marked, and a superseded one names what replaced it. Pass `name` instead of `query` to read one in full. Preferences are not searched: the ones that apply arrive with the prompt.",
     parameters: TareRecallInput,
     success: TareRecallResult,
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.Destructive, false)
+    .annotate(Tool.Idempotent, true),
+  Tool.make("tare_memory_page", {
+    ...shared,
+    description:
+      "Read everything this developer has kept about one project or one tool as a single page, each line ending with the finding it states in brackets. Use it to get the lay of a project before starting; use `tare_recall` to answer one question or read a finding in full. `pages` lists the pages there are.",
+    parameters: TareMemoryPageInput,
+    success: TareMemoryPageResult,
   })
     .annotate(Tool.Readonly, true)
     .annotate(Tool.Destructive, false)

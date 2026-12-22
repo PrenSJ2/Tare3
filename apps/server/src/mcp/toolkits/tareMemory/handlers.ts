@@ -3,6 +3,12 @@ import {
   TARE_ORCHESTRATOR_THREAD_TAG,
   type TareProposalKind,
 } from "@t3tools/contracts";
+import {
+  compileTareMemoryPages,
+  tareMemoryPageKey,
+  tareMemoryPageMarkdown,
+} from "@t3tools/shared/tareMemoryPages";
+import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Effect from "effect/Effect";
 
@@ -15,6 +21,8 @@ import { RECALL_PAGE_MAX, RECALL_REACH, TareMemoryToolkit } from "./tools.ts";
 const RECALL_PAGE = 5;
 const SUMMARY_CAP = 300;
 const BODY_CAP = 6000;
+/** Pages named in a result; past this the list is cut and says so by its length. */
+const PAGE_LIST_MAX = 80;
 
 const cut = (text: string, cap: number) => (text.length > cap ? `${text.slice(0, cap)}…` : text);
 
@@ -24,6 +32,7 @@ const refused = (message: string) =>
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const memory = yield* TareMemory.TareMemory;
+  const library = yield* TareLibrary.TareLibrary;
   const roots = yield* TareMemoryRoots.TareMemoryRoots;
 
   /** The calling thread and the repository its memory is about; nulls for an outside client. */
@@ -87,6 +96,39 @@ const make = Effect.gen(function* () {
             ...(hit.inScopeHere ? {} : { anotherProject: true as const }),
           })),
           nextOffset: found.length > limit && offset + limit < RECALL_REACH ? offset + limit : null,
+        };
+      }),
+    ),
+    tare_memory_page: McpToolAccess.reads((input) =>
+      Effect.gen(function* () {
+        const list = yield* library.listMemory.pipe(
+          Effect.mapError(
+            (error) =>
+              new OrchestratorMcpFailure({ code: "orchestration_error", message: error.detail }),
+          ),
+        );
+        // Preferences reach an agent with the prompt they apply to, never as a page.
+        const pages = compileTareMemoryPages(list.entries).filter((page) => page.kind !== "you");
+        const { name: project } = input.page === undefined ? yield* caller() : { name: null };
+        const wanted = (input.page ?? project)?.toLowerCase();
+        const found =
+          wanted === undefined
+            ? undefined
+            : (pages.find((page) => page.key.toLowerCase() === wanted) ??
+              pages.find((page) => page.kind === "project" && page.name.toLowerCase() === wanted) ??
+              pages.find((page) => page.name.toLowerCase() === wanted));
+        if (found === undefined && input.page !== undefined) {
+          return yield* refused(
+            `No page is named ${input.page}. Call again without \`page\` to list them.`,
+          );
+        }
+        return {
+          ...(found === undefined ? {} : { text: tareMemoryPageMarkdown(found) }),
+          pages: pages.slice(0, PAGE_LIST_MAX).map((page) => ({
+            page: page.kind === "everywhere" ? tareMemoryPageKey(page.kind, "") : page.name,
+            kind: page.kind,
+            findings: page.count,
+          })),
         };
       }),
     ),
