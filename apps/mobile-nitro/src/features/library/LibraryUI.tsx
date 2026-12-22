@@ -198,7 +198,7 @@ function focusOnMount(input: TextInputRef | null) {
   input?.focus();
 }
 
-function Field(props: {
+export function Field(props: {
   readonly initial: string;
   readonly placeholder: string;
   readonly minHeight: number;

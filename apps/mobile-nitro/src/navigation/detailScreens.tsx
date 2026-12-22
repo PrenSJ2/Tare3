@@ -16,6 +16,8 @@ import { IssueFilterSearchScreen } from "../features/issues/IssueFilterSearchScr
 import { IssueAssigneesScreen, IssueLabelsScreen } from "../features/issues/IssuePickerScreens.tsx";
 import { IssueScreen } from "../features/issues/IssueScreen.tsx";
 import { LibraryMemoryScreen } from "../features/library/LibraryMemoryScreen.tsx";
+import { LibraryRememberScreen } from "../features/library/LibraryRememberScreen.tsx";
+import { LibraryRepeatsScreen } from "../features/library/LibraryRepeatsScreen.tsx";
 import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
 import { LibrarySkillScreen } from "../features/library/LibrarySkillScreen.tsx";
 import { NeedsYouScreen } from "../features/needsYou/NeedsYouScreen.tsx";
@@ -300,6 +302,20 @@ export function detailScreens(m: MessageResolver) {
         component={LibraryMemoryScreen}
         getId={({ params }) => `${params.environmentId}:${params.item}`}
         options={{ title: m(msg({ context: "page title, what tare has learned" })`Memory`) }}
+      />
+      <DetailStack.Screen
+        name="LibraryRemember"
+        component={LibraryRememberScreen}
+        getId={({ params }) => params.environmentId}
+        options={{
+          title: m(msg({ context: "page title, save a preference to tare's memory" })`Remember`),
+        }}
+      />
+      <DetailStack.Screen
+        name="LibraryRepeats"
+        component={LibraryRepeatsScreen}
+        getId={({ params }) => params.environmentId}
+        options={{ title: m(msg("Check for repeats")) }}
       />
       <DetailStack.Screen
         name="LibrarySkill"

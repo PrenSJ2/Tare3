@@ -70,6 +70,7 @@ import { environmentPresentations } from "../../state/environments.ts";
 import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../state/newChat.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
+import { libraryEnvironmentsAtom } from "../../state/tareLibrary.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
 import {
@@ -486,6 +487,27 @@ function OpenCommandPaletteContent() {
         title: m(msg({ context: "command, opens tare's memory and skills" })`Library`),
         searchTerms: ["memory", "skills", "tare", "preferences", "findings", "agents"],
         run: () => openSettingsPage("Library"),
+      },
+      {
+        key: "library-memory-search",
+        kind: "action",
+        title: m(msg("Search memory")),
+        searchTerms: ["recall", "tare", "findings", "find"],
+        run: () => openSettingsPage("Library"),
+      },
+      {
+        key: "library-memory-remember",
+        kind: "action",
+        title: m(msg({ context: "command, opens the form that saves a preference" })`Remember…`),
+        searchTerms: ["memory", "preference", "tare", "save", "always"],
+        run: () => {
+          // The Library opens on the first machine, so that is the memory it is saved to.
+          const environmentId = appAtomRegistry.get(libraryEnvironmentsAtom)[0]?.environmentId;
+          openSettingsPage("Library");
+          if (environmentId !== undefined) {
+            openTabDetail("SettingsTab", "LibraryRemember", { environmentId });
+          }
+        },
       },
       {
         key: "archive",

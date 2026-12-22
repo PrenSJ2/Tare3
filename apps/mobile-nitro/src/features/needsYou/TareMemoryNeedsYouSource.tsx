@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
+import { tareStaleNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-memory";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect } from "react";
@@ -7,7 +8,11 @@ import { useEffect } from "react";
 import { useMessages } from "../../i18n/messages.ts";
 import { openTabDetail } from "../../navigation/rootNavigation.ts";
 import { registerNeedsYouDecisionSource } from "../../state/needsYou.ts";
-import { libraryEnvironmentsAtom, tareLibraryEnvironment } from "../../state/tareLibrary.ts";
+import {
+  libraryEnvironmentsAtom,
+  tareLibraryEnvironment,
+  tareMemoryEnvironment,
+} from "../../state/tareLibrary.ts";
 
 /**
  * tare's `tare memory: …` line in Needs you's "To decide", for the first environment, as the
@@ -22,8 +27,10 @@ export function TareMemoryNeedsYouSource() {
   useEffect(() => {
     if (environmentId === null) return;
     const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
-    const decisionsAtom = Atom.make((get) =>
-      tareMemoryNeedsYouDecisions({
+    const stale = tareMemoryEnvironment.stale({ environmentId, input: {} });
+    const open = async () => openTabDetail("SettingsTab", "Library");
+    const decisionsAtom = Atom.make((get) => [
+      ...tareMemoryNeedsYouDecisions({
         // Each waiting proposal has its own row (TareProposalDecisions); this source adds only
         // what is due for review, so proposals are not counted twice.
         attention: dueOnly(AsyncResult.getOrElse(get(attention), () => null)),
@@ -48,9 +55,24 @@ export function TareMemoryNeedsYouSource() {
             )}`,
           ),
         openLabel: m(msg({ context: "button, opens memory in the Library" })`Review`),
-        open: async () => openTabDetail("SettingsTab", "Library"),
+        open,
       }),
-    );
+      ...tareStaleNeedsYouDecisions({
+        stale: AsyncResult.getOrElse(get(stale), () => null)?.entries ?? null,
+        text: (count) =>
+          m(
+            msg`${plural(
+              { count },
+              {
+                one: part`${{ count }} saved memory may be out of date`,
+                other: part`${{ count }} saved memories may be out of date`,
+              },
+            )}`,
+          ),
+        openLabel: m(msg({ context: "button, opens memory in the Library" })`Review`),
+        open,
+      }),
+    ]);
     return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });
   }, [environmentId, m]);
   return null;
