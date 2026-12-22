@@ -104,7 +104,7 @@ function EntryDetail(props: {
     setConfirming(true);
     const result = await runAtomCommand(
       appAtomRegistry,
-      tareLibraryEnvironment.confirm,
+      tareMemoryEnvironment.confirm,
       { environmentId, input: { name: entry.name } },
       { reportFailure: false },
     );
@@ -199,7 +199,7 @@ function EntryDetail(props: {
           onSubmit={async (reason) => {
             const result = await runAtomCommand(
               appAtomRegistry,
-              tareLibraryEnvironment.archive,
+              tareMemoryEnvironment.archive,
               { environmentId, input: { name: entry.name, reason } },
               { reportFailure: false },
             );

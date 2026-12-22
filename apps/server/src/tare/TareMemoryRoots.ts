@@ -55,6 +55,13 @@ const make = Effect.gen(function* () {
   });
 
   const stale = Effect.gen(function* () {
+    // Only a live entry saved for a project can go out of date. Without one, which is every
+    // install that has not used memory, no project's repository is asked anything.
+    const { findings, preferences } = yield* memory.entries;
+    const checkable = [...findings, ...preferences].some(
+      ({ item }) => item.scope === "project" && item.status !== "archived" && !item.supersededBy,
+    );
+    if (!checkable) return [];
     const shells = yield* projects.listShells().pipe(Effect.orElseSucceed(() => []));
     const roots = yield* Effect.forEach(
       [...new Set(shells.map((shell) => shell.workspaceRoot))],

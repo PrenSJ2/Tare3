@@ -82,6 +82,18 @@ export function createTareMemoryEnvironmentAtoms<R, E>(
       tag: WS_METHODS.tareMemoryRemember,
       onSettled: reread(),
     }),
+    // "Still true" drops the entry's pin and archiving retires it, so either can end an entry
+    // being out of date: the memory screens decide through these, which ask again what is.
+    confirm: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-memory:confirm",
+      tag: WS_METHODS.tareLibraryConfirm,
+      onSettled: reread(stale),
+    }),
+    archive: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-memory:archive",
+      tag: WS_METHODS.tareLibraryArchive,
+      onSettled: reread(stale),
+    }),
     forget: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-memory:forget",
       tag: WS_METHODS.tareMemoryForget,

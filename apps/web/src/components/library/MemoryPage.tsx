@@ -602,8 +602,8 @@ function EntryDetail({
   const m = useMessages();
   const where = useWhere();
   const [archiving, setArchiving] = useState(false);
-  const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
-  const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const confirm = useAtomCommand(tareMemoryEnvironment.confirm);
+  const archive = useAtomCommand(tareMemoryEnvironment.archive);
   const forget = useAtomCommand(tareMemoryEnvironment.forget);
   const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));

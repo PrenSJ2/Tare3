@@ -168,8 +168,8 @@ function EntryDetail(props: {
   const day = useLibraryDay();
   const [archiving, setArchiving] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
-  const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const confirm = useAtomCommand(tareMemoryEnvironment.confirm);
+  const archive = useAtomCommand(tareMemoryEnvironment.archive);
   const forget = useAtomCommand(tareMemoryEnvironment.forget, { reportFailure: false });
   const decided = useDecisionOutcome();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor);

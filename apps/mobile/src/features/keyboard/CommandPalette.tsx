@@ -67,6 +67,7 @@ import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
+import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -326,6 +327,9 @@ export function CommandPalette(props: {
     useAtomValue(serverEnvironment.prepareTriage.permissionAtom(triageEnvironmentId)) &&
     triageEnvironmentId !== null &&
     serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
+  const canRememberMemory = useAtomValue(
+    tareMemoryEnvironment.remember.permissionAtom(memoryEnvironmentId ?? null),
+  );
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
@@ -420,7 +424,7 @@ export function CommandPalette(props: {
         searchTerms: ["recall", "tare", "findings", "find"],
         run: () => selectTab("library"),
       },
-      ...(memoryEnvironmentId === undefined
+      ...(memoryEnvironmentId === undefined || !canRememberMemory
         ? []
         : [
             {
@@ -633,6 +637,7 @@ export function CommandPalette(props: {
     savePreferences,
     environments.length,
     memoryEnvironmentId,
+    canRememberMemory,
     canTriage,
     canShareWithGuest,
     canMoveThreads,

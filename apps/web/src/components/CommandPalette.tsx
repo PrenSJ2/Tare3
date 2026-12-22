@@ -138,6 +138,7 @@ import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { sourceControlEnvironment } from "../state/sourceControl";
+import { tareMemoryEnvironment } from "../state/tareMemory";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
@@ -581,6 +582,10 @@ function OpenCommandPaletteDialog(props: {
   });
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  // The Library opens on the primary machine, so that is the memory a preference is saved to.
+  const canRememberMemory = useAtomValue(
+    tareMemoryEnvironment.remember.permissionAtom(primaryEnvironmentId),
+  );
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
@@ -2150,16 +2155,20 @@ function OpenCommandPaletteDialog(props: {
         await navigate({ to: "/library/memory", search: { open: "search" } });
       },
     },
-    {
-      kind: "action",
-      value: "action:library-memory-remember",
-      searchTerms: ["remember", "memory", "preference", "tare", "save", "always"],
-      title: gt({ context: "command, opens the form that saves a preference" })`Remember…`,
-      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
-      run: async () => {
-        await navigate({ to: "/library/memory", search: { open: "remember" } });
-      },
-    },
+    ...(canRememberMemory
+      ? [
+          {
+            kind: "action" as const,
+            value: "action:library-memory-remember",
+            searchTerms: ["remember", "memory", "preference", "tare", "save", "always"],
+            title: gt({ context: "command, opens the form that saves a preference" })`Remember…`,
+            icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+            run: async () => {
+              await navigate({ to: "/library/memory", search: { open: "remember" } });
+            },
+          },
+        ]
+      : []),
     {
       kind: "action",
       value: "action:library-skills",
