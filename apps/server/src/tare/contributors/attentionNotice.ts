@@ -8,6 +8,7 @@ import * as Injection from "@t3tools/tare-library/injection";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Clock from "effect/Clock";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -20,6 +21,7 @@ import type { TareContributor } from "../TareContributors.ts";
  * depends on the repository's HEAD too, and asking git on every turn would slow each one down.
  */
 const RECOUNT_AFTER_MS = 5 * 60_000;
+const COUNT_WITHIN = Duration.seconds(5);
 const FOLDERS_KEPT = 256;
 
 interface Counted {
@@ -69,7 +71,15 @@ export const make = Effect.gen(function* () {
     ) {
       return held.line;
     }
-    const text = Injection.attentionLine(yield* memory.attention(cwd));
+    // Counting asks git once per saved fact; a repository that answers slowly costs the turn
+    // this long at most, and the line waits for the next count.
+    const text = yield* memory
+      .attention(cwd)
+      .pipe(
+        Effect.map(Injection.attentionLine),
+        Effect.timeoutOption(COUNT_WITHIN),
+        Effect.map(Option.getOrElse(() => "")),
+      );
     counted.delete(cwd);
     if (counted.size >= FOLDERS_KEPT) counted.delete(counted.keys().next().value ?? "");
     // Signed after counting: the count itself pins an entry it sees for the first time.

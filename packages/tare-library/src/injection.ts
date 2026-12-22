@@ -290,6 +290,10 @@ export const applicable = Effect.fn("TareInjection.applicable")(function* (input
   ];
 });
 
+/** Python's `splitlines` on text whose only breaks are `\n`: no row for an empty end. */
+const lines = (text: string) =>
+  text === "" ? [] : (text.endsWith("\n") ? text.slice(0, -1) : text).split("\n");
+
 /** `prefs.render`: the block a session is given; `""` for nothing. */
 export function render(applied: ReadonlyArray<Applied>): string {
   if (applied.length === 0) return "";
@@ -298,7 +302,7 @@ export function render(applied: ReadonlyArray<Applied>): string {
     ...applied.flatMap((item) => [
       "",
       `- ${item.kind} \`${item.name}\` -- applies because ${item.reason}`,
-      ...item.text.split("\n").map((row) => `  ${row}`),
+      ...lines(item.text).map((row) => `  ${row}`),
     ]),
     "",
     `If one of these turns out to be wrong here, say so: call \`${PROPOSE_TOOL}\` with kind \`contest\`, the entry's name and what you saw.`,
