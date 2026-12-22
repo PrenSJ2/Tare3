@@ -21,9 +21,10 @@ import {
   useIsSplitExpanded,
   useSplitRole,
 } from "../../navigation/splitView.ts";
-import type { SettingsRoutes } from "../../routes.ts";
+import type { DetailRoutes, SettingsRoutes } from "../../routes.ts";
 import { cloudAccountAtom, cloudAccountLoadedAtom } from "../../state/cloud.ts";
 import { environmentCatalog } from "../../state/environments.ts";
+import { needsYou } from "../../state/needsYou.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { useIOSChromePosture } from "../../ui/chromePosture.ts";
 import { GroupedRow, GroupedSection, SidebarList } from "../../ui/Grouped.tsx";
@@ -38,7 +39,8 @@ import { NAVIGATION_TAB_ICONS } from "./NavigationTabsScreen.tsx";
 import { filterSettingsSections } from "./settingsSearch.ts";
 import { openAccount } from "./T3ConnectProfilePage.tsx";
 
-type Navigation = StackNavigationProp<SettingsRoutes>;
+type ListRoutes = SettingsRoutes & Pick<DetailRoutes, "NeedsYou" | "Library">;
+type Navigation = StackNavigationProp<ListRoutes>;
 
 interface SettingsListRow {
   readonly id: string;
@@ -58,19 +60,17 @@ interface SettingsListSection {
 }
 
 const openPage =
-  <RouteName extends keyof SettingsRoutes & string>(
+  <RouteName extends keyof ListRoutes & string>(
     screen: RouteName,
-    ...params: undefined extends SettingsRoutes[RouteName]
-      ? []
-      : [params: SettingsRoutes[RouteName]]
+    ...params: undefined extends ListRoutes[RouteName] ? [] : [params: ListRoutes[RouteName]]
   ) =>
   (navigation: Navigation, role: SplitRole | null) =>
-    selectSplitDetail<SettingsRoutes, RouteName>(
+    selectSplitDetail<ListRoutes, RouteName>(
       navigation,
       role,
-      ...([screen, ...params] as unknown as undefined extends SettingsRoutes[RouteName]
-        ? [screen: RouteName, params?: SettingsRoutes[RouteName]]
-        : [screen: RouteName, params: SettingsRoutes[RouteName]]),
+      ...([screen, ...params] as unknown as undefined extends ListRoutes[RouteName]
+        ? [screen: RouteName, params?: ListRoutes[RouteName]]
+        : [screen: RouteName, params: ListRoutes[RouteName]]),
     );
 
 const serverPage = (page: SettingsRoutes["ServerSettings"]["page"]) =>
@@ -125,6 +125,12 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
       return "about";
     case "Archive":
       return "archive";
+    case "NeedsYou":
+      return "needs-you";
+    case "Library":
+    case "LibraryMemory":
+    case "LibrarySkill":
+      return "library";
     case "OverflowChats":
       return "overflow-threads";
     case "OverflowPullRequests":
@@ -153,6 +159,7 @@ const OVERFLOW_ROUTE: Readonly<
 /** apps/mobile's settings list, in its groups. Terms mirror its settings search keywords. */
 function settingsSections(input: {
   readonly overflowTabs: ReadonlyArray<NavigationTab>;
+  readonly needsYouCount: number;
   readonly environmentCount: number;
   readonly accountLabel: string;
   readonly accountLoaded: boolean;
@@ -177,6 +184,33 @@ function settingsSections(input: {
         ];
   return [
     ...overflowSection,
+    {
+      rows: [
+        {
+          id: "needs-you",
+          icon: "bell.badge",
+          title: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
+          ...(input.needsYouCount > 0 ? { detail: String(input.needsYouCount) } : {}),
+          terms: [
+            msg({ context: "settings search keyword" })`waiting`,
+            msg({ context: "settings search keyword" })`questions`,
+            msg({ context: "settings search keyword" })`approvals`,
+          ],
+          open: openPage("NeedsYou"),
+        },
+        {
+          id: "library",
+          icon: "brain",
+          title: m(msg({ context: "navigation tab, tare's memory and skills" })`Library`),
+          terms: [
+            msg({ context: "settings search keyword" })`memory`,
+            msg({ context: "settings search keyword" })`skills`,
+            "tare",
+          ],
+          open: openPage("Library"),
+        },
+      ],
+    },
     {
       title: m(msg("Connections")),
       rows: [
@@ -566,11 +600,13 @@ export function SettingsScreen() {
       ? m(msg("Sign in"))
       : (account.email ?? m(msg("Signed in")));
   const environmentCount = catalog.entries.size;
+  const needsYouCount = useAtomValue(needsYou.countAtom);
   const { noServerTargets, hasAgentFeedback } = environmentMenu;
   const allSections = useMemo(
     () =>
       settingsSections({
         overflowTabs,
+        needsYouCount,
         environmentCount,
         accountLabel,
         accountLoaded,
@@ -580,6 +616,7 @@ export function SettingsScreen() {
       }),
     [
       overflowTabs,
+      needsYouCount,
       environmentCount,
       accountLabel,
       accountLoaded,

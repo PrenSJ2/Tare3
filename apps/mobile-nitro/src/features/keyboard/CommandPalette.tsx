@@ -473,6 +473,20 @@ function OpenCommandPaletteContent() {
         run: () => openAppLink({ kind: "usage" }),
       },
       {
+        key: "needsYou",
+        kind: "action",
+        title: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
+        searchTerms: ["waiting", "questions", "approvals", "decide", "inbox"],
+        run: () => openTabDetail("SettingsTab", "NeedsYou"),
+      },
+      {
+        key: "library",
+        kind: "action",
+        title: m(msg({ context: "command, opens tare's memory and skills" })`Library`),
+        searchTerms: ["memory", "skills", "tare", "preferences", "findings", "agents"],
+        run: () => openTabDetail("SettingsTab", "Library"),
+      },
+      {
         key: "archive",
         kind: "action",
         title: m(msg("Archived threads")),

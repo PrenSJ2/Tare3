@@ -443,6 +443,18 @@ export function openAppLink(link: AppLink): void {
       );
       return;
     }
+    case "library-memory":
+      openTabDetail("SettingsTab", "LibraryMemory", {
+        environmentId: EnvironmentId.make(link.environmentId),
+        item: link.item,
+      });
+      return;
+    case "library-skill":
+      openTabDetail("SettingsTab", "LibrarySkill", {
+        environmentId: EnvironmentId.make(link.environmentId),
+        skillId: link.skillId,
+      });
+      return;
     case "new-chat":
       beginNewChat();
       if (link.promptSearch) {

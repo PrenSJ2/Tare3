@@ -15,6 +15,10 @@ import { IssueEditScreen } from "../features/issues/IssueEditScreen.tsx";
 import { IssueFilterSearchScreen } from "../features/issues/IssueFilterSearchScreen.tsx";
 import { IssueAssigneesScreen, IssueLabelsScreen } from "../features/issues/IssuePickerScreens.tsx";
 import { IssueScreen } from "../features/issues/IssueScreen.tsx";
+import { LibraryMemoryScreen } from "../features/library/LibraryMemoryScreen.tsx";
+import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
+import { LibrarySkillScreen } from "../features/library/LibrarySkillScreen.tsx";
+import { NeedsYouScreen } from "../features/needsYou/NeedsYouScreen.tsx";
 import { NewChatBranchScreen } from "../features/newChat/NewChatBranchScreen.tsx";
 import { NewChatEnvironmentScreen } from "../features/newChat/NewChatEnvironmentScreen.tsx";
 import { NewChatProjectScreen } from "../features/newChat/NewChatProjectScreen.tsx";
@@ -274,6 +278,34 @@ export function detailScreens(m: MessageResolver) {
         name="ThreadBackgroundWork"
         component={ThreadBackgroundWorkScreen}
         options={{ title: m(msg("Background work")) }}
+      />
+      <DetailStack.Screen
+        name="NeedsYou"
+        component={NeedsYouScreen}
+        getId={() => "needs-you"}
+        options={{
+          title: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
+        }}
+      />
+      <DetailStack.Screen
+        name="Library"
+        component={LibraryScreen}
+        getId={() => "library"}
+        options={{
+          title: m(msg({ context: "navigation tab, tare's memory and skills" })`Library`),
+        }}
+      />
+      <DetailStack.Screen
+        name="LibraryMemory"
+        component={LibraryMemoryScreen}
+        getId={({ params }) => `${params.environmentId}:${params.item}`}
+        options={{ title: m(msg({ context: "page title, what tare has learned" })`Memory`) }}
+      />
+      <DetailStack.Screen
+        name="LibrarySkill"
+        component={LibrarySkillScreen}
+        getId={({ params }) => `${params.environmentId}:${params.skillId}`}
+        options={{ title: m(msg({ context: "a Claude Code skill" })`Skill`) }}
       />
       <DetailStack.Screen
         name="Workflows"

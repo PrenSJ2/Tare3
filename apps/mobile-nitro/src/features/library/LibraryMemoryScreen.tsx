@@ -1,0 +1,422 @@
+import { useAtomValue } from "@effect/atom-react";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import {
+  formatTareLibraryDay,
+  tareMemoryRowState,
+  tareMemoryRows,
+  tareWhere,
+} from "@t3tools/client-runtime/state/tare-library";
+import {
+  AuthOrchestrationOperateScope,
+  EDITORS,
+  type EnvironmentId,
+  type TareMemoryEntry,
+  type TareProposal,
+} from "@t3tools/contracts";
+import { msg, part, plural } from "gt-i18n";
+import { useState } from "react";
+import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
+import { Text, View } from "nitro-ui-renderer";
+
+import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
+import type { DetailRoutes } from "../../routes.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
+import { useEnvironmentScope } from "../../state/server.ts";
+import { shellEnvironment } from "../../state/shell.ts";
+import { libraryEnvironmentsAtom, tareLibraryEnvironment } from "../../state/tareLibrary.ts";
+import { Button } from "../../ui/Button.tsx";
+import { NavigationBar } from "../../ui/NavigationBar.tsx";
+import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { useTheme } from "../../ui/theme.ts";
+import { ListMessage } from "../forge/ForgeUI.tsx";
+import {
+  DecisionForm,
+  DetailFacts,
+  DetailSection,
+  DetailText,
+  Quote,
+  ReadOnlyNote,
+  useDecisionOutcome,
+  useLibraryQuery,
+} from "./LibraryUI.tsx";
+
+function Heading(props: { readonly meta: string; readonly title: string }) {
+  const theme = useTheme();
+  return (
+    <View layout={{ gap: 4 }}>
+      <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+        {props.meta}
+      </Text>
+      <Text fontSize={20} fontWeight="bold" color={theme.foreground} numberOfLines={0}>
+        {props.title}
+      </Text>
+    </View>
+  );
+}
+
+function EntryDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: TareMemoryEntry;
+  readonly due: boolean;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, entry } = props;
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const day = (value: string) => formatTareLibraryDay(value, locale);
+  const where = tareWhere(entry.scope, entry.projects, entry.tools, m);
+  const [archiving, setArchiving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const decided = useDecisionOutcome();
+  const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
+  const canOpen = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const machine = useAtomValue(libraryEnvironmentsAtom).find(
+    (candidate) => candidate.environmentId === environmentId,
+  );
+  const editor =
+    EDITORS.find((candidate) => machine?.availableEditors.includes(candidate.id))?.id ?? null;
+  const archived = entry.status === "archived";
+  const kind =
+    entry.kind === "finding"
+      ? m(msg({ context: "something tare learned" })`Finding`)
+      : m(msg({ context: "a standing choice tare keeps" })`Preference`);
+  const meta = [
+    entry.source,
+    entry.savedOn ? day(entry.savedOn) : null,
+    entry.commit ? m(msg`commit ${{ commit: entry.commit }}`) : null,
+  ].filter(Boolean);
+  const stillTrueLabel = archived ? m(msg("Restore")) : m(msg("Still true"));
+  const stillTrue = async () => {
+    if (confirming) return;
+    setConfirming(true);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      tareLibraryEnvironment.confirm,
+      { environmentId, input: { name: entry.name } },
+      { reportFailure: false },
+    );
+    setConfirming(false);
+    if (decided(stillTrueLabel, result)) props.onDecided();
+  };
+  return (
+    <View layout={{ gap: 20 }}>
+      <Heading meta={`${kind} · ${where}`} title={entry.summary} />
+      <DetailSection title={m(msg("Why tare believes it"))}>
+        <Quote text={entry.evidence} />
+        {meta.length > 0 ? <DetailText tone="muted" text={meta.join(" · ")} /> : null}
+      </DetailSection>
+      {entry.statusNote ? (
+        <DetailSection title={archived ? m(msg("Why it was archived")) : m(msg("What was seen"))}>
+          <DetailText text={entry.statusNote} />
+        </DetailSection>
+      ) : null}
+      {entry.supersededBy ? (
+        <DetailSection title={m(msg("Replaced by"))}>
+          <DetailText text={entry.supersededBy} />
+        </DetailSection>
+      ) : null}
+      <DetailFacts
+        facts={[
+          {
+            label: m(msg({ context: "where a memory entry is put in front of prompts" })`Applies`),
+            value:
+              entry.appliesWhen.length > 0
+                ? m(msg`When a prompt mentions ${{ terms: entry.appliesWhen.join(", ") }}`)
+                : entry.tools.length > 0
+                  ? m(msg`Wherever ${{ tools: entry.tools.join(", ") }} are used`)
+                  : where,
+          },
+          {
+            label: m(msg({ context: "how often it was used" })`Use`),
+            value: m(
+              msg`${plural(
+                { count: entry.injected },
+                {
+                  "=0": "Not put in front of a prompt yet",
+                  one: part`Put in front of ${{ count: entry.injected }} prompt`,
+                  other: part`Put in front of ${{ count: entry.injected }} prompts`,
+                },
+              )}`,
+            ),
+          },
+          {
+            label: m(msg("Review")),
+            value: props.due
+              ? m(msg`Was due ${{ day: day(entry.reviewBy) }}`)
+              : m(msg`Next look ${{ day: day(entry.reviewBy) }}`),
+            ...(props.due ? { tone: "warning" as const } : {}),
+          },
+          ...(entry.lastConfirmed
+            ? [{ label: m(msg("Last said to hold")), value: day(entry.lastConfirmed) }]
+            : []),
+        ]}
+      />
+      {archiving ? (
+        <DecisionForm
+          placeholder={m(msg("Why it no longer holds"))}
+          confirmLabel={m(msg("Archive"))}
+          confirmTone="danger"
+          onCancel={() => setArchiving(false)}
+          onSubmit={async (reason) => {
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              tareLibraryEnvironment.archive,
+              { environmentId, input: { name: entry.name, reason } },
+              { reportFailure: false },
+            );
+            if (decided(m(msg("Archive")), result)) props.onDecided();
+          }}
+        />
+      ) : (
+        <View layout={{ gap: 8 }}>
+          {canDecide ? (
+            <Button
+              fullWidth
+              tone="primary"
+              label={stillTrueLabel}
+              disabled={confirming}
+              onPress={() => void stillTrue()}
+            />
+          ) : null}
+          {editor === null || machine === undefined ? null : (
+            <Button
+              fullWidth
+              label={m(msg`Edit on ${{ machine: machine.label }}`)}
+              disabled={!canOpen}
+              onPress={() =>
+                void runAtomCommand(appAtomRegistry, shellEnvironment.openInEditor, {
+                  environmentId,
+                  input: { cwd: entry.path, position: {}, editor },
+                })
+              }
+            />
+          )}
+          {archived || !canDecide ? null : (
+            <Button
+              fullWidth
+              label={m(msg({ context: "verb" })`Archive`)}
+              disabled={confirming}
+              onPress={() => setArchiving(true)}
+            />
+          )}
+        </View>
+      )}
+      {canDecide ? null : <ReadOnlyNote />}
+    </View>
+  );
+}
+
+function ProposalDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly proposal: TareProposal;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, proposal } = props;
+  const m = useMessages();
+  const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
+  const [keeping, setKeeping] = useState(false);
+  const decided = useDecisionOutcome();
+  const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
+  const editable = proposal.kind === "finding" || proposal.kind === "preference";
+  const heading =
+    proposal.kind === "contest"
+      ? m(msg`Disputes ${{ target: proposal.target }}`)
+      : proposal.kind === "supersede"
+        ? m(msg`Replaces ${{ target: proposal.target }}`)
+        : proposal.kind === "preference"
+          ? m(msg("Proposed preference"))
+          : m(msg("Proposed finding"));
+  const keepLabel = m(msg({ context: "verb, accept a proposal" })`Keep`);
+  const keepIt = async () => {
+    if (keeping) return;
+    setKeeping(true);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      tareLibraryEnvironment.keep,
+      { environmentId, input: { id: proposal.id } },
+      { reportFailure: false },
+    );
+    setKeeping(false);
+    if (decided(keepLabel, result)) props.onDecided();
+  };
+  return (
+    <View layout={{ gap: 20 }}>
+      <Heading
+        meta={[
+          heading,
+          tareWhere(proposal.scope, proposal.projects, proposal.tools, m),
+          ...(proposal.by ? [proposal.by] : []),
+        ].join(" · ")}
+        title={proposal.text}
+      />
+      <DetailSection title={m(msg("Why tare believes it"))}>
+        <Quote text={proposal.excerpt || null} />
+        {proposal.source ? <DetailText tone="muted" text={proposal.source} /> : null}
+      </DetailSection>
+      {proposal.why ? (
+        <DetailSection title={m(msg("Why it matters"))}>
+          <DetailText text={proposal.why} />
+        </DetailSection>
+      ) : null}
+      {proposal.how ? (
+        <DetailSection title={m(msg("How to apply it"))}>
+          <DetailText text={proposal.how} />
+        </DetailSection>
+      ) : null}
+      {proposal.when.length > 0 ? (
+        <DetailSection title={m(msg("Where it applies"))}>
+          <DetailText
+            text={m(msg`When a prompt mentions ${{ terms: proposal.when.join(", ") }}`)}
+          />
+        </DetailSection>
+      ) : null}
+      {proposal.unsupported.length > 0 ? (
+        <DetailSection title={m(msg("Not backed by the quote"))}>
+          <DetailText tone="warning" text={proposal.unsupported.join(", ")} />
+        </DetailSection>
+      ) : null}
+      {proposal.duplicateOf ? (
+        <DetailSection title={m(msg("Looks like"))}>
+          <DetailText text={proposal.duplicateOf} />
+        </DetailSection>
+      ) : null}
+      {proposal.also.length > 0 ? (
+        <DetailSection title={m(msg("Also raised by"))}>
+          {proposal.also.map((raise) => (
+            <DetailText
+              key={raise.id}
+              tone="muted"
+              text={`${raise.by || "session"} ${raise.source.slice(0, 8)}: ${raise.text}`}
+            />
+          ))}
+        </DetailSection>
+      ) : null}
+      {!canDecide ? (
+        <ReadOnlyNote />
+      ) : mode === "edit" ? (
+        <DecisionForm
+          placeholder={m(msg("Say it in your own words"))}
+          confirmLabel={m(msg("Keep"))}
+          initial={proposal.text}
+          tall
+          notesLabel={m(msg("Notes (optional)"))}
+          onCancel={() => setMode("idle")}
+          onSubmit={async (text, notes) => {
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              tareLibraryEnvironment.keepRevised,
+              { environmentId, input: { id: proposal.id, text, notes } },
+              { reportFailure: false },
+            );
+            if (decided(m(msg("Keep")), result)) props.onDecided();
+          }}
+        />
+      ) : mode === "reject" ? (
+        <DecisionForm
+          placeholder={m(msg("Why, so it is not proposed again"))}
+          confirmLabel={m(msg("Reject"))}
+          confirmTone="danger"
+          onCancel={() => setMode("idle")}
+          onSubmit={async (reason) => {
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              tareLibraryEnvironment.reject,
+              { environmentId, input: { id: proposal.id, reason } },
+              { reportFailure: false },
+            );
+            if (decided(m(msg("Reject")), result)) props.onDecided();
+          }}
+        />
+      ) : (
+        <View layout={{ gap: 8 }}>
+          <Button
+            fullWidth
+            tone="primary"
+            label={keepLabel}
+            disabled={keeping}
+            onPress={() => void keepIt()}
+          />
+          <View layout={{ flexDirection: "row", gap: 8 }}>
+            {editable ? (
+              <View layout={{ flex: 1 }}>
+                <Button
+                  fullWidth
+                  label={m(msg({ context: "verb, change the words before keeping" })`Edit`)}
+                  disabled={keeping}
+                  onPress={() => setMode("edit")}
+                />
+              </View>
+            ) : null}
+            <View layout={{ flex: 1 }}>
+              <Button
+                fullWidth
+                label={m(msg({ context: "verb, decline a proposal" })`Reject`)}
+                disabled={keeping}
+                onPress={() => setMode("reject")}
+              />
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** apps/mobile's LibraryMemoryRouteScreen: one memory entry or proposal, with its decisions. */
+export function LibraryMemoryScreen() {
+  const theme = useTheme();
+  const m = useMessages();
+  const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
+  const { environmentId, item } = useRoute().params as DetailRoutes["LibraryMemory"];
+  const memory = useLibraryQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
+  const row =
+    memory.data === null
+      ? undefined
+      : tareMemoryRows(memory.data).find((candidate) => candidate.key === item);
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+  };
+  return (
+    <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
+      <NavigationBar
+        title={{ text: m(msg({ context: "page title, what tare has learned" })`Memory`) }}
+      />
+      {memory.data === null ? (
+        <ListMessage
+          icon="brain"
+          title={
+            memory.error === null
+              ? m(msg("Reading tare's memory…"))
+              : m(msg("Could not read tare's memory"))
+          }
+          detail={memory.error ?? m(msg("One moment."))}
+        />
+      ) : row === undefined ? (
+        <ListMessage
+          icon="brain"
+          title={m(msg("This is no longer in memory"))}
+          detail={m(msg("It was decided or removed since the list was read."))}
+        />
+      ) : (
+        <ScrollPage lazy paddingTop={12} paddingBottom={24} paddingHorizontal={20}>
+          {row.kind === "entry" ? (
+            <EntryDetail
+              key={row.key}
+              environmentId={environmentId}
+              entry={row.entry}
+              due={tareMemoryRowState(row) === "review-due"}
+              onDecided={goBack}
+            />
+          ) : (
+            <ProposalDetail
+              key={row.key}
+              environmentId={environmentId}
+              proposal={row.proposal}
+              onDecided={goBack}
+            />
+          )}
+        </ScrollPage>
+      )}
+    </View>
+  );
+}

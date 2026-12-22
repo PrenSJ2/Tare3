@@ -13941,6 +13941,11 @@
       }
     ]
   ],
+  "7097c7d210167d35": ["atrasado desde ", ["day"]],
+  "7d97caf9fe01ab02": "contestado",
+  "3688b098313869f5": "substituído",
+  "29c2f18089acc599": "arquivado",
+  "96cb2416079b7259": ["confirmado em ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],

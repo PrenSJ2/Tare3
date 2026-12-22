@@ -13718,6 +13718,11 @@
       }
     ]
   ],
+  "7097c7d210167d35": ["overdue since ", ["day"]],
+  "7d97caf9fe01ab02": "disputed",
+  "3688b098313869f5": "replaced",
+  "29c2f18089acc599": "archived",
+  "96cb2416079b7259": ["confirmed ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],

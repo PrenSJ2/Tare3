@@ -1,0 +1,61 @@
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { createTareProposalDecisionSource } from "@t3tools/client-runtime/state/tare-library";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
+import { msg } from "gt-i18n";
+import { useEffect } from "react";
+
+import { useMessages } from "../../i18n/messages.ts";
+import { openTabDetail } from "../../navigation/rootNavigation.ts";
+import { registerNeedsYouDecisionSource } from "../../state/needsYou.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
+import { libraryEnvironmentsAtom, tareLibraryEnvironment } from "../../state/tareLibrary.ts";
+
+// The Library opens on the first machine, so Needs you asks about that machine's tare.
+const libraryEnvironmentIdAtom = Atom.make(
+  (get): EnvironmentId | null => get(libraryEnvironmentsAtom)[0]?.environmentId ?? null,
+).pipe(Atom.withLabel("nitro:tare-library:needs-you-environment"));
+
+/** Puts tare's memory proposals in Needs you, beside the conversations waiting on an answer. */
+export function TareProposalDecisions() {
+  const m = useMessages();
+  useEffect(
+    () =>
+      registerNeedsYouDecisionSource(
+        createTareProposalDecisionSource({
+          environmentIdAtom: libraryEnvironmentIdAtom,
+          memoryAtom: (environmentId) =>
+            tareLibraryEnvironment.memory({ environmentId, input: {} }),
+          canDecideAtom: (environmentId) =>
+            tareLibraryEnvironment.keep.permissionAtom(environmentId),
+          labels: {
+            keep: m(msg({ context: "verb, accept a proposal" })`Keep`),
+            review: m(msg({ context: "verb, open a memory proposal in the Library" })`Review`),
+          },
+          keep: async (environmentId, proposal) => {
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              tareLibraryEnvironment.keep,
+              { environmentId, input: { id: proposal.id } },
+              { reportFailure: false },
+            );
+            if (result._tag === "Failure") {
+              const error = squashAtomCommandFailure(result);
+              throw new Error(
+                (error instanceof Error ? errorDisplayMessage(error, m) : null) ??
+                  m(msg("That did not go through.")),
+              );
+            }
+          },
+          review: async (environmentId, proposal) =>
+            openTabDetail("SettingsTab", "LibraryMemory", {
+              environmentId,
+              item: `proposal:${proposal.id}`,
+            }),
+        }),
+      ),
+    [m],
+  );
+  return null;
+}

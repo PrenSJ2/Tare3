@@ -292,6 +292,13 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly kind: "labels" | "assignee";
     readonly scopes: ReadonlyArray<IssueCandidatesTarget>;
   };
+  /** Conversations waiting on an answer, and what tare asks to decide. */
+  NeedsYou: undefined;
+  /** tare's memory and skills on one environment. */
+  Library: undefined;
+  /** `item` is a row key from `tareMemoryRows`: `entry:<name>` or `proposal:<id>`. */
+  LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
+  LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
   /** Standalone Workflows runs list across connected environments. */
   Workflows: undefined;
   /** apps/mobile's WorkflowRun: one workflow run; `title` names it until the run loads. */
