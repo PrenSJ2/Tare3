@@ -69,6 +69,7 @@ function withFakeClaudeEnv<A, E, R>(
     configDirMustBe?: string;
     cwdMustNotBe?: string;
     settingsLog?: string;
+    mustBeQuiet?: boolean;
     claudeConfig?: Partial<ClaudeSettings>;
   },
   effectFn: (textGeneration: TextGeneration.TextGeneration["Service"]) => Effect.Effect<A, E, R>,
@@ -93,6 +94,7 @@ function withFakeClaudeEnv<A, E, R>(
       T3_FAKE_CLAUDE_CWD_MUST_NOT_BE: input.cwdMustNotBe,
       T3_FAKE_CLAUDE_SETTINGS_LOG: input.settingsLog,
       T3_FAKE_CLAUDE_CONFIG_DIR_MUST_BE: input.configDirMustBe,
+      T3_FAKE_CLAUDE_MUST_BE_QUIET: input.mustBeQuiet ? "1" : undefined,
     };
     const environment: NodeJS.ProcessEnv = {
       ...Object.fromEntries(
@@ -167,6 +169,50 @@ it.layer(layerClaudeTextGenerationTest)("ClaudeTextGeneration", (it) => {
       expect(JSON.parse(yield* fs.readFileString(settingsLog))).toEqual({
         env: { ENDPOINT: "user", SHARED: "launch" },
         permissions: { deny: ["Read(./private/**)", "Read(./keys/**)"] },
+        disableAllHooks: true,
+      });
+    }),
+  );
+
+  it.effect("asks a quiet question apart from the user's settings and tare's own hooks", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-claude-quiet-" });
+      const home = path.join(root, "home");
+      yield* fs.makeDirectory(home);
+      // What the call still needs of the user's settings travels in --settings.
+      yield* fs.writeFileString(
+        path.join(home, "settings.json"),
+        JSON.stringify({ env: { ENDPOINT: "user" }, permissions: { allow: ["Bash(touch:*)"] } }),
+      );
+      const settingsLog = path.join(root, "settings.json");
+      const answer = yield* withFakeClaudeEnv(
+        {
+          output: JSON.stringify({ structured_output: { verdict: "done" } }),
+          argsMustContain: "--setting-sources  --disable-slash-commands",
+          mustBeQuiet: true,
+          settingsLog,
+          claudeConfig: { homePath: home },
+        },
+        (textGeneration) =>
+          textGeneration.generateStructured({
+            cwd: process.cwd(),
+            prompt: "Is it done?",
+            outputSchema: Schema.Struct({ verdict: Schema.String }),
+            modelSelection: reviewGuideInput.modelSelection,
+            quiet: true,
+          }),
+      ).pipe(
+        // A session tare started hands its own dial to anything it spawns.
+        Effect.provideService(HostProcess.Environment, {
+          ...(yield* HostProcess.Environment),
+          TARE_PANEL_SESSION: "the-parent-session",
+        }),
+      );
+      expect(answer).toEqual({ verdict: "done" });
+      expect(JSON.parse(yield* fs.readFileString(settingsLog))).toEqual({
+        env: { ENDPOINT: "user" },
         disableAllHooks: true,
       });
     }),

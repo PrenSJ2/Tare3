@@ -1,4 +1,4 @@
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -6,7 +6,11 @@ import { type ChatAttachment, type ModelSelection, TextGenerationError } from "@
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
-import type { ProviderTextGeneration } from "./textGeneration.ts";
+import type {
+  ProviderTextGeneration,
+  StructuredGenerationInput,
+  StructuredOutputSchema,
+} from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
@@ -38,6 +42,8 @@ export interface Request<S extends Schema.Top> {
   readonly attachments?: ReadonlyArray<ChatAttachment> | undefined;
   /** Bounds the model's answer; a runner that times it itself excludes its provider's startup. */
   readonly responseTimeout?: `${number} ${Duration.Unit}` | undefined;
+  /** Run apart from the user's own sessions: no settings, hooks or MCP servers, nothing saved. */
+  readonly quiet?: boolean | undefined;
   /** Investigate cwd with read-only tools across turns; fail if the runner cannot guarantee read-only access. */
   readonly investigate?:
     | {
@@ -53,7 +59,10 @@ const INVESTIGATION_TIMEOUT_MS = 15 * 60_000;
 export const investigationUnsupported = (operation: Operation, provider: string) =>
   new TextGenerationError({
     operation,
-    detail: `${provider} cannot investigate a checkout read-only. Choose another review guide model, or source control writer model when none is set.`,
+    detail:
+      operation === "generateReviewGuide"
+        ? `${provider} cannot investigate a checkout read-only. Choose another review guide model, or source control writer model when none is set.`
+        : `${provider} cannot read a checkout read-only.`,
   });
 
 export type Runner = <S extends Schema.Top>(
@@ -244,7 +253,32 @@ export function fromRunner(
     });
   });
 
+  const generateStructured = <S extends StructuredOutputSchema>(
+    input: StructuredGenerationInput<S>,
+  ): Effect.Effect<S["Type"], TextGenerationError> =>
+    run({
+      operation: "generateStructured",
+      cwd: input.cwd,
+      prompt: input.prompt,
+      outputSchema: input.outputSchema,
+      modelSelection: input.modelSelection,
+      responseTimeout: input.responseTimeout,
+      quiet: input.quiet,
+      ...(input.readOnlyTools
+        ? {
+            investigate: {
+              timeoutMs:
+                input.responseTimeout === undefined
+                  ? INVESTIGATION_TIMEOUT_MS
+                  : Duration.toMillis(input.responseTimeout),
+              projectCwd: input.cwd,
+            },
+          }
+        : {}),
+    }).pipe(Effect.withSpan(`${name}.generateStructured`));
+
   return {
+    generateStructured,
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

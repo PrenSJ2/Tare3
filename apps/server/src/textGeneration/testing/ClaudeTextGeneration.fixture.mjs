@@ -47,6 +47,12 @@ if (JSON.parse(settingsText).disableAllHooks !== true) {
 if (process.env.T3_FAKE_CLAUDE_SETTINGS_LOG) {
   NodeFS.writeFileSync(process.env.T3_FAKE_CLAUDE_SETTINGS_LOG, settingsText);
 }
+if (
+  process.env.T3_FAKE_CLAUDE_MUST_BE_QUIET === "1" &&
+  (process.env.SWARM_SUPERVISOR !== "1" || process.env.TARE_PANEL_SESSION)
+) {
+  fail("a quiet call must stand tare's hooks down and stay off the autonomy dial", 17);
+}
 const cwdMustNotBe = process.env.T3_FAKE_CLAUDE_CWD_MUST_NOT_BE;
 if (cwdMustNotBe && NodeFS.realpathSync(process.cwd()) === NodeFS.realpathSync(cwdMustNotBe)) {
   fail("text generation ran in the project directory", 11);

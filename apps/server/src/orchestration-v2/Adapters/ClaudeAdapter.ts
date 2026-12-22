@@ -2712,6 +2712,8 @@ export function makeClaudeQueryOptions(input: {
   readonly onUserDialog?: ClaudeQueryOptions["onUserDialog"];
   readonly onElicitation?: ClaudeQueryOptions["onElicitation"];
   readonly onStop?: HookCallback;
+  /** tare's say before a tool runs (`TareThreads.preToolUse`). */
+  readonly onPreToolUse?: HookCallback;
   readonly supportedDialogKinds?: ClaudeQueryOptions["supportedDialogKinds"];
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
@@ -2894,7 +2896,10 @@ export function makeClaudeQueryOptions(input: {
         ...(input.tareInstructions ? [input.tareInstructions] : []),
       ].join("\n\n"),
     },
-    ...(deviceInstructions || browserInstructions || input.onStop !== undefined
+    ...(deviceInstructions ||
+    browserInstructions ||
+    input.onStop !== undefined ||
+    input.onPreToolUse !== undefined
       ? {
           hooks: {
             ...(deviceInstructions || browserInstructions
@@ -2916,6 +2921,9 @@ export function makeClaudeQueryOptions(input: {
                 }
               : {}),
             ...(input.onStop === undefined ? {} : { Stop: [{ hooks: [input.onStop] }] }),
+            ...(input.onPreToolUse === undefined
+              ? {}
+              : { PreToolUse: [{ hooks: [input.onPreToolUse] }] }),
           },
         }
       : {}),
@@ -15658,6 +15666,35 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                 nativeThreadId,
               })
             : undefined;
+          const onPreToolUse: HookCallback | undefined =
+            Option.isSome(tareThreads) && tare?.guardsTools === true
+              ? (hookInput) =>
+                  hookInput.hook_event_name !== "PreToolUse"
+                    ? Promise.resolve({})
+                    : runPromise(
+                        tareThreads.value
+                          .preToolUse({
+                            thread: turnInput.appThread,
+                            threadId: turnInput.threadId,
+                            tool: hookInput.tool_name,
+                            input: hookInput.tool_input,
+                            cwd: turnInput.runtimePolicy.cwd,
+                          })
+                          .pipe(
+                            Effect.map((denial) =>
+                              denial === null
+                                ? {}
+                                : {
+                                    hookSpecificOutput: {
+                                      hookEventName: "PreToolUse" as const,
+                                      permissionDecision: "deny" as const,
+                                      permissionDecisionReason: denial.deny,
+                                    },
+                                  },
+                            ),
+                          ),
+                      )
+              : undefined;
           const tareMcpServers =
             tare === undefined || Object.keys(tare.mcpServers).length === 0
               ? undefined
@@ -15721,6 +15758,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             onUserDialog,
             onElicitation,
             onStop,
+            ...(onPreToolUse === undefined ? {} : { onPreToolUse }),
             supportedDialogKinds: ["resume_return"],
             ...(appendSystemPromptFileText === undefined ? {} : { appendSystemPromptFileText }),
             ...(toolSearchOverride === undefined ? {} : { toolSearchOverride }),

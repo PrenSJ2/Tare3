@@ -397,7 +397,22 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const generateStructured: ProviderTextGeneration["generateStructured"] = (input) =>
+    input.readOnlyTools
+      ? Effect.fail(investigationUnsupported("generateStructured", "Muse Code"))
+      : runMuseJson({
+          operation: "generateStructured",
+          prompt: input.prompt,
+          outputSchema: input.outputSchema,
+          modelSelection: input.modelSelection,
+        }).pipe(
+          timeoutResponse({
+            operation: "generateStructured",
+            responseTimeout: input.responseTimeout,
+          }),
+        );
   return {
+    generateStructured,
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

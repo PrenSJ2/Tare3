@@ -8,6 +8,7 @@ import type {
 } from "@t3tools/contracts";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
+import type * as Schema from "effect/Schema";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";
 import type { ChangeProducer, ThreadTitleForkSource } from "./textGenerationPrompts.ts";
@@ -121,7 +122,28 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+/** A schema that decodes without services, so a generated value needs nothing from its caller. */
+export type StructuredOutputSchema = Schema.Top & { readonly DecodingServices: never };
+
+export interface StructuredGenerationInput<S extends StructuredOutputSchema> {
+  cwd: string;
+  /** Sent as written: it says what to answer, since not every runner enforces `outputSchema`. */
+  prompt: string;
+  outputSchema: S;
+  modelSelection: ModelSelection;
+  projectId?: ProjectId | null | undefined;
+  responseTimeout?: `${number} ${Duration.Unit}` | undefined;
+  /** The call leaves no session behind and loads none of the user's settings, hooks or MCP servers. */
+  quiet?: boolean | undefined;
+  /** Let the model read `cwd`; fails on a runner that cannot hold a checkout read-only. */
+  readOnlyTools?: boolean | undefined;
+}
+
 export interface ProviderTextGeneration {
+  readonly generateStructured: <S extends StructuredOutputSchema>(
+    input: StructuredGenerationInput<S>,
+  ) => Effect.Effect<S["Type"], TextGenerationError>;
+
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
   ) => Effect.Effect<TranscriptionPostProcessingResult, TextGenerationError>;

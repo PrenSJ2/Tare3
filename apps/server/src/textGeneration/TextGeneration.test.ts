@@ -18,6 +18,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { expect } from "vite-plus/test";
 
@@ -350,5 +351,23 @@ it.effect.each(["openrouter", "opencode"] as const)(
       expect(failure.detail).toMatch(
         /^Review guides need a coding agent that can read the checkout/,
       );
+
+      // A question of the caller's own that reads the checkout takes the same route.
+      const question = {
+        cwd: "/tmp",
+        prompt: "Which stops matter?",
+        outputSchema: Schema.Struct({ stops: Schema.Array(Schema.String) }),
+        modelSelection: input.modelSelection,
+        readOnlyTools: true,
+      };
+      const answer = yield* (yield* serviceWith([...writers, instance])).generateStructured(
+        question,
+      );
+      expect(answer).toEqual({ stops: [] });
+      expect(calls.map((selection) => selection.instanceId)).toEqual([claude, claude]);
+      const unanswered = yield* Effect.flip(
+        (yield* serviceWith(writers)).generateStructured(question),
+      );
+      expect(unanswered.detail).toBe("No coding agent that can read the checkout is ready.");
     }),
 );
