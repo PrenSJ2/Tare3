@@ -190,7 +190,14 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
 
   const read: TareAutonomy["Service"]["read"] = Effect.fn("TareAutonomy.read")(
     function* (threadId) {
-      return stateOf(yield* lookUp(threadId));
+      const found = yield* lookUp(threadId);
+      const state = stateOf(found);
+      // Turning the dial to normal means nothing will be sent, whatever is still being asked.
+      const deciding =
+        found.supervised &&
+        levelOf(found).level !== "normal" &&
+        (yield* carryOn.deciding(threadId));
+      return deciding ? { ...state, deciding } : state;
     },
   );
 
@@ -214,6 +221,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
       // that is the developer's to do, not an agent's.
       join: by === "agent" || found.claudeSession === null ? [] : [found.claudeSession],
       scope: found.thread.projectId,
+      // A level typed into the conversation itself wins over the dial: an agent told to stop
+      // being carried on has not stopped until that comes down as well.
+      ...(by === "agent" ? { lower: found.sessions } : {}),
     });
     return yield* read(input.threadId);
   });

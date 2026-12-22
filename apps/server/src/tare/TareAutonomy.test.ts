@@ -71,6 +71,23 @@ describe("TareAutonomy", () => {
       expect((yield* autonomy.lower({ threadId: THREAD, level: "medium" })).dial).toBe("medium");
       expect(yield* onDial).toEqual({});
 
+      // A level typed into the conversation itself wins over the dial, so it comes down too.
+      const statePath = path.join(claudeHome, "swarm", "autonomy.json");
+      const state = JSON.parse(yield* fs.readFileString(statePath));
+      yield* fs.writeFileString(
+        statePath,
+        JSON.stringify({ ...state, levels: { [SESSION]: "high", other: "high" } }),
+      );
+      expect((yield* autonomy.read(THREAD)).thread).toEqual({ level: "high", from: "own" });
+      expect((yield* autonomy.lower({ threadId: THREAD, level: "medium" })).thread).toEqual({
+        level: "medium",
+        from: "own",
+      });
+      expect(JSON.parse(yield* fs.readFileString(statePath)).levels).toEqual({
+        [SESSION]: "medium",
+        other: "high",
+      });
+
       const raised = yield* Effect.flip(autonomy.lower({ threadId: THREAD, level: "high" }));
       expect(raised.reason).toBe("invalid");
       expect((yield* autonomy.read(THREAD)).dial).toBe("medium");

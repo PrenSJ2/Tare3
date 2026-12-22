@@ -192,6 +192,8 @@ export class TareLibrary extends Context.Service<
       readonly level: TareAutonomyLevel;
       readonly join: ReadonlyArray<string>;
       readonly scope: string | null;
+      /** Sessions whose own level comes down to `level` too, when it is above it. */
+      readonly lower?: ReadonlyArray<string>;
     }) => Effect.Effect<void, TareLibraryError>;
   }
 >()("@t3tools/tare-library/TareLibrary") {}
@@ -951,10 +953,15 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     readonly level: TareAutonomyLevel;
     readonly join: ReadonlyArray<string>;
     readonly scope: string | null;
+    readonly lower?: ReadonlyArray<string>;
   }) {
     const nowSeconds = (yield* Clock.currentTimeMillis) / 1000;
     yield* fs.makeDirectory(path.dirname(autonomyPath), { recursive: true });
-    const next = Autonomy.withDialLevel(yield* readAutonomyState, { ...input, nowSeconds });
+    const next = Autonomy.withOwnLevelsLowered(
+      Autonomy.withDialLevel(yield* readAutonomyState, { ...input, nowSeconds }),
+      input.lower ?? [],
+      input.level,
+    );
     const scratch = `${autonomyPath}.tare3.tmp`;
     yield* fs.writeFileString(scratch, Autonomy.renderAutonomyState(next));
     yield* fs.rename(scratch, autonomyPath);

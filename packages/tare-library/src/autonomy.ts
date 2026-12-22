@@ -126,6 +126,29 @@ export function withDialLevel(
   };
 }
 
+/**
+ * `autonomy.set_level` for each of `sessions` whose own level (`/autonomy` typed in it) is above
+ * `level`. A session's own level wins over its project's dial, so lowering only the dial would
+ * leave such a session carried on as far as before. Never raises one, and adds no session.
+ */
+export function withOwnLevelsLowered(
+  state: AutonomyState,
+  sessions: ReadonlyArray<string>,
+  level: TareAutonomyLevel,
+): AutonomyState {
+  const levels = record(state.levels);
+  const lowered = sessions.filter((sessionId) => {
+    const own = levels[sessionId];
+    return isLevel(own) && AUTONOMY_LEVELS.indexOf(own) > AUTONOMY_LEVELS.indexOf(level);
+  });
+  return lowered.length === 0
+    ? state
+    : {
+        ...state,
+        levels: { ...levels, ...Object.fromEntries(lowered.map((id) => [id, level])) },
+      };
+}
+
 /** `autonomy._write_state` writes `json.dumps(state, indent=1)`. */
 export const renderAutonomyState = (state: AutonomyState) => JSON.stringify(state, null, 1);
 
