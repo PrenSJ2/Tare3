@@ -1,12 +1,12 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
-import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
+import * as TareHome from "../../testkit/TareHome.ts";
 import * as TareContributors from "./TareContributors.ts";
 import * as TareEngine from "./TareEngine.ts";
 import * as TareThreads from "./TareThreads.ts";
@@ -207,22 +207,11 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("adds nothing to a turn while every contributor is a stub", () =>
+  it.effect("says nothing over an empty home, and guards a Claude conversation's tools", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const claudeHome = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-home-" });
       // The layer the server builds, on a home of its own.
-      const threads = yield* Effect.service(TareThreads.TareThreads).pipe(
-        Effect.provide(
-          TareThreads.layer.pipe(
-            Layer.provide(TareLibrary.layer({ claudeHome })),
-            Layer.provide(
-              ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: claudeHome })),
-            ),
-          ),
-        ),
-      );
-      expect(threads.hasTurnContext).toBe(false);
+      const { threads } = yield* TareHome.make();
+      expect(threads.hasTurnContext).toBe(true);
       for (const driver of ["claudeAgent", "codex"]) {
         expect(
           yield* threads.turnContext({ ...turn, driver, nativeThreadId: SESSION, cwd: null }),
@@ -242,7 +231,8 @@ describe("TareThreads", () => {
         cwd: null,
         nativeThreadId: SESSION,
       });
-      expect(additions.guardsTools).toBe(false);
+      expect(additions.guardsTools).toBe(true);
+      // The supervisor is still the Python's, so its hooks are not told to stand down.
       expect(additions.environment).not.toHaveProperty("SWARM_SUPERVISOR");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );

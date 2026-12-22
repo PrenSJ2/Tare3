@@ -248,6 +248,345 @@
       "again": [],
       "journal": "{\"id\": \"41414141414141418141414141414141\", \"kind\": \"preference\", \"text\": \"Always run schema migrations through the orchestration job Said after the March outage.\", \"at\": 1797845400.25, \"when\": [\"orchestration\", \"migrations\", \"through\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"the same rule is saved separately in alpha, beta\", \"how\": \"\", \"target\": \"\", \"source\": \"tare lint-memory\", \"excerpt\": \"alpha: Always run schema migrations through the orchestration job Said after the March outage. | beta: Always run schema migrations through the orchestration job on staging first Agreed in the retro.\", \"by\": \"learner\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"2261c8aaed59261a\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n"
     },
+    "injection": {
+      "files": {
+        "tare/injections.jsonl": "{\"at\": \"2026-12-21T09:30:00+00:00\", \"session_id\": \"sess-hook\", \"project\": \"shop\", \"prompt\": \"raise the cache cap now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now now \", \"names\": [\"keep-the-cache-cap-in-one-place\"]}\n",
+        "tare/pins.json": "{\n \"keep-the-cache-cap-in-one-place\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n },\n \"shop-config-is-toml\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"\n  }\n },\n \"the-cache-in-src-cache-py-holds-4-000-rows\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n }\n}",
+        "brain/preferences/ship-with-flyctl.md": "---\nname: ship-with-flyctl\ntype: preference\nscope: tool\napplies_when: [deploy, release train]\ntools: [flyctl]\nprojects: []\nlearned: 2026-11\nsource:\nsuperseded_by: null\nstatus: contested\nstatus_note: the team moved to kamal\n---\n\nDeploys go out with flyctl, from the release branch only.\n\nEach deploy is  announced in the channel first, then watched for ten minutes. Each deploy is  announced in the channel first, then watched for ten minutes. Each deploy is  announced in the channel first, then watched for ten minutes. Each deploy is  announced in the channel first, then watched for ten minutes. \n\nSee also [[keep-the-cache-cap-in-one-place]]\n\nA rollback is one command and nobody needs to be asked, whatever the hour is. A rollback is one command and nobody needs to be asked, whatever the hour is. A rollback is one command and nobody needs to be asked, whatever the hour is. A rollback is one command and nobody needs to be asked, whatever the hour is. \n\nThis paragraph is past the cap and is never shown.\n",
+        "brain/preferences/one-long-rule.md": "---\nname: one-long-rule\ntype: preference\nscope: universal\napplies_when: [deploy]\ntools: []\nprojects: []\nlearned: 2026-11\nsource:\nsuperseded_by: null\n---\n\nNever deploy on a Friday, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, ever.\n",
+        "brain/findings/toml-arrays-need-commas.md": "---\nname: toml-arrays-need-commas\ntype: finding\nscope: tool\ntools: [toml]\nprojects: []\nconfidence: verified\nsuperseded_by: null\ntags: []\nreview_by: 2027-06-01\n---\n\nA TOML array needs commas between its items.\n",
+        "brain/findings/toml-dates-are-typed.md": "---\nname: toml-dates-are-typed\ntype: finding\nscope: tool\ntools: [toml]\nprojects: []\nconfidence: verified\nsuperseded_by: null\ntags: []\nreview_by: 2026-01-01\n---\n\nA TOML date is a value of its own, not a string.\n",
+        "brain/findings/assertions-need-a-scope.md": "---\nname: assertions-need-a-scope\ntype: finding\nscope: tool\ntools: [TAGS: testing, scope]\nprojects: []\nconfidence: verified\nsuperseded_by: null\ntags: []\nreview_by: 2027-06-01\n---\n\nAn assertion outside its scope passes for the wrong reason.\n"
+      },
+      "matching": [
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "open /Users/x/website-old/README and fix the typo",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "see https://example.com/website/pricing for the copy",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "rename src/pages/website.tsx",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "what does my_website_config do",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "the import of website.ts is broken",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "C:\\code\\website\\readme has a typo",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "the websiteless design",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "read config.website before you start",
+          "hits": []
+        },
+        {
+          "terms": [
+            "web app"
+          ],
+          "prompt": "rename webapp_test.py",
+          "hits": []
+        },
+        {
+          "terms": [
+            "landing page"
+          ],
+          "prompt": "page the on-call about landing",
+          "hits": []
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "build a website/app for the bakery",
+          "hits": [
+            "website"
+          ]
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "we need a website.",
+          "hits": [
+            "website"
+          ]
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "is it (a website)?",
+          "hits": [
+            "website"
+          ]
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "open /tmp/notes.md and then build me a website",
+          "hits": [
+            "website"
+          ]
+        },
+        {
+          "terms": [
+            "website"
+          ],
+          "prompt": "Two WEBSITES, please",
+          "hits": [
+            "website"
+          ]
+        },
+        {
+          "terms": [
+            "web app"
+          ],
+          "prompt": "make a webapp for the bakery",
+          "hits": [
+            "web app"
+          ]
+        },
+        {
+          "terms": [
+            "landing page"
+          ],
+          "prompt": "a landingpage, quickly",
+          "hits": [
+            "landing page"
+          ]
+        },
+        {
+          "terms": [
+            "landing page"
+          ],
+          "prompt": "one landing-page and a landing\npage",
+          "hits": [
+            "landing page"
+          ]
+        },
+        {
+          "terms": [
+            "go",
+            "bus",
+            "c++",
+            "---",
+            "Café menu"
+          ],
+          "prompt": "Go goes on the buses; C++ too, and the café_menus",
+          "hits": [
+            "Café menu",
+            "bus",
+            "c++",
+            "go"
+          ]
+        },
+        {
+          "terms": [
+            "pip install",
+            "python",
+            "pip"
+          ],
+          "prompt": "pip install it with Python, not pip3",
+          "hits": [
+            "pip install",
+            "python",
+            "pip"
+          ]
+        }
+      ],
+      "applies": [
+        {
+          "prompt": "please pip install the deps with Python",
+          "project": null,
+          "cwd": false,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "use-uv-for-python-never-pip",
+              "kind": "preference",
+              "text": "Use uv for Python, never pip.",
+              "reason": "the prompt mentions \"pip install\", \"python\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `use-uv-for-python-never-pip` -- applies because the prompt mentions \"pip install\", \"python\"\n  Use uv for Python, never pip.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "codesign the app",
+          "project": "tare",
+          "cwd": false,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "sign-only-with-team-4579tv9pfj",
+              "kind": "preference",
+              "text": "Sign only with team 4579TV9PFJ.",
+              "reason": "the prompt mentions \"codesign\", in project tare"
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `sign-only-with-team-4579tv9pfj` -- applies because the prompt mentions \"codesign\", in project tare\n  Sign only with team 4579TV9PFJ.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "codesign the app",
+          "project": "TARE",
+          "cwd": false,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "sign-only-with-team-4579tv9pfj",
+              "kind": "preference",
+              "text": "Sign only with team 4579TV9PFJ.",
+              "reason": "the prompt mentions \"codesign\", in project TARE"
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `sign-only-with-team-4579tv9pfj` -- applies because the prompt mentions \"codesign\", in project TARE\n  Sign only with team 4579TV9PFJ.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "codesign the app",
+          "project": null,
+          "cwd": false,
+          "limit": 5,
+          "applied": [],
+          "block": ""
+        },
+        {
+          "prompt": "raise the cache cap and edit the toml config",
+          "project": "shop",
+          "cwd": true,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "keep-the-cache-cap-in-one-place",
+              "kind": "preference",
+              "text": "Keep the cache cap in src/cache.py and nowhere else.",
+              "reason": "the prompt mentions \"cache cap\", in project shop"
+            },
+            {
+              "name": "shop-config-is-toml",
+              "kind": "finding",
+              "text": "Retries for the shop are set in config.toml.",
+              "reason": "the prompt names the tool \"toml\""
+            },
+            {
+              "name": "toml-arrays-need-commas",
+              "kind": "finding",
+              "text": "A TOML array needs commas between its items.",
+              "reason": "the prompt names the tool \"toml\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `keep-the-cache-cap-in-one-place` -- applies because the prompt mentions \"cache cap\", in project shop\n  Keep the cache cap in src/cache.py and nowhere else.\n\n- finding `shop-config-is-toml` -- applies because the prompt names the tool \"toml\"\n  Retries for the shop are set in config.toml.\n\n- finding `toml-arrays-need-commas` -- applies because the prompt names the tool \"toml\"\n  A TOML array needs commas between its items.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "deploy with flyctl on the release-train",
+          "project": null,
+          "cwd": false,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "ship-with-flyctl",
+              "kind": "preference",
+              "text": "(CONTESTED: the team moved to kamal -- check before relying on it)\nDeploys go out with flyctl, from the release branch only.\nEach deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes.",
+              "reason": "the prompt mentions \"release train\", \"deploy\" and the prompt names the tool \"flyctl\""
+            },
+            {
+              "name": "one-long-rule",
+              "kind": "preference",
+              "text": "Never deploy on a Friday, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ...",
+              "reason": "the prompt mentions \"deploy\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `ship-with-flyctl` -- applies because the prompt mentions \"release train\", \"deploy\" and the prompt names the tool \"flyctl\"\n  (CONTESTED: the team moved to kamal -- check before relying on it)\n  Deploys go out with flyctl, from the release branch only.\n  Each deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes. Each deploy is announced in the channel first, then watched for ten minutes.\n\n- preference `one-long-rule` -- applies because the prompt mentions \"deploy\"\n  Never deploy on a Friday, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ever, and never ...\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "check the scope of the zsh change in homebrew",
+          "project": "tare",
+          "cwd": false,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "login-shell-finds-old-tare",
+              "kind": "finding",
+              "text": "A login shell finds the old tare in Homebrew first; reinstall with uv tool and check `which -a tare`.\n**Why it matters:** the new build looks broken when it is never run.\n> Evidence: it’s still running the old version, which tare is that?",
+              "reason": "the prompt names the tool \"homebrew\", \"zsh\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- finding `login-shell-finds-old-tare` -- applies because the prompt names the tool \"homebrew\", \"zsh\"\n  A login shell finds the old tare in Homebrew first; reinstall with uv tool and check `which -a tare`.\n  **Why it matters:** the new build looks broken when it is never run.\n  > Evidence: it’s still running the old version, which tare is that?\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "pip install, then deploy",
+          "project": null,
+          "cwd": false,
+          "limit": 1,
+          "applied": [
+            {
+              "name": "use-uv-for-python-never-pip",
+              "kind": "preference",
+              "text": "Use uv for Python, never pip.",
+              "reason": "the prompt mentions \"pip install\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `use-uv-for-python-never-pip` -- applies because the prompt mentions \"pip install\"\n  Use uv for Python, never pip.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
+        },
+        {
+          "prompt": "   ",
+          "project": "shop",
+          "cwd": false,
+          "limit": 5,
+          "applied": [],
+          "block": ""
+        },
+        {
+          "prompt": "nothing saved is about this",
+          "project": "shop",
+          "cwd": false,
+          "limit": 5,
+          "applied": [],
+          "block": ""
+        }
+      ],
+      "hook": [
+        "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `keep-the-cache-cap-in-one-place` -- applies because the prompt mentions \"cache cap\", in project shop\n  Keep the cache cap in src/cache.py and nowhere else.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`.",
+        "",
+        "",
+        ""
+      ]
+    },
     "stale-moved": {
       "files": {
         "tare/pins.json": "{\n \"guide-explains-the-cache\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"docs/guide.md\": \"8c0d02fadc02df29eefff5ad660a022b4a8e5efd\"\n  }\n },\n \"keep-the-cache-cap-in-one-place\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n },\n \"shop-config-is-toml\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"\n  }\n },\n \"the-cache-in-src-cache-py-holds-4-000-rows\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n }\n}"
@@ -290,6 +629,29 @@
         {
           "name": "login-shell-finds-old-tare",
           "review": "2026-11-12"
+        }
+      ],
+      "applies": [
+        {
+          "prompt": "raise the cache cap and edit the toml config",
+          "project": "shop",
+          "cwd": true,
+          "limit": 5,
+          "applied": [
+            {
+              "name": "keep-the-cache-cap-in-one-place",
+              "kind": "preference",
+              "text": "(MAY BE OUT OF DATE: src/cache.py has changed since this was saved -- check it still holds)\nKeep the cache cap in src/cache.py and nowhere else.",
+              "reason": "the prompt mentions \"cache cap\", in project shop"
+            },
+            {
+              "name": "shop-config-is-toml",
+              "kind": "finding",
+              "text": "(MAY BE OUT OF DATE: it builds on [[the-cache-in-src-cache-py-holds-4-000-rows]], whose files have changed since -- check it still holds)\nRetries for the shop are set in config.toml.",
+              "reason": "the prompt names the tool \"toml\""
+            }
+          ],
+          "block": "tare: standing knowledge that applies to this prompt (saved earlier with `tare remember`; if the prompt itself says otherwise, the prompt wins):\n\n- preference `keep-the-cache-cap-in-one-place` -- applies because the prompt mentions \"cache cap\", in project shop\n  (MAY BE OUT OF DATE: src/cache.py has changed since this was saved -- check it still holds)\n  Keep the cache cap in src/cache.py and nowhere else.\n\n- finding `shop-config-is-toml` -- applies because the prompt names the tool \"toml\"\n  (MAY BE OUT OF DATE: it builds on [[the-cache-in-src-cache-py-holds-4-000-rows]], whose files have changed since -- check it still holds)\n  Retries for the shop are set in config.toml.\n\nIf one of these turns out to be wrong here, say so: `tare propose --contests <name> \"<what you saw>\"`."
         }
       ]
     }

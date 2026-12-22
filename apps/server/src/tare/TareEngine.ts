@@ -22,7 +22,7 @@ export type TareArea = "injection" | "supervisor";
 
 /** The unit that makes an area native flips its line. */
 const nativeAreas: Record<TareArea, boolean> = {
-  injection: false,
+  injection: true,
   supervisor: false,
 };
 

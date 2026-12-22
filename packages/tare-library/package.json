@@ -19,6 +19,10 @@
       "types": "./src/format.ts",
       "import": "./src/format.ts"
     },
+    "./injection": {
+      "types": "./src/injection.ts",
+      "import": "./src/injection.ts"
+    },
     "./orchestratorBrief": {
       "types": "./src/orchestratorBrief.ts",
       "import": "./src/orchestratorBrief.ts"

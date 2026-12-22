@@ -253,6 +253,7 @@ export const make = (input: {
             model: turn.modelSelection.model,
             cwd: turn.runtimePolicy.cwd,
             providerThreadId: turn.providerThread.id,
+            appContext: (turn.appContext ?? []).map((entry) => entry.key),
             raw: turn,
           });
           rememberTurn(turn, startedAt);

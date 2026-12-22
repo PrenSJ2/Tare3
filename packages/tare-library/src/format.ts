@@ -9,7 +9,8 @@ export const SCOPES = ["universal", "tool", "project"] as const;
 export type Scope = (typeof SCOPES)[number];
 
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
-const WIKILINK = /\[\[([a-z0-9-]+)\]\]/g;
+/** `brain.WIKILINK`: a `[[name]]` link to another entry. */
+export const WIKILINK = /\[\[([a-z0-9-]+)\]\]/g;
 const BLOCK_ITEMS = String.raw`(?:\n[ \t]*-[ \t]+[^\n]*)+`;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
