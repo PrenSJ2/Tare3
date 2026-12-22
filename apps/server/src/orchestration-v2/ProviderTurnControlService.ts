@@ -435,9 +435,10 @@ export const layer: Layer.Layer<
           }
           const message = withMessageReferences(storedMessage, loaded.session.value, false);
           // A steer carries no runtime policy, so tare gets the worktree when the thread has one.
-          const steered = Option.isSome(tareThreads)
-            ? yield* projections.findThread(input.threadId).pipe(Effect.orElseSucceed(() => null))
-            : null;
+          const steered =
+            Option.isSome(tareThreads) && tareThreads.value.hasTurnContext
+              ? yield* projections.findThread(input.threadId).pipe(Effect.orElseSucceed(() => null))
+              : null;
           const appContext = [
             ...(yield* McpAppModelContext.forProvider(mcpAppModelContext, input.threadId)),
             ...(Option.isSome(tareThreads) && steered !== null

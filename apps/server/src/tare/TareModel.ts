@@ -55,7 +55,7 @@ export class TareModel extends Context.Service<
   }
 >()("t3/tare/TareModel") {}
 
-export const make = Effect.gen(function* () {
+const make = Effect.gen(function* () {
   const textGeneration = yield* TextGeneration.TextGeneration;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
 

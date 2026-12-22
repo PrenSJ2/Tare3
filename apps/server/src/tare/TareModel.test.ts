@@ -18,21 +18,25 @@ type Sent = Omit<TextGenerationOperations.Request<Schema.Top>, "outputSchema">;
 
 /** tare's model behind a runner that replies with `reply`'s text, as a provider's CLI would. */
 const modelWith = (reply: (sent: Sent) => Effect.Effect<string, TextGenerationError>) =>
-  TareModel.make.pipe(
+  Effect.service(TareModel.TareModel).pipe(
     Effect.provide(
-      Layer.merge(
-        Layer.succeed(
-          TextGeneration.TextGeneration,
-          TextGenerationOperations.fromRunner("Test", (request) => {
-            const { outputSchema: _, ...sent } = request;
-            return reply(sent).pipe(
-              Effect.flatMap((text) =>
-                TextGenerationOperations.decodeJsonReply(request, "Test", text),
-              ),
-            );
-          }),
+      TareModel.layer.pipe(
+        Layer.provide(
+          Layer.merge(
+            Layer.succeed(
+              TextGeneration.TextGeneration,
+              TextGenerationOperations.fromRunner("Test", (request) => {
+                const { outputSchema: _, ...sent } = request;
+                return reply(sent).pipe(
+                  Effect.flatMap((text) =>
+                    TextGenerationOperations.decodeJsonReply(request, "Test", text),
+                  ),
+                );
+              }),
+            ),
+            ServerSettings.layerTest({ textGenerationModelSelection: selection }),
+          ),
         ),
-        ServerSettings.layerTest({ textGenerationModelSelection: selection }),
       ),
     ),
   );

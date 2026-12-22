@@ -21,7 +21,7 @@ import * as Ref from "effect/Ref";
 export type TareArea = "injection" | "supervisor";
 
 /** The unit that makes an area native flips its line. */
-export const nativeAreas: Record<TareArea, boolean> = {
+const nativeAreas: Record<TareArea, boolean> = {
   injection: false,
   supervisor: false,
 };
@@ -66,7 +66,7 @@ function isTareHook(group: unknown, argument: string) {
 }
 
 /** The Python hooks a `settings.json` registers. */
-export function registeredPythonHooks(settingsText: string | null): ReadonlySet<TarePythonHook> {
+function registeredPythonHooks(settingsText: string | null): ReadonlySet<TarePythonHook> {
   const registered = new Set<TarePythonHook>();
   if (settingsRegisterAutonomyHook(settingsText)) registered.add("swarm-autonomy");
   const settings = parseSettings(settingsText);

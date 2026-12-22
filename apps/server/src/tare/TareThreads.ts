@@ -123,6 +123,8 @@ export class TareThreads extends Context.Service<
       readonly cwd: string | null;
       readonly nativeThreadId: string;
     }) => Effect.Effect<TareQueryAdditions>;
+    /** False while no contributor has anything to say, so a caller can skip reading for it. */
+    readonly hasTurnContext: boolean;
     /** What tare puts ahead of a message, as `appContext` entries; nothing when nothing applies. */
     readonly turnContext: (input: {
       readonly thread: TareThread;
@@ -321,7 +323,14 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
       ),
   );
 
-  return TareThreads.of({ forQuery, turnContext, preToolUse });
+  return TareThreads.of({
+    forQuery,
+    hasTurnContext: contributors.some(
+      (contributor) => contributor.turnContext !== undefined && engine.isNative(contributor.area),
+    ),
+    turnContext,
+    preToolUse,
+  });
 });
 
 /**
