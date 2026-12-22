@@ -47,7 +47,6 @@ import * as Persona from "@t3tools/tare-supervisor/persona";
 import { endingPrompt, reviewPrompt } from "@t3tools/tare-supervisor/prompts";
 import { asInstruction, keepsGoing, parse, screen } from "@t3tools/tare-supervisor/screen";
 import * as Clock from "effect/Clock";
-import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -137,7 +136,7 @@ export interface SupervisedThreads {
  * the developer or on work that will wake it, and never for one an agent started for itself or a
  * project's orchestrator, whose turn is over once it has answered.
  */
-export const supervises = (thread: SupervisedThread, runId: RunId) =>
+const supervises = (thread: SupervisedThread, runId: RunId) =>
   thread.archivedAt === null &&
   thread.cwd !== null &&
   followsAutonomyDial(thread) &&
@@ -173,13 +172,10 @@ const EndingAnswer = Schema.Struct({
 const asWritten = (answer: typeof ReviewAnswer.Type | typeof EndingAnswer.Type) =>
   JSON.stringify(answer);
 
-export class TareSupervisor extends Context.Service<
-  TareSupervisor,
-  {
-    readonly start: () => Effect.Effect<void, never, Scope.Scope>;
-    readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
-  }
->()("t3/tare/TareSupervisor") {}
+interface TareSupervisor {
+  readonly start: () => Effect.Effect<void, never, Scope.Scope>;
+  readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
+}
 
 export const make = Effect.fn("TareSupervisor.make")(function* (options: {
   readonly claudeHome: string;
@@ -399,7 +395,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     });
   });
 
-  const handle: TareSupervisor["Service"]["handle"] = Effect.fn("TareSupervisor.handle")(
+  const handle: TareSupervisor["handle"] = Effect.fn("TareSupervisor.handle")(
     function* (event) {
       if (event.type !== "run.updated") return;
       const run: OrchestrationV2Run = event.payload;
@@ -437,7 +433,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
       ),
   );
 
-  const start: TareSupervisor["Service"]["start"] = Effect.fn("TareSupervisor.start")(function* () {
+  const start: TareSupervisor["start"] = Effect.fn("TareSupervisor.start")(function* () {
     // One conversation's stops are answered in order; a slow model call holds up only its own.
     const reactions = yield* KeyedLock.makeRunner<ThreadId>();
     yield* forkParked(
@@ -451,7 +447,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     );
   });
 
-  return TareSupervisor.of({ start, handle });
+  return { start, handle } satisfies TareSupervisor;
 });
 
 const failed = (operation: string) => (cause: unknown) =>

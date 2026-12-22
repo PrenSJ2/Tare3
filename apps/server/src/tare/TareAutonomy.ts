@@ -99,9 +99,7 @@ const io = (operation: string) => (cause: unknown) =>
     cause,
   });
 
-export const make = Effect.fn("TareAutonomy.make")(function* (options: {
-  readonly claudeHome: string;
-}) {
+const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claudeHome: string }) {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const library = yield* TareLibrary.TareLibrary;
   const engine = yield* TareEngine.TareEngine;

@@ -32,7 +32,7 @@ export class TareCarryOn extends Context.Service<
   }
 >()("t3/tare/TareCarryOn") {}
 
-export const make = Effect.sync(() => {
+const make = Effect.sync(() => {
   const held = new Map<string, CarriedOn>();
   const get = (threadId: string) => held.get(threadId) ?? NOT_CARRIED;
   return TareCarryOn.of({
