@@ -1,5 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
-  filterTareMemoryRows,
   filterTareSkills,
   groupTareMemoryRows,
   groupTareSkills,
@@ -7,6 +7,12 @@ import {
   type TareMemoryGroupKey,
   type TareSkillGroupKey,
 } from "@t3tools/client-runtime/state/tare-library";
+import {
+  searchTareMemoryRows,
+  tareMemoryRecallInput,
+  tareMemoryStaleByName,
+  type TareMemoryView,
+} from "@t3tools/client-runtime/state/tare-memory";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import type { AsyncResult, Atom } from "effect/reactivity";
@@ -16,6 +22,7 @@ import { Pressable, ScrollView, View, type TextInputInstance } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
 import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { RefreshControl } from "../../components/ui/RefreshControl";
@@ -24,7 +31,9 @@ import { SearchField } from "../../components/ui/SearchField";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
 import { useEnvironments } from "../../state/environments";
+import { useDebouncedValue } from "../../state/queries";
 import { useEnvironmentQuery } from "../../state/query";
+import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
 import {
   useMemoryRowLine,
@@ -53,6 +62,24 @@ const SKILL_GROUP_TITLES: Readonly<Record<TareSkillGroupKey, string | Msg>> = {
   live: msg({ context: "skills Claude can use now" })`Ready to use`,
   shelved: msg({ context: "skills put away" })`Shelved`,
 };
+
+const MEMORY_VIEWS = [
+  { kind: "all", label: msg({ context: "filter chip, everything in memory" })`All` },
+  {
+    kind: "out-of-date",
+    label: msg({
+      context: "filter chip, entries whose files have changed since they were saved",
+    })`Out of date`,
+  },
+  { kind: "due", label: msg({ context: "filter chip, entries due for review" })`Due` },
+  { kind: "archived", label: msg({ context: "filter chip, archived entries" })`Archived` },
+] as const satisfies ReadonlyArray<{
+  readonly kind: TareMemoryView["kind"];
+  readonly label: string | Msg;
+}>;
+
+/** Long enough that a search is sent for a word, not for each letter of it. */
+const RECALL_DEBOUNCE_MS = 250;
 
 /** Groups that ask something of the developer; their count is drawn in the warning colour. */
 const ASKING: ReadonlySet<string> = new Set(["due", "waiting", "needs-a-fix", "drafts"]);
@@ -119,8 +146,22 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
   const gt = useGT();
   const m = useMessages();
   const line = useMemoryRowLine();
+  const [kind, setKind] = useState<(typeof MEMORY_VIEWS)[number]["kind"]>("all");
+  const view: TareMemoryView = { kind };
   const memory = useEnvironmentQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
+  );
+  const stale = tareMemoryStaleByName(
+    useEnvironmentQuery(
+      tareMemoryEnvironment.stale({ environmentId: props.environmentId, input: {} }),
+    ).data?.entries ?? null,
+  );
+  const settledQuery = useDebouncedValue(props.query, RECALL_DEBOUNCE_MS);
+  const recalled = useAtomValue(
+    tareMemoryEnvironment.recalled(props.environmentId, tareMemoryRecallInput(settledQuery, view)),
+  );
+  const canRemember = useAtomValue(
+    tareMemoryEnvironment.remember.permissionAtom(props.environmentId),
   );
   if (memory.data === null) {
     return (
@@ -135,25 +176,70 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
     );
   }
   const groups = groupTareMemoryRows(
-    filterTareMemoryRows(tareMemoryRows(memory.data), { kind: "all" }, props.query),
+    searchTareMemoryRows({
+      rows: tareMemoryRows(memory.data),
+      view,
+      query: props.query,
+      stale,
+      recalled,
+    }),
   );
-  if (groups.length === 0) {
-    return props.query.trim() === "" ? (
-      <EmptyState
-        variant="plain"
-        title={gt`Nothing in memory yet`}
-        detail={gt`What tare learns from your sessions, and what it proposes to keep, shows up here.`}
-      />
-    ) : (
-      <EmptyState
-        variant="plain"
-        title={gt`No matches`}
-        detail={gt`Nothing in memory mentions that.`}
-      />
-    );
-  }
+  const open = (name: "LibraryRemember" | "LibraryRepeats") =>
+    navigation.dispatch(StackActions.push(name, { environmentId: props.environmentId }));
   return (
     <>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-2 px-5 pt-3"
+      >
+        {MEMORY_VIEWS.map((option) => (
+          <Chip
+            key={option.kind}
+            size="small"
+            label={
+              option.kind === "out-of-date" && stale.size > 0
+                ? `${m(option.label)} ${stale.size}`
+                : m(option.label)
+            }
+            selected={option.kind === kind}
+            onPress={() => setKind(option.kind)}
+          />
+        ))}
+      </ScrollView>
+      <View className="flex-row gap-2 px-5 pt-3">
+        {canRemember ? (
+          <View className="flex-1">
+            <Button
+              fullWidth
+              label={gt({ context: "button, opens the form that saves a preference" })`Remember…`}
+              onPress={() => open("LibraryRemember")}
+            />
+          </View>
+        ) : null}
+        <View className="flex-1">
+          <Button fullWidth label={gt`Check for repeats`} onPress={() => open("LibraryRepeats")} />
+        </View>
+      </View>
+      {groups.length > 0 ? null : props.query.trim() !== "" ? (
+        <EmptyState
+          variant="plain"
+          title={gt`No matches`}
+          detail={gt`Nothing in memory mentions that.`}
+        />
+      ) : kind === "all" ? (
+        <EmptyState
+          variant="plain"
+          title={gt`Nothing in memory yet`}
+          detail={gt`What tare learns from your sessions, and what it proposes to keep, shows up here.`}
+        />
+      ) : (
+        <EmptyState
+          variant="plain"
+          title={gt`Nothing here`}
+          detail={gt`No saved memory matches this filter.`}
+        />
+      )}
       {groups.map((group) => (
         <Group
           key={group.key}

@@ -7,10 +7,15 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { tareMemoryRowState, tareMemoryRows } from "@t3tools/client-runtime/state/tare-library";
 import {
+  tareMemoryCanForget,
+  tareMemoryStaleByName,
+} from "@t3tools/client-runtime/state/tare-memory";
+import {
   AuthOrchestrationOperateScope,
   EDITORS,
   EnvironmentId,
   type TareMemoryEntry,
+  type TareMemoryStaleEntry,
   type TareProposal,
 } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
@@ -31,6 +36,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
 import { shellEnvironment } from "../../state/shell";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { DetailFacts, DetailSection } from "./LibraryDetail";
 import { useLibraryDay, useWhere, type LibraryMemoryParams } from "./libraryPresentation";
@@ -151,6 +157,9 @@ function EntryDetail(props: {
   readonly environmentId: EnvironmentId;
   readonly entry: TareMemoryEntry;
   readonly due: boolean;
+  /** The files it rests on that have changed since it was saved, when any have. */
+  readonly stale: TareMemoryStaleEntry | null;
+  readonly canForget: boolean;
   readonly onDecided: () => void;
 }) {
   const { environmentId, entry } = props;
@@ -161,6 +170,7 @@ function EntryDetail(props: {
   const [confirming, setConfirming] = useState(false);
   const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
   const archive = useAtomCommand(tareLibraryEnvironment.archive);
+  const forget = useAtomCommand(tareMemoryEnvironment.forget, { reportFailure: false });
   const decided = useDecisionOutcome();
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor);
   const canDecide = useAtomValue(tareLibraryEnvironment.confirm.permissionAtom(environmentId));
@@ -208,6 +218,14 @@ function EntryDetail(props: {
       {entry.supersededBy ? (
         <DetailSection title={gt`Replaced by`}>
           <Text className="text-sm text-foreground">{entry.supersededBy}</Text>
+        </DetailSection>
+      ) : null}
+      {props.stale ? (
+        <DetailSection title={gt`Changed since it was saved`}>
+          <Text className="text-sm text-warning-foreground">{props.stale.changed.join(", ")}</Text>
+          <Text className="text-xs text-foreground-muted">
+            {gt`If it still holds, say so. If not, archive it.`}
+          </Text>
         </DetailSection>
       ) : null}
       <DetailFacts
@@ -293,6 +311,30 @@ function EntryDetail(props: {
               </View>
             )}
           </View>
+          {props.canForget ? (
+            <Button
+              fullWidth
+              tone="danger"
+              label={gt({ context: "verb, delete a saved preference" })`Forget`}
+              disabled={!canDecide}
+              onPress={() =>
+                void Dialog.confirm({
+                  title: gt`Forget this preference?`,
+                  message: gt`Its file is deleted, and that cannot be undone.`,
+                  confirmText: gt({ context: "verb, delete a saved preference" })`Forget`,
+                  destructive: true,
+                  onConfirm: async () => {
+                    const result = await forget({ environmentId, input: { name: entry.name } });
+                    if (
+                      decided(gt({ context: "verb, delete a saved preference" })`Forget`, result)
+                    ) {
+                      props.onDecided();
+                    }
+                  },
+                })
+              }
+            />
+          ) : null}
         </View>
       )}
       {canDecide ? null : <ReadOnlyNote />}
@@ -455,6 +497,10 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const memory = useEnvironmentQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
+  const stale = tareMemoryStaleByName(
+    useEnvironmentQuery(tareMemoryEnvironment.stale({ environmentId, input: {} })).data?.entries ??
+      null,
+  );
   const row =
     memory.data === null
       ? undefined
@@ -495,6 +541,8 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
               environmentId={environmentId}
               entry={row.entry}
               due={tareMemoryRowState(row) === "review-due"}
+              stale={stale.get(row.entry.name) ?? null}
+              canForget={tareMemoryCanForget(row)}
               onDecided={goBack}
             />
           ) : (
