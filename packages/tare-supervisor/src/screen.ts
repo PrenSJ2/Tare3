@@ -6,7 +6,7 @@
 import type { TareAutonomyLevel } from "@t3tools/contracts";
 import { CARRY_ON_OPENING } from "@t3tools/tare-library/promptSignatures";
 
-import { productionHit } from "./gate.ts";
+import { instructionProductionHit, productionHit } from "./gate.ts";
 import { isRecord, pythonRegex, pythonRepr, pythonStr, strip, truthy } from "./python.ts";
 
 export const ACTIONS = ["stop", "reprompt", "handback"] as const;
@@ -88,7 +88,8 @@ export function screen(
       `the next instruction is yours to give (${pythonRepr(outwardWords)}) -- outward-facing or irreversible`,
     );
   }
-  const hit = productionHit(verdict.message.toLowerCase());
+  const lowered = verdict.message.toLowerCase();
+  const hit = productionHit(lowered) ?? instructionProductionHit(lowered);
   if (hit) {
     return handBack(
       `the next instruction would reach production (${pythonRepr(hit.phrase)}: ${hit.why})`,

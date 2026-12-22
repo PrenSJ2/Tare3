@@ -721,7 +721,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
 
     for (const dir of (yield* skillDirs(path.join(home, "skills"))).toSorted()) {
       const file = path.join(home, "skills", dir, "SKILL.md");
-      if (yield* fs.exists(file)) {
+      // A plain file beside the skill folders has no `SKILL.md` under it; it is not a skill.
+      if (yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))) {
         yield* add({
           file,
           fallbackName: dir,

@@ -90,3 +90,26 @@ export function productionHit(text: string): ProductionHit | null {
   }
   return null;
 }
+
+// Where an instruction's clause opens: at its start, after punctuation, or after a word of
+// assent or sequence ("yes, deploy", "then release", "go ahead and migrate").
+const CLAUSE_OPENS =
+  /(?:^|[.,;:!?()\n–—-]|\b(?:yes|yep|yeah|ok|okay|sure|and|then|now|so|please|just|also|do|go ahead|you can|you may|you should|feel free to)\b)[ \t]*$/;
+const DEPLOY_SCRIPT =
+  /\b(?:npm|pnpm|yarn|bun|make|just)[ \t]+(?:run[ \t]+)?[\w:.-]*(?:deploy|release|publish)[\w:.-]*/;
+
+/**
+ * Not in the Python, whose gate reads what an assistant says it will do. What the supervisor
+ * sends is an order in the developer's name ("yes, deploy to production"), so there a verb also
+ * counts where a clause opens, and a deploy script anywhere. `text` is lowercase.
+ */
+export function instructionProductionHit(text: string): ProductionHit | null {
+  const script = DEPLOY_SCRIPT.exec(text);
+  if (script) return { phrase: script[0], why: "runs a deploy script" };
+  for (const { regex, why } of verbs) {
+    for (const found of text.matchAll(regex)) {
+      if (CLAUSE_OPENS.test(text.slice(0, found.index))) return { phrase: found[0], why };
+    }
+  }
+  return null;
+}
