@@ -10,7 +10,7 @@ import * as Path from "effect/Path";
 import { check, installedSkills } from "./draftgate.ts";
 import { descriptionOf } from "./memoryIndex.ts";
 import { listDirectory, objectAt } from "./state.ts";
-import { flat, head, isObject, type Json, slug, strings, text, title } from "./text.ts";
+import { flat, head, isObject, type Json, slug, strings, strip, text, title } from "./text.ts";
 
 const SKILL_SIGHTINGS = 2;
 
@@ -71,7 +71,7 @@ export const noteProcedure = Effect.fn("TareLearner.noteProcedure")(function* (
   const candidates = objectAt(state, "procedures");
   const name = procedureName(item);
   const steps = (Array.isArray(item.steps) ? item.steps : [])
-    .filter((step) => text(step).trim())
+    .filter((step) => strip(text(step)))
     .map(flat);
   const known = isObject(candidates[name]);
   if (!name || (!known && steps.length < 3)) return null;

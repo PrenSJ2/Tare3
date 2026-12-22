@@ -8,8 +8,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
+import { DESCRIPTION } from "./memoryIndex.ts";
 import { listDirectory } from "./state.ts";
-import { flat, head, length, strings } from "./text.ts";
+import { flat, head, length, SPACE, strings, strip, words as split } from "./text.ts";
 
 const DESCRIPTION_MIN = 25;
 const DESCRIPTION_MAX = 300;
@@ -18,11 +19,15 @@ const STEP_WORDS_MIN = 3;
 const OVERLAP = 0.6;
 
 // Python's `\w` and `\b` follow Unicode, so they are spelled out for JavaScript.
-const SECRET =
-  /(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[\p{L}\p{N}_]{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|(?:password|passwd|secret|token)\s*[:=]\s*\S{6,})/iu;
+const SECRET = new RegExp(
+  String.raw`(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[\p{L}\p{N}_]{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|(?:password|passwd|secret|token)[${SPACE}]*[:=][${SPACE}]*[^${SPACE}]{6,})`,
+  "iu",
+);
 const HOME = /\/(?:Users|home)\/[A-Za-z0-9._-]+\//;
-const VAGUE =
-  /^(?:use (?:this|it)|helps?|for|a|an|the)?\s*(?:general|various|misc|stuff|things|tasks?)(?![\p{L}\p{N}_])/iu;
+const VAGUE = new RegExp(
+  String.raw`^(?:use (?:this|it)|helps?|for|a|an|the)?[${SPACE}]*(?:general|various|misc|stuff|things|tasks?)(?![\p{L}\p{N}_])`,
+  "iu",
+);
 const NAME = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
 const words = (value: string) => new Set(value.toLowerCase().match(/[a-z0-9][a-z0-9_-]{2,}/g));
@@ -48,8 +53,8 @@ export const installedSkills = Effect.fn("TareLearner.installedSkills")(function
         .readFileString(path.join(root, name, "SKILL.md"))
         .pipe(Effect.option);
       if (content._tag === "None") continue;
-      const found = /^description:\s*(.+)$/m.exec(head(content.value, 4000));
-      known.set(name, found ? (found[1] ?? "").trim().replace(/^["']+|["']+$/g, "") : "");
+      const found = DESCRIPTION.exec(head(content.value, 4000));
+      known.set(name, found ? strip(found[1] ?? "").replace(/^["']+|["']+$/g, "") : "");
     }
   }
   return known;
@@ -76,7 +81,7 @@ export const check = (
   if (steps.length < STEPS_MIN) {
     problems.push(`it has fewer than ${STEPS_MIN} steps`);
   } else if (
-    steps.filter((step) => step.split(/\s+/).filter(Boolean).length < STEP_WORDS_MIN).length >
+    steps.filter((step) => split(step).length < STEP_WORDS_MIN).length >
     Math.floor(steps.length / 2)
   ) {
     problems.push("most of its steps are too terse to follow");

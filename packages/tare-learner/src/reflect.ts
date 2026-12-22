@@ -4,6 +4,7 @@
  * feedback (a project's goes into its Claude Code memory folder, an "everywhere" rule waits as a
  * lesson), findings (proposed, never written) and procedures (a candidate, then a skill draft).
  */
+import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -18,7 +19,19 @@ import { indexLines, repairIndexes } from "./memoryIndex.ts";
 import { observe } from "./outcomes.ts";
 import type { Ask, Known, KnownMemory, Propose } from "./ports.ts";
 import { listDirectory, objectAt, type ReflectStore } from "./state.ts";
-import { failureText, flat, head, isObject, type Json, objects, tail, text } from "./text.ts";
+import {
+  failureText,
+  flat,
+  head,
+  isObject,
+  type Json,
+  objects,
+  splitLines,
+  strip,
+  stripStart,
+  tail,
+  text,
+} from "./text.ts";
 import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
 
 const REFLECT_SIGNATURE = "You are reading one Claude Code session to learn from it.";
@@ -89,14 +102,14 @@ export const readSession = (content: string, folderName: string): Session | null
   for (const line of transcriptLines(content)) {
     cwd ||= text(line.cwd);
     if (isAssistant(line)) {
-      last = messageText(line).trim() || last;
+      last = strip(messageText(line)) || last;
     } else if (line.type === "user") {
       const said = messageText(line);
       if (!isTyped(line, said)) continue;
-      if (!typed.length && OWN_SIGNATURES.some((own) => said.trimStart().startsWith(own))) {
+      if (!typed.length && OWN_SIGNATURES.some((own) => stripStart(said).startsWith(own))) {
         return null;
       }
-      typed.push([tail(last, ASSISTANT_CHARS), head(said.trim(), TYPED_CHARS)]);
+      typed.push([tail(last, ASSISTANT_CHARS), head(strip(said), TYPED_CHARS)]);
       last = "";
     }
   }
@@ -177,7 +190,7 @@ const similar = (a: string, b: string) => {
   return left.intersection(right).size / Math.min(left.size, right.size);
 };
 
-const firstLine = (body: string) => body.split(/\r?\n|\r/).find((line) => line.trim()) ?? "";
+const firstLine = (body: string) => splitLines(body).find((line) => strip(line)) ?? "";
 
 /** `proposals.duplicate_of` and `_rejected_before`: memory says this, or the developer said no. */
 const alreadyKnown = (claim: string, known: KnownMemory) =>
@@ -193,7 +206,7 @@ const knownScope = (value: unknown): Scope => {
 };
 
 const trimmed = (value: unknown) =>
-  (Array.isArray(value) ? value : []).map((item) => text(item).trim()).filter(Boolean);
+  (Array.isArray(value) ? value : []).map((item) => strip(text(item))).filter(Boolean);
 
 /**
  * A finding drawn from a session, filed as a proposal the developer accepts or rejects: it would
@@ -358,9 +371,8 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
       noted.set(file.stem, null);
       break;
     }
-    out.sessions += 1;
-    const reply = parseReply(
-      yield* input.ask({
+    const answer = yield* input
+      .ask({
         purpose: "reflect",
         prompt: reflectPrompt({
           project: session.project,
@@ -370,8 +382,25 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
         }),
         timeoutSeconds: REFLECT_TIMEOUT_SECONDS,
         cwd: null,
-      }),
-    );
+      })
+      .pipe(
+        Effect.asSome,
+        Effect.catchCause((cause) =>
+          Cause.hasInterruptsOnly(cause)
+            ? Effect.interrupt
+            : Effect.sync(() => {
+                out.errors.push(`${session.project}: ${failureText(Cause.squash(cause))}`);
+                return Option.none<string>();
+              }),
+        ),
+      );
+    // A model that broke is not asked again this pass, and the session waits for the next one.
+    if (Option.isNone(answer)) {
+      noted.delete(file.stem);
+      break;
+    }
+    out.sessions += 1;
+    const reply = parseReply(answer.value);
     yield* store.modify((state) => {
       note(state);
       return learnFrom(input, out, state, file, session, reply).pipe(

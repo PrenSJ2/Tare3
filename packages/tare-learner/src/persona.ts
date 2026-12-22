@@ -12,7 +12,7 @@ import { utcIsoSeconds } from "@t3tools/tare-library/format";
 
 import type { Ask } from "./ports.ts";
 import { replaceFile } from "./state.ts";
-import { head, tail, text } from "./text.ts";
+import { head, strip, tail, text } from "./text.ts";
 import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
 
 const ASSISTANT_CHARS = 900;
@@ -40,13 +40,13 @@ const exchangesIn = (content: string, session: string) => {
   let last = "";
   for (const line of transcriptLines(content)) {
     if (isAssistant(line)) {
-      last = messageText(line).trim() || last;
+      last = strip(messageText(line)) || last;
     } else if (line.type === "user") {
       const said = messageText(line);
       if (!isTyped(line, said)) continue;
       found.push({
         assistant: tail(last, ASSISTANT_CHARS),
-        operator: head(said.trim(), OPERATOR_CHARS),
+        operator: head(strip(said), OPERATOR_CHARS),
         session,
       });
       last = "";
@@ -58,7 +58,7 @@ const exchangesIn = (content: string, session: string) => {
 const formatExchanges = (items: ReadonlyArray<Exchange>, assistantChars: number) =>
   items
     .map((exchange) => {
-      const said = tail(exchange.assistant, assistantChars).trim() || "(no assistant text)";
+      const said = strip(tail(exchange.assistant, assistantChars)) || "(no assistant text)";
       return `ASSISTANT: ${said}\nDEVELOPER: ${exchange.operator}`;
     })
     .join("\n\n---\n\n");
@@ -204,16 +204,18 @@ export const buildPersona = Effect.fn("TareLearner.buildPersona")(function* (inp
   const items = yield* exchangesFor(claudeHome, yield* resolved(repo));
   const summary =
     items.length && input.modelAvailable
-      ? (yield* input.ask({
-          purpose: "persona",
-          prompt: summaryPrompt(
-            name,
-            yield* repoContext(repo),
-            formatExchanges(items.slice(0, SUMMARY_SAMPLE), 400),
-          ),
-          timeoutSeconds: BUILD_TIMEOUT_SECONDS,
-          cwd: repo,
-        })).trim()
+      ? strip(
+          yield* input.ask({
+            purpose: "persona",
+            prompt: summaryPrompt(
+              name,
+              yield* repoContext(repo),
+              formatExchanges(items.slice(0, SUMMARY_SAMPLE), 400),
+            ),
+            timeoutSeconds: BUILD_TIMEOUT_SECONDS,
+            cwd: repo,
+          }),
+        )
       : "";
   const missing = !input.modelAvailable
     ? "no `claude` on PATH to write one._"

@@ -1,5 +1,4 @@
 /** Python string rules the learner's files depend on; each names the Python it mirrors. */
-import { collapse } from "@t3tools/tare-library/format";
 
 export type Json = Record<string, unknown>;
 
@@ -10,8 +9,27 @@ export const isObject = (value: unknown): value is Json =>
 export const text = (value: unknown) =>
   typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
 
+/**
+ * What Python counts as whitespace, for a character class. JavaScript's `\s` leaves out the
+ * separators U+001C to U+001F and U+0085, and takes U+FEFF, which Python does not.
+ */
+export const SPACE = String.raw`\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000`;
+
+const SPACES = new RegExp(`[${SPACE}]+`);
+const LEADING = new RegExp(`^[${SPACE}]+`);
+const TRAILING = new RegExp(`[${SPACE}]+$`);
+
+/** `text.split()`. */
+export const words = (value: string) => value.split(SPACES).filter(Boolean);
+
+/** `text.lstrip()`. */
+export const stripStart = (value: string) => value.replace(LEADING, "");
+
+/** `text.strip()`. */
+export const strip = (value: string) => stripStart(value).replace(TRAILING, "");
+
 /** `" ".join(str(value or "").split())`. */
-export const flat = (value: unknown) => collapse(text(value));
+export const flat = (value: unknown) => words(text(value)).join(" ");
 
 export const strings = (value: unknown) =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];

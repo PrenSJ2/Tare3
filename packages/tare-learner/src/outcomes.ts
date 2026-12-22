@@ -12,7 +12,7 @@ import { parseJsonObject, pythonJsonIndented, utcIsoSeconds } from "@t3tools/tar
 
 import type { Known, Propose } from "./ports.ts";
 import { readIfPresent, replaceFile } from "./state.ts";
-import { isObject, type Json, strings, text } from "./text.ts";
+import { isObject, type Json, strings, strip, text } from "./text.ts";
 
 const TOPIC_SHARED = 3;
 const TOPIC_SHARE = 0.25;
@@ -102,7 +102,7 @@ const injectedInto = Effect.fn("TareLearner.injectedInto")(function* (
 });
 
 const said = (item: Json) =>
-  [item.rule, item.description, item.why, item.how].map(text).join(" ").trim();
+  strip([item.rule, item.description, item.why, item.how].map(text).join(" "));
 
 /** Score one session's injections against its corrections. A session is scored once. */
 export const observe = Effect.fn("TareLearner.observe")(function* (input: {

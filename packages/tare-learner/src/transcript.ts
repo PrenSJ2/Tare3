@@ -1,7 +1,7 @@
 /** Claude Code transcript lines, as `swarm/persona.py` and `tare/reflect.py` read them. */
 import { parseJsonObject } from "@t3tools/tare-library/format";
 
-import { isObject, type Json } from "./text.ts";
+import { isObject, type Json, strip } from "./text.ts";
 
 /** Typed text that is not the developer speaking: command plumbing, notices, skill bodies. */
 const NOT_TYPED_PREFIXES = [
@@ -32,7 +32,7 @@ export const messageText = (line: Json) => {
 
 export const isTyped = (line: Json, said: string) => {
   if (line.isMeta || line.isSidechain) return false;
-  const stripped = said.trim();
+  const stripped = strip(said);
   return stripped !== "" && !NOT_TYPED_PREFIXES.some((prefix) => stripped.startsWith(prefix));
 };
 

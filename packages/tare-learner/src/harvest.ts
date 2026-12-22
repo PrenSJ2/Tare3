@@ -9,11 +9,11 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { collapse, type Scope, SCOPES } from "@t3tools/tare-library/format";
+import { type Scope, SCOPES } from "@t3tools/tare-library/format";
 
 import type { Ask, Recall } from "./ports.ts";
 import { listDirectory, writeNew } from "./state.ts";
-import { head, length } from "./text.ts";
+import { flat, head, length, strip } from "./text.ts";
 
 const HARVEST_TIMEOUT_SECONDS = 120;
 const GIT_TIMEOUT = Duration.seconds(30);
@@ -117,7 +117,7 @@ export const candidates = Effect.fn("TareLearner.harvestCandidates")(function* (
   return log
     .split("\x01")
     .flatMap((record): Candidate[] => {
-      const [sha, subject, body] = record.trim().split("\x00");
+      const [sha, subject, body] = strip(record).split("\x00");
       if (sha === undefined || subject === undefined || body === undefined) return [];
       if (!FIX_SUBJECT.test(subject)) return [];
       if (length(body) < MIN_BODY_CHARS || !CAUSAL.test(body)) return [];
@@ -141,21 +141,18 @@ const skip = (candidate: Candidate, skipped: string): Harvested => ({
 
 /** The model's reply as a finding, or why there is none. A malformed reply is never guessed at. */
 export const parseResponse = (reply: string, candidate: Candidate): Harvested => {
-  const stripped = reply.trim();
+  const stripped = strip(reply);
   if (!stripped) return skip(candidate, "no answer");
   if (stripped.toUpperCase().startsWith("NONE")) return skip(candidate, "nothing durable to learn");
   // `[ \t]*`, not `\s*`: an empty `TOOLS:` must not swallow the `TAGS:` line after it.
   const field = (key: string) => {
-    const found = new RegExp(`^${key}:[ \\t]*([\\s\\S]*?)(?=\\n[A-Z]+:|$(?![\\s\\S]))`, "m").exec(
+    // No `m` flag: with it JavaScript also starts a line after `\r`, and `$` would end one.
+    const found = new RegExp(`(?<![^\\n])${key}:[ \\t]*([\\s\\S]*?)(?=\\n[A-Z]+:|$)`).exec(
       stripped,
     );
-    return found ? collapse(found[1] ?? "") : "";
+    return found ? flat(found[1] ?? "") : "";
   };
-  const list = (key: string) =>
-    field(key)
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+  const list = (key: string) => field(key).split(",").map(strip).filter(Boolean);
   const name = field("NAME")
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
@@ -193,7 +190,7 @@ export const renderFinding = (harvested: Harvested) => {
     "superseded_by: null",
     `tags: [${harvested.tags.join(", ")}]`,
   ].join("\n");
-  return `---\n${front}\n---\n\n${body.join("\n").trim()}\n`;
+  return `---\n${front}\n---\n\n${strip(body.join("\n"))}\n`;
 };
 
 /**

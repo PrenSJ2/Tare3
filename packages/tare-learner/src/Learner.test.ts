@@ -180,6 +180,38 @@ describe("Learner", () => {
       ),
   );
 
+  it.effect("a model call that breaks leaves its session for the next pass", () =>
+    run(
+      Effect.gen(function* () {
+        const path = yield* Path.Path;
+        const home = yield* tempHome();
+        yield* TestClock.setTime(PYTHON_NOW_MS);
+        yield* writeSession({
+          home,
+          stem: "quiet",
+          typed: ["deploy it", "no, use SST"],
+          ageSeconds: 3600,
+        });
+        const memory = path.join(home, "projects", "-Users-x-shop", "memory");
+        yield* writeFile(path.join(memory, "unlisted.md"), "never indexed\n");
+        const down = fakePorts(home, () => "", {
+          ask: () => Effect.die(new Error("model is down")),
+        });
+        const learner = yield* Learner.make({ claudeHome: home });
+
+        expect(yield* learner.runPass(down.input)).toMatchObject({
+          ok: false,
+          reflected: 0,
+          repaired: 1,
+          errors: ["reflect shop: model is down"],
+        });
+        const { input, asked } = fakePorts(home, () => "{}");
+        expect((yield* learner.runPass(input)).reflected).toBe(1);
+        expect(asked).toHaveLength(1);
+      }),
+    ),
+  );
+
   it.effect("the cap is on sessions sent to the model, and the rest wait for the next pass", () =>
     run(
       Effect.gen(function* () {

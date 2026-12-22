@@ -83,6 +83,8 @@ describe("harvest", () => {
     ["NONE", "nothing durable to learn"],
     ["none of this is durable", "nothing durable to learn"],
     ["   ", "no answer"],
+    // Python counts these two as whitespace; JavaScript's `\s` does not.
+    ["\u0085 \u001c", "no answer"],
     ["SCOPE: universal\nCLAIM: something", "unparseable answer"],
     ["NAME: x", "unparseable answer"],
   ])("the reply %j writes nothing: %s", (reply, skipped) => {

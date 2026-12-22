@@ -10,7 +10,7 @@ import * as Path from "effect/Path";
 
 import { indexAdd } from "./memoryIndex.ts";
 import { writeNew } from "./state.ts";
-import { flat, head, type Json, slug, text } from "./text.ts";
+import { flat, head, type Json, slug, strip, text } from "./text.ts";
 
 /** `receipts.evidence_hash`: so a later edit to the stored quote shows. */
 const evidenceHash = (quote: string) =>
@@ -39,7 +39,7 @@ export const renderFeedback = (input: {
     `  source: session ${input.source}`,
     ...(input.quote ? [`  evidence_sha: ${evidenceHash(input.quote)}`] : []),
   ].join("\n");
-  return `---\n${front}\n---\n\n${body.join("\n").trim()}\n`;
+  return `---\n${front}\n---\n\n${strip(body.join("\n"))}\n`;
 };
 
 /** The memory's file stem when it was written; null when there is nothing to write or it exists. */
@@ -51,7 +51,8 @@ export const writeFeedback = Effect.fn("TareLearner.writeFeedback")(function* (
   const path = yield* Path.Path;
   const name = slug(item.name);
   const rule = flat(item.rule);
-  if (!name || !rule) return null;
+  // On a file system that ignores case, `memory.md` is the folder's own `MEMORY.md`.
+  if (!name || !rule || name === "memory") return null;
   const description = head(flat(text(item.description) || rule), 200);
   const written = yield* writeNew(
     path.join(folder, `${name}.md`),

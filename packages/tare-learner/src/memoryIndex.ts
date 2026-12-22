@@ -8,10 +8,12 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import { listDirectory, readIfPresent } from "./state.ts";
-import { head, splitLines, stripNewlines, title } from "./text.ts";
+import { head, SPACE, splitLines, strip, stripNewlines, title } from "./text.ts";
 
 const INDEX_LINES_SHOWN = 80;
-const LINK = /\]\(([^)\s]+\.md)\)/;
+const LINK = new RegExp(String.raw`\]\(([^)${SPACE}]+\.md)\)`);
+// Python's `^` and `.` know one line break, `\n`; JavaScript's `m` flag and `.` know four.
+export const DESCRIPTION = new RegExp(String.raw`(?<![^\n])description:[${SPACE}]*([^\n]+)`);
 const FRONT = /^---\n([\s\S]*?)\n---/;
 
 const indexPath = Effect.fn("TareLearner.indexPath")(function* (folder: string) {
@@ -25,9 +27,9 @@ const indexLine = (name: string, description: string) =>
 /** `reflect._description`: the frontmatter's description, else the body's first line. */
 export const descriptionOf = (content: string) => {
   const front = FRONT.exec(content);
-  const found = front ? /^description:\s*(.+)$/m.exec(front[1] ?? "") : null;
-  if (found) return head((found[1] ?? "").trim(), 200);
-  return head(splitLines(content.replace(FRONT, "").trim())[0] ?? "", 200);
+  const found = front ? DESCRIPTION.exec(front[1] ?? "") : null;
+  if (found) return head(strip(found[1] ?? ""), 200);
+  return head(splitLines(strip(content.replace(FRONT, "")))[0] ?? "", 200);
 };
 
 /** What the reflect prompt shows as already remembered: the index's last list lines. */
@@ -36,7 +38,7 @@ export const indexLines = Effect.fn("TareLearner.indexLines")(function* (folder:
     Effect.orElseSucceed(() => Option.none<string>()),
   );
   const lines = splitLines(Option.getOrElse(content, () => "")).filter((line) =>
-    line.trim().startsWith("-"),
+    strip(line).startsWith("-"),
   );
   return lines.slice(-INDEX_LINES_SHOWN).join("\n") || "(nothing yet)";
 });
@@ -50,7 +52,7 @@ export const indexAdd = Effect.fn("TareLearner.indexAdd")(function* (
   const index = yield* indexPath(folder);
   const content = Option.getOrElse(yield* readIfPresent(index), () => "");
   if (content.includes(`(${name}.md)`)) return;
-  const kept = content.trim() ? `${stripNewlines(content)}\n` : "";
+  const kept = strip(content) ? `${stripNewlines(content)}\n` : "";
   yield* fs.writeFileString(index, `${kept}${indexLine(name, description)}\n`);
 });
 
