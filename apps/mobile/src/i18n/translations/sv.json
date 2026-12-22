@@ -938,6 +938,8 @@
   "12f9d264060c664a": "In messages",
   "97d101d919c70e1e": "Searching messages…",
   "6e8122bde65de7f1": "Sök kommandon, projekt och trådar…",
+  "b0951af1a10ea3f9": "Avvisa",
+  "0d4e6bb72d0c92a5": "Installera skill",
   "80cd3498537b75c5": "Command palette",
   "a480b18658a30b68": "Öppna länk",
   "fac006738a9bb6b1": "Dela länk",
@@ -4195,6 +4197,8 @@
   "2f5a7fc2b59e90be": "Läser in körningen…",
   "1560ba9b106abab6": "Kunde inte läsa in körningen",
   "a8ee96b0bd7d584c": "Ett ögonblick.",
+  "653eabc008285928": "Inget inlärt än",
+  "da7361ed38af886b": "tare läser dina Claude Code-konversationer när de har tystnat. Regler som den skulle lägga till i CLAUDE.md och skills som den utkastar väntar här på ditt beslut.",
   "0f06b04571a97324": "Den här körningen finns inte i listan",
   "38913777e08a3d12": "Den kan vara äldre än de körningar som servern fortfarande listar.",
   "7f9ba1635ae9dda1": "Arbetsflödeskörningar",
@@ -5847,6 +5851,10 @@
       }
     ]
   ],
+  "c88332931e12f1ba": "Kontrollerade vad tare har lärt sig",
+  "d7aaf1537e10033f": "Försökte kontrollera vad tare har lärt sig",
+  "73a26bc65141ac92": "Startade ett inlärningspass för tare",
+  "0235aefb6895088d": "Försökte starta ett inlärningspass för tare",
   "8c1d2bab52241228": [
     [
       "count",
@@ -8001,6 +8009,105 @@
   ],
   "cb0cedce492117a7": "Cachad",
   "37c2334897cd002b": ["Fas ", ["number"]],
+  "33ed9f7af48fc16f": "Lektioner att besluta om",
+  "cb8abc72da5011c1": "Skillutkast att besluta om",
+  "73613e3cd887d1d9": "Hur minnet höll",
+  "bdfaa18f756224d5": "Avgjorda lektioner",
+  "1e7105eb5ce27e4d": "tillagd i CLAUDE.md",
+  "13d36c6145aa789c": "avvisad",
+  "20b0b7f2cba6b10b": "väntar på dig",
+  "472919ddf46ccab9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["given till ", ["count"], " konversation"],
+        "other": ["given till ", ["count"], " konversationer"]
+      }
+    ]
+  ],
+  "f4eaecdc11c63d99": ["höll i ", ["held"]],
+  "86cb7338cd2b8084": ["rättad i ", ["disputed"]],
+  "a0b9c5a449e3ca39": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " konversation läst"],
+        "other": [["count"], " konversationer lästa"]
+      }
+    ]
+  ],
+  "6f62c112790b8b5e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " projektminne skrivet"],
+        "other": [["count"], " projektminnen skrivna"]
+      }
+    ]
+  ],
+  "52567819bb416466": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lärdom föreslagen"],
+        "other": [["count"], " lärdomar föreslagna"]
+      }
+    ]
+  ],
+  "9384dcdc45df02b9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lärdom sparad från fixcommits"],
+        "other": [["count"], " lärdomar sparade från fixcommits"]
+      }
+    ]
+  ],
+  "66866deccdb68db2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " lektion"],
+        "other": [["count"], " lektioner"]
+      }
+    ]
+  ],
+  "f021a61ad7f3a519": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill utkastad"],
+        "other": [["count"], " skills utkastade"]
+      }
+    ]
+  ],
+  "e1abf5fb9ded95b1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fel"],
+        "other": [["count"], " fel"]
+      }
+    ]
+  ],
+  "4b648e534233a357": [
+    "Python-tares timer lär sig på den här datorn, så Tare3 låter den vara. Ta bort timern med ",
+    ["command"],
+    " för att låta Tare3 lära sig."
+  ],
+  "7171ce0333747ace": "Den här servern lämnar inlärningen till Python-tare.",
+  "ca823ecc4b5c24d0": "Läser senaste konversationerna…",
+  "3ceaf8511a8e689e": ["Nästa pass ", ["when"], "."],
+  "28cfd2b34db2b4ff": "tare har inte läst dina konversationer på den här datorn än.",
+  "48610e7a527fe755": ["Senaste pass ", ["when"], "."],
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -11638,6 +11745,7 @@
   "7eb65315994962c1": "Inget i minnet än",
   "c14850edff407a8d": "Det tare lär sig av dina sessioner, och det den föreslår att behålla, visas här.",
   "2fd8f7b2b667030c": "Inga träffar",
+  "63ce6399b0695cbf": "Inget som tare har lärt sig nämner det.",
   "48a229ac4c276a04": "Inget i minnet nämner det.",
   "d9a40e672c17d728": "Läser skills…",
   "d7933575be260699": "Kunde inte läsa skills",
@@ -11652,6 +11760,7 @@
   "3d498d4b7898d560": "Sök i biblioteket",
   "421928b60a88556b": "Sök lärdomar och preferenser",
   "a5acd11d6090b010": "Sök skills och agenter",
+  "47145aab11eed8a6": "Sök lektioner och skillutkast",
   "f5e7433b460e2114": "Projektet lades inte till",
   "3b89afbe41e33667": "Sökväg till mappen",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
@@ -13391,6 +13500,7 @@
   ],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "a22452935c8ff41e": "Inlärning",
   "bfb2fb0ca04d57f1": "Den här skillen finns inte längre",
   "7a401b09dd6abc2c": "Den har flyttats eller tagits bort sedan listan lästes.",
   "20d49aa2edfbeecd": "Ingen beskrivning.",
@@ -13822,6 +13932,13 @@
   "e302302d2510a1fc": "Väntar på att datorn ansluter",
   "b62ac288a6997417": "Nyckeln i begäran matchar inte. Avvisa den.",
   "f574e91662aef3a8": "Avvisa",
+  "2849d32ca541964c": "När du installerar den flyttas den till dina skills, där Claude kan använda den. Om du avvisar den raderas utkastet, och tare utkastar inte den här proceduren igen.",
+  "a13ae429f7cceedb": "Den här anslutningen kan läsa vad tare har lärt sig men inte besluta om det.",
+  "cd5f1b9248f436b6": "Lägg till regel",
+  "a32250d8e74de2ed": "Lär nu",
+  "fdc5066e317b36b8": "Dra nedåt för att kontrollera igen.",
+  "6731dc000468ae6b": "Läser vad tare har lärt sig…",
+  "efebc1010941c279": "Kunde inte läsa vad tare har lärt sig",
   "01a419e11bbdf6df": "Lägg till dator",
   "60b223a4ed49fb07": "Datorns nyckel har ändrats. Uppdatera och jämför koden igen.",
   "93cd1976850fed52": ["Relay avvisade datorbegäran (", ["reason"], ")."],
@@ -14805,6 +14922,7 @@
   "9fcc9bbde4f3d71a": "Memory",
   "3e5b30a3cac2e455": "Skill draft",
   "6e9747a7752d1e92": "That did not go through.",
+  "5c8c2db87cb832cc": "Granska",
   "2a1adc374948a52f": "Nothing needs you",
   "efc205dfec93d12a": "Questions and requests from your conversations show here, most urgent first.",
   "8ba143af14f2696b": [

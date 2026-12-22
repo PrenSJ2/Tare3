@@ -96,6 +96,8 @@ export type T3McpToolSummaryAction =
   | "html-preview"
   | "html-render"
   | "send-to-user"
+  | "tare-learning-status"
+  | "tare-learn-now"
   | "feedback"
   | "tool-search";
 
@@ -490,6 +492,11 @@ const T3_MCP_TOOL_DEFINITIONS = {
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
+  tare_learning_status: tool(
+    ["Check", "Checking", "Checked", "what tare learned"],
+    "tare-learning-status",
+  ),
+  tare_learn_now: tool(["Start", "Starting", "Started", "a tare learn pass"], "tare-learn-now"),
   tool_search: tool(["Search", "Searching", "Searched", "Tare3 tools"], "tool-search"),
 } satisfies Record<string, T3McpToolDefinition>;
 

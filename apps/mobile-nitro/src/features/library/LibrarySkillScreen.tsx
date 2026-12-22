@@ -5,9 +5,10 @@ import {
   tareSkillKind,
   tareSkillUse,
 } from "@t3tools/client-runtime/state/tare-library";
+import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import { AuthOrchestrationOperateScope, EDITORS } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
-import { useRoute } from "nitro-ui-navigation";
+import { useNavigation, useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
@@ -22,6 +23,7 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
+import { SkillDraftActions } from "./LibraryLearning.tsx";
 import { DetailFacts, DetailText, useLibraryQuery } from "./LibraryUI.tsx";
 
 /** apps/mobile's LibrarySkillRouteScreen: what a skill or agent is for and how Claude uses it. */
@@ -39,6 +41,8 @@ export function LibrarySkillScreen() {
     EDITORS.find((candidate) => machine?.availableEditors.includes(candidate.id))?.id ?? null;
   const skill = skills.data?.skills.find((candidate) => candidate.id === skillId);
   const indexed = skills.data?.indexed ?? false;
+  const draftName = skill === undefined ? null : tareSkillDraftName(skill);
+  const navigation = useNavigation();
   // The Python tare moves skills through its own vault, so the phone hands over its command.
   const command =
     skill === undefined
@@ -145,11 +149,21 @@ export function LibrarySkillScreen() {
               text={m(msg("tare has not indexed this machine yet, so use is unknown."))}
             />
           )}
+          {draftName === null ? null : (
+            <SkillDraftActions
+              key="draft"
+              environmentId={environmentId}
+              name={draftName}
+              onDecided={() => {
+                if (navigation.canGoBack()) navigation.goBack();
+              }}
+            />
+          )}
           <View key="actions" layout={{ gap: 8 }}>
             {editor === null || machine === undefined ? null : (
               <Button
                 fullWidth
-                tone={skill.needsFix || skill.state === "draft" ? "primary" : "secondary"}
+                tone={skill.needsFix ? "primary" : "secondary"}
                 label={m(msg`Edit on ${{ machine: machine.label }}`)}
                 disabled={!canOpen}
                 onPress={() =>

@@ -27,6 +27,7 @@ import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
 import { ThreadArrangementHost } from "./features/threads/ThreadArrangementSheet";
 import { TicketThreadMarks } from "./features/tickets/ticketThreadMarks";
 import { TareProposalDecisions } from "./features/library/TareProposalDecisions";
+import { TareLearningDecisions } from "./features/library/TareLearningDecisions";
 import * as Dialog from "./components/ui/Dialog";
 import { useAuth } from "@clerk/expo";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
@@ -433,6 +434,7 @@ function AppContent() {
       <SubscriptionUsageCoordinator />
       <TicketThreadMarks />
       <TareProposalDecisions />
+      <TareLearningDecisions />
       <ConnectDeviceApprovalCoordinator />
       <GestureHandlerRootView
         className="flex-1"

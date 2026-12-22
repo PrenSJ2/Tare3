@@ -9,6 +9,7 @@ import { retainThreadFindForRoute } from "../components/chat/threadFindStore";
 import { ThreadLinkPrompt } from "../components/promptLinks/ThreadLinkPrompt";
 import { PendingThreadMarks } from "../components/tickets/PendingThreadMarks";
 import { TareProposalDecisions } from "../components/library/TareProposalDecisions";
+import { TareLearningDecisions } from "../components/library/TareLearningDecisions";
 import { useShownThreadRouteTarget } from "../hooks/useShownThreadRouteTarget";
 
 function ChatRouteLayout() {
@@ -30,6 +31,7 @@ function ChatRouteLayout() {
       <GlobalVoiceInputIndicator hidden={modalOpen} />
       <PendingThreadMarks />
       <TareProposalDecisions />
+      <TareLearningDecisions />
     </>
   );
 }

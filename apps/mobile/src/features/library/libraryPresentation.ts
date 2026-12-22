@@ -11,7 +11,9 @@ import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 
-export type LibraryView = "memory" | "skills";
+export type LibraryView = "memory" | "skills" | "learning";
+
+export type LibraryLearningParams = { readonly environmentId: string };
 
 export type LibraryMemoryParams = {
   readonly environmentId: string;

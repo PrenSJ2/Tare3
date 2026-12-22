@@ -1,3 +1,4 @@
+import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import { AuthOrchestrationOperateScope, EDITORS, EnvironmentId } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import * as Clipboard from "expo-clipboard";
@@ -18,6 +19,7 @@ import { shellEnvironment } from "../../state/shell";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { DetailFacts } from "./LibraryDetail";
+import { SkillDraftActions } from "./LibraryLearning";
 import {
   useLibraryDay,
   useSkillKind,
@@ -43,6 +45,7 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
   const editor = EDITORS.find((candidate) => availableEditors.includes(candidate.id))?.id ?? null;
   const skill = skills.data?.skills.find((candidate) => candidate.id === route.params.skillId);
   const indexed = skills.data?.indexed ?? false;
+  const draftName = skill === undefined ? null : tareSkillDraftName(skill);
   const copy = (command: string) =>
     void Clipboard.setStringAsync(command).catch(() =>
       Dialog.alert(gt`Could not copy`, gt`Type ${{ command }} instead.`),
@@ -133,11 +136,20 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
               {gt`tare has not indexed this machine yet, so use is unknown.`}
             </Text>
           )}
+          {draftName === null ? null : (
+            <SkillDraftActions
+              environmentId={environmentId}
+              name={draftName}
+              onDecided={() => {
+                if (navigation.canGoBack()) navigation.goBack();
+              }}
+            />
+          )}
           <View className="gap-2">
             {editor === null || machine === undefined ? null : (
               <Button
                 fullWidth
-                tone={skill.needsFix || skill.state === "draft" ? "primary" : "secondary"}
+                tone={skill.needsFix ? "primary" : "secondary"}
                 label={gt`Edit on ${{ machine: machine.label }}`}
                 disabled={!canOpen}
                 onPress={() =>

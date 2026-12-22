@@ -12,8 +12,8 @@ import { utcIsoSeconds } from "@t3tools/tare-library/format";
 
 import type { Ask } from "./ports.ts";
 import { replaceFile } from "./state.ts";
-import { head, strip, tail, text } from "./text.ts";
-import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
+import { head, strip, tail } from "./text.ts";
+import { isAssistant, isTyped, messageText, sessionCwds, transcriptLines } from "./transcript.ts";
 
 const ASSISTANT_CHARS = 900;
 const OPERATOR_CHARS = 1200;
@@ -21,9 +21,6 @@ const EXAMPLES_KEPT = 24;
 const SUMMARY_SAMPLE = 120;
 const EXCHANGE_LIMIT = 400;
 const BUILD_TIMEOUT_SECONDS = 240;
-/** Enough of a transcript to hold the first records, where a session says where it ran. */
-const HEAD_BYTES = 256 * 1024;
-const CWD_LINES = 50;
 
 const MARKER_SUMMARY = "## How I work here";
 const MARKER_EXAMPLES = "## What I actually said";
@@ -117,15 +114,8 @@ export const profilePath = Effect.fn("TareLearner.profilePath")(function* (
 
 /** The directory a session ran in, from its first record that says. */
 const sessionCwd = Effect.fn("TareLearner.sessionCwd")(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const opened = yield* fs.open(file, { flag: "r" });
-  const bytes = yield* opened.readAlloc(HEAD_BYTES);
-  const content = new TextDecoder().decode(Option.getOrElse(bytes, () => new Uint8Array()));
-  for (const line of transcriptLines(content.split("\n").slice(0, CWD_LINES).join("\n"))) {
-    if (text(line.cwd)) return text(line.cwd);
-  }
-  return "";
-}, Effect.scoped);
+  return (yield* sessionCwds(file))[0] ?? "";
+});
 
 /**
  * Every main-session transcript that ran inside `root`, newest first. Matched on the `cwd` each

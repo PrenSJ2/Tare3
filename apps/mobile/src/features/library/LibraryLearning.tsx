@@ -1,0 +1,368 @@
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "@t3tools/client-runtime/state/runtime";
+import {
+  filterTareLearningRows,
+  groupTareLearningRows,
+  tareLearningGroupTitle,
+  tareLearningNeedsDeciding,
+  tareLearningPassLine,
+  tareLearningRowLine,
+  tareLearningRows,
+  tareLearningRowTitle,
+  tareLearningStatusLine,
+  type TareLearningRow,
+} from "@t3tools/client-runtime/state/tare-learning";
+import { EnvironmentId } from "@t3tools/contracts";
+import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { useGT, useMessages } from "gt-react-native";
+import { useContext, useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AppBar } from "../../components/ui/AppBar";
+import { AppText as Text } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import * as Dialog from "../../components/ui/Dialog";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { RefreshControl } from "../../components/ui/RefreshControl";
+import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { cn } from "../../lib/cn";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
+import { useEnvironmentQuery } from "../../state/query";
+import { tareLearningEnvironment } from "../../state/tareLearning";
+import { useAtomCommand } from "../../state/use-atom-command";
+import type { LibraryLearningParams } from "./libraryPresentation";
+
+/** A refused or failed decision says why; the server's reasons (a conflict, a missing draft) matter. */
+function useLearningOutcome() {
+  const gt = useGT();
+  const m = useMessages();
+  return (title: string, result: AtomCommandResult<unknown, unknown>) => {
+    if (result._tag === "Success") return true;
+    if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      Dialog.alert(
+        title,
+        (error instanceof Error ? errorDisplayMessage(error, m) : null) ?? gt`An error occurred.`,
+      );
+    }
+    return false;
+  };
+}
+
+function DecisionButtons(props: {
+  readonly acceptLabel: string;
+  readonly disabled: boolean;
+  readonly onDecide: (accept: boolean) => Promise<unknown>;
+}) {
+  const gt = useGT();
+  const [busy, setBusy] = useState(false);
+  const decide = async (accept: boolean) => {
+    setBusy(true);
+    await props.onDecide(accept);
+    setBusy(false);
+  };
+  return (
+    <View className="flex-row gap-2">
+      <View className="flex-1">
+        <Button
+          fullWidth
+          size="compact"
+          tone="primary"
+          label={props.acceptLabel}
+          disabled={props.disabled || busy}
+          onPress={() => void decide(true)}
+        />
+      </View>
+      <View className="flex-1">
+        <Button
+          fullWidth
+          size="compact"
+          label={gt({ context: "verb, decline a lesson or a drafted skill" })`Reject`}
+          disabled={props.disabled || busy}
+          onPress={() => void decide(false)}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Install a skill tare drafted, or drop it for good. */
+export function SkillDraftActions(props: {
+  readonly environmentId: EnvironmentId;
+  readonly name: string;
+  readonly onDecided?: () => void;
+}) {
+  const { environmentId, name } = props;
+  const gt = useGT();
+  const accept = useAtomCommand(tareLearningEnvironment.acceptDraft);
+  const reject = useAtomCommand(tareLearningEnvironment.rejectDraft);
+  const settled = useLearningOutcome();
+  const canDecide = useAtomValue(tareLearningEnvironment.acceptDraft.permissionAtom(environmentId));
+  const installLabel = gt({
+    context: "verb, make a drafted skill usable by Claude",
+  })`Install skill`;
+  return (
+    <View className="gap-2">
+      <DecisionButtons
+        acceptLabel={installLabel}
+        disabled={!canDecide}
+        onDecide={async (install) => {
+          const result = install
+            ? await accept({ environmentId, input: { name } })
+            : await reject({ environmentId, input: { name } });
+          if (settled(install ? installLabel : gt`Reject`, result)) props.onDecided?.();
+        }}
+      />
+      <Text className="text-xs text-foreground-muted">
+        {canDecide
+          ? gt`Installing moves it into your skills, where Claude can use it. Rejecting deletes the draft, and tare will not draft this procedure again.`
+          : gt`This connection can read what tare learned but not decide on it.`}
+      </Text>
+    </View>
+  );
+}
+
+function LessonActions(props: { readonly environmentId: EnvironmentId; readonly number: number }) {
+  const { environmentId, number } = props;
+  const gt = useGT();
+  const settle = useAtomCommand(tareLearningEnvironment.settleLesson);
+  const settled = useLearningOutcome();
+  const canDecide = useAtomValue(
+    tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
+  );
+  const addLabel = gt({ context: "verb, add a learned rule to CLAUDE.md" })`Add rule`;
+  return (
+    <DecisionButtons
+      acceptLabel={addLabel}
+      disabled={!canDecide}
+      onDecide={async (accept) =>
+        settled(
+          accept ? addLabel : gt`Reject`,
+          await settle({ environmentId, input: { number, accept } }),
+        )
+      }
+    />
+  );
+}
+
+/** The draft's `SKILL.md`, read here before it is installed. */
+function DraftContent(props: { readonly environmentId: EnvironmentId; readonly name: string }) {
+  const draft = useEnvironmentQuery(
+    tareLearningEnvironment.draft({
+      environmentId: props.environmentId,
+      input: { name: props.name },
+    }),
+  );
+  return draft.data === null ? null : (
+    <Text selectable className="font-mono text-xs text-foreground-secondary">
+      {draft.data.content}
+    </Text>
+  );
+}
+
+function LearningRow(props: {
+  readonly environmentId: EnvironmentId;
+  readonly row: TareLearningRow;
+}) {
+  const { environmentId, row } = props;
+  const m = useMessages();
+  const line = tareLearningRowLine(row, m);
+  const corrected = row.kind === "outcome" && row.outcome.disputed > 0;
+  return (
+    <View className="gap-2 border-b border-border-subtle px-5 py-3">
+      <View className="gap-1">
+        <Text className="text-base text-foreground">{tareLearningRowTitle(row)}</Text>
+        {line === "" ? null : (
+          <Text
+            className={cn(
+              "text-xs",
+              corrected ? "text-warning-foreground" : "text-foreground-muted",
+            )}
+          >
+            {line}
+          </Text>
+        )}
+        {row.kind === "lesson" && row.lesson.why !== "" ? (
+          <Text className="text-sm text-foreground-secondary">{row.lesson.why}</Text>
+        ) : null}
+        {row.kind === "draft" ? (
+          <DraftContent environmentId={environmentId} name={row.draft.name} />
+        ) : null}
+      </View>
+      {!tareLearningNeedsDeciding(row) ? null : row.kind === "lesson" ? (
+        <LessonActions environmentId={environmentId} number={row.lesson.number} />
+      ) : row.kind === "draft" ? (
+        <SkillDraftActions environmentId={environmentId} name={row.draft.name} />
+      ) : null}
+    </View>
+  );
+}
+
+function LearningStatusCard(props: { readonly environmentId: EnvironmentId }) {
+  const { environmentId } = props;
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const status = useEnvironmentQuery(tareLearningEnvironment.status({ environmentId, input: {} }));
+  const runNow = useAtomCommand(tareLearningEnvironment.runNow);
+  const settled = useLearningOutcome();
+  const canRun = useAtomValue(tareLearningEnvironment.runNow.permissionAtom(environmentId));
+  const [starting, setStarting] = useState(false);
+  if (status.data === null) return null;
+  const learnLabel = gt({ context: "verb, start a learn pass" })`Learn now`;
+  const errors = status.data.running ? [] : (status.data.lastPass?.errors ?? []);
+  const passLine = tareLearningPassLine(status.data, m);
+  return (
+    <View className="mx-5 mt-3 gap-3 rounded-2xl border border-border-subtle bg-subtle p-4">
+      <Text className="text-sm leading-normal text-foreground">
+        {tareLearningStatusLine(status.data, m, locale)}
+      </Text>
+      {passLine === "" ? null : <Text className="text-xs text-foreground-muted">{passLine}</Text>}
+      {errors.map((error) => (
+        <Text key={error} className="text-xs text-warning-foreground" numberOfLines={3}>
+          {error.split("\n")[0]}
+        </Text>
+      ))}
+      {status.data.running ? (
+        <Text className="text-xs text-foreground-muted">{gt`Pull down to check again.`}</Text>
+      ) : (
+        <Button
+          fullWidth
+          size="compact"
+          label={learnLabel}
+          disabled={!canRun || status.data.standingDown !== null}
+          loading={starting}
+          onPress={() => {
+            setStarting(true);
+            void runNow({ environmentId, input: {} }).then((result) => {
+              settled(learnLabel, result);
+              setStarting(false);
+            });
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+/** The Library's Learning view: the last pass, then what waits for a decision. */
+export function LearningList(props: {
+  readonly environmentId: EnvironmentId;
+  readonly query: string;
+}) {
+  const { environmentId } = props;
+  const gt = useGT();
+  const m = useMessages();
+  const lessons = useEnvironmentQuery(tareLearningEnvironment.lessons(environmentId));
+  const drafts = useEnvironmentQuery(tareLearningEnvironment.drafts(environmentId));
+  const outcomes = useEnvironmentQuery(
+    tareLearningEnvironment.outcomes({ environmentId, input: {} }),
+  );
+  const error = lessons.error ?? drafts.error ?? outcomes.error;
+  if (lessons.data === null || drafts.data === null || outcomes.data === null) {
+    return (
+      <>
+        <LearningStatusCard environmentId={environmentId} />
+        <EmptyState
+          variant="plain"
+          title={
+            error === null ? gt`Reading what tare learned…` : gt`Could not read what tare learned`
+          }
+          detail={error ?? gt`One moment.`}
+        />
+      </>
+    );
+  }
+  const groups = groupTareLearningRows(
+    filterTareLearningRows(
+      tareLearningRows({
+        lessons: lessons.data.lessons,
+        drafts: drafts.data.drafts,
+        outcomes: outcomes.data.outcomes,
+      }),
+      "all",
+      props.query,
+    ),
+  );
+  return (
+    <>
+      <LearningStatusCard environmentId={environmentId} />
+      {groups.length === 0 ? (
+        props.query.trim() === "" ? (
+          <EmptyState
+            variant="plain"
+            title={gt`Nothing learned yet`}
+            detail={gt`tare reads your Claude Code conversations once they go quiet. Rules it would add to CLAUDE.md and skills it drafts wait here for you to decide.`}
+          />
+        ) : (
+          <EmptyState
+            variant="plain"
+            title={gt`No matches`}
+            detail={gt`Nothing tare learned mentions that.`}
+          />
+        )
+      ) : (
+        groups.map((group) => (
+          <View key={group.key}>
+            <View className="flex-row items-baseline justify-between px-5 pb-1 pt-5">
+              <Text className="font-t3-medium text-xs uppercase tracking-wide text-foreground-muted">
+                {tareLearningGroupTitle(group.key, m)}
+              </Text>
+              <Text
+                className={cn(
+                  "text-xs",
+                  group.key === "lessons" || group.key === "drafts"
+                    ? "text-warning-foreground"
+                    : "text-foreground-muted",
+                )}
+              >
+                {group.rows.length}
+              </Text>
+            </View>
+            {group.rows.map((row) => (
+              <LearningRow key={row.key} environmentId={environmentId} row={row} />
+            ))}
+          </View>
+        ))
+      )}
+    </>
+  );
+}
+
+/** Learning on its own page, where Needs you sends a lesson or a skill draft to be read whole. */
+export function LibraryLearningRouteScreen({ route }: StaticScreenProps<LibraryLearningParams>) {
+  const environmentId = EnvironmentId.make(route.params.environmentId);
+  const gt = useGT();
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const registry = useContext(RegistryContext);
+  const status = useEnvironmentQuery(tareLearningEnvironment.status({ environmentId, input: {} }));
+  return (
+    <View className="flex-1 bg-screen">
+      <AppBar
+        title={gt({ context: "page title, what tare's learner did and left to decide" })`Learning`}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+        }}
+      />
+      <ScreenScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={status.isPending && status.data !== null}
+            onRefresh={() => tareLearningEnvironment.reread(environmentId, registry)}
+          />
+        }
+      >
+        <LearningList environmentId={environmentId} query="" />
+      </ScreenScrollView>
+    </View>
+  );
+}

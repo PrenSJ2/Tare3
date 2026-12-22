@@ -1159,6 +1159,16 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "tare-learning-status":
+      label = done
+        ? resolve(msg("Checked what tare learned"))
+        : resolve(msg("Tried to check what tare learned"));
+      break;
+    case "tare-learn-now":
+      label = done
+        ? resolve(msg("Started a tare learn pass"))
+        : resolve(msg("Tried to start a tare learn pass"));
+      break;
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;

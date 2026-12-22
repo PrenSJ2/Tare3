@@ -140,6 +140,18 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
+  TareLearningInput,
+  TareLearningStatus,
+  TareLessonList,
+  TareLessonSettleInput,
+  TareLessonsInput,
+  TareMemoryOutcomeList,
+  TareSkillDraft,
+  TareSkillDraftAccepted,
+  TareSkillDraftList,
+  TareSkillDraftRef,
+} from "./tare/learning.ts";
+import {
   TareAutonomySetDialInput,
   TareAutonomyState,
   TareAutonomyThreadInput,
@@ -581,6 +593,15 @@ export const WS_METHODS = {
   tareLibraryMemory: "tareLibrary.memory",
   tareLibrarySkills: "tareLibrary.skills",
   tareLibraryAttention: "tareLibrary.attention",
+  tareLearningStatus: "tareLearning.status",
+  tareLearningRunNow: "tareLearning.runNow",
+  tareLearningLessons: "tareLearning.lessons",
+  tareLearningSettleLesson: "tareLearning.settleLesson",
+  tareLearningDrafts: "tareLearning.drafts",
+  tareLearningDraft: "tareLearning.draft",
+  tareLearningAcceptDraft: "tareLearning.acceptDraft",
+  tareLearningRejectDraft: "tareLearning.rejectDraft",
+  tareLearningOutcomes: "tareLearning.outcomes",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
   tareLibraryKeep: "tareLibrary.keep",
@@ -1993,6 +2014,62 @@ const WsTareLibraryAttentionRpc = Rpc.make(WS_METHODS.tareLibraryAttention, {
   error: TareLibraryRpcError,
 });
 
+/** tare's learner: its last pass, and whether Tare3 or the Python tare runs it. */
+const WsTareLearningStatusRpc = Rpc.make(WS_METHODS.tareLearningStatus, {
+  payload: TareLearningInput,
+  success: TareLearningStatus,
+  error: TareLibraryRpcError,
+});
+
+/** Starts a pass and returns at once; a pass already running is a conflict. */
+const WsTareLearningRunNowRpc = Rpc.make(WS_METHODS.tareLearningRunNow, {
+  payload: TareLearningInput,
+  success: TareLearningStatus,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningLessonsRpc = Rpc.make(WS_METHODS.tareLearningLessons, {
+  payload: TareLessonsInput,
+  success: TareLessonList,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningSettleLessonRpc = Rpc.make(WS_METHODS.tareLearningSettleLesson, {
+  payload: TareLessonSettleInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningDraftsRpc = Rpc.make(WS_METHODS.tareLearningDrafts, {
+  payload: TareLearningInput,
+  success: TareSkillDraftList,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningDraftRpc = Rpc.make(WS_METHODS.tareLearningDraft, {
+  payload: TareSkillDraftRef,
+  success: TareSkillDraft,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningAcceptDraftRpc = Rpc.make(WS_METHODS.tareLearningAcceptDraft, {
+  payload: TareSkillDraftRef,
+  success: TareSkillDraftAccepted,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningRejectDraftRpc = Rpc.make(WS_METHODS.tareLearningRejectDraft, {
+  payload: TareSkillDraftRef,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLearningOutcomesRpc = Rpc.make(WS_METHODS.tareLearningOutcomes, {
+  payload: TareLearningInput,
+  success: TareMemoryOutcomeList,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   payload: TareLibraryListInput,
   success: TareSkillList,
@@ -3058,6 +3135,15 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLibraryMemoryRpc,
   WsTareLibrarySkillsRpc,
   WsTareLibraryAttentionRpc,
+  WsTareLearningStatusRpc,
+  WsTareLearningRunNowRpc,
+  WsTareLearningLessonsRpc,
+  WsTareLearningSettleLessonRpc,
+  WsTareLearningDraftsRpc,
+  WsTareLearningDraftRpc,
+  WsTareLearningAcceptDraftRpc,
+  WsTareLearningRejectDraftRpc,
+  WsTareLearningOutcomesRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,
   WsTareLibraryKeepRpc,

@@ -26,13 +26,18 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilterChips, ListMessage } from "../forge/ForgeUI.tsx";
+import { LearningPage } from "./LibraryLearning.tsx";
 import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
 
-type LibraryView = "memory" | "skills";
+type LibraryView = "memory" | "skills" | "learning";
 
 const VIEWS = [
   { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
   { value: "skills", label: msg({ context: "page title, skills and agents" })`Skills` },
+  {
+    value: "learning",
+    label: msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
+  },
 ] as const satisfies ReadonlyArray<{ readonly value: LibraryView; readonly label: string | Msg }>;
 
 const MEMORY_GROUP_TITLES: Readonly<Record<TareMemoryGroupKey, string | Msg>> = {
@@ -324,7 +329,9 @@ export function LibraryScreen() {
           placeholder:
             view === "memory"
               ? m(msg("Search facts and preferences"))
-              : m(msg("Search skills and agents")),
+              : view === "skills"
+                ? m(msg("Search skills and agents"))
+                : m(msg("Search lessons and skill drafts")),
           onChange: setQuery,
         }}
       />
@@ -335,8 +342,15 @@ export function LibraryScreen() {
           query={query}
           header={header}
         />
-      ) : (
+      ) : view === "skills" ? (
         <SkillsPage
+          key={environment.environmentId}
+          environmentId={environment.environmentId}
+          query={query}
+          header={header}
+        />
+      ) : (
+        <LearningPage
           key={environment.environmentId}
           environmentId={environment.environmentId}
           query={query}

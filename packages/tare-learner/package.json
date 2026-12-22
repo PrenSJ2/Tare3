@@ -10,6 +10,14 @@
     "./persona": {
       "types": "./src/persona.ts",
       "import": "./src/persona.ts"
+    },
+    "./projects": {
+      "types": "./src/projects.ts",
+      "import": "./src/projects.ts"
+    },
+    "./reflect": {
+      "types": "./src/reflect.ts",
+      "import": "./src/reflect.ts"
     }
   },
   "scripts": {

@@ -7,11 +7,12 @@ import {
   type TareMemoryGroupKey,
   type TareSkillGroupKey,
 } from "@t3tools/client-runtime/state/tare-library";
+import { RegistryContext } from "@effect/atom-react";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import type { AsyncResult, Atom } from "effect/reactivity";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
-import { useRef, useState, type ReactNode } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,7 +26,9 @@ import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { cn } from "../../lib/cn";
 import { useEnvironments } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
+import { tareLearningEnvironment } from "../../state/tareLearning";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
+import { LearningList } from "./LibraryLearning";
 import {
   useMemoryRowLine,
   useSkillKind,
@@ -36,6 +39,10 @@ import {
 const VIEWS = [
   { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
   { value: "skills", label: msg({ context: "page title, skills and agents" })`Skills` },
+  {
+    value: "learning",
+    label: msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
+  },
 ] as const satisfies ReadonlyArray<{ readonly value: LibraryView; readonly label: string | Msg }>;
 
 const MEMORY_GROUP_TITLES: Readonly<Record<TareMemoryGroupKey, string | Msg>> = {
@@ -286,6 +293,7 @@ export function LibraryScreen() {
   const [queries, setQueries] = useState<Readonly<Record<LibraryView, string>>>({
     memory: "",
     skills: "",
+    learning: "",
   });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
   const searchRef = useRef<TextInputInstance>(null);
@@ -294,9 +302,12 @@ export function LibraryScreen() {
   const refreshTarget: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | null = environment
     ? view === "memory"
       ? tareLibraryEnvironment.memory({ environmentId: environment.environmentId, input: {} })
-      : tareLibraryEnvironment.skills({ environmentId: environment.environmentId, input: {} })
+      : view === "skills"
+        ? tareLibraryEnvironment.skills({ environmentId: environment.environmentId, input: {} })
+        : tareLearningEnvironment.status({ environmentId: environment.environmentId, input: {} })
     : null;
   const refreshing = useEnvironmentQuery(refreshTarget);
+  const registry = useContext(RegistryContext);
   if (environment === undefined) {
     return isReady ? (
       <EmptyState
@@ -316,7 +327,11 @@ export function LibraryScreen() {
       refreshControl={
         <RefreshControl
           refreshing={refreshing.isPending && refreshing.data !== null}
-          onRefresh={refreshing.refresh}
+          onRefresh={
+            view === "learning"
+              ? () => tareLearningEnvironment.reread(environment.environmentId, registry)
+              : refreshing.refresh
+          }
         />
       }
     >
@@ -334,7 +349,11 @@ export function LibraryScreen() {
             accessibilityLabel={gt`Search the library`}
             clearAccessibilityLabel={gt`Clear search`}
             placeholder={
-              view === "memory" ? gt`Search facts and preferences` : gt`Search skills and agents`
+              view === "memory"
+                ? gt`Search facts and preferences`
+                : view === "skills"
+                  ? gt`Search skills and agents`
+                  : gt`Search lessons and skill drafts`
             }
             value={query}
             onChangeText={(text) => setQueries((current) => ({ ...current, [view]: text }))}
@@ -360,8 +379,10 @@ export function LibraryScreen() {
       ) : null}
       {view === "memory" ? (
         <MemoryList environmentId={environment.environmentId} query={query} />
-      ) : (
+      ) : view === "skills" ? (
         <SkillsList environmentId={environment.environmentId} query={query} />
+      ) : (
+        <LearningList environmentId={environment.environmentId} query={query} />
       )}
     </ScreenScrollView>
   );
