@@ -11,6 +11,10 @@
       "types": "./src/autonomy.ts",
       "import": "./src/autonomy.ts"
     },
+    "./format": {
+      "types": "./src/format.ts",
+      "import": "./src/format.ts"
+    },
     "./orchestratorBrief": {
       "types": "./src/orchestratorBrief.ts",
       "import": "./src/orchestratorBrief.ts"
