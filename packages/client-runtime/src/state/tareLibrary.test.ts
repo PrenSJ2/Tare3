@@ -327,6 +327,20 @@ describe("tareAutonomyApplies", () => {
     ).toBe(false);
   });
 
+  it("shows it on any provider once this server's own supervisor carries conversations on", () => {
+    expect(tareAutonomyApplies({ thread: thread("codex"), providers, native: true })).toBe(true);
+    expect(
+      tareAutonomyApplies({ thread: thread("codex"), providers: undefined, native: true }),
+    ).toBe(true);
+    expect(
+      tareAutonomyApplies({
+        thread: thread("codex", { relationshipToParent: "subagent" }),
+        providers,
+        native: true,
+      }),
+    ).toBe(false);
+  });
+
   it("hides it on conversations an agent started for itself, which stay at normal", () => {
     for (const options of [
       { relationshipToParent: "subagent" as const },

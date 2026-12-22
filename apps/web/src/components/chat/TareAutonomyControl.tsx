@@ -1,16 +1,19 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
-import { tareAutonomyApplies, tareAutonomyFit } from "@t3tools/client-runtime/state/tare-library";
+import {
+  tareAutonomyActivity,
+  tareAutonomyFit,
+  tareAutonomyLevelCopy,
+  TARE_AUTONOMY_LEVELS,
+} from "@t3tools/client-runtime/state/tare-library";
 import type { ScopedThreadRef, TareAutonomyLevel } from "@t3tools/contracts";
 import { AsyncResult } from "effect/reactivity";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, InfinityIcon } from "lucide-react";
 
-import { useQuietThreadShell } from "~/state/entities";
-import { serverEnvironment } from "~/state/server";
+import { useTareAutonomy } from "~/hooks/useTareAutonomy";
 import { environmentThreadDetails } from "~/state/threads";
 import { tareLibraryEnvironment } from "~/state/tareLibrary";
-import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -18,6 +21,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/menu";
 
@@ -29,45 +33,54 @@ const selectModes = (thread: EnvironmentThreadStructure | null) =>
         interactionMode: thread.projection.thread.interactionMode,
       };
 
-const LEVELS: ReadonlyArray<TareAutonomyLevel> = ["normal", "medium", "high"];
 const isLevel = (value: unknown): value is TareAutonomyLevel =>
-  LEVELS.includes(value as TareAutonomyLevel);
+  TARE_AUTONOMY_LEVELS.includes(value as TareAutonomyLevel);
 
-/**
- * tare's autonomy for this conversation: whether its `Stop` hook carries it on when it stops. The
- * dial it turns is tare's own, scoped to this conversation's project. Shown only where tare's hook
- * is installed, and hidden on conversations it does not act on: another provider's, or one an
- * agent started for itself (`tareAutonomyApplies`).
- */
-export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
-  const gt = useGT();
+/** What the supervisor did at the last stops. Mounted with the open menu, so it reads then. */
+function TareAutonomyActivity({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const m = useMessages();
   const result = useAtomValue(
-    tareLibraryEnvironment.autonomy({
+    tareLibraryEnvironment.autonomyDecisions({
       environmentId: threadRef.environmentId,
       input: { threadId: threadRef.threadId },
     }),
   );
-  const modes = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef), selectModes);
-  const canSet = useAtomValue(
-    tareLibraryEnvironment.setAutonomyDial.permissionAtom(threadRef.environmentId),
+  const activity = tareAutonomyActivity(
+    AsyncResult.getOrElse(result, () => null),
+    m,
   );
-  const setDial = useAtomCommand(tareLibraryEnvironment.setAutonomyDial);
-  const shell = useQuietThreadShell(threadRef);
-  const providers = useAtomValue(
-    serverEnvironment.configValueAtom(threadRef.environmentId),
-    (config) => config?.providers,
+  if (activity.carriedOn === null && activity.rows.length === 0) return null;
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <div className="flex flex-col gap-1.5 px-2 py-1.5 text-xs" data-tare-autonomy-activity>
+        {activity.carriedOn === null ? null : <p>{activity.carriedOn}</p>}
+        {activity.rows.map((row) => (
+          <p key={row.key} className="text-muted-foreground">
+            <span className="text-foreground">{row.title}</span>
+            {row.why === "" ? null : <span className="line-clamp-3 break-words">{row.why}</span>}
+          </p>
+        ))}
+      </div>
+    </>
   );
-  const state = AsyncResult.getOrElse(result, () => null);
-  if (state === null || !state.installed) return null;
-  if (shell === null || !tareAutonomyApplies({ thread: shell, providers })) return null;
+}
 
-  const level = state.thread?.level ?? state.dial;
+/**
+ * tare's autonomy for this conversation: whether its supervisor carries it on when it stops, and
+ * what the supervisor did at the last stops. The dial it turns is tare's own, scoped to this
+ * conversation's project.
+ */
+export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+  const gt = useGT();
+  const m = useMessages();
+  const autonomy = useTareAutonomy(threadRef);
+  const modes = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef), selectModes);
+  if (autonomy === null) return null;
+
+  const { state, level, canSet } = autonomy;
   const own = state.thread?.from === "own";
-  const label = {
-    normal: gt({ context: "autonomy level" })`Normal`,
-    medium: gt({ context: "autonomy level" })`Medium`,
-    high: gt({ context: "autonomy level" })`High`,
-  };
+  const copy = tareAutonomyLevelCopy(m);
   const fit =
     modes === null
       ? "fits"
@@ -82,51 +95,31 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
       <DropdownMenuTrigger
         render={<Button size="xs" variant={level === "normal" ? "ghost-muted" : "secondary"} />}
         className="shrink-0"
-        aria-label={gt`tare autonomy: ${{ level: label[level] }}`}
+        aria-label={gt`tare autonomy: ${{ level: copy[level].label }}`}
         data-tare-autonomy={level}
       >
         <InfinityIcon aria-hidden className="size-3.5" />
-        <span>{label[level]}</span>
+        <span>{copy[level].label}</span>
         <ChevronDownIcon aria-hidden className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-80">
         <DropdownMenuRadioGroup
           value={state.dial}
           onValueChange={(value) => {
-            if (!isLevel(value) || value === state.dial) return;
-            void setDial({
-              environmentId: threadRef.environmentId,
-              input: { threadId: threadRef.threadId, level: value },
-            });
+            if (isLevel(value)) autonomy.setLevel(value);
           }}
         >
           <DropdownMenuLabel>
             <T>tare autonomy, for this project</T>
           </DropdownMenuLabel>
-          <DropdownMenuRadioItem value="normal" closeOnClick disabled={!canSet}>
-            <span className="flex flex-col">
-              <span>{label.normal}</span>
-              <span className="text-muted-foreground text-xs">
-                <T>Stops when it stops</T>
+          {TARE_AUTONOMY_LEVELS.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value} closeOnClick disabled={!canSet}>
+              <span className="flex flex-col">
+                <span>{copy[value].label}</span>
+                <span className="text-muted-foreground text-xs">{copy[value].detail}</span>
               </span>
-            </span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="medium" closeOnClick disabled={!canSet}>
-            <span className="flex flex-col">
-              <span>{label.medium}</span>
-              <span className="text-muted-foreground text-xs">
-                <T>A supervisor reviews each stop and carries on</T>
-              </span>
-            </span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="high" closeOnClick disabled={!canSet}>
-            <span className="flex flex-col">
-              <span>{label.high}</span>
-              <span className="text-muted-foreground text-xs">
-                <T>Carries on as you while you are away</T>
-              </span>
-            </span>
-          </DropdownMenuRadioItem>
+            </DropdownMenuRadioItem>
+          ))}
         </DropdownMenuRadioGroup>
         {own ? (
           <p className="px-2 py-1.5 text-muted-foreground text-xs">
@@ -148,6 +141,7 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
             <T>In plan mode, carrying on only adds to the plan.</T>
           </p>
         ) : null}
+        <TareAutonomyActivity threadRef={threadRef} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

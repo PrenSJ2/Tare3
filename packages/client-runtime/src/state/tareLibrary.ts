@@ -3,6 +3,8 @@ import {
   type EnvironmentId,
   type ProviderInteractionMode,
   type RuntimeMode,
+  type TareAutonomyDecisionEvent,
+  type TareAutonomyDecisions,
   type TareAutonomyLevel,
   type TareMemoryAttention,
   type TareMemoryEntry,
@@ -47,6 +49,13 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     staleTimeMs: 15_000,
     idleTtlMs: 60_000,
   });
+  // Read when the control opens: the supervisor adds a decision each time the conversation stops.
+  const autonomyDecisions = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-autonomy:decisions",
+    tag: WS_METHODS.tareAutonomyDecisions,
+    staleTimeMs: 2_000,
+    idleTtlMs: 60_000,
+  });
   // Every decision changes the memory list, so it is read again however the decision ended.
   const rereadMemory = (
     target: { readonly environmentId: EnvironmentId },
@@ -61,18 +70,17 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     skills,
     attention,
     autonomy,
+    autonomyDecisions,
     setAutonomyDial: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-autonomy:set-dial",
       tag: WS_METHODS.tareAutonomySetDial,
       onSettled: (target, registry) =>
-        Effect.sync(() =>
-          registry.refresh(
-            autonomy({
-              environmentId: target.environmentId,
-              input: { threadId: target.input.threadId },
-            }),
-          ),
-        ),
+        Effect.sync(() => {
+          const input = { threadId: target.input.threadId };
+          registry.refresh(autonomy({ environmentId: target.environmentId, input }));
+          // Turning the dial ends the run of carry-ons the count is of.
+          registry.refresh(autonomyDecisions({ environmentId: target.environmentId, input }));
+        }),
     }),
     confirm: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-library:confirm",
@@ -567,10 +575,10 @@ export function tareAutonomyFit(input: {
 const CLAUDE_DRIVER = "claudeAgent";
 
 /**
- * Whether tare's autonomy acts on a conversation, so the control is worth showing. It acts only
- * through Claude Code's hooks, so on Claude conversations; and a conversation an agent started for
- * itself (a subagent, a delegated task, a workflow step) stays at normal off the dial, so it has
- * no control either. A conversation whose provider is not known yet shows none.
+ * Whether tare's autonomy acts on a conversation, so the control is worth showing. Tare3's own
+ * supervisor (`native`) acts on any provider; tare's Claude Code hooks only on Claude. A
+ * conversation an agent started for itself (a subagent, a delegated task, a workflow step) stays
+ * at normal off the dial, so it has no control either.
  */
 export function tareAutonomyApplies(input: {
   readonly thread: {
@@ -585,6 +593,8 @@ export function tareAutonomyApplies(input: {
   readonly providers:
     | ReadonlyArray<{ readonly instanceId: string; readonly driver: string }>
     | undefined;
+  /** `TareAutonomyState.native`: this server's supervisor carries the conversation on itself. */
+  readonly native?: boolean | undefined;
 }): boolean {
   const { thread } = input;
   if (
@@ -594,7 +604,81 @@ export function tareAutonomyApplies(input: {
   ) {
     return false;
   }
+  if (input.native === true) return true;
   const instanceId = thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
   const provider = input.providers?.find((candidate) => candidate.instanceId === instanceId);
   return provider?.driver === CLAUDE_DRIVER;
+}
+
+export const TARE_AUTONOMY_LEVELS: ReadonlyArray<TareAutonomyLevel> = ["normal", "medium", "high"];
+
+/** The dial's three levels as every client names them. */
+export function tareAutonomyLevelCopy(
+  m: M,
+): Record<TareAutonomyLevel, { readonly label: string; readonly detail: string }> {
+  return {
+    normal: {
+      label: m(msg({ context: "autonomy level" })`Normal`),
+      detail: m(msg("Stops when it stops")),
+    },
+    medium: {
+      label: m(msg({ context: "autonomy level" })`Medium`),
+      detail: m(msg("A supervisor reviews each stop and carries on")),
+    },
+    high: {
+      label: m(msg({ context: "autonomy level" })`High`),
+      detail: m(msg("Carries on as you while you are away")),
+    },
+  };
+}
+
+const TARE_AUTONOMY_ACTIVITY_ROWS = 3;
+
+export interface TareAutonomyActivity {
+  /** "Carried on 3 of 25 times in a row", or null while the conversation is the developer's. */
+  readonly carriedOn: string | null;
+  /** The last decisions, newest first: what the supervisor did and why. */
+  readonly rows: ReadonlyArray<{
+    readonly key: string;
+    readonly event: TareAutonomyDecisionEvent;
+    readonly title: string;
+    readonly why: string;
+    readonly at: string;
+  }>;
+}
+
+/** What tare's supervisor did at this conversation's last stops, as the autonomy control shows it. */
+export function tareAutonomyActivity(
+  decisions: TareAutonomyDecisions | null,
+  m: M,
+): TareAutonomyActivity {
+  if (decisions === null) return { carriedOn: null, rows: [] };
+  const title: Record<TareAutonomyDecisionEvent, string> = {
+    reprompt: m(msg({ context: "autonomy decision" })`Carried on`),
+    handback: m(msg({ context: "autonomy decision" })`Handed back to you`),
+    waiting: m(msg({ context: "autonomy decision" })`Waiting for you`),
+    stop: m(msg({ context: "autonomy decision" })`Left it stopped`),
+  };
+  const { carriedOn: count, limit } = decisions;
+  return {
+    carriedOn:
+      count > 0
+        ? m(
+            msg`${plural(
+              { count },
+              {
+                one: part`Carried on ${{ count }} time in a row, of ${{ limit }} at most`,
+                other: part`Carried on ${{ count }} times in a row, of ${{ limit }} at most`,
+              },
+            )}`,
+          )
+        : null,
+    rows: decisions.decisions.slice(0, TARE_AUTONOMY_ACTIVITY_ROWS).map((decision, index) => ({
+      key: `${decision.at}:${index}`,
+      event: decision.event,
+      title: title[decision.event],
+      why: decision.why,
+      at: decision.at,
+    })),
+  };
 }
