@@ -109,7 +109,7 @@ const toPlan = (plan: {
   })),
 });
 
-export const make = Effect.gen(function* () {
+const make = Effect.gen(function* () {
   const graph = yield* CapabilityGraph.TareCapabilities;
   const { cwd: serverCwd } = yield* ServerConfig.ServerConfig;
 
