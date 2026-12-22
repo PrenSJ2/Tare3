@@ -33,6 +33,8 @@ const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEn
   due: false,
   injected: 0,
   injectedRecently: 0,
+  links: [],
+  backlinks: [],
   ...patch,
 });
 

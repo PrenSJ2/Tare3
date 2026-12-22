@@ -48,6 +48,9 @@ export const TareMemoryEntry = Schema.Struct({
   injectedRecently: Schema.Number,
   /** The project's own `.tare/memory` folder, when the entry is kept there as well. */
   repoFolder: Schema.optional(Schema.String),
+  /** Names of the entries its body links to with `[[name]]`, and of those that link to it. */
+  links: Schema.Array(Schema.String),
+  backlinks: Schema.Array(Schema.String),
 });
 export type TareMemoryEntry = typeof TareMemoryEntry.Type;
 
@@ -63,9 +66,16 @@ export const TareProposalRaise = Schema.Struct({
 });
 export type TareProposalRaise = typeof TareProposalRaise.Type;
 
+/**
+ * What a card asks. `link` is never raised by a session: tare works it out from two findings
+ * about the same thing, `target` gaining a `[[text]]` link when it is kept.
+ */
+export const TareProposalCardKind = Schema.Literals([...TareProposalKind.literals, "link"]);
+export type TareProposalCardKind = typeof TareProposalCardKind.Type;
+
 export const TareProposal = Schema.Struct({
   id: Schema.String,
-  kind: TareProposalKind,
+  kind: TareProposalCardKind,
   text: Schema.String,
   at: Schema.Number,
   when: Schema.Array(Schema.String),
@@ -110,8 +120,10 @@ export function tareMemoryAttention(list: {
   readonly entries: ReadonlyArray<
     Pick<TareMemoryEntry, "status" | "supersededBy" | "due" | "reviewBy">
   >;
-  readonly proposals: ReadonlyArray<Pick<TareProposal, "at">>;
+  readonly proposals: ReadonlyArray<Pick<TareProposal, "at" | "kind">>;
 }): TareMemoryAttention {
+  // A link tare suggests is its own guess: it waits in the Library and holds nobody up.
+  const waiting = list.proposals.filter((proposal) => proposal.kind !== "link");
   let due = 0;
   let oldestDue: string | null = null;
   for (const entry of list.entries) {
@@ -120,10 +132,10 @@ export function tareMemoryAttention(list: {
     if (oldestDue === null || entry.reviewBy < oldestDue) oldestDue = entry.reviewBy;
   }
   let oldestProposalAt: number | null = null;
-  for (const proposal of list.proposals) {
+  for (const proposal of waiting) {
     if (oldestProposalAt === null || proposal.at < oldestProposalAt) oldestProposalAt = proposal.at;
   }
-  return { proposals: list.proposals.length, due, oldestProposalAt, oldestDue };
+  return { proposals: waiting.length, due, oldestProposalAt, oldestDue };
 }
 
 export const TareSkillState = Schema.Literals(["live", "shelved", "draft"]);

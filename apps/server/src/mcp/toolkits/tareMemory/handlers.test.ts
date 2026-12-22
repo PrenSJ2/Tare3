@@ -204,6 +204,14 @@ describe("tare memory toolkit", () => {
           body: expect.stringContaining("drops rows after an hour"),
           truncated: false,
         });
+        expect(read.entry).not.toHaveProperty("related");
+        // What links to it, and what it links to, by name.
+        const linked = yield* ok("tare_recall", {
+          name: "the-cache-in-src-cache-py-holds-4-000-rows",
+        });
+        expect(linked.entry?.related).toEqual(
+          expect.arrayContaining(["guide-explains-the-cache", "shop-config-is-toml"]),
+        );
         expect((yield* call("tare_recall", { name: "no-such-finding" })).isFailure).toBe(true);
       }),
     ),

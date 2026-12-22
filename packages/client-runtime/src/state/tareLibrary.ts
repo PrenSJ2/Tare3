@@ -447,9 +447,14 @@ export function tareWhere(
 export function tareMemoryRowLine(row: TareMemoryRow, resolve: M, locale?: string): string {
   if (row.kind === "proposal") {
     const { proposal } = row;
+    const where = tareWhere(proposal.scope, proposal.projects, proposal.tools, resolve);
+    // tare worked a link out from the two findings; no conversation raised it.
+    if (proposal.kind === "link") {
+      return [where, resolve(msg`linked from ${{ target: proposal.target }}`)].join(" · ");
+    }
     const raised = proposal.also.length + 1;
     return [
-      tareWhere(proposal.scope, proposal.projects, proposal.tools, resolve),
+      where,
       resolve(
         msg`${plural(
           { count: raised },
@@ -548,9 +553,11 @@ export function createTareProposalDecisionSource(input: {
     const environmentId = get(input.environmentIdAtom);
     if (environmentId === null) return NO_DECISIONS;
     const list = AsyncResult.getOrElse(get(input.memoryAtom(environmentId)), () => null);
-    if (list === null || list.proposals.length === 0) return NO_DECISIONS;
+    // A suggested link waits in the Library: it is tare's guess, not something a session is held up on.
+    const waiting = list?.proposals.filter((proposal) => proposal.kind !== "link") ?? [];
+    if (waiting.length === 0) return NO_DECISIONS;
     const canDecide = get(input.canDecideAtom(environmentId));
-    return list.proposals.map((proposal) => ({
+    return waiting.map((proposal) => ({
       key: `tare-proposal:${environmentId}:${proposal.id}`,
       kind: "memory",
       where:

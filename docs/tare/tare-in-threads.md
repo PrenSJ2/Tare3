@@ -318,6 +318,11 @@ live (not archived, not superseded) memory entries due for review. Both counts c
 "11 memory proposals wait for you" and "4 saved memories are due for review". Each row has a Review
 action that opens the Library's memory "needs a look" view.
 
+A link tare suggests between two findings is listed with the proposals but is not counted and is
+not a Needs you row. It is worked out from the findings on each read, never written to
+`proposals.jsonl`: the Python accepts a kind it does not know as a `supersede`. Only the decision
+is stored, in `brain/link-decisions.jsonl`, so a pair decided either way is not suggested again.
+
 The counts refresh after Library decisions (`rereadMemory`). They are not polled; they go stale after
 60 seconds and refresh the next time the atom is read. On mobile, the source counts the first
 connected environment, which is the same one the Library opens on.

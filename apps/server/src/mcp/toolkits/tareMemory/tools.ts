@@ -73,6 +73,8 @@ const TareRecallResult = Schema.Struct({
       supersededBy: Schema.optional(Schema.String),
       body: Schema.String,
       truncated: Schema.Boolean,
+      /** Findings it links to or that link to it; read one by `name`. */
+      related: Schema.optional(Schema.Array(Schema.String)),
     }),
   ),
 });

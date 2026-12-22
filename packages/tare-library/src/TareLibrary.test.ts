@@ -332,3 +332,81 @@ describe("TareLibrary skills", () => {
     ),
   );
 });
+
+describe("TareLibrary links between findings", () => {
+  const body = (name: string, text: string) =>
+    `---\nname: ${name}\ntype: finding\nscope: project\ntools: [stripe]\nprojects: [billing]\nconfidence: verified\nsuperseded_by: null\ntags: []\n---\n\n${text}\n`;
+  const VOID = "stripe-finalised-invoice-is-immutable";
+  const LINES = "stripe-invoice-lines-come-back-reversed";
+
+  const linkedHome = Effect.gen(function* () {
+    const made = yield* pythonHome;
+    const dir = made.path.join(made.home, "brain", "findings");
+    yield* made.fs.writeFileString(
+      made.path.join(dir, `${VOID}.md`),
+      body(VOID, "A finalised Stripe invoice cannot be edited: void it and issue a new one."),
+    );
+    yield* made.fs.writeFileString(
+      made.path.join(dir, `${LINES}.md`),
+      body(LINES, "Stripe returns invoice lines newest first, so the first line is last."),
+    );
+    const cards = made.library.listMemory.pipe(
+      Effect.map((list) => list.proposals.filter((proposal) => proposal.kind === "link")),
+    );
+    const entry = (name: string) =>
+      made.library.listMemory.pipe(
+        Effect.map((list) => list.entries.find((candidate) => candidate.name === name)!),
+      );
+    return { ...made, dir, cards, entry };
+  });
+
+  it.effect("suggests a link as a card and writes it only when the developer keeps it", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, dir, library, cards, entry } = yield* linkedHome;
+        const [card, ...others] = yield* cards;
+        expect(others).toEqual([]);
+        expect(card).toMatchObject({
+          target: VOID,
+          text: LINES,
+          by: "tare",
+          projects: ["billing"],
+        });
+        expect((yield* entry(VOID)).links).toEqual([]);
+
+        yield* library.keep(card!.id);
+        const written = yield* fs.readFileString(path.join(dir, `${VOID}.md`));
+        expect(written.endsWith(`void it and issue a new one.\n\nSee also [[${LINES}]]\n`)).toBe(
+          true,
+        );
+        expect((yield* entry(VOID)).links).toEqual([LINES]);
+        expect((yield* entry(LINES)).backlinks).toEqual([VOID]);
+        expect(yield* cards).toEqual([]);
+
+        // Taken out by hand in the file: it was decided once, so it is not suggested again.
+        yield* fs.writeFileString(
+          path.join(dir, `${VOID}.md`),
+          written.replace(/\n\nSee also.*\n$/, "\n"),
+        );
+        expect((yield* entry(LINES)).backlinks).toEqual([]);
+        expect(yield* cards).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("never suggests a rejected link again, and leaves the proposals journal alone", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, home, dir, library, cards } = yield* linkedHome;
+        const journal = path.join(home, "brain", "proposals.jsonl");
+        const before = yield* fs.readFileString(journal);
+        const [card] = yield* cards;
+        yield* library.reject(card!.id, "different problems");
+        expect(yield* cards).toEqual([]);
+        expect(yield* fs.readFileString(path.join(dir, `${VOID}.md`))).not.toContain("[[");
+        expect(yield* fs.readFileString(journal)).toBe(before);
+        expect((yield* Effect.flip(library.keep(card!.id))).reason).toBe("not-found");
+      }),
+    ),
+  );
+});

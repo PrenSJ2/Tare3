@@ -9,6 +9,7 @@ import {
   tareMemoryPageMarkdown,
 } from "@t3tools/shared/tareMemoryPages";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
+import * as Links from "@t3tools/tare-library/links";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Effect from "effect/Effect";
 
@@ -23,6 +24,7 @@ const SUMMARY_CAP = 300;
 const BODY_CAP = 6000;
 /** Pages named in a result; past this the list is cut and says so by its length. */
 const PAGE_LIST_MAX = 80;
+const RELATED_CAP = 10;
 
 const cut = (text: string, cap: number) => (text.length > cap ? `${text.slice(0, cap)}…` : text);
 
@@ -50,13 +52,21 @@ const make = Effect.gen(function* () {
 
   const read = Effect.fn("TareMemoryToolkit.read")(function* (name: string) {
     const wanted = name.replace(/\.md$/, "");
-    const found = (yield* memory.entries).findings.find(
-      (loaded) => loaded.item.name === wanted || loaded.stem === wanted,
-    );
+    const { findings } = yield* memory.entries;
+    const found = findings.find((loaded) => loaded.item.name === wanted || loaded.stem === wanted);
     if (found === undefined) {
       return yield* refused(`No saved finding is named ${wanted}. Search with \`query\` first.`);
     }
     const { item } = found;
+    const known = new Set(findings.map((loaded) => loaded.stem));
+    const related = [
+      ...new Set([
+        ...item.links.filter((link) => known.has(link) && link !== found.stem),
+        ...(Links.backlinks(findings.map((loaded) => ({ ...loaded.item, name: loaded.stem }))).get(
+          found.stem,
+        ) ?? []),
+      ]),
+    ].slice(0, RELATED_CAP);
     return {
       results: [],
       nextOffset: null,
@@ -68,6 +78,7 @@ const make = Effect.gen(function* () {
         ...(item.supersededBy ? { supersededBy: item.supersededBy } : {}),
         body: item.body.slice(0, BODY_CAP),
         truncated: item.body.length > BODY_CAP,
+        ...(related.length > 0 ? { related } : {}),
       },
     };
   });

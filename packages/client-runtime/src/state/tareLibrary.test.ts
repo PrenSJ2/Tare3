@@ -51,6 +51,8 @@ const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEn
   due: false,
   injected: 0,
   injectedRecently: 0,
+  links: [],
+  backlinks: [],
   ...patch,
 });
 
@@ -190,6 +192,8 @@ describe("createTareProposalDecisionSource", () => {
               proposal("a1", { at: 1_800_000_000, projects: ["tare"] }),
               proposal("b2", { scope: "universal", projects: [] }),
               proposal("c3", { scope: "tool", projects: [], tools: ["OpenScreen"] }),
+              // A link tare suggests waits in the Library and is never asked about here.
+              proposal("d4", { kind: "link", target: "kept" }),
             ],
           }),
         ),
@@ -233,7 +237,11 @@ describe("tare memory in Needs you", () => {
         entry("archived", { due: true, status: "archived" }),
         entry("replaced", { due: true, supersededBy: "due" }),
       ],
-      proposals: [proposal("a", { at: 1797845400 }), proposal("b", { at: 1797845300 })],
+      proposals: [
+        proposal("a", { at: 1797845400 }),
+        proposal("b", { at: 1797845300 }),
+        proposal("link", { kind: "link", at: 1 }),
+      ],
     });
     expect(attention).toEqual({
       proposals: 2,
