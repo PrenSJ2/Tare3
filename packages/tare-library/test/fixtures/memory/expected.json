@@ -1,0 +1,322 @@
+{
+  "repo": {
+    "name": "shop",
+    "env": {
+      "GIT_AUTHOR_NAME": "tare",
+      "GIT_AUTHOR_EMAIL": "tare@example.com",
+      "GIT_AUTHOR_DATE": "2026-12-21T09:00:00+00:00",
+      "GIT_COMMITTER_NAME": "tare",
+      "GIT_COMMITTER_EMAIL": "tare@example.com",
+      "GIT_COMMITTER_DATE": "2026-12-21T09:00:00+00:00",
+      "GIT_CONFIG_GLOBAL": "/dev/null",
+      "GIT_CONFIG_NOSYSTEM": "1"
+    },
+    "commits": [
+      {
+        "message": "start",
+        "files": {
+          "src/cache.py": "ROWS = 4000\n",
+          "docs/guide.md": "# Guide\n",
+          "config.toml": "retries = 3\n"
+        }
+      },
+      {
+        "message": "move the cap",
+        "files": {
+          "src/cache.py": "ROWS = 5000\n",
+          "docs/guide.md": null
+        }
+      }
+    ]
+  },
+  "scenarios": {
+    "propose": {
+      "files": {
+        "brain/proposals.jsonl": "{\"id\": \"01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"Production sends use the SES set nearbound-ses-production.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"nearbound\"], \"tools\": [\"ses\"], \"tags\": [], \"why\": \"the sandbox set drops mail\", \"how\": \"pass ConfigurationSetName\", \"target\": \"\", \"source\": \"sess-1\", \"excerpt\": \"we send from nearbound-ses-production in prod\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"62d7ca8d4c5adb1a\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"Production sends use the SES set nearbound-ses-production always.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"nearbound\"], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-2\", \"excerpt\": \"again: nearbound-ses-production\", \"by\": \"orchestrator\", \"duplicate_of\": \"proposal 01aaaaaa\", \"unsupported\": [], \"evidence_sha\": \"a1873d738c082d42\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"preference\", \"text\": \"Websites are built with SST and deployed to AWS.\", \"at\": 1797845400.25, \"when\": [\"website\", \"landing page\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"one stack to maintain\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-3\", \"excerpt\": \"I always want SST on AWS for sites\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"2ff421add74de8f1\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"preference\", \"text\": \"Use uv for Python, never pip.\", \"at\": 1797845400.25, \"when\": [\"virtualenv\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-4\", \"excerpt\": \"uv, not pip\", \"by\": \"learner\", \"duplicate_of\": \"use-uv-for-python-never-pip\", \"unsupported\": [], \"evidence_sha\": \"b3a3330022c498e6\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"contest\", \"text\": \"the guard now checks 14 tools\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"cache-fallback-hides-outage\", \"source\": \"sess-5\", \"excerpt\": \"saw 14\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"8af8da60b520670d\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"06aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"supersede\", \"text\": \"login-shell-finds-old-tare-v2\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"tool\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"login-shell-finds-old-tare\", \"source\": \"sess-6\", \"excerpt\": \"\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"07aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"The NVR backup is the second copy.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-7\", \"excerpt\": \"nvr is the second copy\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"097f1c202f9a108e\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"An old rejected idea about caching tokens.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-8\", \"excerpt\": \"maybe\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"dcfff5eb40423f05\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"09090909090949098909090909090909\", \"kind\": \"finding\", \"text\": \"The cache in `src/cache.py` holds 4,000 rows.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"shop\"], \"tools\": [\"python\"], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-9\", \"excerpt\": \"src/cache.py: ROWS = 4,000\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"4b0f98b4dd634e0c\", \"commit\": \"0219f801a11a\", \"files\": {\"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2121212121214121a121212121212121\", \"kind\": \"finding\", \"text\": \"Rows are capped in `ROWS` at 4000, see src/cache.py and config.toml.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"shop\"], \"tools\": [\"python\"], \"tags\": [\"cache\"], \"why\": \"it overflows otherwise\", \"how\": \"raise ROWS\", \"target\": \"\", \"source\": \"sess-a\", \"excerpt\": \"ROWS = 4,000 in src/cache.py\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"d9df5ef31ffafd36\", \"commit\": \"0219f801a11a\", \"files\": {\"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\", \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2222222222224222a222222222222222\", \"kind\": \"finding\", \"text\": \"Rows are capped in ROWS at 4000, see src/cache.py and config.toml always.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"shop\"], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-b\", \"excerpt\": \"\", \"by\": \"orchestrator\", \"duplicate_of\": \"proposal 21212121\", \"unsupported\": [\"no evidence quoted\"], \"evidence_sha\": \"\", \"commit\": \"0219f801a11a\", \"files\": {\"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\", \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"}, \"merged_into\": \"2121212121214121a121212121212121\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2323232323234323a323232323232323\", \"kind\": \"finding\", \"text\": \"The limit is 3000 rows in `MAX_ROWS`, set in lib/missing.py and docs/guide.md; 12 retries.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-c\", \"excerpt\": \"the limit is 4,000 rows; 12 retries\", \"by\": \"learner\", \"duplicate_of\": \"\", \"unsupported\": [\"`MAX_ROWS`\", \"lib/missing.py\", \"3000\"], \"evidence_sha\": \"d2aff33722c613ab\", \"commit\": \"0219f801a11a\", \"files\": {\"docs/guide.md\": \"8c0d02fadc02df29eefff5ad660a022b4a8e5efd\"}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2424242424244424a424242424242424\", \"kind\": \"finding\", \"text\": \"Naïve caching — the café job 😀 never retries.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"tool\", \"projects\": [], \"tools\": [\"cron\"], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-d\", \"excerpt\": \"word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"ec908084025f6eb9\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2525252525254525a525252525252525\", \"kind\": \"preference\", \"text\": \"Use uv for Python, never pip please.\", \"at\": 1797845400.25, \"when\": [\"uv\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-e\", \"excerpt\": \"uv please\", \"by\": \"person\", \"duplicate_of\": \"use-uv-for-python-never-pip\", \"unsupported\": [], \"evidence_sha\": \"cb5c8208278b3218\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2626262626264626a626262626262626\", \"kind\": \"finding\", \"text\": \"An old rejected idea about caching tokens again.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-f\", \"excerpt\": \"again\", \"by\": \"session\", \"duplicate_of\": \"rejected 08aaaaaa: not true\", \"unsupported\": [], \"evidence_sha\": \"b4c9e14061c2fd45\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2727272727274727a727272727272727\", \"kind\": \"contest\", \"text\": \"it also hides a slow start\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"cache-fallback-hides-outage\", \"source\": \"sess-g\", \"excerpt\": \"slow start\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"8feffde465926b20\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2828282828284828a828282828282828\", \"kind\": \"supersede\", \"text\": \"billing-cache-ttl-v2\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"tool\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"billing-cache-ttl\", \"source\": \"sess-h\", \"excerpt\": \"\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"2929292929294929a929292929292929\", \"kind\": \"contest\", \"text\": \"the cap is 5000 now\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"the-cache-in-src-cache-py-holds-4-000-rows\", \"source\": \"sess-i\", \"excerpt\": \"ROWS = 5000\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"d96f22144e5c7edd\", \"commit\": \"0219f801a11a\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n"
+      }
+    },
+    "forget": {
+      "files": {
+        "brain/preferences/use-uv-for-python-never-pip.md": null
+      }
+    },
+    "remember": {
+      "files": {
+        "brain/preferences/deploys-go-out-on-fridays-only.md": "---\nname: deploys-go-out-on-fridays-only\ntype: preference\nscope: tool\napplies_when: [deploy, release train]\ntools: [flyctl]\nprojects: []\nlearned: 2026-12\nsource: told me\nsuperseded_by: null\n---\n\nDeploys go out on Fridays only. No exceptions.\n\n**Why:** support is staffed\n",
+        "brain/preferences/sign-only-with-team-4579tv9pfj.md": "---\nname: sign-only-with-team-4579tv9pfj\ntype: preference\nscope: project\napplies_when: [codesign, signing, notarize]\ntools: []\nprojects: [tare, visi]\nlearned: 2026-12\nsource: session abc\nsuperseded_by: null\n---\n\nSign only with team 4579TV9PFJ.\n",
+        "brain/preferences/makefile-tabs.md": "---\nname: makefile-tabs\ntype: preference\nscope: universal\napplies_when: [makefile]\ntools: []\nprojects: []\nlearned: 2026-12\nsource:\nsuperseded_by: null\n---\n\nTabs in Makefiles.\n"
+      }
+    },
+    "stale-first": {
+      "files": {
+        "tare/pins.json": "{\n \"guide-explains-the-cache\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"docs/guide.md\": \"8c0d02fadc02df29eefff5ad660a022b4a8e5efd\"\n  }\n },\n \"keep-the-cache-cap-in-one-place\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n },\n \"shop-config-is-toml\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"\n  }\n },\n \"the-cache-in-src-cache-py-holds-4-000-rows\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n }\n}"
+      },
+      "stale": []
+    },
+    "recall": {
+      "files": {},
+      "recall": [
+        {
+          "query": "cache rows",
+          "project": null,
+          "results": [
+            {
+              "name": "the-cache-in-src-cache-py-holds-4-000-rows",
+              "in_scope": true,
+              "score": 3.5703564727954976e-06
+            },
+            {
+              "name": "billing-cache-ttl",
+              "in_scope": true,
+              "score": 3.419338793057505e-06
+            },
+            {
+              "name": "guide-explains-the-cache",
+              "in_scope": true,
+              "score": 2.8267193310655027e-06
+            },
+            {
+              "name": "shop-config-is-toml",
+              "in_scope": true,
+              "score": 2.4378963801346473e-06
+            },
+            {
+              "name": "shop-cache-was-sqlite",
+              "in_scope": true,
+              "score": 1.7875000000000002e-06
+            }
+          ]
+        },
+        {
+          "query": "cache rows",
+          "project": "shop",
+          "results": [
+            {
+              "name": "the-cache-in-src-cache-py-holds-4-000-rows",
+              "in_scope": true,
+              "score": 3.5703564727954976e-06
+            },
+            {
+              "name": "guide-explains-the-cache",
+              "in_scope": true,
+              "score": 2.8267193310655027e-06
+            },
+            {
+              "name": "shop-config-is-toml",
+              "in_scope": true,
+              "score": 2.4378963801346473e-06
+            },
+            {
+              "name": "billing-cache-ttl",
+              "in_scope": false,
+              "score": 2.3935371551402532e-06
+            },
+            {
+              "name": "shop-cache-was-sqlite",
+              "in_scope": true,
+              "score": 1.7875000000000002e-06
+            }
+          ]
+        },
+        {
+          "query": "cache rows",
+          "project": "billing",
+          "results": [
+            {
+              "name": "billing-cache-ttl",
+              "in_scope": true,
+              "score": 3.419338793057505e-06
+            },
+            {
+              "name": "the-cache-in-src-cache-py-holds-4-000-rows",
+              "in_scope": false,
+              "score": 2.4992495309568483e-06
+            },
+            {
+              "name": "guide-explains-the-cache",
+              "in_scope": false,
+              "score": 1.978703531745852e-06
+            },
+            {
+              "name": "shop-config-is-toml",
+              "in_scope": false,
+              "score": 1.706527466094253e-06
+            },
+            {
+              "name": "cache-fallback-hides-outage",
+              "in_scope": true,
+              "score": 1.6455696202531645e-06
+            }
+          ]
+        },
+        {
+          "query": "homebrew AND NOT tare",
+          "project": null,
+          "results": [
+            {
+              "name": "login-shell-finds-old-tare",
+              "in_scope": true,
+              "score": 5.967940316314692
+            },
+            {
+              "name": "cache-fallback-hides-outage",
+              "in_scope": true,
+              "score": 1.1410282809095902
+            }
+          ]
+        },
+        {
+          "query": "redis",
+          "project": "shop",
+          "results": [
+            {
+              "name": "old-cache-lived-in-redis",
+              "in_scope": true,
+              "score": 1.1295686943709269
+            }
+          ]
+        },
+        {
+          "query": "  ?? ",
+          "project": null,
+          "results": []
+        },
+        {
+          "query": "nothing-like-this",
+          "project": null,
+          "results": []
+        }
+      ]
+    },
+    "lint": {
+      "files": {
+        "brain/proposals.jsonl": "{\"id\": \"01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"Production sends use the SES set nearbound-ses-production.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"nearbound\"], \"tools\": [\"ses\"], \"tags\": [], \"why\": \"the sandbox set drops mail\", \"how\": \"pass ConfigurationSetName\", \"target\": \"\", \"source\": \"sess-1\", \"excerpt\": \"we send from nearbound-ses-production in prod\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"62d7ca8d4c5adb1a\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"02aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"Production sends use the SES set nearbound-ses-production always.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"nearbound\"], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-2\", \"excerpt\": \"again: nearbound-ses-production\", \"by\": \"orchestrator\", \"duplicate_of\": \"proposal 01aaaaaa\", \"unsupported\": [], \"evidence_sha\": \"a1873d738c082d42\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"01aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"03aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"preference\", \"text\": \"Websites are built with SST and deployed to AWS.\", \"at\": 1797845400.25, \"when\": [\"website\", \"landing page\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"one stack to maintain\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-3\", \"excerpt\": \"I always want SST on AWS for sites\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"2ff421add74de8f1\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"04aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"preference\", \"text\": \"Use uv for Python, never pip.\", \"at\": 1797845400.25, \"when\": [\"virtualenv\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-4\", \"excerpt\": \"uv, not pip\", \"by\": \"learner\", \"duplicate_of\": \"use-uv-for-python-never-pip\", \"unsupported\": [], \"evidence_sha\": \"b3a3330022c498e6\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"05aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"contest\", \"text\": \"the guard now checks 14 tools\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"cache-fallback-hides-outage\", \"source\": \"sess-5\", \"excerpt\": \"saw 14\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"8af8da60b520670d\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"06aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"supersede\", \"text\": \"login-shell-finds-old-tare-v2\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"tool\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"login-shell-finds-old-tare\", \"source\": \"sess-6\", \"excerpt\": \"\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"07aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"The NVR backup is the second copy.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-7\", \"excerpt\": \"nvr is the second copy\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"097f1c202f9a108e\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"08aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"kind\": \"finding\", \"text\": \"An old rejected idea about caching tokens.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-8\", \"excerpt\": \"maybe\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"dcfff5eb40423f05\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"09090909090949098909090909090909\", \"kind\": \"finding\", \"text\": \"The cache in `src/cache.py` holds 4,000 rows.\", \"at\": 1797845400.25, \"when\": [], \"scope\": \"project\", \"projects\": [\"shop\"], \"tools\": [\"python\"], \"tags\": [], \"why\": \"\", \"how\": \"\", \"target\": \"\", \"source\": \"sess-9\", \"excerpt\": \"src/cache.py: ROWS = 4,000\", \"by\": \"session\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"4b0f98b4dd634e0c\", \"commit\": \"0219f801a11a\", \"files\": {\"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n{\"id\": \"41414141414141418141414141414141\", \"kind\": \"preference\", \"text\": \"Always run schema migrations through the orchestration job Said after the March outage.\", \"at\": 1797845400.25, \"when\": [\"orchestration\", \"migrations\", \"through\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"the same rule is saved separately in alpha, beta\", \"how\": \"\", \"target\": \"\", \"source\": \"tare lint-memory\", \"excerpt\": \"alpha: Always run schema migrations through the orchestration job Said after the March outage. | beta: Always run schema migrations through the orchestration job on staging first Agreed in the retro.\", \"by\": \"learner\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"2261c8aaed59261a\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n"
+      },
+      "report": {
+        "repeats": [
+          [
+            {
+              "store": "auto-memory",
+              "project": "alpha",
+              "ref": "@HOME@/projects/@KEY:alpha@/memory/feedback_migrations.md",
+              "text": "Always run schema migrations through the orchestration job Said after the March outage."
+            },
+            {
+              "store": "auto-memory (tare)",
+              "project": "beta",
+              "ref": "@HOME@/projects/@KEY:beta@/memory/feedback_migrations.md",
+              "text": "Always run schema migrations through the orchestration job on staging first Agreed in the retro."
+            }
+          ]
+        ],
+        "twice": [
+          [
+            {
+              "store": "auto-memory",
+              "project": "alpha",
+              "ref": "@HOME@/projects/@KEY:alpha@/memory/user_commits.md",
+              "text": "Prefer small focused commits with imperative subject lines"
+            },
+            {
+              "store": "claude-md",
+              "project": "alpha",
+              "ref": "@BASE@/alpha/CLAUDE.md#5",
+              "text": "Prefer small focused commits with imperative subject lines"
+            }
+          ]
+        ],
+        "conflicts": [
+          [
+            {
+              "store": "claude-md",
+              "project": "",
+              "ref": "@HOME@/CLAUDE.md#3",
+              "text": "Never commit generated protobuf files into the repository tree"
+            },
+            {
+              "store": "claude-md",
+              "project": "beta",
+              "ref": "@BASE@/beta/CLAUDE.md#1",
+              "text": "Commit generated protobuf files into the repository tree after codegen"
+            }
+          ]
+        ]
+      },
+      "filed": [
+        "41414141"
+      ],
+      "again": [],
+      "journal": "{\"id\": \"41414141414141418141414141414141\", \"kind\": \"preference\", \"text\": \"Always run schema migrations through the orchestration job Said after the March outage.\", \"at\": 1797845400.25, \"when\": [\"orchestration\", \"migrations\", \"through\"], \"scope\": \"universal\", \"projects\": [], \"tools\": [], \"tags\": [], \"why\": \"the same rule is saved separately in alpha, beta\", \"how\": \"\", \"target\": \"\", \"source\": \"tare lint-memory\", \"excerpt\": \"alpha: Always run schema migrations through the orchestration job Said after the March outage. | beta: Always run schema migrations through the orchestration job on staging first Agreed in the retro.\", \"by\": \"learner\", \"duplicate_of\": \"\", \"unsupported\": [], \"evidence_sha\": \"2261c8aaed59261a\", \"commit\": \"\", \"files\": {}, \"merged_into\": \"\", \"also\": [], \"original\": \"\", \"notes\": \"\"}\n"
+    },
+    "stale-moved": {
+      "files": {
+        "tare/pins.json": "{\n \"guide-explains-the-cache\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"docs/guide.md\": \"8c0d02fadc02df29eefff5ad660a022b4a8e5efd\"\n  }\n },\n \"keep-the-cache-cap-in-one-place\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n },\n \"shop-config-is-toml\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"config.toml\": \"66d5232be17617cc0fc806754f1b08d71512c819\"\n  }\n },\n \"the-cache-in-src-cache-py-holds-4-000-rows\": {\n  \"at\": \"2026-12-21T09:30:00+00:00\",\n  \"commit\": \"0219f801a11a\",\n  \"files\": {\n   \"src/cache.py\": \"558287430c93cd2d4f5c5faa70b00f2b4e512d7a\"\n  }\n }\n}"
+      },
+      "stale": [
+        {
+          "name": "guide-explains-the-cache",
+          "changed": [
+            "docs/guide.md"
+          ]
+        },
+        {
+          "name": "the-cache-in-src-cache-py-holds-4-000-rows",
+          "changed": [
+            "src/cache.py"
+          ]
+        },
+        {
+          "name": "keep-the-cache-cap-in-one-place",
+          "changed": [
+            "src/cache.py"
+          ]
+        }
+      ],
+      "notes": {
+        "guide-explains-the-cache": "(MAY BE OUT OF DATE: docs/guide.md has changed since this was saved -- check it still holds)",
+        "shop-config-is-toml": "(MAY BE OUT OF DATE: it builds on [[the-cache-in-src-cache-py-holds-4-000-rows]], whose files have changed since -- check it still holds)",
+        "the-cache-in-src-cache-py-holds-4-000-rows": "(MAY BE OUT OF DATE: src/cache.py has changed since this was saved -- check it still holds)"
+      },
+      "attention": {
+        "proposals": 6,
+        "stale": 3,
+        "due": 2
+      },
+      "review": [
+        {
+          "name": "guide-explains-the-cache",
+          "review": "2026-10-01"
+        },
+        {
+          "name": "login-shell-finds-old-tare",
+          "review": "2026-11-12"
+        }
+      ]
+    }
+  },
+  "lint": {
+    "claude_md": "# Global\n\n- Never commit generated protobuf files into the repository tree\n- short line\n",
+    "projects": {
+      "alpha": {
+        "CLAUDE.md": "# Alpha\n\nThis file provides guidance to Claude Code when working here today.\n\n1. Prefer small focused commits with imperative subject lines\n",
+        "memory": {
+          "MEMORY.md": "- Always run schema migrations through the orchestration job\n",
+          "feedback_migrations.md": "---\nname: migrations\ndescription: Always run schema migrations through the orchestration job\ntype: feedback\n---\n\nSaid after the March outage.\n\nMore detail.\n",
+          "user_commits.md": "---\ndescription: Prefer small focused commits with imperative subject lines\ntype: user\n---\n\n"
+        }
+      },
+      "beta": {
+        "CLAUDE.md": "Commit generated protobuf files into the repository tree after codegen\n",
+        "memory": {
+          "feedback_migrations.md": "---\ndescription: Always run schema migrations through the orchestration job on staging first\nlearned-by: tare\n---\n\nAgreed in the retro.\n",
+          "project_layout.md": "---\ndescription: The beta service keeps handlers under src/handlers and nothing else\ntype: project\n---\n"
+        }
+      }
+    },
+    "missing": {
+      "-nowhere-at-all-gamma": {
+        "reference_wiki.md": "The gamma wiki lives at wiki.example.com under the platform space\n"
+      }
+    }
+  }
+}

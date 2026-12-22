@@ -14,8 +14,20 @@ const BLOCK_ITEMS = String.raw`(?:\n[ \t]*-[ \t]+[^\n]*)+`;
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * What Python counts as whitespace (`str.isspace`, and `\s` in `re`), for use inside a character
+ * class. JavaScript's `\s` adds U+FEFF and lacks U+001C to U+001F and U+0085, so text holding
+ * one of those would collapse, and hash, differently here than in the Python.
+ */
+export const PY_SPACE = String.raw`\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000`;
+const SPACES = new RegExp(`[${PY_SPACE}]+`);
+const EDGE_SPACES = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, "g");
+
 /** Python's `" ".join(text.split())`. */
-export const collapse = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
+export const collapse = (text: string) => text.split(SPACES).filter(Boolean).join(" ");
+
+/** Python's `str.strip()`. */
+export const strip = (text: string) => text.replace(EDGE_SPACES, "");
 
 /** Python's `str.strip(chars)`. */
 const stripChars = (text: string, chars: string) => {
