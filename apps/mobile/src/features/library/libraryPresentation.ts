@@ -11,7 +11,13 @@ import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 
-export type LibraryView = "memory" | "skills" | "learning";
+export type LibraryView = "memory" | "pages" | "skills" | "learning";
+
+export type LibraryPageParams = {
+  readonly environmentId: string;
+  /** A page key from `tareMemoryPages`: `project:<name>`, `tool:<name>`, `everywhere` or `you`. */
+  readonly page: string;
+};
 
 export type LibraryLearningParams = { readonly environmentId: string };
 

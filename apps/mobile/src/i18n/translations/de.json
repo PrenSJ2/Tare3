@@ -11951,6 +11951,15 @@
   "2ac358df19c5a784": "tares Gedächtnis konnte nicht gelesen werden",
   "fba08410289a1999": "Das ist nicht mehr im Gedächtnis",
   "aeef2793ef581c77": "Es wurde entschieden oder entfernt, seit die Liste gelesen wurde.",
+  "ecdf689577e86337": "Noch keine Seiten",
+  "371f5a9ebf24b118": "Jedes Projekt und Werkzeug bekommt hier eine Seite, sobald tare dazu eine Erkenntnis hat, die du behalten hast.",
+  "c25aa2f611e5a096": "Keine Treffer",
+  "3d8ea50d2c7f37d5": "Versuche eine andere Suche.",
+  "5a9cb824b36aabac": "Diese Seite ist jetzt leer",
+  "3f2ef3f6f805859f": "Nichts, was tare behält, ist noch darunter abgelegt.",
+  "0b7ff30c9df7fa83": "Überprüfung fällig",
+  "99d5a08bacbf9be1": "Wenn ein Prompt Folgendes erwähnt",
+  "095d04557ffad046": "Siehe auch",
   "32dedba8b1e1851e": "Sag, was gemerkt werden soll.",
   "6433fc6079e42680": "Füge mindestens ein Wort hinzu, das sagt, wann es gilt.",
   "392799dbcc2c6180": "Eine Entscheidung, der jede spätere Unterhaltung folgen soll. Sie wird einem Prompt vorangestellt, der eines ihrer Wörter erwähnt.",
@@ -11961,6 +11970,7 @@
   "cce42b91a76eeadb": "Nur im Projekt (optional)",
   "6e8103ce3148ef88": "tare hat dazu kein Zitat behalten.",
   "6d68eb92988afd54": "Diese Verbindung kann tares Gedächtnis lesen, aber nicht darüber entscheiden.",
+  "215e91fc1c7bacdf": "Öffnet diesen Eintrag im Gedächtnis",
   "1376db9e9306148f": "Vorschlagen",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Zur Überprüfung fällig",
@@ -12006,6 +12016,7 @@
   "3d498d4b7898d560": "Bibliothek durchsuchen",
   "7fa60c933775a3f6": [["name"], " weglegen"],
   "421928b60a88556b": "Erkenntnisse und Vorlieben durchsuchen",
+  "fc9aca127093999d": "Seiten durchsuchen",
   "a5acd11d6090b010": "Skills und Agenten durchsuchen",
   "47145aab11eed8a6": "Lektionen und Skill-Entwürfe durchsuchen",
   "9b5a1817d9f88b5f": "Skills konnten nicht weggelegt werden",
@@ -13851,6 +13862,7 @@
   "96e3b0357ff09b65": ["Gib stattdessen ", ["command"], " ein."],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "c5b6a7d2f95500dd": "Seite",
   "a22452935c8ff41e": "Lernen",
   "bfb2fb0ca04d57f1": "Dieser Skill ist weg",
   "7a401b09dd6abc2c": "Er wurde verschoben oder entfernt, seit die Liste gelesen wurde.",
@@ -13874,6 +13886,7 @@
   "f4022a28b25d55d5": "In mehreren Projekten gesagt, aber nirgends für alle",
   "cb1478b8fd2848a9": "Zweimal an derselben Stelle gesagt",
   "ae469a515b4a2fec": "Zum selben Thema, und eine sagt, es nicht zu tun",
+  "eca8c94412939fef": "Seiten",
   "5a8c3e0f1c53f321": "Überall, wo seine Tools verwendet werden",
   "78fe01805ad3aaa1": "Ein Projekt",
   "7097c7d210167d35": ["überfällig seit ", ["day"]],
@@ -13911,6 +13924,33 @@
   "db1c97e0815b2093": "Claudes Memory, von tare geschrieben",
   "6ab79c635c623b4f": "Claudes Memory",
   "56aa4b92a724af07": "jedes Projekt",
+  "75935053f30e0f9b": "Überall",
+  "50f37944badf03bc": "Du",
+  "f6f6337f905836c5": "Projekt",
+  "2475082616233f57": "Werkzeug",
+  "e54261a8acaf06a2": "Jedes Projekt",
+  "6dd7e90950f46e70": "Präferenzen",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Präferenz"],
+        "other": [["count"], " Präferenzen"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Erkenntnis"],
+        "other": [["count"], " Erkenntnisse"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Allgemein",
   "bd3eb121e41826a9": "Entwürfe konnten nicht geladen werden.",
   "cfabf3f8789b1423": ["Ticket konnte nicht nach ", ["state"], " verschoben werden"],
   "2fb50136186574af": "Triage",

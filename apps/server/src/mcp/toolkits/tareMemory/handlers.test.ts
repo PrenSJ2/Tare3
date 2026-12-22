@@ -169,7 +169,11 @@ const makeHarness = Effect.gen(function* () {
 
 describe("tare memory toolkit", () => {
   it("gives an agent no way to keep, reject, save or forget", () => {
-    expect(Object.keys(TareMemoryToolkit.tools)).toEqual(["tare_recall", "tare_propose_memory"]);
+    expect(Object.keys(TareMemoryToolkit.tools)).toEqual([
+      "tare_recall",
+      "tare_memory_page",
+      "tare_propose_memory",
+    ]);
   });
 
   it.effect("searches from the thread's project, in pages, and reads one finding in full", () =>
@@ -201,6 +205,30 @@ describe("tare memory toolkit", () => {
           truncated: false,
         });
         expect((yield* call("tare_recall", { name: "no-such-finding" })).isFailure).toBe(true);
+      }),
+    ),
+  );
+
+  it.effect("reads the thread's project as one page that cites each finding it states", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { call, ok } = yield* makeHarness;
+        const own = yield* ok("tare_memory_page", {});
+        expect(own.text).toMatch(/^# Project: shop\n/);
+        expect(own.text).toContain("[shop-config-is-toml]");
+        // Replaced by a later finding, so no longer stated.
+        expect(own.text).not.toContain("[shop-cache-was-sqlite]");
+        expect(own.text).not.toContain("[billing-cache-ttl]");
+        expect(own.pages).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ page: "shop", kind: "project" }),
+            expect.objectContaining({ page: "billing", kind: "project" }),
+            expect.objectContaining({ page: "toml", kind: "tool" }),
+          ]),
+        );
+        const other = yield* ok("tare_memory_page", { page: "Billing" });
+        expect(other.text).toContain("[billing-cache-ttl]");
+        expect((yield* call("tare_memory_page", { page: "no-such-page" })).isFailure).toBe(true);
       }),
     ),
   );

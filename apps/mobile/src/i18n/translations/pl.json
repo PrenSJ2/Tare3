@@ -12940,6 +12940,15 @@
   "2ac358df19c5a784": "Nie udało się odczytać pamięci tare",
   "fba08410289a1999": "Tego już nie ma w pamięci",
   "aeef2793ef581c77": "Od odczytania listy zostało rozstrzygnięte lub usunięte.",
+  "ecdf689577e86337": "Brak stron",
+  "371f5a9ebf24b118": "Każdy projekt i narzędzie dostaje tu stronę, gdy tare ma o nim ustalenie, które zachowałeś.",
+  "c25aa2f611e5a096": "Brak wyników",
+  "3d8ea50d2c7f37d5": "Spróbuj innego wyszukiwania.",
+  "5a9cb824b36aabac": "Ta strona jest teraz pusta",
+  "3f2ef3f6f805859f": "Nic z tego, co przechowuje tare, nie jest już tu przypisane.",
+  "0b7ff30c9df7fa83": "do przeglądu",
+  "99d5a08bacbf9be1": "Gdy prompt wspomina",
+  "095d04557ffad046": "Zobacz też",
   "32dedba8b1e1851e": "Napisz, co zapamiętać.",
   "6433fc6079e42680": "Dodaj co najmniej jedno słowo, które mówi, kiedy to obowiązuje.",
   "392799dbcc2c6180": "Wybór, którego ma się trzymać każda późniejsza rozmowa. Jest umieszczany przed promptem, który wspomina jedno z jego słów.",
@@ -12950,6 +12959,7 @@
   "cce42b91a76eeadb": "Tylko w projekcie (opcjonalnie)",
   "6e8103ce3148ef88": "tare nie zachował do tego cytatu.",
   "6d68eb92988afd54": "To połączenie może czytać pamięć tare, ale nie może o niej decydować.",
+  "215e91fc1c7bacdf": "Otwiera ten wpis w Pamięci",
   "1376db9e9306148f": "Zaproponuj",
   "2c1c6292486adf53": "Skille",
   "8fc566dd2c26c330": "Do przeglądu",
@@ -12995,6 +13005,7 @@
   "3d498d4b7898d560": "Szukaj w bibliotece",
   "7fa60c933775a3f6": ["Odłóż ", ["name"]],
   "421928b60a88556b": "Szukaj ustaleń i preferencji",
+  "fc9aca127093999d": "Szukaj stron",
   "a5acd11d6090b010": "Szukaj skilli i agentów",
   "47145aab11eed8a6": "Szukaj lekcji i szkiców skilli",
   "9b5a1817d9f88b5f": "Nie udało się odłożyć skilli",
@@ -14917,6 +14928,7 @@
   "96e3b0357ff09b65": ["Wpisz ", ["command"], " zamiast tego."],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "c5b6a7d2f95500dd": "Strona",
   "a22452935c8ff41e": "Nauka",
   "bfb2fb0ca04d57f1": "Tego skilla już nie ma",
   "7a401b09dd6abc2c": "Od odczytania listy został przeniesiony lub usunięty.",
@@ -14940,6 +14952,7 @@
   "f4022a28b25d55d5": "Powiedziane w kilku projektach, a nigdzie dla wszystkich",
   "cb1478b8fd2848a9": "Powiedziane dwa razy w tym samym miejscu",
   "ae469a515b4a2fec": "O tym samym, a jedna mówi, żeby tego nie robić",
+  "eca8c94412939fef": "Strony",
   "5a8c3e0f1c53f321": "Wszędzie, gdzie używa się jego narzędzi",
   "78fe01805ad3aaa1": "Jeden projekt",
   "7097c7d210167d35": ["po terminie od ", ["day"]],
@@ -14981,6 +14994,37 @@
   "db1c97e0815b2093": "Pamięć Claude'a, zapisana przez tare",
   "6ab79c635c623b4f": "Pamięć Claude'a",
   "56aa4b92a724af07": "każdy projekt",
+  "75935053f30e0f9b": "Wszędzie",
+  "50f37944badf03bc": "Ty",
+  "f6f6337f905836c5": "Projekt",
+  "2475082616233f57": "Narzędzie",
+  "e54261a8acaf06a2": "Każdy projekt",
+  "6dd7e90950f46e70": "Preferencje",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " preferencje"],
+        "many": [["count"], " preferencji"],
+        "one": [["count"], " preferencja"],
+        "other": [["count"], " preferencji"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " ustalenia"],
+        "many": [["count"], " ustaleń"],
+        "one": [["count"], " ustalenie"],
+        "other": [["count"], " ustaleń"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Ogólne",
   "bd3eb121e41826a9": "Nie udało się załadować szkiców.",
   "cfabf3f8789b1423": ["Nie udało się przenieść zgłoszenia do ", ["state"]],
   "2fb50136186574af": "Triage",

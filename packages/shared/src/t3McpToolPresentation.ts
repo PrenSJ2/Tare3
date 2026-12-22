@@ -519,6 +519,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
   tare_learn_now: tool(["Start", "Starting", "Started", "a tare learn pass"], "tare-learn-now"),
   tool_search: tool(["Search", "Searching", "Searched", "Tare3 tools"], "tool-search"),
   tare_recall: tool(["Search", "Searching", "Searched", "memory"], "memory-recall"),
+  tare_memory_page: tool(["Read", "Reading", "Read", "a memory page"], "memory-recall"),
   tare_propose_memory: tool(["Propose", "Proposing", "Proposed", "a memory"], "memory-propose"),
 } satisfies Record<string, T3McpToolDefinition>;
 

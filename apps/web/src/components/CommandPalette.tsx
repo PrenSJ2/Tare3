@@ -2186,6 +2186,16 @@ function OpenCommandPaletteDialog(props: {
     },
     {
       kind: "action",
+      value: "action:library-pages",
+      searchTerms: ["library", "pages", "wiki", "memory", "project", "tool", "tare", "read"],
+      title: gt`Open memory pages`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/pages" });
+      },
+    },
+    {
+      kind: "action",
       value: "action:library-learning",
       searchTerms: ["library", "learning", "learner", "lessons", "drafts", "tare", "learn pass"],
       title: gt`Open learning`,

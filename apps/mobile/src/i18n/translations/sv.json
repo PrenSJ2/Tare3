@@ -11826,6 +11826,15 @@
   "2ac358df19c5a784": "Kunde inte läsa tares minne",
   "fba08410289a1999": "Det här finns inte längre i minnet",
   "aeef2793ef581c77": "Det har avgjorts eller tagits bort sedan listan lästes.",
+  "ecdf689577e86337": "Inga sidor ännu",
+  "371f5a9ebf24b118": "Varje projekt och verktyg får en sida här när tare har ett fynd om det som du har behållit.",
+  "c25aa2f611e5a096": "Inga träffar",
+  "3d8ea50d2c7f37d5": "Prova en annan sökning.",
+  "5a9cb824b36aabac": "Den här sidan är tom nu",
+  "3f2ef3f6f805859f": "Inget som tare sparar är längre sorterat här.",
+  "0b7ff30c9df7fa83": "dags för granskning",
+  "99d5a08bacbf9be1": "När en prompt nämner",
+  "095d04557ffad046": "Se även",
   "32dedba8b1e1851e": "Skriv vad som ska kommas ihåg.",
   "6433fc6079e42680": "Lägg till minst ett ord som säger när det gäller.",
   "392799dbcc2c6180": "Ett val som du vill att alla senare konversationer ska följa. Det läggs framför en prompt som nämner något av dess ord.",
@@ -11836,6 +11845,7 @@
   "cce42b91a76eeadb": "Endast i projektet (valfritt)",
   "6e8103ce3148ef88": "tare sparade inget citat för den här.",
   "6d68eb92988afd54": "Den här anslutningen kan läsa tares minne men inte besluta om det.",
+  "215e91fc1c7bacdf": "Öppnar den här posten i Minne",
   "1376db9e9306148f": "Föreslå",
   "2c1c6292486adf53": "Skills",
   "8fc566dd2c26c330": "Dags att se över",
@@ -11881,6 +11891,7 @@
   "3d498d4b7898d560": "Sök i biblioteket",
   "7fa60c933775a3f6": ["Lägg undan ", ["name"]],
   "421928b60a88556b": "Sök lärdomar och preferenser",
+  "fc9aca127093999d": "Sök sidor",
   "a5acd11d6090b010": "Sök skills och agenter",
   "47145aab11eed8a6": "Sök lektioner och skillutkast",
   "9b5a1817d9f88b5f": "Kunde inte lägga undan skills",
@@ -13683,6 +13694,7 @@
   "96e3b0357ff09b65": ["Skriv ", ["command"], " i stället."],
   "ab7adb8aa6ccf98b": "Agent",
   "a4965ed221dd6403": "Skill",
+  "c5b6a7d2f95500dd": "Sida",
   "a22452935c8ff41e": "Inlärning",
   "bfb2fb0ca04d57f1": "Den här skillen finns inte längre",
   "7a401b09dd6abc2c": "Den har flyttats eller tagits bort sedan listan lästes.",
@@ -13706,6 +13718,7 @@
   "f4022a28b25d55d5": "Sagt i flera projekt, men ingenstans för alla",
   "cb1478b8fd2848a9": "Sagt två gånger på samma ställe",
   "ae469a515b4a2fec": "Om samma sak, och en säger att låta bli",
+  "eca8c94412939fef": "Sidor",
   "5a8c3e0f1c53f321": "Överallt där dess verktyg används",
   "78fe01805ad3aaa1": "Ett projekt",
   "7097c7d210167d35": ["försenad sedan ", ["day"]],
@@ -13743,6 +13756,33 @@
   "db1c97e0815b2093": "Claudes minne, skrivet av tare",
   "6ab79c635c623b4f": "Claudes minne",
   "56aa4b92a724af07": "alla projekt",
+  "75935053f30e0f9b": "Överallt",
+  "50f37944badf03bc": "Du",
+  "f6f6337f905836c5": "Projekt",
+  "2475082616233f57": "Verktyg",
+  "e54261a8acaf06a2": "Alla projekt",
+  "6dd7e90950f46e70": "Preferenser",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " preferens"],
+        "other": [["count"], " preferenser"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fynd"],
+        "other": [["count"], " fynd"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "Allmänt",
   "bd3eb121e41826a9": "Utkasten kunde inte läsas in.",
   "cfabf3f8789b1423": ["Kunde inte flytta ärendet till ", ["state"]],
   "2fb50136186574af": "Triage",

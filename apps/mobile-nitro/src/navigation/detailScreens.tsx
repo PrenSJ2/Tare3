@@ -17,6 +17,7 @@ import { IssueAssigneesScreen, IssueLabelsScreen } from "../features/issues/Issu
 import { IssueScreen } from "../features/issues/IssueScreen.tsx";
 import { LibraryLearningScreen } from "../features/library/LibraryLearning.tsx";
 import { LibraryMemoryScreen } from "../features/library/LibraryMemoryScreen.tsx";
+import { LibraryPageScreen } from "../features/library/LibraryPages.tsx";
 import { LibraryRememberScreen } from "../features/library/LibraryRememberScreen.tsx";
 import { LibraryRepeatsScreen } from "../features/library/LibraryRepeatsScreen.tsx";
 import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
@@ -323,6 +324,14 @@ export function detailScreens(m: MessageResolver) {
         component={LibrarySkillScreen}
         getId={({ params }) => `${params.environmentId}:${params.skillId}`}
         options={{ title: m(msg({ context: "a Claude Code skill" })`Skill`) }}
+      />
+      <DetailStack.Screen
+        name="LibraryPage"
+        component={LibraryPageScreen}
+        getId={({ params }) => `page:${params.environmentId}:${params.page}`}
+        options={{
+          title: m(msg({ context: "page title, one readable page of tare's memory" })`Page`),
+        }}
       />
       <DetailStack.Screen
         name="LibraryLearning"

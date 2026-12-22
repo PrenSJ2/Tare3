@@ -55,6 +55,7 @@ import { Route as ChatSettingsAppearanceRouteImport } from './routes/_chat.setti
 import { Route as ChatSettingsAccessRouteImport } from './routes/_chat.settings.access'
 import { Route as ChatSettingsAboutRouteImport } from './routes/_chat.settings.about'
 import { Route as ChatLibrarySkillsRouteImport } from './routes/_chat.library.skills'
+import { Route as ChatLibraryPagesRouteImport } from './routes/_chat.library.pages'
 import { Route as ChatLibraryMemoryRouteImport } from './routes/_chat.library.memory'
 import { Route as ChatLibraryLearningRouteImport } from './routes/_chat.library.learning'
 import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draftId'
@@ -296,6 +297,11 @@ const ChatLibrarySkillsRoute = ChatLibrarySkillsRouteImport.update({
   path: '/library/skills',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatLibraryPagesRoute = ChatLibraryPagesRouteImport.update({
+  id: '/library/pages',
+  path: '/library/pages',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatLibraryMemoryRoute = ChatLibraryMemoryRouteImport.update({
   id: '/library/memory',
   path: '/library/memory',
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/draft/$draftId': typeof ChatDraftDraftIdRoute
   '/library/learning': typeof ChatLibraryLearningRoute
   '/library/memory': typeof ChatLibraryMemoryRoute
+  '/library/pages': typeof ChatLibraryPagesRoute
   '/library/skills': typeof ChatLibrarySkillsRoute
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/draft/$draftId': typeof ChatDraftDraftIdRoute
   '/library/learning': typeof ChatLibraryLearningRoute
   '/library/memory': typeof ChatLibraryMemoryRoute
+  '/library/pages': typeof ChatLibraryPagesRoute
   '/library/skills': typeof ChatLibrarySkillsRoute
   '/settings/about': typeof ChatSettingsAboutRoute
   '/settings/access': typeof ChatSettingsAccessRoute
@@ -460,6 +468,7 @@ export interface FileRoutesById {
   '/_chat/draft/$draftId': typeof ChatDraftDraftIdRoute
   '/_chat/library/learning': typeof ChatLibraryLearningRoute
   '/_chat/library/memory': typeof ChatLibraryMemoryRoute
+  '/_chat/library/pages': typeof ChatLibraryPagesRoute
   '/_chat/library/skills': typeof ChatLibrarySkillsRoute
   '/_chat/settings/about': typeof ChatSettingsAboutRoute
   '/_chat/settings/access': typeof ChatSettingsAccessRoute
@@ -515,6 +524,7 @@ export interface FileRouteTypes {
     | '/draft/$draftId'
     | '/library/learning'
     | '/library/memory'
+    | '/library/pages'
     | '/library/skills'
     | '/settings/about'
     | '/settings/access'
@@ -568,6 +578,7 @@ export interface FileRouteTypes {
     | '/draft/$draftId'
     | '/library/learning'
     | '/library/memory'
+    | '/library/pages'
     | '/library/skills'
     | '/settings/about'
     | '/settings/access'
@@ -622,6 +633,7 @@ export interface FileRouteTypes {
     | '/_chat/draft/$draftId'
     | '/_chat/library/learning'
     | '/_chat/library/memory'
+    | '/_chat/library/pages'
     | '/_chat/library/skills'
     | '/_chat/settings/about'
     | '/_chat/settings/access'
@@ -992,6 +1004,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatLibrarySkillsRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/library/pages': {
+      id: '/_chat/library/pages'
+      path: '/library/pages'
+      fullPath: '/library/pages'
+      preLoaderRoute: typeof ChatLibraryPagesRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/library/memory': {
       id: '/_chat/library/memory'
       path: '/library/memory'
@@ -1116,6 +1135,7 @@ interface ChatRouteChildren {
   ChatDraftDraftIdRoute: typeof ChatDraftDraftIdRoute
   ChatLibraryLearningRoute: typeof ChatLibraryLearningRoute
   ChatLibraryMemoryRoute: typeof ChatLibraryMemoryRoute
+  ChatLibraryPagesRoute: typeof ChatLibraryPagesRoute
   ChatLibrarySkillsRoute: typeof ChatLibrarySkillsRoute
   ChatBoardEnvironmentIdProjectIdRoute: typeof ChatBoardEnvironmentIdProjectIdRoute
   ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute: typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
@@ -1134,6 +1154,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatDraftDraftIdRoute: ChatDraftDraftIdRoute,
   ChatLibraryLearningRoute: ChatLibraryLearningRoute,
   ChatLibraryMemoryRoute: ChatLibraryMemoryRoute,
+  ChatLibraryPagesRoute: ChatLibraryPagesRoute,
   ChatLibrarySkillsRoute: ChatLibrarySkillsRoute,
   ChatBoardEnvironmentIdProjectIdRoute: ChatBoardEnvironmentIdProjectIdRoute,
   ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute:

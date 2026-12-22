@@ -6780,6 +6780,7 @@
   "926cd2a9f18c0e54": "Search memory",
   "9e86ff8d356e2eaf": "Remember…",
   "6a725327493f7e12": "Open skills",
+  "2cefaf4cee64a1a7": "Open memory pages",
   "d5d4ed152620e5f5": "Open learning",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
@@ -13959,6 +13960,33 @@
   "db1c97e0815b2093": "Claude's memory, written by tare",
   "6ab79c635c623b4f": "Claude's memory",
   "56aa4b92a724af07": "every project",
+  "75935053f30e0f9b": "Everywhere",
+  "50f37944badf03bc": "You",
+  "f6f6337f905836c5": "Project",
+  "2475082616233f57": "Tool",
+  "e54261a8acaf06a2": "Every project",
+  "6dd7e90950f46e70": "Preferences",
+  "55673da035cedbb9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " preference"],
+        "other": [["count"], " preferences"]
+      }
+    ]
+  ],
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " finding"],
+        "other": [["count"], " findings"]
+      }
+    ]
+  ],
+  "a6fa52f68de9bf19": "General",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -19507,6 +19535,15 @@
   "aec20eeefc71e0cb": "Said in several projects, and nowhere for all of them",
   "3f01e44c2b886447": "Said twice in the same place",
   "6e85bc7f78a48212": "About the same thing, and one says not to",
+  "ab0b8b98de50840e": "All",
+  "4918e56074160388": "Projects",
+  "2276de2d86f6ace5": "Tools",
+  "96ffba7ed3fe8ab1": "No pages yet",
+  "035c2be34138c93d": "Each project and tool gets a page here once tare has a finding about it that you kept.",
+  "385b689cdfffc302": "Reading what tare knows…",
+  "eefb2661c8b83c2e": "review due",
+  "4e0f4b5165fa335a": "When a prompt mentions",
+  "803afe130e86b127": "See also",
   "32dedba8b1e1851e": "Say what to remember.",
   "6433fc6079e42680": "Add at least one word that says when it applies.",
   "ae5122172c22aa08": "Use uv for Python, never pip.",
@@ -22766,6 +22803,7 @@
   "a0b4a63ba7ba7085": "Show everything",
   "d545afed7ac8afae": "Library",
   "60223edcfcc04b5a": "Memory",
+  "fde44a615caab59b": "Pages",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Learning",
   "13d3fca9c92aad0f": "Everywhere",
