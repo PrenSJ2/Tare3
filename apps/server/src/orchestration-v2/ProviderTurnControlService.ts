@@ -21,6 +21,7 @@ import * as Stream from "effect/Stream";
 
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
+import * as TareThreads from "../tare/TareThreads.ts";
 import * as EventSink from "./EventSink.ts";
 import { isLaunchCompletion, withMessageReferences } from "./NotificationMailbox.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -118,6 +119,7 @@ export const layer: Layer.Layer<
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    const tareThreads = yield* Effect.serviceOption(TareThreads.TareThreads);
 
     const load = Effect.fn("ProviderTurnControlService.load")(function* (input: {
       readonly threadId: ThreadId;
@@ -432,10 +434,23 @@ export const layer: Layer.Layer<
             });
           }
           const message = withMessageReferences(storedMessage, loaded.session.value, false);
-          const appContext = yield* McpAppModelContext.forProvider(
-            mcpAppModelContext,
-            input.threadId,
-          );
+          // A steer carries no runtime policy, so tare gets the worktree when the thread has one.
+          const steered = Option.isSome(tareThreads)
+            ? yield* projections.findThread(input.threadId).pipe(Effect.orElseSucceed(() => null))
+            : null;
+          const appContext = [
+            ...(yield* McpAppModelContext.forProvider(mcpAppModelContext, input.threadId)),
+            ...(Option.isSome(tareThreads) && steered !== null
+              ? yield* tareThreads.value.turnContext({
+                  thread: steered,
+                  threadId: input.threadId,
+                  driver: loaded.providerThread.driver,
+                  nativeThreadId: loaded.providerThread.nativeThreadRef?.nativeId ?? null,
+                  cwd: steered.worktreePath,
+                  prompt: storedMessage.text,
+                })
+              : []),
+          ];
           yield* loaded.session.value
             .steerTurn({
               threadId: input.threadId,

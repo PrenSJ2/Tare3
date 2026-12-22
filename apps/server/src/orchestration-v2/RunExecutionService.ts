@@ -44,6 +44,7 @@ import * as Stream from "effect/Stream";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
+import * as TareThreads from "../tare/TareThreads.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CheckpointService from "./CheckpointService.ts";
@@ -811,6 +812,7 @@ export const layer: Layer.Layer<
       Effect.orElseSucceed(() => true),
     );
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    const tareThreads = yield* Effect.serviceOption(TareThreads.TareThreads);
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const finalizationObserver = yield* RunFinalizationService.RunFinalizationObserver;
@@ -2619,10 +2621,19 @@ export const layer: Layer.Layer<
           (providerEventFiber) =>
             Effect.gen(function* () {
               yield* touchMcpCredential;
-              const appContext = yield* McpAppModelContext.forProvider(
-                mcpAppModelContext,
-                input.run.threadId,
-              );
+              const appContext = [
+                ...(yield* McpAppModelContext.forProvider(mcpAppModelContext, input.run.threadId)),
+                ...(Option.isSome(tareThreads)
+                  ? yield* tareThreads.value.turnContext({
+                      thread: input.appThread,
+                      threadId: input.run.threadId,
+                      driver: input.providerThread.driver,
+                      nativeThreadId: input.providerThread.nativeThreadRef?.nativeId ?? null,
+                      cwd: input.runtimePolicy.cwd,
+                      prompt: input.message.text,
+                    })
+                  : []),
+              ];
               // Ingestion can settle the run during the context read. A failed
               // ownership read fails the start below.
               const shouldStart =

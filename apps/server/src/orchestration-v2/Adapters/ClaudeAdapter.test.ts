@@ -606,6 +606,21 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.isUndefined(options.extraArgs?.["dangerously-skip-permissions"]);
   });
 
+  it("asks tare before a tool runs only when it has something to refuse", () => {
+    const base = {
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "native-pre-tool-use",
+      resume: false,
+      cwd: "/workspace",
+    };
+    assert.isUndefined(ClaudeAdapter.makeClaudeQueryOptions(base).hooks?.PreToolUse);
+    const onPreToolUse = () => Promise.resolve({});
+    assert.deepEqual(
+      ClaudeAdapter.makeClaudeQueryOptions({ ...base, onPreToolUse }).hooks?.PreToolUse,
+      [{ hooks: [onPreToolUse] }],
+    );
+  });
+
   it("passes workspace folders and every --add-dir and --plugin-dir launch directory to Claude", () => {
     const options = ClaudeAdapter.makeClaudeQueryOptions({
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,
