@@ -22,6 +22,10 @@
     "./orchestratorBrief": {
       "types": "./src/orchestratorBrief.ts",
       "import": "./src/orchestratorBrief.ts"
+    },
+    "./promptSignatures": {
+      "types": "./src/promptSignatures.ts",
+      "import": "./src/promptSignatures.ts"
     }
   },
   "scripts": {

@@ -11,6 +11,10 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { parseJsonObject, type Scope, SCOPES } from "@t3tools/tare-library/format";
+import {
+  REFLECT_PROMPT_SIGNATURE,
+  TARE_PROMPT_SIGNATURES,
+} from "@t3tools/tare-library/promptSignatures";
 
 import { heldReasons, noteProcedure, procedureName } from "./drafts.ts";
 import { writeFeedback } from "./feedbackMemory.ts";
@@ -34,17 +38,6 @@ import {
 } from "./text.ts";
 import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
 
-const REFLECT_SIGNATURE = "You are reading one Claude Code session to learn from it.";
-
-/** The first line of each of tare's own prompts: a session opening with one is its own exhaust. */
-const OWN_SIGNATURES = [
-  "You are tagging a single Claude Code capability for a local search index.",
-  "You are extracting a durable engineering finding for a local knowledge base.",
-  "You are routing one prompt to the project it belongs to on this machine.",
-  "You are deciding whether a new prompt continues a live Claude Code session.",
-  REFLECT_SIGNATURE,
-];
-
 // A session still going would be read half-way and then again.
 const QUIET_MS = 30 * 60_000;
 const MAX_SESSIONS = 12;
@@ -60,7 +53,7 @@ export const reflectPrompt = (input: {
   readonly memoryIndex: string;
   readonly candidates: string;
   readonly digest: string;
-}) => `${REFLECT_SIGNATURE} Do not use tools. Reply with ONE JSON object and nothing else.
+}) => `${REFLECT_PROMPT_SIGNATURE} Do not use tools. Reply with ONE JSON object and nothing else.
 
 Below is what a developer typed in one session of project ${input.project}, each reply after the end of what the assistant had just said. Pull out only what is worth remembering for FUTURE sessions. Most sessions teach nothing new: empty lists are the usual, right answer.
 
@@ -106,7 +99,7 @@ export const readSession = (content: string, folderName: string): Session | null
     } else if (line.type === "user") {
       const said = messageText(line);
       if (!isTyped(line, said)) continue;
-      if (!typed.length && OWN_SIGNATURES.some((own) => stripStart(said).startsWith(own))) {
+      if (!typed.length && TARE_PROMPT_SIGNATURES.some((own) => stripStart(said).startsWith(own))) {
         return null;
       }
       typed.push([tail(last, ASSISTANT_CHARS), head(strip(said), TYPED_CHARS)]);

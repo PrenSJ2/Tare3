@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ProviderInstanceId, TextGenerationError } from "@t3tools/contracts";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
+import { isTarePrompt, REVIEW_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -10,7 +11,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as TareModel from "./TareModel.ts";
 
-const SIGNATURE = TareModel.TARE_PROMPT_SIGNATURES[6]!;
+const SIGNATURE = REVIEW_PROMPT_SIGNATURE;
 const Verdict = Schema.Struct({ verdict: Schema.String });
 const selection = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "writer-model" };
 
@@ -102,7 +103,7 @@ describe("TareModel", () => {
   );
 
   it("knows a prompt tare wrote from one a person wrote", () => {
-    expect(TareModel.isTarePrompt(`\n  ${question.prompt}`)).toBe(true);
-    expect(TareModel.isTarePrompt("You are standing in for me, so be careful.")).toBe(false);
+    expect(isTarePrompt(`\n  ${question.prompt}`)).toBe(true);
+    expect(isTarePrompt("You are standing in for me, so be careful.")).toBe(false);
   });
 });

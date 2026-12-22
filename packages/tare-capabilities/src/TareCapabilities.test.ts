@@ -1,3 +1,4 @@
+import { TARE_PROMPT_SIGNATURES } from "@t3tools/tare-library/promptSignatures";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -6,7 +7,6 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import { TestClock } from "effect/testing";
 
-import * as Mine from "./mine.ts";
 import * as Store from "./store.ts";
 import * as Tag from "./tag.ts";
 import * as TareCapabilities from "./TareCapabilities.ts";
@@ -115,7 +115,9 @@ describe("TareCapabilities builds what the Python tare builds", () => {
         const capabilities = yield* TareCapabilities.make({ claudeHome: home });
         // Mining tells tare's own model calls from the developer's work by these exact lines.
         expect(Tag.tagPrompt("alpha", "Deploys {things}.\nTwice.")).toBe(golden.tagPrompt);
-        expect(Mine.OWN_PROMPT_SIGNATURES).toEqual(golden.ownPromptSignatures);
+        expect(TARE_PROMPT_SIGNATURES).toEqual(
+          expect.arrayContaining([...golden.ownPromptSignatures]),
+        );
 
         const built = yield* capabilities.rebuild({ ask: replyFrom(golden.replies) });
         expect(built.scanned).toEqual({

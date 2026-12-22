@@ -14,27 +14,6 @@ import * as Option from "effect/Option";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 
-/**
- * How tare's own prompts open (`mine.OWN_PROMPT_SIGNATURES` and `prefs.swarm_signatures()`). A
- * prompt that opens with one quotes other people's text, so nothing is injected into it and it is
- * not mined as the developer's own.
- */
-export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
-  "You are tagging a single Claude Code capability for a local search index.",
-  "You are extracting a durable engineering finding for a local knowledge base.",
-  "You are routing one prompt to the project it belongs to on this machine.",
-  "You are deciding whether a new prompt continues a live Claude Code session.",
-  "Below is the final message from a coding session, between markers.\n\nRead it and ",
-  "You are checking whether one story's acceptance criteria hold. You cannot change",
-  "You are standing in for a developer while they are away from their Claude Code s",
-  "Below are real exchanges from one developer's Claude Code sessions in the reposi",
-];
-
-export function isTarePrompt(prompt: string): boolean {
-  const opening = prompt.trimStart();
-  return TARE_PROMPT_SIGNATURES.some((signature) => opening.startsWith(signature));
-}
-
 export interface TareModelQuestion<S extends StructuredOutputSchema> {
   /** How `prompt` opens, kept from the Python so its hooks and tare's miner still know the call. */
   readonly signature: string;

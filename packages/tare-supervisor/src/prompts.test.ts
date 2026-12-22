@@ -1,4 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
+import {
+  ENDING_PROMPT_SIGNATURE,
+  isTarePrompt,
+  REVIEW_PROMPT_SIGNATURE,
+} from "@t3tools/tare-library/promptSignatures";
 
 import { golden } from "../test/golden.ts";
 import {
@@ -16,6 +21,12 @@ describe("the supervisor's prompts", () => {
       ENDING_PROMPT: golden.constants.ENDING_PROMPT,
       MERGE_RULES: golden.constants.MERGE_RULES,
     });
+  });
+
+  it("open with the signatures tare knows its own prompts by", () => {
+    expect(REVIEW_PROMPT.startsWith(REVIEW_PROMPT_SIGNATURE)).toBe(true);
+    expect(ENDING_PROMPT.startsWith(ENDING_PROMPT_SIGNATURE)).toBe(true);
+    expect(isTarePrompt(ENDING_PROMPT)).toBe(true);
   });
 
   it("render the review as the Python does", () => {

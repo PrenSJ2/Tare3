@@ -7,25 +7,11 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
+import { TARE_PROMPT_SIGNATURES } from "@t3tools/tare-library/promptSignatures";
 
 import { compareParts, isRecord, jsonAscii } from "./python.ts";
 import * as Store from "./store.ts";
 import { CapabilityScanError, walk } from "./walk.ts";
-
-/** The first line of the prompt `tag.ts` sends. Tagging imports it so the two cannot drift. */
-export const TAG_PROMPT_SIGNATURE =
-  "You are tagging a single Claude Code capability for a local search index.";
-
-/**
- * The first line of every prompt tare sends to a model. A transcript opening with one, with no
- * tool call in it, is tare's own question and not the developer's work.
- */
-export const OWN_PROMPT_SIGNATURES: ReadonlyArray<string> = [
-  TAG_PROMPT_SIGNATURE,
-  "You are extracting a durable engineering finding for a local knowledge base.",
-  "You are routing one prompt to the project it belongs to on this machine.",
-  "You are deciding whether a new prompt continues a live Claude Code session.",
-];
 
 const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const EDIT_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
@@ -191,7 +177,7 @@ export const mine = Effect.fn("TareCapabilities.mine")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const signatures = options?.ownPromptSignatures ?? OWN_PROMPT_SIGNATURES;
+  const signatures = options?.ownPromptSignatures ?? TARE_PROMPT_SIGNATURES;
   const corpus = path.join(home, "projects");
   const names = yield* Store.attempt("mine", () => ({
     ...installedNames(db),

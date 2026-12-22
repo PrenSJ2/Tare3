@@ -8,7 +8,7 @@ import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { TAG_PROMPT_SIGNATURE } from "./mine.ts";
+import { TAG_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import { isRecord } from "./python.ts";
 import * as Store from "./store.ts";
 
