@@ -366,7 +366,7 @@ After the change, the first reference to a file is an absolute link. The remaini
 
 ## tare capability cases
 
-`cases/tare-capabilities.ndjson` checks that an agent looks through tare's shelved skills and subagents before it says none exists. Shelved ones are not listed in an agent's context; T3 tells the agent how many there are and what they cover (`setup.tareShelved`, rendered by the server's `capabilityNotice`). Two guards cover a task a shelved subagent fits (`tare_capability_lookup`, then `tare_capability_activate`) and a question about a skill that does not exist (lookup, and nothing restored). The control is an ordinary edit, which needs no search. All data is authored Acme data.
+`cases/tare-capabilities.ndjson` checks that an agent looks through tare's shelved skills and subagents before it says none exists. Shelved ones are not listed in an agent's context; T3 tells the agent how many there are and what they cover (`setup.tareShelved`, rendered by the server's `capabilityNotice`). Three guards cover a task a shelved subagent fits (`tare_capability_lookup`, then `tare_capability_activate`), a question about a skill that does not exist (lookup, and nothing restored), and a skill only a switched-off plugin has (lookup, then telling the user; the restore tool never switches a plugin on). The control is an ordinary edit, which needs no search. All data is authored Acme data.
 
 ```bash
 pnpm mcp-tool-use --cases mcp-tool-use/cases/tare-capabilities.ndjson --samples 3 --out runs/tare-capabilities

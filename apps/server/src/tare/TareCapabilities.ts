@@ -30,9 +30,14 @@ export class TareCapabilities extends Context.Service<
       readonly cwd?: string | undefined;
     }) => Effect.Effect<TareCapabilityLookupResult, TareLibraryError>;
     readonly shelve: (name: string) => Effect.Effect<TareCapabilityChange, TareLibraryError>;
+    /**
+     * Brings a shelved skill or agent back. Only with `plugins` does it also switch a disabled
+     * plugin on, which rewrites Claude Code's settings: the developer's call, not an agent's.
+     */
     readonly restore: (input: {
       readonly name: string;
       readonly cwd?: string | undefined;
+      readonly plugins: boolean;
     }) => Effect.Effect<TareCapabilityChange, TareLibraryError>;
     readonly shelvePlan: Effect.Effect<TareShelvePlan, TareLibraryError>;
     readonly applyShelvePlan: (
@@ -148,7 +153,7 @@ const make = Effect.gen(function* () {
   const restore: TareCapabilities["Service"]["restore"] = Effect.fn("TareCapabilities.restore")(
     function* (input) {
       const result = yield* graph
-        .activate({ name: input.name, cwd: input.cwd ?? serverCwd })
+        .activate({ name: input.name, cwd: input.cwd ?? serverCwd, plugins: input.plugins })
         .pipe(Effect.mapError(toLibraryError("restore")));
       return yield* toChange("restore", result);
     },

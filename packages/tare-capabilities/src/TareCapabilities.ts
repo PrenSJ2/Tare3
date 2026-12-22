@@ -91,11 +91,13 @@ export class TareCapabilities extends Context.Service<
     }) => Effect.Effect<Activate.ChangeResult, ChangeError>;
     /**
      * Brings a shelved skill or agent back, or switches a disabled plugin on again. Bringing back
-     * a shelved one is recorded against `cwd`'s project: that shelving decision was wrong.
+     * a shelved one is recorded against `cwd`'s project: that shelving decision was wrong. With
+     * `plugins: false` a disabled plugin is left off and `settings.json` is not touched.
      */
     readonly activate: (input: {
       readonly name: string;
       readonly cwd: string;
+      readonly plugins?: boolean;
     }) => Effect.Effect<Activate.ChangeResult, ChangeError>;
   }
 >()("@t3tools/tare-capabilities/TareCapabilities") {}
@@ -240,7 +242,9 @@ export const make = Effect.fn("TareCapabilities.make")(function* (
       const db = yield* Store.open(home, interactive);
       // One shelved since the last rebuild is in the vault and not yet in the graph under its id.
       yield* Scan.scan(db, home);
-      const result = yield* Activate.activate(db, home, input.name);
+      const result = yield* Activate.activate(db, home, input.name, {
+        plugins: input.plugins ?? true,
+      });
       if (result.ok && result.was === "vaulted") {
         const nowMs = yield* Clock.currentTimeMillis;
         yield* Store.write(db, "recordActivation", () =>

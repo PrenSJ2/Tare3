@@ -476,6 +476,13 @@ describe("shelving and restoring one capability by name", () => {
           expect((yield* Activate.activate(db, home, "plug").pipe(Effect.flip)).message).toContain(
             "matches more than one disabled plugin",
           );
+          // An agent's restore never switches a plugin on, by its key or by one of its skills.
+          for (const name of ["plug@mkt", "skill:plug@mkt:kept"]) {
+            expect((yield* capabilities.activate({ name, cwd: home, plugins: false })).action).toBe(
+              "none",
+            );
+          }
+          expect(yield* fs.readFileString(path.join(home, "settings.json"))).toBe(settings);
           const result = yield* capabilities.activate({ name: "plug@mkt", cwd: home });
           expect(result).toMatchObject({
             ok: true,

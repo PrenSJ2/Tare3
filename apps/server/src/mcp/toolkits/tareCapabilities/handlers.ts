@@ -44,7 +44,12 @@ const handlers = {
   tare_capability_activate: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const capabilities = yield* TareCapabilities.TareCapabilities;
-      const change = yield* capabilities.restore({ name: input.name, cwd: yield* callerCwd }).pipe(
+      const restored = capabilities.restore({
+        name: input.name,
+        cwd: yield* callerCwd,
+        plugins: false,
+      });
+      const change = yield* restored.pipe(
         Effect.mapError((error) =>
           error.reason === "not-found"
             ? new OrchestratorMcpFailure({

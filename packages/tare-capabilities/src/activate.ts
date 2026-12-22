@@ -268,28 +268,46 @@ const activatePlugin = Effect.fn("TareCapabilities.activatePlugin")(function* (
 
 /**
  * `activate.activate`: a shelved skill or agent is linked back from the vault; failing that, a
- * disabled plugin by that name is switched on again.
+ * disabled plugin by that name is switched on again. Without `plugins` only the vault is used and
+ * `settings.json` is neither read nor written: a plugin may have been switched off by hand, and
+ * switching one on loads its hooks and servers into every later session.
  */
 export const activate = Effect.fn("TareCapabilities.activate")(function* (
   db: Store.Store,
   home: string,
   name: string,
+  options?: { readonly plugins?: boolean },
 ) {
+  const plugins = options?.plugins ?? true;
   const node = yield* resolveNodes(db, name);
   if (node !== null && node.state === "plugin-disabled" && node.providerPlugin !== null) {
-    // The Python answers "already plugin-disabled" for one skill of a disabled plugin. Its plugin
-    // is what a person naming that skill wants back.
-    return yield* activatePlugin(
-      db,
-      home,
+    const pluginKey =
       node.marketplace === null
         ? node.providerPlugin
-        : `${node.providerPlugin}@${node.marketplace}`,
-    );
+        : `${node.providerPlugin}@${node.marketplace}`;
+    if (!plugins) {
+      return {
+        ok: false,
+        action: "none",
+        id: node.id,
+        message: `${node.id} belongs to the plugin ${pluginKey}, which is switched off; only the developer switches a plugin back on`,
+      } satisfies ChangeResult;
+    }
+    // The Python answers "already plugin-disabled" for one skill of a disabled plugin. Its plugin
+    // is what a person naming that skill wants back.
+    return yield* activatePlugin(db, home, pluginKey);
   }
   if (node !== null) return yield* activateNode(db, home, node);
   const vaulted = yield* resolveViaVault(home, name);
   if (vaulted === null) {
+    if (!plugins) {
+      return {
+        ok: false,
+        action: "none",
+        id: name,
+        message: `${repr(name)} does not match a shelved skill or agent`,
+      } satisfies ChangeResult;
+    }
     // `skill:<plugin>@<marketplace>:<skill>` for a plugin the graph has not seen names the plugin.
     return yield* activatePlugin(db, home, /^skill:([^:]+@[^:]+):/.exec(name)?.[1] ?? name);
   }

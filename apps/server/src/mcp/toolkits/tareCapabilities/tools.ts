@@ -19,7 +19,7 @@ const dependencies = [
 ];
 
 const LookupTool = Tool.make(TARE_CAPABILITY_LOOKUP_TOOL, {
-  description: `Find a skill or subagent by what you need done. It searches every one installed, including shelved ones that are not listed in your context. Use it before you conclude that no skill or subagent exists for a task. A match with state "vaulted" or "plugin-disabled" is shelved: bring it back with ${TARE_CAPABILITY_ACTIVATE_TOOL}.`,
+  description: `Find a skill or subagent by what you need done. It searches every one installed, including shelved ones that are not listed in your context. Use it before you conclude that no skill or subagent exists for a task. A match with state "vaulted" is shelved: bring it back with ${TARE_CAPABILITY_ACTIVATE_TOOL}. One with state "plugin-disabled" belongs to a plugin that is switched off, which only the user switches back on: tell them which skill and plugin it is.`,
   parameters: Schema.Struct({
     query: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)).annotate({
       description: "The need in plain words, e.g. 'review a database migration'.",
@@ -52,7 +52,7 @@ const LookupTool = Tool.make(TARE_CAPABILITY_LOOKUP_TOOL, {
   .annotate(Tool.OpenWorld, false);
 
 const ActivateTool = Tool.make(TARE_CAPABILITY_ACTIVATE_TOOL, {
-  description: `Bring back a shelved skill or subagent, or switch a disabled plugin back on, so it can be used. Pass an id from ${TARE_CAPABILITY_LOOKUP_TOOL}.`,
+  description: `Bring back a shelved skill or subagent (state "vaulted") so it can be used. Pass an id from ${TARE_CAPABILITY_LOOKUP_TOOL}. It does not switch a plugin on.`,
   parameters: Schema.Struct({
     name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(300)).annotate({
       description: "The match's id, or its name when only one capability has it.",

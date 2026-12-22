@@ -4766,7 +4766,8 @@ const layerWsRpc = (
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
           [WS_METHODS.tareCapabilitiesLookup]: (input) => tareCapabilities.lookup(input),
           [WS_METHODS.tareCapabilitiesShelve]: (input) => tareCapabilities.shelve(input.name),
-          [WS_METHODS.tareCapabilitiesRestore]: (input) => tareCapabilities.restore(input),
+          [WS_METHODS.tareCapabilitiesRestore]: (input) =>
+            tareCapabilities.restore({ name: input.name, plugins: true }),
           [WS_METHODS.tareCapabilitiesShelvePlan]: () => tareCapabilities.shelvePlan,
           [WS_METHODS.tareCapabilitiesApplyShelvePlan]: (input) =>
             tareCapabilities.applyShelvePlan(input.ids),
