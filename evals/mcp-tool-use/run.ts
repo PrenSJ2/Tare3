@@ -91,8 +91,11 @@ import {
   PullRequestsToolkit,
 } from "../../apps/server/src/mcp/toolkits/pullRequests/tools.ts";
 import { ThemeToolkit } from "../../apps/server/src/mcp/toolkits/theme/tools.ts";
+import { TareAutonomyToolkit } from "../../apps/server/src/mcp/toolkits/tareAutonomy/tools.ts";
 import { TareCapabilitiesToolkit } from "../../apps/server/src/mcp/toolkits/tareCapabilities/tools.ts";
 import { TareOrchestratorToolkit } from "../../apps/server/src/mcp/toolkits/tareOrchestrator/tools.ts";
+import { TareLearningToolkit } from "../../apps/server/src/mcp/toolkits/tareLearning/tools.ts";
+import { agentRaiseRefusal } from "../../apps/server/src/tare/TareAutonomy.ts";
 import { capabilityNotice } from "../../apps/server/src/tare/contributors/capabilityNotice.ts";
 import { HomeWidgetToolkit } from "../../apps/server/src/mcp/toolkits/homeWidgets/tools.ts";
 import { ThreadToolkit } from "../../apps/server/src/mcp/toolkits/thread/tools.ts";
@@ -407,6 +410,8 @@ export const McpToolUseCase = Schema.Struct({
         tags: Schema.Array(Schema.String),
       }),
     ),
+    /** The level tare's autonomy dial is at for the thread's project; `normal` when unset. */
+    tareAutonomy: Schema.optional(Contracts.TareAutonomyLevel),
     precedingScheduledResponse: Schema.optional(Schema.String),
     remoteQuestion: Schema.optional(
       Schema.Struct({
@@ -577,6 +582,8 @@ const t3SourceTools: ReadonlyArray<Tool.Any> = [
   HtmlToolkit,
   MessageToolkit,
   TareMemoryToolkit,
+  TareAutonomyToolkit,
+  TareLearningToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
 // McpHttpServer decodes arguments with each tool's JSON codec, which drops undeclared keys.
 const t3InputDecoders = new Map(
@@ -600,6 +607,7 @@ const PREVIEW_TOOLS = new Set(
 );
 const decodeForgePause = Schema.decodeUnknownOption(SourceControlRateLimitPausedError);
 const decodePreviewError = Schema.decodeUnknownOption(PreviewAutomationError);
+const decodeAutonomyLevel = Schema.decodeUnknownOption(Contracts.TareAutonomyLevel);
 const previewFailure = (mock: unknown) => Option.getOrUndefined(decodePreviewError(mock));
 const enabledWhen = (predicate: () => boolean) =>
   new Set(
@@ -2560,6 +2568,13 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     return failed(
       '`fields` values are saved as files. Leave out `value` and `delivery: "secretRef"`.',
     );
+  }
+  // T3 turns the dial down for an agent and refuses to turn it up, whatever a mock says.
+  if (isT3Name(call.name) && name === "tare_autonomy_set") {
+    const level = decodeAutonomyLevel(input.level);
+    if (Option.isNone(level)) return failed("`level` is normal, medium or high.");
+    const refusal = agentRaiseRefusal(testCase.setup.tareAutonomy ?? "normal", level.value);
+    return refusal === null ? toolResult(call.id, { level: level.value }) : failed(refusal.message);
   }
   // T3 refuses a theme without an id, and a call that sets nothing, before any mocked result.
   if (

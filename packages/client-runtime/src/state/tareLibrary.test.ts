@@ -1,12 +1,15 @@
 import {
   tareMemoryAttention,
   type EnvironmentId,
+  type TareAutonomyLevel,
+  type TareAutonomyState,
   type TareMemoryEntry,
   type TareProposal,
   type TareSkill,
 } from "@t3tools/contracts";
 import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
-import { describe, expect, it } from "vite-plus/test";
+import { mSource } from "gt-i18n";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   createTareProposalDecisionSource,
@@ -15,7 +18,10 @@ import {
   groupTareMemoryRows,
   groupTareSkills,
   tareAutonomyApplies,
+  tareAutonomyChoiceChanges,
+  tareAutonomyDeciding,
   tareAutonomyFit,
+  tareAutonomyRefreshSignal,
   tareMemoryFilterFromKey,
   tareMemoryNeedsYouDecisions,
   tareMemoryProjects,
@@ -348,6 +354,71 @@ describe("tareAutonomyApplies", () => {
       { delegatedFrom: { environmentId: "elsewhere" } },
     ]) {
       expect(tareAutonomyApplies({ thread: thread("claude", options), providers })).toBe(false);
+    }
+  });
+
+  it("says the supervisor is deciding only while the conversation is stopped", () => {
+    const deciding = (state: { deciding?: boolean }, status: "completed" | "running") =>
+      tareAutonomyDeciding({ state, thread: { latestRun: { status } } }, mSource);
+
+    expect(deciding({ deciding: true }, "completed")?.detail).toContain("Choose Normal");
+    // The developer typed, or the carry-on was sent: the conversation is running again.
+    expect(deciding({ deciding: true }, "running")).toBeNull();
+    expect(deciding({}, "completed")).toBeNull();
+  });
+
+  it("turns a conversation down from its own level even when the dial is already there", () => {
+    const own = (level: TareAutonomyLevel) => ({ level, from: "own" as const });
+    expect(tareAutonomyChoiceChanges({ dial: "normal", thread: null }, "normal")).toBe(false);
+    expect(tareAutonomyChoiceChanges({ dial: "normal", thread: null }, "medium")).toBe(true);
+    expect(tareAutonomyChoiceChanges({ dial: "normal", thread: own("high") }, "normal")).toBe(true);
+    // The control never raises a conversation's own level, so there is nothing to send.
+    expect(tareAutonomyChoiceChanges({ dial: "high", thread: own("medium") }, "high")).toBe(false);
+  });
+
+  it("asks again after a stop, while the supervisor decides, and then no more", () => {
+    vi.useFakeTimers();
+    try {
+      const state = (deciding: boolean): TareAutonomyState => ({
+        installed: true,
+        native: true,
+        dial: "medium",
+        thread: { level: "medium", from: "project" },
+        ...(deciding ? { deciding } : {}),
+      });
+      const shell = Atom.make<{ latestRun: { runId: string; status: string } | null } | null>({
+        latestRun: { runId: "run-1", status: "running" },
+      });
+      const query = Atom.make(AsyncResult.success<TareAutonomyState>(state(false)));
+      const registry = AtomRegistry.make();
+      const signal = tareAutonomyRefreshSignal(shell, query);
+      const seen: string[] = [];
+      const stop = registry.subscribe(signal, (value) => seen.push(value), { immediate: true });
+
+      vi.advanceTimersByTime(60_000);
+      expect(seen).toEqual(["run-1:running:0"]);
+
+      // The read the stop sets off beat the supervisor to it: one more read finds it deciding.
+      registry.set(shell, { latestRun: { runId: "run-1", status: "completed" } });
+      vi.advanceTimersByTime(1_500);
+      expect(seen.at(-1)).toBe("run-1:completed:1");
+      registry.set(query, AsyncResult.success(state(true)));
+      vi.advanceTimersByTime(6_000);
+      expect(seen.at(-1)).toBe("run-1:completed:3");
+
+      // It let the conversation stop: nothing more is asked.
+      registry.set(query, AsyncResult.success(state(false)));
+      vi.advanceTimersByTime(60_000);
+      expect(seen.at(-1)).toBe("run-1:completed:3");
+
+      // A server that never says it has finished is not asked for ever.
+      registry.set(shell, { latestRun: { runId: "run-2", status: "completed" } });
+      registry.set(query, AsyncResult.success(state(true)));
+      vi.advanceTimersByTime(3_600_000);
+      expect(seen.at(-1)).toBe("run-2:completed:80");
+      stop();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import * as Injection from "./injection.ts";
+import { CARRY_ON_OPENING } from "./promptSignatures.ts";
 import * as TareLibrary from "./TareLibrary.ts";
 import * as TareMemory from "./TareMemory.ts";
 import { memoryAt, pythonHome, run, shopRepository } from "./testing.ts";
@@ -81,7 +82,7 @@ describe("tare's prompt-time injection", () => {
             "  You are tagging a single Claude Code capability for a local search index. pip install",
           ),
         ).toBeNull();
-        expect(yield* hook(`${Injection.CARRY_ON_OPENING}\n\npip install the rest\n`)).toBeNull();
+        expect(yield* hook(`${CARRY_ON_OPENING}\n\npip install the rest\n`)).toBeNull();
         // The log holds the one injection, and the pins what the matched entries rest on.
         yield* expectSameAsPython("injection");
       }),

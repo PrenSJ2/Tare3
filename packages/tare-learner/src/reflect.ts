@@ -36,7 +36,7 @@ import {
   tail,
   text,
 } from "./text.ts";
-import { isAssistant, isTyped, messageText, transcriptLines } from "./transcript.ts";
+import { isAssistant, messageText, transcriptLines, typedText } from "./transcript.ts";
 
 // A session still going would be read half-way and then again.
 const QUIET_MS = 30 * 60_000;
@@ -47,6 +47,8 @@ const ASSISTANT_CHARS = 700;
 const TYPED_CHARS = 1500;
 const REFLECT_TIMEOUT_SECONDS = 150;
 const SAME_CLAIM = 0.6;
+// Sessions in a row that get no answer before the model is taken to be out.
+const MODEL_OUT_AFTER = 2;
 
 export const reflectPrompt = (input: {
   readonly project: string;
@@ -97,8 +99,8 @@ export const readSession = (content: string, folderName: string): Session | null
     if (isAssistant(line)) {
       last = strip(messageText(line)) || last;
     } else if (line.type === "user") {
-      const said = messageText(line);
-      if (!isTyped(line, said)) continue;
+      const said = typedText(line);
+      if (!strip(said)) continue;
       if (!typed.length && TARE_PROMPT_SIGNATURES.some((own) => stripStart(said).startsWith(own))) {
         return null;
       }
@@ -354,6 +356,7 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
     nowMs: yield* Clock.currentTimeMillis,
     seen: isObject(before.seen) ? before.seen : {},
   });
+  const unanswered: QuietSession[] = [];
   for (const file of quiet) {
     const content = yield* fs.readFileString(file.file).pipe(Effect.option);
     const session = Option.isSome(content) ? readSession(content.value, file.folderName) : null;
@@ -387,11 +390,16 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
               }),
         ),
       );
-    // A model that broke is not asked again this pass, and the session waits for the next one.
+    // One session with no answer waits while the next is tried, so it cannot hold up the rest
+    // on every pass. A second in a row means the model is out: both wait for the next pass.
     if (Option.isNone(answer)) {
       noted.delete(file.stem);
-      break;
+      unanswered.push(file);
+      if (unanswered.length >= MODEL_OUT_AFTER) break;
+      continue;
     }
+    // The model answers, so the session before it is what failed: not read again at this size.
+    for (const earlier of unanswered.splice(0)) noted.set(earlier.stem, earlier.size);
     out.sessions += 1;
     const reply = parseReply(answer.value);
     yield* store.modify((state) => {

@@ -99,6 +99,16 @@ const io = (operation: string) => (cause: unknown) =>
     cause,
   });
 
+/** What an agent is told when it asks for a level above the dial's; null when it asks for less. */
+export const agentRaiseRefusal = (dial: TareAutonomyLevel, level: TareAutonomyLevel) =>
+  AUTONOMY_LEVELS.indexOf(level) <= AUTONOMY_LEVELS.indexOf(dial)
+    ? null
+    : new TareLibraryError({
+        operation: "setAutonomyDial",
+        reason: "invalid",
+        detail: `Autonomy is at ${dial}. An agent can lower it, and only the developer can raise it.`,
+      });
+
 const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claudeHome: string }) {
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const library = yield* TareLibrary.TareLibrary;
@@ -190,7 +200,14 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
 
   const read: TareAutonomy["Service"]["read"] = Effect.fn("TareAutonomy.read")(
     function* (threadId) {
-      return stateOf(yield* lookUp(threadId));
+      const found = yield* lookUp(threadId);
+      const state = stateOf(found);
+      // Turning the dial to normal means nothing will be sent, whatever is still being asked.
+      const deciding =
+        found.supervised &&
+        levelOf(found).level !== "normal" &&
+        (yield* carryOn.deciding(threadId));
+      return deciding ? { ...state, deciding } : state;
     },
   );
 
@@ -199,14 +216,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
     by: "developer" | "agent",
   ) {
     const found = yield* lookUp(input.threadId);
-    const lowers =
-      AUTONOMY_LEVELS.indexOf(input.level) <= AUTONOMY_LEVELS.indexOf(found.state.dial);
-    if (by === "agent" && !lowers) {
-      return yield* new TareLibraryError({
-        operation: "setAutonomyDial",
-        reason: "invalid",
-        detail: `Autonomy is at ${found.state.dial}. An agent can lower it, and only the developer can raise it.`,
-      });
+    if (by === "agent") {
+      const refusal = agentRaiseRefusal(found.state.dial, input.level);
+      if (refusal !== null) return yield* refusal;
     }
     yield* library.setAutonomyDial({
       level: input.level,
@@ -214,6 +226,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
       // that is the developer's to do, not an agent's.
       join: by === "agent" || found.claudeSession === null ? [] : [found.claudeSession],
       scope: found.thread.projectId,
+      // A level typed into the conversation itself wins over the dial: a conversation turned
+      // down from its own control, or by its agent, has not come down until that goes as well.
+      lower: found.sessions,
     });
     return yield* read(input.threadId);
   });

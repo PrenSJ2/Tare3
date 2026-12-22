@@ -61,8 +61,10 @@ function measurePrecision(rows: ReadonlyArray<EventRow>) {
 }
 
 /**
- * Use counts from tare's index (`tare.db`), opened read-only; null when it holds neither use
- * table. Memory search keeps its own tables in the same file, so the file alone says nothing.
+ * Use counts from tare's index (`tare.db`), opened read-only; null until use has been mined from
+ * the transcripts. Memory search and the capability graph create the file and its empty tables
+ * themselves, so neither says anything about use: an empty `usage` table is "not mined yet",
+ * the same evidence a sweep asks for before it shelves anything.
  */
 export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> | null {
   const db = new NodeSqlite.DatabaseSync(dbPath, { readOnly: true, allowExtension: false });
@@ -73,10 +75,9 @@ export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> | nu
         .all()
         .map((row) => String(row.name)),
     );
-    if (!tables.has("usage") && !tables.has("events")) return null;
-    const usage = tables.has("usage")
-      ? db.prepare("SELECT node_id, invocations, last_used FROM usage").all()
-      : [];
+    if (!tables.has("usage")) return null;
+    const usage = db.prepare("SELECT node_id, invocations, last_used FROM usage").all();
+    if (usage.length === 0) return null;
     const events = tables.has("events")
       ? (db
           .prepare(

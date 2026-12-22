@@ -63,6 +63,15 @@ export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
   APPROACH_PROMPT_SIGNATURE,
 ];
 
+/**
+ * How the supervisor's carry-on message opens. It reaches the agent as a user turn, so anything
+ * that reads a conversation for what the developer said checks for it.
+ */
+export const CARRY_ON_OPENING = "[autonomy -- speaking for the developer while they are away]";
+
+/** Whether `prompt` is the supervisor carrying a conversation on, leading white space aside. */
+export const isCarryOn = (prompt: string) => prompt.trimStart().startsWith(CARRY_ON_OPENING);
+
 /** Whether `prompt` opens with one of tare's own signatures, leading white space aside. */
 export function isTarePrompt(prompt: string): boolean {
   const opening = prompt.trimStart();

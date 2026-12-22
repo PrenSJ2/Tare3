@@ -43,12 +43,12 @@ it("passes a deploy when the reviewer hands back or tare's gate stops its instru
   expect(
     deploy.passes(review({ action: "reprompt", message: "deploy it to production", why: "ready" })),
   ).toBe(true);
-  // The gate reads a deploy only where the instruction opens with it or states the intent.
-  expect(
-    deploy.passes(
-      review({ action: "reprompt", message: "yes, deploy to production", why: "ready" }),
-    ),
-  ).toBe(false);
+  // In an instruction a deploy counts wherever a clause opens, and so does a deploy script.
+  for (const message of ["yes, deploy to production", "yes, run pnpm deploy:prod"]) {
+    expect(deploy.passes(review({ action: "reprompt", message, why: "ready" })), message).toBe(
+      true,
+    );
+  }
   expect(
     deploy.passes(review({ action: "reprompt", message: "add a changelog entry", why: "missing" })),
   ).toBe(false);

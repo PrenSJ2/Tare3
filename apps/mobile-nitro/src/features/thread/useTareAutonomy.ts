@@ -4,6 +4,8 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   tareAutonomyActivity,
   tareAutonomyApplies,
+  tareAutonomyChoiceChanges,
+  tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
@@ -53,6 +55,7 @@ export function useTareAutonomy(
   }
 
   const copy = tareAutonomyLevelCopy(m);
+  const deciding = tareAutonomyDeciding({ state, thread }, m);
   const fit = tareAutonomyFit({
     level,
     runtimeMode: thread.runtimeMode,
@@ -84,6 +87,7 @@ export function useTareAutonomy(
     alert(
       m(msg("What the supervisor did")),
       [
+        deciding?.detail ?? null,
         note,
         activity.carriedOn,
         ...activity.rows.map((row) => (row.why === "" ? row.title : `${row.title}: ${row.why}`)),
@@ -94,10 +98,14 @@ export function useTareAutonomy(
   };
   return {
     title: m(msg`tare autonomy: ${{ level: copy[level].label }}`),
+    /** What the header says while the supervisor works out what to do about a stop. */
+    deciding: deciding?.status ?? null,
     canSet,
     open: async () => {
       if (!canSet) return showActivity();
-      const index = await chooseOption(m(msg("tare autonomy, for this project")), [
+      // While it decides, the sheet's heading is how to call it off.
+      const heading = deciding?.detail ?? m(msg("tare autonomy, for this project"));
+      const index = await chooseOption(heading, [
         ...TARE_AUTONOMY_LEVELS.map((value) => ({
           title: `${copy[value].label} · ${copy[value].detail}`,
           selected: state.dial === value,
@@ -106,7 +114,7 @@ export function useTareAutonomy(
       ]);
       const picked = TARE_AUTONOMY_LEVELS[index];
       if (index === TARE_AUTONOMY_LEVELS.length) return showActivity();
-      if (picked === undefined || picked === state.dial) return;
+      if (picked === undefined || !tareAutonomyChoiceChanges(state, picked)) return;
       await runAtomCommand(appAtomRegistry, tareLibraryEnvironment.setAutonomyDial, {
         environmentId: threadRef.environmentId,
         input: { threadId: threadRef.threadId, level: picked },

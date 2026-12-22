@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   tareAutonomyActivity,
+  tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
@@ -81,6 +82,7 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
   const { state, level, canSet } = autonomy;
   const own = state.thread?.from === "own";
   const copy = tareAutonomyLevelCopy(m);
+  const deciding = tareAutonomyDeciding(autonomy, m);
   const fit =
     modes === null
       ? "fits"
@@ -96,13 +98,25 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
         render={<Button size="xs" variant={level === "normal" ? "ghost-muted" : "secondary"} />}
         className="shrink-0"
         aria-label={gt`tare autonomy: ${{ level: copy[level].label }}`}
+        {...(deciding === null ? {} : { "aria-description": deciding.status })}
         data-tare-autonomy={level}
+        data-tare-autonomy-deciding={deciding === null ? undefined : true}
       >
         <InfinityIcon aria-hidden className="size-3.5" />
         <span>{copy[level].label}</span>
+        {deciding === null ? null : (
+          <span className="text-muted-foreground" role="status">
+            {deciding.label}
+          </span>
+        )}
         <ChevronDownIcon aria-hidden className="size-3.5 opacity-70" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-80">
+        {deciding === null ? null : (
+          <p className="px-2 py-1.5 text-xs" data-tare-autonomy-deciding-detail>
+            {deciding.detail}
+          </p>
+        )}
         <DropdownMenuRadioGroup
           value={state.dial}
           onValueChange={(value) => {
@@ -113,7 +127,17 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
             <T>tare autonomy, for this project</T>
           </DropdownMenuLabel>
           {TARE_AUTONOMY_LEVELS.map((value) => (
-            <DropdownMenuRadioItem key={value} value={value} closeOnClick disabled={!canSet}>
+            <DropdownMenuRadioItem
+              key={value}
+              value={value}
+              closeOnClick
+              disabled={!canSet}
+              // Choosing the dial's own level changes no value, yet it brings down a conversation
+              // that set a higher level for itself.
+              onClick={() => {
+                if (value === state.dial) autonomy.setLevel(value);
+              }}
+            >
               <span className="flex flex-col">
                 <span>{copy[value].label}</span>
                 <span className="text-muted-foreground text-xs">{copy[value].detail}</span>

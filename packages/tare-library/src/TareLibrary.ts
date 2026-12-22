@@ -192,6 +192,8 @@ export class TareLibrary extends Context.Service<
       readonly level: TareAutonomyLevel;
       readonly join: ReadonlyArray<string>;
       readonly scope: string | null;
+      /** Sessions whose own level is dropped when it is above `level`, so they follow the dial. */
+      readonly lower?: ReadonlyArray<string>;
     }) => Effect.Effect<void, TareLibraryError>;
   }
 >()("@t3tools/tare-library/TareLibrary") {}
@@ -719,7 +721,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
 
     for (const dir of (yield* skillDirs(path.join(home, "skills"))).toSorted()) {
       const file = path.join(home, "skills", dir, "SKILL.md");
-      if (yield* fs.exists(file)) {
+      // A plain file beside the skill folders has no `SKILL.md` under it; it is not a skill.
+      if (yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))) {
         yield* add({
           file,
           fallbackName: dir,
@@ -951,10 +954,15 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     readonly level: TareAutonomyLevel;
     readonly join: ReadonlyArray<string>;
     readonly scope: string | null;
+    readonly lower?: ReadonlyArray<string>;
   }) {
     const nowSeconds = (yield* Clock.currentTimeMillis) / 1000;
     yield* fs.makeDirectory(path.dirname(autonomyPath), { recursive: true });
-    const next = Autonomy.withDialLevel(yield* readAutonomyState, { ...input, nowSeconds });
+    const next = Autonomy.withOwnLevelsLowered(
+      Autonomy.withDialLevel(yield* readAutonomyState, { ...input, nowSeconds }),
+      input.lower ?? [],
+      input.level,
+    );
     const scratch = `${autonomyPath}.tare3.tmp`;
     yield* fs.writeFileString(scratch, Autonomy.renderAutonomyState(next));
     yield* fs.rename(scratch, autonomyPath);

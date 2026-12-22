@@ -280,8 +280,14 @@ describe("TareLibrary skills", () => {
         const db = new NodeSqlite.DatabaseSync(path.join(home, "tare.db"));
         db.exec(
           "CREATE TABLE usage (node_id TEXT PRIMARY KEY, invocations INTEGER, sessions INTEGER, last_used TEXT);" +
-            "CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, node_id TEXT, payload TEXT);" +
-            "INSERT INTO usage VALUES ('skill:kit@market:review', 7, 3, '2026-12-19T14:41:14Z');",
+            "CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, node_id TEXT, payload TEXT);",
+        );
+        // The capability store makes both tables empty: use is unknown until a pass mines it.
+        expect((yield* (yield* TareLibrary.make({ claudeHome: home })).listSkills).indexed).toBe(
+          false,
+        );
+        db.exec(
+          "INSERT INTO usage VALUES ('skill:kit@market:review', 7, 3, '2026-12-19T14:41:14Z');",
         );
         const insert = db.prepare(
           "INSERT INTO events (ts, kind, node_id, payload) VALUES (?, ?, ?, ?)",

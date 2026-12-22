@@ -43,7 +43,8 @@ export const layer = McpToolAccess.toLayer(TareAutonomyToolkit, {
       Effect.gen(function* () {
         const autonomy = yield* TareAutonomy.TareAutonomy;
         const state = yield* autonomy.lower({ threadId: yield* callerThread, level });
-        return { level: state.dial };
+        // What this thread is carried on at now, which is not the dial when it has its own level.
+        return { level: state.thread?.level ?? state.dial };
       }).pipe(Effect.catchTags({ TareLibraryError: (error) => Effect.fail(refused(error)) })),
     { linkedCallers: { refused: "change tare's autonomy" } },
   ),

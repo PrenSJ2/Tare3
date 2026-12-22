@@ -447,7 +447,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
 
   const lint = cache.load.pipe(
     Effect.flatMap(memlint.collect),
-    Effect.map(Memlint.lint),
+    Effect.flatMap(Memlint.lint),
     Effect.withSpan("TareMemory.lint"),
   );
 

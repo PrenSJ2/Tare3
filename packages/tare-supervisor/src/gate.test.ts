@@ -1,7 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { golden } from "../test/golden.ts";
-import { FILLER, INTENT, PRODUCTION_COMMANDS, PRODUCTION_VERBS, productionHit } from "./gate.ts";
+import {
+  FILLER,
+  instructionProductionHit,
+  INTENT,
+  PRODUCTION_COMMANDS,
+  PRODUCTION_VERBS,
+  productionHit,
+} from "./gate.ts";
 
 describe("the production gate", () => {
   it("is the Python's tables", () => {
@@ -22,5 +29,26 @@ describe("the production gate", () => {
     for (const { text, hit } of golden.gate) {
       expect(productionHit(text), text).toEqual(hit && { phrase: hit[0], why: hit[1] });
     }
+  });
+
+  it("reads an instruction as about to be done, which the Python's gate lets through", () => {
+    const refused = [
+      "yes, deploy to production",
+      "yes, run pnpm deploy:prod",
+      "looks good. go ahead and release it",
+      "tests pass, so merge into main",
+      "sure, publish the package",
+    ];
+    const sent = [
+      "continue -- the failing import test is left",
+      "fix the deploy script's test",
+      "write the release notes",
+      "add a test for the migration runner",
+    ];
+    for (const text of refused) {
+      expect(productionHit(text), text).toBeNull();
+      expect(instructionProductionHit(text), text).not.toBeNull();
+    }
+    for (const text of sent) expect(instructionProductionHit(text), text).toBeNull();
   });
 });

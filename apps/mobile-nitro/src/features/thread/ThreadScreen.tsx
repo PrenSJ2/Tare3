@@ -460,7 +460,11 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const thread = useAtomValue(environmentThreadDetails.quietThreadAtom(threadRef));
   const syncingMessages = useSyncingMessages(threadRef, thread !== null);
   const shell = useAtomValue(environmentThreadShells.quietThreadShellAtom(threadRef));
-  const titleMenu = useThreadTitleMenu(environmentId, inspectorPreview ? null : shell);
+  const threadTitleMenu = useThreadTitleMenu(environmentId, inspectorPreview ? null : shell);
+  const titleMenu = threadTitleMenu && {
+    items: threadTitleMenu.items,
+    onSelect: threadTitleMenu.onSelect,
+  };
   const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -1177,8 +1181,10 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
 
   const title = shell?.title ?? params.title;
   // A running git action shows here, like apps/mobile's progress toast.
+  // The conversation looks idle while tare's supervisor decides, so the header says it is not.
   const subtitle =
     gitMenu.busy ??
+    threadTitleMenu?.deciding ??
     (syncingMessages
       ? m(msg("Syncing messages…"))
       : environmentLabel !== undefined

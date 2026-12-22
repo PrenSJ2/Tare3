@@ -51,6 +51,7 @@ export function useThreadTitleMenu(
   const snooze = { id: "snooze", title: m(msg("Snooze until")) };
   const items = menu.snooze ? [pin, snooze, primary] : [pin, primary];
   return {
+    deciding: autonomy?.deciding ?? null,
     items: [
       ...items.map(({ id, title }) => ({ id, title, group: "thread", on: false })),
       ...(autonomy ? [{ id: TARE_AUTONOMY, title: autonomy.title, group: "tare", on: false }] : []),

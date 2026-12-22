@@ -126,6 +126,29 @@ export function withDialLevel(
   };
 }
 
+/**
+ * Drops the own level (`/autonomy` typed in it) of each of `sessions` where it is above `level`,
+ * as `autonomy.clear` does: it wins over the dial, so the session would carry on as far as before.
+ * Set to `level` instead it would be pinned there, out of the dial's reach. Never raises one.
+ */
+export function withOwnLevelsLowered(
+  state: AutonomyState,
+  sessions: ReadonlyArray<string>,
+  level: TareAutonomyLevel,
+): AutonomyState {
+  const levels = record(state.levels);
+  const lowered = sessions.filter((sessionId) => {
+    const own = levels[sessionId];
+    return isLevel(own) && AUTONOMY_LEVELS.indexOf(own) > AUTONOMY_LEVELS.indexOf(level);
+  });
+  return lowered.length === 0
+    ? state
+    : {
+        ...state,
+        levels: Object.fromEntries(Object.entries(levels).filter(([id]) => !lowered.includes(id))),
+      };
+}
+
 /** `autonomy._write_state` writes `json.dumps(state, indent=1)`. */
 export const renderAutonomyState = (state: AutonomyState) => JSON.stringify(state, null, 1);
 

@@ -74,9 +74,7 @@ export function ThreadHeader(props: {
   const menu = thread && threadTitleActions(thread, now);
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
-  const autonomyItem = useTareAutonomyMenuItem(
-    thread ? { environmentId, threadId: thread.id } : null,
-  );
+  const autonomy = useTareAutonomyMenuItem(thread ? { environmentId, threadId: thread.id } : null);
   const titleMenu: AppBarMenuItem[] = [];
   if (thread && menu && serverConfig) {
     const pin = menu.pin;
@@ -127,7 +125,7 @@ export function ThreadHeader(props: {
           : { title: gt({ context: "verb, thread action" })`Settle`, icon: "checkmark" };
     titleMenu.push({ id, ...action, onPress: () => void triage[id](thread) });
   }
-  if (autonomyItem) titleMenu.push(autonomyItem);
+  if (autonomy) titleMenu.push(autonomy.item);
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
@@ -172,8 +170,9 @@ export function ThreadHeader(props: {
     <AppBar
       title={props.title}
       titleMenu={{ items: titleMenu, paneWidth: panes.contentPaneWidth }}
-      subtitle={props.subtitle}
-      subtitleAccent={props.subtitleAccent}
+      // The conversation looks idle while the supervisor decides, so the header says it is not.
+      subtitle={autonomy?.deciding ?? props.subtitle}
+      subtitleAccent={autonomy?.deciding ? false : props.subtitleAccent}
       onBackToList={goBack}
       backInSplitView={
         props.onReturnToThread

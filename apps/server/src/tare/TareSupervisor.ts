@@ -197,6 +197,9 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     );
   // A run's completion is reported again when its checkpoint is captured.
   const answered = new Map<ThreadId, RunId>();
+  // That report can arrive after a restart, when `answered` no longer holds the run: a stop from
+  // before this supervisor started was answered, or left alone, by the one before it.
+  const startedAtMs = yield* Clock.currentTimeMillis;
 
   /** One git command's output, stripped; empty when it fails, as the reviewer is shown it. */
   const git = Effect.fn("TareSupervisor.git")(
@@ -369,8 +372,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     return now.supervised && now.level === level;
   });
 
-  const stopped = Effect.fn("TareSupervisor.stopped")(function* (threadId: ThreadId, runId: RunId) {
-    if (answered.get(threadId) === runId) return;
+  const answer = Effect.fn("TareSupervisor.answer")(function* (threadId: ThreadId, runId: RunId) {
     const thread = yield* threads.thread(threadId);
     if (thread === null || thread.cwd === null || !supervises(thread, runId)) return;
     const { level, supervised, sessionId } = yield* options.autonomy(threadId);
@@ -408,12 +410,25 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     });
   });
 
+  const stopped = Effect.fn("TareSupervisor.stopped")(
+    function* (threadId: ThreadId, runId: RunId) {
+      // Set before the first read, so a client that asks as soon as it sees the stop is told.
+      yield* carryOn.setDeciding(threadId, true);
+      return yield* answer(threadId, runId);
+    },
+    (effect, threadId) => effect.pipe(Effect.ensuring(carryOn.setDeciding(threadId, false))),
+  );
+
   const handle: TareSupervisor["handle"] = Effect.fn("TareSupervisor.handle")(
     function* (event) {
       if (event.type !== "run.updated") return;
       const run: OrchestrationV2Run = event.payload;
       switch (run.status) {
         case "completed":
+          if (answered.get(event.threadId) === run.id) return;
+          if (run.completedAt !== null && DateTime.toEpochMillis(run.completedAt) < startedAtMs) {
+            return;
+          }
           return yield* stopped(event.threadId, run.id);
         case "interrupted":
         case "cancelled":
