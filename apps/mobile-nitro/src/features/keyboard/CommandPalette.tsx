@@ -63,6 +63,7 @@ import {
   canToggleActiveSidebar,
   openAppLink,
   openNewChatWithDraft,
+  openSettingsPage,
   openTabDetail,
 } from "../../navigation/rootNavigation.ts";
 import { environmentPresentations } from "../../state/environments.ts";
@@ -477,14 +478,14 @@ function OpenCommandPaletteContent() {
         kind: "action",
         title: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
         searchTerms: ["waiting", "questions", "approvals", "decide", "inbox"],
-        run: () => openTabDetail("SettingsTab", "NeedsYou"),
+        run: () => openSettingsPage("NeedsYou"),
       },
       {
         key: "library",
         kind: "action",
         title: m(msg({ context: "command, opens tare's memory and skills" })`Library`),
         searchTerms: ["memory", "skills", "tare", "preferences", "findings", "agents"],
-        run: () => openTabDetail("SettingsTab", "Library"),
+        run: () => openSettingsPage("Library"),
       },
       {
         key: "archive",

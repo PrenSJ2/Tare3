@@ -240,6 +240,12 @@ export function openNewChatWithDraft(): void {
   showDetailInTab(targetTab, { name: "NewChat" }, [], (route) => route.name === "NewChat");
 }
 
+/** Selects tare's Library or Needs you in Settings, as their rows there do. */
+export function openSettingsPage(name: "Library" | "NeedsYou"): void {
+  if (container === null || !container.isReady()) return;
+  showDetailInTab("SettingsTab", { name }, [], (route) => route.name === name);
+}
+
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
@@ -444,16 +450,39 @@ export function openAppLink(link: AppLink): void {
       return;
     }
     case "library-memory":
-      openTabDetail("SettingsTab", "LibraryMemory", {
-        environmentId: EnvironmentId.make(link.environmentId),
-        item: link.item,
-      });
+      showDetailInTab(
+        "SettingsTab",
+        { name: "Library" },
+        [
+          {
+            name: "LibraryMemory",
+            params: { environmentId: EnvironmentId.make(link.environmentId), item: link.item },
+          },
+        ],
+        (route) =>
+          route.name === "LibraryMemory" &&
+          routeParams(route).environmentId === link.environmentId &&
+          routeParams(route).item === link.item,
+      );
       return;
     case "library-skill":
-      openTabDetail("SettingsTab", "LibrarySkill", {
-        environmentId: EnvironmentId.make(link.environmentId),
-        skillId: link.skillId,
-      });
+      showDetailInTab(
+        "SettingsTab",
+        { name: "Library" },
+        [
+          {
+            name: "LibrarySkill",
+            params: {
+              environmentId: EnvironmentId.make(link.environmentId),
+              skillId: link.skillId,
+            },
+          },
+        ],
+        (route) =>
+          route.name === "LibrarySkill" &&
+          routeParams(route).environmentId === link.environmentId &&
+          routeParams(route).skillId === link.skillId,
+      );
       return;
     case "new-chat":
       beginNewChat();
