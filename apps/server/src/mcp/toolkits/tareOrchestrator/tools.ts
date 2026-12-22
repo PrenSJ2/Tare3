@@ -8,8 +8,8 @@ import * as TareOrchestrator from "../../../tare/TareOrchestrator.ts";
 import * as TareRouter from "../../../tare/TareRouter.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
-export const ROUTE_PROMPT_MAX = 8000;
-export const NOTE_MAX = 2000;
+const ROUTE_PROMPT_MAX = 8000;
+const NOTE_MAX = 2000;
 
 const shared = {
   failure: OrchestratorMcpFailure,
