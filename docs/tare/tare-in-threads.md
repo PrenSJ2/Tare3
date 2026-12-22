@@ -1,51 +1,46 @@
 # tare in Tare3 conversations
 
-This page explains how tare, the Python tools in `~/.local/bin/tare` and the `swarm` hooks, works inside a
-Tare3 Claude conversation. It covers what reaches a conversation unchanged, what Tare3 adds, and what
-is still missing.
+tare began as Python tools installed beside Claude Code: the `tare` command, the `swarm` hooks in
+`~/.claude/settings.json`, and an MCP server for its orchestrator. Tare3 now does tare's jobs itself,
+in `apps/server/src/tare` and the `packages/tare-*` packages, on every provider that can take them.
+It reads and writes the same files in the same home (`TARE_HOME`, else `~/.claude`), so a Python
+install beside it keeps working, and the two never do one job twice.
 
-## What reaches a Tare3 conversation unchanged
+This page says who does each job, what a conversation gets on which provider, and where Tare3
+differs from the Python on purpose.
 
-The Claude adapter (`apps/server/src/orchestration-v2/Adapters/ClaudeAdapter.ts`) runs each
-conversation through the Claude Agent SDK. It leaves `settingSources` unset, so the SDK loads the
-user, project and local settings, just as the `claude` CLI does. The SDK also runs under the
-developer's own home, so everything tare installs in `~/.claude` applies:
+## Who does each job
 
-| tare behaviour                                                             | Reaches a Tare3 conversation? | Why                                                                                                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionStart` hooks (`tare hookline`, `swarm-autonomy`)                   | Yes                           | User hooks in `~/.claude/settings.json` load. The hookline's stdout becomes `additionalContext`, so the attention line (`tare memory: N memory proposal(s) …`) and the shelved-capabilities line reach the model. Without the hook, Tare3 sends the attention line itself ("Memory in a turn"). |
-| Memory injection per prompt (`tare prompt-hook`, `UserPromptSubmit`)       | No: Tare3 does it             | The hook loads and does nothing, because Tare3 sets `SWARM_SUPERVISOR=1` on its Claude processes. Tare3 sends the block itself ("Memory in a turn").                                                                                                                                            |
-| `CLAUDE.md`, the auto-memory `MEMORY.md`, and skills in `~/.claude/skills` | Yes                           | The `claude_code` system prompt preset is kept, and Tare3 only appends to it.                                                                                                                                                                                                                   |
-| Guard hook (`tare guard-hook`, `PreToolUse`)                               | Yes                           | User hook. Without it, Tare3's own guard refuses the same calls ("Memory in a turn").                                                                                                                                                                                                           |
-| Autonomy `Stop` / `PreToolUse` / `UserPromptSubmit` hooks                  | No: Tare3 does it             | The hooks load, and `Stop` and `PreToolUse` do nothing under `SWARM_SUPERVISOR=1`; Tare3's supervisor answers the stop instead ("Who carries a conversation on"). `SessionStart` still joins the session to the dial.                                                                           |
-| Transcript the learner reads                                               | Yes                           | The SDK writes `~/.claude/projects/<cwd slug>/<session id>.jsonl`. Tare3 sets the session id itself (`sessionId: nativeThreadId`), and the conversation's provider thread stores it as `nativeThreadRef.nativeId`. That is the same file tare's learner and `tare` session tools read.          |
-| `statusLine`                                                               | No (not applicable)           | Tare3 has no terminal status line. The UI control below shows the level instead.                                                                                                                                                                                                                |
+| Job                                               | In Tare3                                                             | The Python, if it is installed                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Saved knowledge ahead of a prompt                 | `memoryContext` ("Memory in a turn")                                 | `tare prompt-hook` loads and does nothing: Tare3's Claude processes carry `SWARM_SUPERVISOR=1`.        |
+| The attention line, the shelved-capabilities line | `attentionNotice`, `capabilityNotice`                                | `tare hookline` still runs on Claude while it is registered, and Tare3 stands down there.              |
+| Refusing writes to memory                         | `memoryGuard`                                                        | `tare guard-hook`, the same way.                                                                       |
+| Carrying a stopped conversation on                | `TareSupervisor` ("Who carries a conversation on")                   | The autonomy `Stop` and `PreToolUse` hooks do nothing under `SWARM_SUPERVISOR=1`.                      |
+| Learning from finished conversations              | `TareLearner` ("Learning from conversations")                        | Tare3 stands down while the Python timer is installed.                                                 |
+| The orchestrator: role, brief, notes, routing     | `TareThreads`, `orchestratorBrief`, `TareOrchestrator`, `TareRouter` | Nothing of it is started. `tare mcp` and `swarm route` read and write the same files when run by hand. |
 
-There are four exceptions:
+A Claude conversation still loads what any Claude Code session loads from the home, because the
+Claude adapter leaves `settingSources` unset: `CLAUDE.md`, the auto-memory `MEMORY.md`, skills, and
+the hooks in `settings.json`. It also writes the transcript the learner reads,
+`<home>/projects/<cwd slug>/<session id>.jsonl`, under a session id Tare3 chooses and stores as the
+provider thread's `nativeThreadRef.nativeId`. Other providers load none of that; what they get is
+what Tare3 sends.
+
+Four things follow from Claude loading the home:
 
 - **A custom Claude home turns the Python hooks off.** If the Claude provider is configured with a
-  home path (or `CLAUDE_CONFIG_DIR`), the SDK reads that home's `settings.json` instead of the
-  developer's, so none of tare's hooks run. The memory block and the supervisor are Tare3's, so
-  they reach such a conversation all the same. The attention line and the memory guard do not when
-  tare's hooks are installed in the default home: Tare3 cannot tell that this conversation runs
-  none of them and stands down for it (see "Who does the job").
-- **Tool approvals are T3's.** Hooks that return `ask` or `deny` (the guard hook) are honoured by
-  the SDK. Tools the hooks allow still go through T3's runtime mode (see the mapping below).
-- **Reopened processes.** When T3 starts a fresh Claude process for an existing conversation, it
-  resumes the same session id, so the transcript and the panel membership carry over. If the SDK
-  forks to a new session id, the new id is not joined to the dial until the next `SessionStart`
-  (which joins it, because `TARE_PANEL_SESSION` is set again).
-- **Plan mode.** The `Stop` hook still fires, but in plan mode the model can only plan, so carrying
-  on only adds to the plan.
-
-These rows were checked against the code paths above. The env, scope and session-id plumbing is
-covered by `apps/server/src/tare/TareThreads.test.ts`. The autonomy state round trip was run against
-the real Python hook in a scratch `SWARM_HOME`, in both directions and against both halves of the
-scoped dial. A state written by TypeScript for two projects read back as `high` for one and `normal`
-for the other under the scoped Python, and as `high` for both under the installed Python that has no
-scoping — the fallback described below. `swarm.autonomy_hook SessionStart` with `TARE_PANEL_SESSION`
-and `TARE_PANEL_SCOPE` set joined the session to the dial under its project, and TypeScript read
-that level back. A session the unscoped hook joined reads as the dial's, not a project's.
+  home path (or `CLAUDE_CONFIG_DIR`), the SDK reads that home's `settings.json`, so none of tare's
+  hooks run. The memory block and the supervisor are Tare3's and reach such a conversation all the
+  same. The attention line and the memory guard do not while tare's hooks are installed in the
+  default home: Tare3 cannot tell that this conversation runs none of them, and stands down for it
+  (see "Who does the job").
+- **Tool approvals are T3's.** The SDK honours a hook that returns `ask` or `deny`. Tools the hooks
+  allow still go through T3's runtime mode (see the mapping below).
+- **Reopened processes.** A fresh Claude process for an existing conversation resumes the same
+  session id, so the transcript and the panel membership carry over. If the SDK forks to a new
+  session id, the new id joins the dial at its next `SessionStart`.
+- **Plan mode.** A conversation in plan mode can only plan, so carrying it on only adds to the plan.
 
 ## Memory in a turn
 
@@ -215,42 +210,68 @@ interaction→`plan`.
 
 ## The orchestrator conversation
 
-A project's orchestrator is the thread tagged `orchestrator` (`TARE_ORCHESTRATOR_THREAD_TAG`). When
-its Claude process starts, `apps/server/src/tare/TareThreads.ts` adds three things:
+A project's orchestrator is the thread tagged `orchestrator` (`TARE_ORCHESTRATOR_THREAD_TAG`): its
+general conversation, tied to no ticket. It plans and dispatches, and every piece of work runs in
+its own conversation. Nothing of the Python is started for it. What it is told comes in two parts,
+split by how often each changes:
 
-- **The station brief**, appended to the system prompt. It is built by `buildOrchestratorBrief` in
-  `packages/tare-library/src/orchestratorBrief.ts`, a port of `orchestrator.brief()`. It contains:
-  - the project role (`stations.PROJECT_ROLE`)
-  - the open local tickets (`.tare/tickets`, newest first)
-  - tare's `ready` cache for the project
-  - the project's memory entries
-  - the memory attention counts
-  - the standing notes from `~/.claude/tare/orchestrator/notes.log`, keeping the newest 20 tagged
-    with the project or `all`
-- **`TARE_STATION=project`** in its environment, as tare's stations get.
-- **tare's MCP tools** (`tare mcp`, as the MCP server `tare`), only when `~/.local/bin/tare` exists and
-  only for orchestrator threads. They are merged into the adapter's MCP config alongside T3's own
-  servers. Other conversations get only the environment.
+- **The role** (`projectRole` in `packages/tare-library/src/orchestratorBrief.ts`) is fixed for the
+  life of a process, so `TareThreads.forQuery` appends it to the system prompt, with
+  `TARE_STATION=project` in the environment as tare's stations get. It names only Tare3's tools:
+  `list_issues`, `create_issue` and `link_issue` for tickets, `t3_thread_launch`, `t3_thread_read`
+  and `t3_thread_send` for the conversations that do the work, and the two below.
+- **The brief** (`buildOrchestratorBrief`, sent by the `orchestratorBrief` contributor as the
+  app-context entry `tare_brief`) is what stands now: open local tickets, the ready queue, memory
+  proposals waiting, and the newest standing notes. It is read again at every message and sent
+  again when it changed, so a ticket filed an hour into a conversation is in the next message's
+  brief. It carries no clock time: a brief that differed every turn would be resent every turn.
 
-The brief does not include the following:
+**Only Claude gets the role.** The system prompt is the Claude adapter's to append to. On any
+provider that reads app context (the table under "Memory in a turn") an orchestrator thread gets
+the brief without the role, and on the rest neither. `TARE3_PYTHON_HOOKS=1` switches the brief off
+with everything else.
 
-- **Live sessions.** The Python reads these from tare's HTTP API. T3's own `t3_thread_list` tool
-  covers Tare3's conversations, and tare's `status` tool covers the rest.
-- **Tickets from non-local trackers.** The brief points the model to `list_issues` instead.
-- **A worktree project's real name.** The project name is the basename of the thread's working
-  directory. A worktree path therefore gets the worktree's folder name, which may not match tare's
-  project tag for notes and `ready`.
+**Notes.** `tare_note` appends one line to `<home>/tare/orchestrator/notes.log` in the Python's
+format (`TareOrchestrator.note`), tagged with the project's folder name, or `all` for every
+orchestrator. The brief shows a project its own notes and those for `all`, never another project's.
+A tag is the folder name with spaces and brackets turned to hyphens, and the reader compares the
+name the same way. The Python's reader compares the raw name, so under the Python a project with a
+space in its name never saw its own notes. The Python locks the file to append; Tare3 appends in
+one write, which lands whole beside it.
 
-tare's `start` tool is withheld (`disallowedTools`). It caps a new session's autonomy at the level
-of tare's router (`orchestrator._cap` reads the router's `session.json`), and at `high` when no router
-has run, so it would let an orchestrator start a tare session above the developer's dial. Tare3's
-orchestrator starts work with T3's own thread tools instead. The brief carries the router's rules for
-`send`: never answer another session's permission prompt, and say what will be sent and wait for a
-yes before deciding on the developer's behalf.
+**The ready queue.** `<home>/tare/orchestrator/ready.json` lists open, unassigned issues labelled
+`ready-for-agent`. A scheduler source (`TareOrchestrator.refreshReadyQueue`) reads it again when it is
+more than ten minutes old and some project has an unsettled orchestrator thread, through Tare3's
+issue service, so it covers every tracker a project is bound to and not only GitHub. Each item has
+the tracker's `key` as it is written for people; `number` is null where keys are not numbers. A
+tracker that cannot be read is asked again ten minutes later, not sooner.
 
-tare's other MCP tools are not pre-approved. T3's runtime mode governs them like any other tool. The brief
-is built when the process opens, so a long-running orchestrator sees it refreshed only when T3 starts
-a new process.
+**Routing.** `tare_route` answers where a piece of work belongs and how it is best done
+(`TareRouter`, rules in `packages/tare-router`). It starts nothing: the orchestrator acts on the
+answer with `t3_thread_launch` or `t3_thread_send`. A rule decides when it can (a named target, a
+leading `@name`, one distinctive project named, "start a new project"); otherwise tare's model is
+asked once, and no answer or an unreadable one is `ambiguous` with the candidates, never a guess.
+Each decision is a `routed` line in `<home>/swarm/routes.jsonl`, in the Python's bytes, so
+`swarm routes` reads both.
+
+What differs from the Python router:
+
+- **The projects are Tare3's**, not every folder Claude Code was ever run in. A target given as a
+  path that is in no Tare3 project is turned away, where the Python would start there.
+- **New projects are proposed** under `TARE_PROJECTS_ROOT` when it is set, else under Tare3's own
+  folder for named projects. Only with `TARE_PROJECTS_ROOT` set is work for no one project sent to
+  that folder; otherwise it is `none`.
+- **Session titles stand in for the Python's transcript reading** when the model is told what each
+  project has been used for.
+
+Two things the Python orchestrator did have no counterpart yet. An agenda item cannot be marked done
+from inside a conversation: the approach lines ask the agent to say so in its closing message, and
+the item stays as given. And the `ralph` approach's done-check is run by the agent itself, not by
+the supervisor at each stop.
+
+A project's name, for notes and the ready queue, is its main repository's folder name, so an
+orchestrator working in a worktree reads its project's. The role in the system prompt names the
+folder the process opened in.
 
 ## Needs you: tare memory counts
 

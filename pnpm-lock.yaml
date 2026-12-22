@@ -1647,6 +1647,9 @@ importers:
       '@t3tools/tare-learner':
         specifier: workspace:*
         version: link:../packages/tare-learner
+      '@t3tools/tare-library':
+        specifier: workspace:*
+        version: link:../packages/tare-library
       '@t3tools/tare-router':
         specifier: workspace:*
         version: link:../packages/tare-router

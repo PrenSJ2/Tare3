@@ -13,6 +13,7 @@ import {
   type BriefTicket,
 } from "@t3tools/tare-library/orchestratorBrief";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
+import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -28,9 +29,11 @@ export const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const library = yield* TareLibrary.TareLibrary;
   const store = yield* TareLibrary.TareLibraryStore;
+  const memory = yield* TareMemory.TareMemory;
   const stationDir = path.join(store.tareDir, "orchestrator");
   const notesPath = path.join(stationDir, "notes.log");
   const folders = new Map<string, string>();
+  const names = new Map<string, string>();
 
   const readText = (file: string) =>
     fs.readFileString(file).pipe(Effect.option, Effect.map(Option.getOrNull));
@@ -56,7 +59,10 @@ export const make = Effect.gen(function* () {
   });
 
   const brief = Effect.fn("orchestratorBrief.brief")(function* (cwd: string) {
-    const project = path.basename(cwd);
+    // The main repository's folder name, so a worktree reads its project's notes and queue.
+    const project = names.get(cwd) ?? (yield* memory.projectName(cwd));
+    if (names.size >= FOLDERS_KEPT) names.clear();
+    names.set(cwd, project);
     return buildOrchestratorBrief({
       project,
       tickets: yield* localTickets(cwd),
