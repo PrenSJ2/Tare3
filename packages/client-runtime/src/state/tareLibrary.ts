@@ -656,7 +656,8 @@ export function tareAutonomyActivity(
   const title: Record<TareAutonomyDecisionEvent, string> = {
     reprompt: m(msg({ context: "autonomy decision" })`Carried on`),
     handback: m(msg({ context: "autonomy decision" })`Handed back to you`),
-    waiting: m(msg({ context: "autonomy decision" })`Waiting for you`),
+    // Not on the developer: on a build or a task of its own that wakes it when it ends.
+    waiting: m(msg({ context: "autonomy decision" })`Let it wait`),
     stop: m(msg({ context: "autonomy decision" })`Left it stopped`),
   };
   const { carriedOn: count, limit } = decisions;

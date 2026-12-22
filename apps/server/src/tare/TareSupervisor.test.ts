@@ -6,6 +6,7 @@ import {
   ProjectId,
   ProviderInstanceId,
   RunId,
+  RuntimeRequestId,
   TextGenerationError,
   ThreadId,
   TurnItemId,
@@ -67,6 +68,8 @@ const setup = Effect.fn("test.setup")(function* (options: {
   readonly level: TareAutonomyLevel;
   /** The model's replies in order; null is a call that fails. */
   readonly replies: ReadonlyArray<object | null>;
+  /** What happens while the model is asked. */
+  readonly whileAsked?: (turnDial: (next: TareAutonomyLevel) => void) => void;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -108,6 +111,9 @@ const setup = Effect.fn("test.setup")(function* (options: {
             TextGeneration.TextGeneration,
             TextGenerationOperations.fromRunner("Test", (request) => {
               prompts.push(request.prompt);
+              options.whileAsked?.((next) => {
+                level = next;
+              });
               const reply = replies.shift() ?? null;
               return reply === null
                 ? Effect.fail(
@@ -441,6 +447,23 @@ describe("TareSupervisor", () => {
     ),
   );
 
+  it.effect.each(["normal", "high"] as const)(
+    "sends nothing when the dial is turned to %s while the reviewer is asked",
+    (turned) =>
+      provided(
+        Effect.gen(function* () {
+          const { stop, sent, continues } = yield* setup({
+            level: "medium",
+            replies: [{ action: "reprompt", message: "continue", why: "more is left" }],
+            whileAsked: (turnDial) => turnDial(turned),
+          });
+          yield* stop(1, { by: "user", says: "Half done." });
+          expect(sent).toEqual([]);
+          expect(yield* continues).toBe(0);
+        }),
+      ),
+  );
+
   it.effect("leaves alone a stop that is not the supervisor's to answer", () =>
     provided(
       Effect.gen(function* () {
@@ -469,11 +492,20 @@ describe("TareSupervisor", () => {
         yield* stop(2, ending);
         change({ tags: [], runningSubagentCount: 1 });
         yield* stop(3, ending);
-        change({ runningSubagentCount: 0 });
+        change({
+          runningSubagentCount: 0,
+          pendingRuntimeRequest: {
+            id: RuntimeRequestId.make("approval-1"),
+            kind: "command",
+            createdAt: at,
+          },
+        });
+        yield* stop(4, ending);
+        change({ pendingRuntimeRequest: null });
         // A run that failed, on a usage limit or anything else, is not a stop to carry on from.
-        yield* stop(4, { ...ending, status: "failed" });
+        yield* stop(5, { ...ending, status: "failed" });
         turnDial("normal");
-        yield* stop(5, ending);
+        yield* stop(6, ending);
 
         expect(prompts).toEqual([]);
         expect(sent).toEqual([]);

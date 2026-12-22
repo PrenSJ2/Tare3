@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   tareAutonomyActivity,
@@ -8,7 +8,7 @@ import {
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { ScopedThreadRef, TareAutonomyDecisions, TareAutonomyState } from "@t3tools/contracts";
+import type { ScopedThreadRef, TareAutonomyState } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
 
@@ -19,7 +19,6 @@ import { tareLibraryEnvironment } from "../../state/tareLibrary.ts";
 import { alert, chooseOption } from "../../ui/uikit.ts";
 
 const NO_STATE = Atom.make(AsyncResult.initial<TareAutonomyState>());
-const NO_DECISIONS = Atom.make(AsyncResult.initial<TareAutonomyDecisions>());
 
 /**
  * tare's autonomy for a conversation, for the title menu and the command palette: the level it is
@@ -41,15 +40,6 @@ export function useTareAutonomy(
   );
   const state = AsyncResult.getOrElse(result, () => null);
   const level = state === null ? "normal" : (state.thread?.level ?? state.dial);
-  // Only a conversation that is being carried on has decisions worth a request on every open.
-  const decisions = useAtomValue(
-    threadRef === null || level === "normal"
-      ? NO_DECISIONS
-      : tareLibraryEnvironment.autonomyDecisions({
-          environmentId: threadRef.environmentId,
-          input: { threadId: threadRef.threadId },
-        }),
-  );
   const canSet = useAtomValue(
     tareLibraryEnvironment.setAutonomyDial.permissionAtom(threadRef?.environmentId ?? null),
   );
@@ -63,10 +53,6 @@ export function useTareAutonomy(
   }
 
   const copy = tareAutonomyLevelCopy(m);
-  const activity = tareAutonomyActivity(
-    AsyncResult.getOrElse(decisions, () => null),
-    m,
-  );
   const fit = tareAutonomyFit({
     level,
     runtimeMode: thread.runtimeMode,
@@ -80,7 +66,21 @@ export function useTareAutonomy(
         : fit === "plans-only"
           ? m(msg("In plan mode, carrying on only adds to the plan."))
           : null;
-  const showActivity = () =>
+  // Read when asked for: the supervisor adds a decision each time the conversation stops, long
+  // after this menu was built.
+  const showActivity = async () => {
+    const decisions = await executeAtomQuery(
+      appAtomRegistry,
+      tareLibraryEnvironment.autonomyDecisions({
+        environmentId: threadRef.environmentId,
+        input: { threadId: threadRef.threadId },
+      }),
+      { refresh: true },
+    );
+    const activity = tareAutonomyActivity(
+      AsyncResult.getOrElse(decisions, () => null),
+      m,
+    );
     alert(
       m(msg("What the supervisor did")),
       [
@@ -91,6 +91,7 @@ export function useTareAutonomy(
         .filter((line) => line !== null)
         .join("\n\n") || m(msg("Nothing yet. It decides each time this conversation stops.")),
     );
+  };
   return {
     title: m(msg`tare autonomy: ${{ level: copy[level].label }}`),
     canSet,

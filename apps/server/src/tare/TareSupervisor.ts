@@ -354,6 +354,21 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     return keepsGoing(verdict) ? asInstruction(verdict) : null;
   });
 
+  /**
+   * The developer may have taken the conversation back, or turned the dial, while the model was
+   * asked: a message judged at one level is not sent at another.
+   */
+  const stillAt = Effect.fn("TareSupervisor.stillAt")(function* (
+    threadId: ThreadId,
+    runId: RunId,
+    level: TareAutonomyLevel,
+  ) {
+    const thread = yield* threads.thread(threadId);
+    if (thread === null || !supervises(thread, runId)) return false;
+    const now = yield* options.autonomy(threadId);
+    return now.supervised && now.level === level;
+  });
+
   const stopped = Effect.fn("TareSupervisor.stopped")(function* (threadId: ThreadId, runId: RunId) {
     if (answered.get(threadId) === runId) return;
     const thread = yield* threads.thread(threadId);
@@ -381,9 +396,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
       typedAtSeconds: history.typedAtSeconds,
     };
     const message = yield* level === "medium" ? review(stop) : judge(stop);
-    // The developer may have taken the conversation back while the model was asked.
-    const now = message === null ? null : yield* threads.thread(threadId);
-    if (message === null || now === null || !supervises(now, runId)) {
+    if (message === null || !(yield* stillAt(threadId, runId, level))) {
       return yield* carryOn.reset(threadId);
     }
     yield* carryOn.carriedOn(threadId, level);

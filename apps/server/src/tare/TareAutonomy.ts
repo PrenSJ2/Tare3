@@ -196,10 +196,12 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
 
   const turn = Effect.fn("TareAutonomy.turn")(function* (
     input: { readonly threadId: ThreadId; readonly level: TareAutonomyLevel },
-    allowed: (dial: TareAutonomyLevel) => boolean,
+    by: "developer" | "agent",
   ) {
     const found = yield* lookUp(input.threadId);
-    if (!allowed(found.state.dial)) {
+    const lowers =
+      AUTONOMY_LEVELS.indexOf(input.level) <= AUTONOMY_LEVELS.indexOf(found.state.dial);
+    if (by === "agent" && !lowers) {
       return yield* new TareLibraryError({
         operation: "setAutonomyDial",
         reason: "invalid",
@@ -208,7 +210,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
     }
     yield* library.setAutonomyDial({
       level: input.level,
-      join: found.claudeSession === null ? [] : [found.claudeSession],
+      // Joining puts a session that was off the dial on it, which can only raise its level:
+      // that is the developer's to do, not an agent's.
+      join: by === "agent" || found.claudeSession === null ? [] : [found.claudeSession],
       scope: found.thread.projectId,
     });
     return yield* read(input.threadId);
@@ -238,10 +242,8 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
   return TareAutonomy.of({
     forThread,
     read,
-    setDial: Effect.fn("TareAutonomy.setDial")((input) => turn(input, () => true)),
-    lower: Effect.fn("TareAutonomy.lower")((input) =>
-      turn(input, (dial) => AUTONOMY_LEVELS.indexOf(input.level) <= AUTONOMY_LEVELS.indexOf(dial)),
-    ),
+    setDial: Effect.fn("TareAutonomy.setDial")((input) => turn(input, "developer")),
+    lower: Effect.fn("TareAutonomy.lower")((input) => turn(input, "agent")),
     decisions,
   });
 });
