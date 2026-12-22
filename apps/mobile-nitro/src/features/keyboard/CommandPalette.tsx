@@ -71,6 +71,7 @@ import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../stat
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
+import { useTareAutonomy } from "../thread/useTareAutonomy.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
 import {
   environmentProjects,
@@ -326,6 +327,8 @@ function OpenCommandPaletteContent() {
       ? environmentThreadShells.quietThreadShellAtom(activeThreadRef)
       : NO_THREAD_SHELL,
   );
+  const autonomy = useTareAutonomy(activeThreadRef, activeThread);
+  const setAutonomy = autonomy?.canSet === true ? autonomy.open : null;
   const connectedEnvironments = useMemo(
     () => presentations.filter((entry) => entry.connection.phase === "connected"),
     [presentations],
@@ -591,6 +594,15 @@ function OpenCommandPaletteContent() {
           run: () => openTabDetail("Chats", "ThreadGuestShare", activeThreadRef),
         });
       }
+      if (setAutonomy) {
+        actions.push({
+          key: "setAutonomy",
+          kind: "action",
+          title: m(msg("Set autonomy")),
+          searchTerms: ["tare", "carry on", "supervisor", "keep going", "unattended"],
+          run: () => void setAutonomy(),
+        });
+      }
       if (
         canMoveWorkspace &&
         activeThread != null &&
@@ -671,6 +683,7 @@ function OpenCommandPaletteContent() {
     activeThreadRef,
     boringSidebarEnabled,
     canMoveWorkspace,
+    setAutonomy,
     shareWithGuestAllowed,
     canTriage,
     labelByEnvironmentId,

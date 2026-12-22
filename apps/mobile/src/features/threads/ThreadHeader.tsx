@@ -74,7 +74,9 @@ export function ThreadHeader(props: {
   const menu = thread && threadTitleActions(thread, now);
   const snoozeKey = thread && menu?.snooze ? `${environmentId}:${thread.id}` : null;
   if (customFor !== null && customFor !== snoozeKey) setCustomFor(null);
-  const autonomyItem = useTareAutonomyMenuItem(environmentId, thread, serverConfig?.providers);
+  const autonomyItem = useTareAutonomyMenuItem(
+    thread ? { environmentId, threadId: thread.id } : null,
+  );
   const titleMenu: AppBarMenuItem[] = [];
   if (thread && menu && serverConfig) {
     const pin = menu.pin;

@@ -1312,6 +1312,46 @@
       }
     ]
   ],
+  "642b51a3cacbf9d9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read tare's autonomy ", ["count"], " time"],
+        "other": ["Read tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ff534907c49f12e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read tare's autonomy ", ["count"], " time"],
+        "other": ["Tried to read tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "d7db8331b6b10bd6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Lowered tare's autonomy ", ["count"], " time"],
+        "other": ["Lowered tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
+  "bd2208f2e7f0bd7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to lower tare's autonomy ", ["count"], " time"],
+        "other": ["Tried to lower tare's autonomy ", ["count"], " times"]
+      }
+    ]
+  ],
   "2fdb19ea67ff5c1b": [
     [
       "count",
@@ -6692,6 +6732,8 @@
   "f844c41fac2d339c": "Current",
   "69154433587763c0": "No matching actions.",
   "90c3a382ecefa0ce": "No matching commands, projects, or threads.",
+  "8de1b37db552a3b9": "Set autonomy",
+  "63379a4b50bef8be": "tare autonomy, for this project",
   "0462710704f77d56": "System",
   "4aba6b8ab9dc0484": "Light",
   "cfa1cbe98de1978a": "Dark",
@@ -10280,13 +10322,27 @@
   "f89100d54ae622a7": "cancelled",
   "80c1884a08d542b2": "interrupted",
   "ca2c02f7d1fb5f07": "Normal",
+  "a74a6e3ab9ae5ddb": "Stops when it stops",
   "454151a01fb184c1": "Medium",
+  "dd62747a37baf32f": "A supervisor reviews each stop and carries on",
   "caec68b4debc7800": "High",
+  "2d205da65a7638af": "Carries on as you while you are away",
+  "3e10441f677adedc": "Carried on",
+  "724aad3f34b93f0f": "Handed back to you",
+  "342562e5ddb19d1f": "Waiting for you",
+  "cc17c7be45a55efc": "Left it stopped",
+  "6ab0c70129f41ec9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Carried on ", ["count"], " time in a row, of ", ["limit"], " at most"],
+        "other": ["Carried on ", ["count"], " times in a row, of ", ["limit"], " at most"]
+      }
+    ]
+  ],
   "1b60375b1d4ec0a0": ["tare autonomy: ", ["level"]],
   "d5a2b4e82827e154": "tare autonomy, for this project",
-  "728e0478bea9d647": "Stops when it stops",
-  "7851968e95ed9951": "A supervisor reviews each stop and carries on",
-  "c4cb97ff3d63580c": "Carries on as you while you are away",
   "bf86097957b91f6b": "This conversation set its own level with /autonomy. Type /autonomy normal in it to follow the dial again.",
   "933d8f6e8107f356": "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
   "dbcba86207b4a37c": "In plan mode, carrying on only adds to the plan.",

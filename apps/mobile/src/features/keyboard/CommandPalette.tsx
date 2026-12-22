@@ -57,6 +57,7 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
 import { useThreadSearch } from "../../state/queries";
 import { requestThreadMessageJump } from "../threads/threadMessageJump";
 import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
+import { useTareAutonomy } from "../threads/useTareAutonomy";
 import { useCanMoveThreads } from "../../state/threadHandoff";
 import { useCanMoveThreadWorkspace } from "../threads/useThreadWorkspace";
 import {
@@ -325,6 +326,7 @@ export function CommandPalette(props: {
     triageEnvironmentId !== null &&
     serverConfigs.get(triageEnvironmentId)?.environment.capabilities.triage === true;
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
+  const canSetAutonomy = useTareAutonomy(activeThreadRef)?.canSet === true;
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
   const canMoveWorkspace = useCanMoveThreadWorkspace(activeThreadRef?.environmentId ?? null);
   const contentMatchByKey = useMemo(
@@ -502,6 +504,15 @@ export function CommandPalette(props: {
           run: () => runCommand(command),
         })),
       );
+      if (canSetAutonomy) {
+        actions.push({
+          key: "setAutonomy",
+          kind: "action",
+          title: gt`Set autonomy`,
+          searchTerms: ["tare", "carry on", "supervisor", "keep going", "unattended"],
+          run: () => navigation.navigate("ThreadAutonomy", activeThreadRef),
+        });
+      }
       if (canShareWithGuest) {
         actions.push({
           key: "shareWithGuest",
@@ -613,6 +624,7 @@ export function CommandPalette(props: {
     environments.length,
     canTriage,
     canShareWithGuest,
+    canSetAutonomy,
     canMoveThreads,
     canMoveWorkspace,
     navigation,
