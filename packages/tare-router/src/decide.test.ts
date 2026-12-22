@@ -17,6 +17,7 @@ import { ordinaryIn, type KnownProject, type RouterWorld } from "./rules.ts";
 const world: RouterWorld = {
   projectsRoot: "/work/code",
   rootEntries: golden.root_entries,
+  holdsProjects: true,
   home: "/Users/dev",
   ordinary: ordinaryIn(`${golden.ordinary.words.join("\n")}\n`),
 };
@@ -96,7 +97,7 @@ describe("the router decides as the Python does", () => {
           target: row.target,
           forced: row.forced,
           known: knownFor(row.known),
-          world: { ...world, rootEntries: null },
+          world: { ...world, holdsProjects: false },
         },
         row.raw,
       );

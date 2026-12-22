@@ -7,6 +7,7 @@ const ordinary = Rules.ordinaryIn(`${golden.ordinary.words.join("\n")}\n`);
 const world: Rules.RouterWorld = {
   projectsRoot: "/work/code",
   rootEntries: golden.root_entries,
+  holdsProjects: true,
   home: "/Users/dev",
   ordinary,
 };

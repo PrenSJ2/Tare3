@@ -171,8 +171,8 @@ export function address(
 }
 
 /** Where a prompt that is work for no one project goes: the folder the projects live in. */
-function home(why: string, world: Pick<RouterWorld, "projectsRoot" | "rootEntries">): Decision {
-  if (world.rootEntries === null) {
+function home(why: string, world: Pick<RouterWorld, "projectsRoot" | "holdsProjects">): Decision {
+  if (!world.holdsProjects) {
     return { kind: "none", project: null, path: null, candidates: [], reason: why };
   }
   const name = world.projectsRoot.split(/[\\/]/).findLast((part) => part !== "") ?? "";

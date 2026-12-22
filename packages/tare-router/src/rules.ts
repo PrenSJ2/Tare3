@@ -29,8 +29,10 @@ export interface Candidate {
 export interface RouterWorld {
   /** The folder new projects are proposed in. */
   readonly projectsRoot: string;
-  /** What is in that folder, or null when it is not there. */
-  readonly rootEntries: ReadonlyArray<string> | null;
+  /** What is in that folder already. */
+  readonly rootEntries: ReadonlyArray<string>;
+  /** That folder holds every project, so work for no one project can be sent to it. */
+  readonly holdsProjects: boolean;
   readonly home: string;
   /** Whether one word is something a prompt would say without meaning a project. */
   readonly ordinary: (word: string) => boolean;
@@ -216,7 +218,7 @@ export function proposed(
   world: Pick<RouterWorld, "projectsRoot" | "rootEntries">,
 ): { readonly name: string; readonly path: string } {
   const taken = new Set(known.map((project) => project.name.toLowerCase()));
-  const onDisk = new Set(world.rootEntries ?? []);
+  const onDisk = new Set(world.rootEntries);
   let candidate = name;
   for (let n = 2; onDisk.has(candidate) || taken.has(candidate.toLowerCase()); n++) {
     candidate = `${name}-${n}`;

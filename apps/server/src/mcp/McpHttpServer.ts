@@ -131,6 +131,8 @@ import {
 import * as HtmlHandlers from "./toolkits/html/handlers.ts";
 import * as TareLearningHandlers from "./toolkits/tareLearning/handlers.ts";
 import { TareLearningToolkit } from "./toolkits/tareLearning/tools.ts";
+import * as TareOrchestratorHandlers from "./toolkits/tareOrchestrator/handlers.ts";
+import { TareOrchestratorToolkit } from "./toolkits/tareOrchestrator/tools.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as TareMemoryHandlers from "./toolkits/tareMemory/handlers.ts";
 import { TareMemoryToolkit } from "./toolkits/tareMemory/tools.ts";
@@ -1762,6 +1764,7 @@ export const layerTools = Layer.mergeAll(
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,
   layerPullRequestsToolkit,
+  servedToolkitRegistration(TareOrchestratorToolkit, TareOrchestratorHandlers.layer),
   layerIssuesToolkit,
   servedToolkitRegistration(TareAutonomyToolkit, TareAutonomyHandlers.layer),
   layerDeviceToolkit,

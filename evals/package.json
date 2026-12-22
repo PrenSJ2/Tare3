@@ -24,6 +24,7 @@
     "@t3tools/provider-core": "workspace:*",
     "@t3tools/shared": "workspace:*",
     "@t3tools/tare-learner": "workspace:*",
+    "@t3tools/tare-router": "workspace:*",
     "@t3tools/tare-supervisor": "workspace:*",
     "effect": "catalog:"
   },
