@@ -94,6 +94,8 @@ export type T3McpToolSummaryAction =
   | "browser"
   | "device"
   | "html-preview"
+  | "autonomy-read"
+  | "autonomy-set"
   | "html-render"
   | "send-to-user"
   | "feedback"
@@ -488,6 +490,8 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_thread_send_attachments: tool(["Send", "Sending", "Sent", "attachments"], "attachment-send"),
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
+  tare_autonomy_status: tool(["Read", "Reading", "Read", "tare's autonomy"], "autonomy-read"),
+  tare_autonomy_set: tool(["Lower", "Lowering", "Lowered", "tare's autonomy"], "autonomy-set"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "Tare3 tools"], "tool-search"),

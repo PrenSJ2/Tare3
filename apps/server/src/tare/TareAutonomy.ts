@@ -7,7 +7,6 @@ import {
   TARE_AUTONOMY_DECISIONS_MAX,
   TareAutonomyDecisionEvent,
   TareLibraryError,
-  type OrchestrationV2AppThread,
   type ProviderInstanceId,
   type TareAutonomyDecision,
   type TareAutonomyDecisions,
@@ -41,7 +40,6 @@ const WHY_SHOWN = 400;
 const MESSAGE_SHOWN = 600;
 
 export interface ThreadAutonomy {
-  readonly thread: OrchestrationV2AppThread;
   readonly level: TareAutonomyLevel;
   readonly from: TareAutonomySource;
   /** Tare3's own supervisor acts on this conversation, as against the Python's `Stop` hook. */
@@ -184,7 +182,6 @@ export const make = Effect.fn("TareAutonomy.make")(function* (options: {
     function* (threadId) {
       const found = yield* lookUp(threadId);
       return {
-        thread: found.thread,
         ...levelOf(found),
         supervised: found.supervised,
         sessionId: found.sessionId,

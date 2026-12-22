@@ -184,9 +184,10 @@ export class TareSupervisor extends Context.Service<
 export const make = Effect.fn("TareSupervisor.make")(function* (options: {
   readonly claudeHome: string;
   readonly threads: SupervisedThreads;
+  /** The level a conversation carries on at, and whether carrying it on is Tare3's job. */
+  readonly autonomy: TareAutonomy.TareAutonomy["Service"]["forThread"];
 }) {
   const { claudeHome, threads } = options;
-  const autonomy = yield* TareAutonomy.TareAutonomy;
   const carryOn = yield* TareCarryOn.TareCarryOn;
   const model = yield* TareModel.TareModel;
   const agenda = yield* Agenda.TareAgenda;
@@ -361,7 +362,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     if (answered.get(threadId) === runId) return;
     const thread = yield* threads.thread(threadId);
     if (thread === null || thread.cwd === null || !supervises(thread, runId)) return;
-    const { level, supervised, sessionId } = yield* autonomy.forThread(threadId);
+    const { level, supervised, sessionId } = yield* options.autonomy(threadId);
     if (!supervised) return;
     if (level === "normal") return yield* carryOn.reset(threadId);
     answered.set(threadId, runId);
@@ -543,6 +544,7 @@ export const layer = Layer.effectDiscard(
     const supervisor = yield* make({
       claudeHome: yield* TareEngine.tareHome,
       threads: yield* supervisedThreads,
+      autonomy: (yield* TareAutonomy.TareAutonomy).forThread,
     });
     yield* supervisor.start();
   }),
