@@ -8,12 +8,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
-import * as Schema from "effect/Schema";
 
 import { decodeUtf8, estTokens, type Frontmatter, parse } from "./frontmatter.ts";
 import { compareParts, isRecord, parseJson, repr, truthy } from "./python.ts";
 import * as Store from "./store.ts";
 import * as Vault from "./vault.ts";
+import { CapabilityScanError, exists, isSymlink, typeOf, walk } from "./walk.ts";
 
 type NodeKind = "skill" | "agent";
 type Origin = "user-authored" | "plugin" | "external-tool";
@@ -37,19 +37,6 @@ interface NodeRow extends Found {
   readonly kind: NodeKind;
   readonly path: string;
   readonly state: NodeState;
-}
-
-/** A folder tare scans exists and could not be listed. Pruning on an empty listing would drop every row it owns. */
-export class CapabilityScanError extends Schema.TaggedError<CapabilityScanError>()(
-  "CapabilityScanError",
-  {
-    path: Schema.String,
-    cause: Schema.Defect(),
-  },
-) {
-  override get message(): string {
-    return `tare could not list ${this.path}.`;
-  }
 }
 
 const MAX_SYMLINK_HOPS = 40;
@@ -173,26 +160,6 @@ const dangling = (info: Found): Found => ({
   estTokens: 0,
   parseError: "dangling symlink",
 });
-
-const exists = (file: string) =>
-  FileSystem.FileSystem.pipe(
-    Effect.flatMap((fs) => fs.exists(file)),
-    Effect.orElseSucceed(() => false),
-  );
-
-const typeOf = (file: string) =>
-  FileSystem.FileSystem.pipe(
-    Effect.flatMap((fs) => fs.stat(file)),
-    Effect.map((info) => info.type),
-    Effect.orElseSucceed(() => null),
-  );
-
-const isSymlink = (file: string) =>
-  FileSystem.FileSystem.pipe(
-    Effect.flatMap((fs) => fs.readLink(file)),
-    Effect.as(true),
-    Effect.orElseSucceed(() => false),
-  );
 
 /** The entries of a folder tare scans, sorted; none when the folder is not there. */
 const listFolder = Effect.fn("TareCapabilities.listFolder")(function* (folder: string) {
@@ -525,16 +492,10 @@ const pluginSkillsRoot = Effect.fn("TareCapabilities.pluginSkillsRoot")(function
 const pluginSkillDirs = Effect.fn("TareCapabilities.pluginSkillDirs")(function* (
   skillsRoot: string,
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const files = yield* fs
-    .readDirectory(skillsRoot, { recursive: true })
-    .pipe(Effect.mapError((cause) => new CapabilityScanError({ path: skillsRoot, cause })));
-  const dirs = [
-    ...new Set(
-      files.filter((file) => path.basename(file) === "SKILL.md").map((file) => path.dirname(file)),
-    ),
-  ].map((dir) => (dir === "." ? [] : dir.split(path.sep)));
+  const files = yield* walk(skillsRoot, (name) => name === "SKILL.md").pipe(
+    Effect.mapError((cause) => new CapabilityScanError({ path: skillsRoot, cause })),
+  );
+  const dirs = files.map((file) => file.slice(0, -1));
   return dirs
     .filter(
       (dir) =>

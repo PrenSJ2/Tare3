@@ -92,6 +92,8 @@ LINKS = [
     ["agents/ghost.md", "nope.md"],
     ["agents/restored-agent.md", "<home>/vault/agents/restored-agent.md"],
     ["agents/outside.md", "../tools/find-skills/SKILL.md"],
+    # A linked folder inside a plugin is not walked, so nothing under it is a skill.
+    ["plugins/cache/mkt/plug/1.10.0/skills/linked", "../../../../../../tools"],
 ]
 
 

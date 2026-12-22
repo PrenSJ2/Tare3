@@ -42,10 +42,17 @@ describe("lookup", () => {
         insertNode(db, "obscure-linter", linter);
         insertNode(db, "popular-linter", linter);
         insertNode(db, "operators", { purpose: "rust or go performance" });
+        // Rows an older tare left behind, of a kind nothing writes any more, are still found.
+        db.exec(
+          "INSERT INTO nodes (id, kind, name, tags, tag_source, upstream_ref) VALUES ('plugin:brag@brag', 'plugin', 'brag', 'video,launch', 'llm', 'main')",
+        );
         use(db, "commit-formatter", 35);
         use(db, "popular-linter", 40);
-        expect(Lookup.reindex(db)).toBe(5);
-        expect(Lookup.reindex(db)).toBe(5);
+        expect(Lookup.reindex(db)).toBe(6);
+        expect(Lookup.reindex(db)).toBe(6);
+        expect(Lookup.lookup(db, "launch video")).toMatchObject([
+          { id: "plugin:brag@brag", kind: "plugin", state: "live", purposeLine: "", chains: [] },
+        ]);
 
         expect(names(db, "optimize rust performance")).toEqual(["rust-pro", "operators"]);
         expect(names(db, "lint code style quality")).toEqual(["popular-linter", "obscure-linter"]);

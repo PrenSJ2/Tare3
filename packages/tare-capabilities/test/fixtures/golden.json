@@ -47,7 +47,8 @@
       ["skills/shallow-cache", "<home>/plugins/cache/mkt"],
       ["agents/ghost.md", "nope.md"],
       ["agents/restored-agent.md", "<home>/vault/agents/restored-agent.md"],
-      ["agents/outside.md", "../tools/find-skills/SKILL.md"]
+      ["agents/outside.md", "../tools/find-skills/SKILL.md"],
+      ["plugins/cache/mkt/plug/1.10.0/skills/linked", "../../../../../../tools"]
     ]
   },
   "replies": {

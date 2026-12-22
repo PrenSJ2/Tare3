@@ -17,6 +17,7 @@ import * as Scan from "./scan.ts";
 import * as Store from "./store.ts";
 import * as Tag from "./tag.ts";
 import type { VaultManifestError } from "./vault.ts";
+import type { CapabilityScanError } from "./walk.ts";
 
 export interface TareCapabilitiesOptions {
   /** The Claude Code config directory: `TARE_HOME`, else `~/.claude`, as `paths.claude_home`. */
@@ -49,7 +50,7 @@ export class TareCapabilities extends Context.Service<
       readonly ownPromptSignatures?: ReadonlyArray<string>;
     }) => Effect.Effect<
       RebuildResult,
-      Store.CapabilityStoreError | Scan.CapabilityScanError | VaultManifestError
+      Store.CapabilityStoreError | CapabilityScanError | VaultManifestError
     >;
     /**
      * Capabilities that fit `query`, shelved ones included, best first. The search is recorded

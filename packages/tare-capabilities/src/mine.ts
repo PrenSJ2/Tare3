@@ -10,6 +10,7 @@ import * as Stream from "effect/Stream";
 
 import { compareParts, isRecord, jsonAscii } from "./python.ts";
 import * as Store from "./store.ts";
+import { CapabilityScanError, walk } from "./walk.ts";
 
 /** The first line of the prompt `tag.ts` sends. Tagging imports it so the two cannot drift. */
 export const TAG_PROMPT_SIGNATURE =
@@ -196,13 +197,17 @@ export const mine = Effect.fn("TareCapabilities.mine")(function* (
     ...installedNames(db),
     edits: editTargets(db),
   }));
-  const listed = yield* fs
-    .readDirectory(corpus, { recursive: true })
-    .pipe(Effect.orElseSucceed((): string[] => []));
-  const transcripts = listed
-    .filter((file) => file.endsWith(".jsonl"))
-    .map((file) => file.split(path.sep))
-    .toSorted(compareParts);
+  // Only a missing folder is an empty corpus. Any other failure stops the run: carrying on
+  // would replace every use count with nothing, and unused is what gets shelved.
+  const listed = yield* walk(corpus, (name) => name.endsWith(".jsonl")).pipe(
+    Effect.catchTags({
+      PlatformError: (cause) =>
+        cause.reason._tag === "NotFound"
+          ? Effect.succeed<string[][]>([])
+          : Effect.fail(new CapabilityScanError({ path: corpus, cause })),
+    }),
+  );
+  const transcripts = listed.toSorted(compareParts);
 
   let invocations = 0;
   let malformed = 0;
