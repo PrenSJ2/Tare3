@@ -11,21 +11,24 @@ conversation through the Claude Agent SDK. It leaves `settingSources` unset, so 
 user, project and local settings, just as the `claude` CLI does. The SDK also runs under the
 developer's own home, so everything tare installs in `~/.claude` applies:
 
-| tare behaviour                                                             | Reaches a Tare3 conversation? | Why                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SessionStart` hooks (`tare hookline`, `swarm-autonomy`)                   | Yes                           | User hooks in `~/.claude/settings.json` load. The hookline's stdout becomes `additionalContext`, so the attention line (`tare memory: N memory proposal(s) …`) and the shelved-capabilities line reach the model.                                                                      |
-| Memory injection per prompt (`tare prompt-hook`, `UserPromptSubmit`)       | Yes                           | Same reason. Preferences are injected on every turn.                                                                                                                                                                                                                                   |
-| `CLAUDE.md`, the auto-memory `MEMORY.md`, and skills in `~/.claude/skills` | Yes                           | The `claude_code` system prompt preset is kept, and Tare3 only appends to it.                                                                                                                                                                                                          |
-| Guard hook (`tare guard-hook`, `PreToolUse`)                               | Yes                           | User hook.                                                                                                                                                                                                                                                                             |
-| Autonomy `Stop` / `PreToolUse` / `UserPromptSubmit` hooks                  | Yes                           | User hooks. The level they honour is covered below.                                                                                                                                                                                                                                    |
-| Transcript the learner reads                                               | Yes                           | The SDK writes `~/.claude/projects/<cwd slug>/<session id>.jsonl`. Tare3 sets the session id itself (`sessionId: nativeThreadId`), and the conversation's provider thread stores it as `nativeThreadRef.nativeId`. That is the same file tare's learner and `tare` session tools read. |
-| `statusLine`                                                               | No (not applicable)           | Tare3 has no terminal status line. The UI control below shows the level instead.                                                                                                                                                                                                       |
+| tare behaviour                                                             | Reaches a Tare3 conversation? | Why                                                                                                                                                                                                                                                                                             |
+| -------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SessionStart` hooks (`tare hookline`, `swarm-autonomy`)                   | Yes                           | User hooks in `~/.claude/settings.json` load. The hookline's stdout becomes `additionalContext`, so the attention line (`tare memory: N memory proposal(s) …`) and the shelved-capabilities line reach the model. Without the hook, Tare3 sends the attention line itself ("Memory in a turn"). |
+| Memory injection per prompt (`tare prompt-hook`, `UserPromptSubmit`)       | Yes                           | Same reason. While the hook is registered it does the job on Claude conversations; everywhere else Tare3 does ("Memory in a turn").                                                                                                                                                             |
+| `CLAUDE.md`, the auto-memory `MEMORY.md`, and skills in `~/.claude/skills` | Yes                           | The `claude_code` system prompt preset is kept, and Tare3 only appends to it.                                                                                                                                                                                                                   |
+| Guard hook (`tare guard-hook`, `PreToolUse`)                               | Yes                           | User hook. Without it, Tare3's own guard refuses the same calls ("Memory in a turn").                                                                                                                                                                                                           |
+| Autonomy `Stop` / `PreToolUse` / `UserPromptSubmit` hooks                  | Yes                           | User hooks. The level they honour is covered below.                                                                                                                                                                                                                                             |
+| Transcript the learner reads                                               | Yes                           | The SDK writes `~/.claude/projects/<cwd slug>/<session id>.jsonl`. Tare3 sets the session id itself (`sessionId: nativeThreadId`), and the conversation's provider thread stores it as `nativeThreadRef.nativeId`. That is the same file tare's learner and `tare` session tools read.          |
+| `statusLine`                                                               | No (not applicable)           | Tare3 has no terminal status line. The UI control below shows the level instead.                                                                                                                                                                                                                |
 
 There are four exceptions:
 
-- **A custom Claude home turns all of this off.** If the Claude provider is configured with a home
-  path (or `CLAUDE_CONFIG_DIR`), the SDK reads that home's `settings.json` instead of the developer's,
-  so none of tare's hooks run. Keep the default home for tare to work.
+- **A custom Claude home turns the Python hooks off.** If the Claude provider is configured with a
+  home path (or `CLAUDE_CONFIG_DIR`), the SDK reads that home's `settings.json` instead of the
+  developer's, so none of tare's hooks run. Memory still reaches such a conversation through Tare3
+  when tare's hooks are not installed in the default home. When they are, Tare3 cannot tell that
+  this conversation runs none of them and stands down for it (see "Who does the job"). Autonomy
+  still needs the default home.
 - **Tool approvals are T3's.** Hooks that return `ask` or `deny` (the guard hook) are honoured by
   the SDK. Tools the hooks allow still go through T3's runtime mode (see the mapping below).
 - **Reopened processes.** When T3 starts a fresh Claude process for an existing conversation, it
@@ -43,6 +46,65 @@ for the other under the scoped Python, and as `high` for both under the installe
 scoping — the fallback described below. `swarm.autonomy_hook SessionStart` with `TARE_PANEL_SESSION`
 and `TARE_PANEL_SCOPE` set joined the session to the dial under its project, and TypeScript read
 that level back. A session the unscoped hook joined reads as the dial's, not a project's.
+
+## Memory in a turn
+
+Tare3 puts saved knowledge ahead of a message itself, with no Python, and on more than Claude. The
+code is `packages/tare-library/src/injection.ts` (what applies, and how the block reads) and three
+contributors under `apps/server/src/tare/contributors/`.
+
+- **`memoryContext`** matches the message against saved preferences and findings, as
+  `tare prompt-hook` does: literal terms, never a relevance score, and nothing when nothing
+  matches. What applies is sent as the app-context entry `tare_memory` and recorded in
+  `<home>/tare/injections.jsonl`, which the Library's inject counts read.
+- **`attentionNotice`** sends one line, `tare_attention`, when proposals wait, this repository's
+  saved facts rest on files that changed, or entries are past review.
+- **`memoryGuard`** refuses a Claude session that writes under `<home>/brain` or runs one of the
+  developer's decision commands: accepting, rejecting or revising a proposal, and confirming,
+  archiving or forgetting an entry. It fails open.
+
+Both entries travel as per-turn app context, so they reach the model as quoted input in an
+`<external_tare_memory>` or `<external_tare_attention>` tag ahead of the message. The adapters send
+an entry once per conversation and again when its text changes. A slash-command turn carries no
+app context, so its entries wait for the next turn.
+
+| Provider                                   | Memory and attention line  | Guard                    |
+| ------------------------------------------ | -------------------------- | ------------------------ |
+| Claude                                     | Yes                        | Yes                      |
+| Codex                                      | Yes, marked untrusted      | No: no pre-tool question |
+| ACP agents, including Kiro and fx          | Yes                        | No                       |
+| Cursor, OpenCode, Muse, Pi and Antigravity | No: no app context is read | No                       |
+
+Where nothing is injected, an agent can still look memory up with T3's MCP tools. Codex treats app
+context as untrusted input, so how well it follows a saved choice is measured by
+`evals/tare-memory-injection`, not assumed. Only Claude asks before a tool runs. On every other
+provider a proposal is still the only way into memory through T3's tools, but nothing stops a shell
+command that writes the brain's files.
+
+**What differs from the Python.**
+
+- A project-scoped entry applies when the conversation's folder or its main repository is named
+  in the entry's `projects`. The Python tries only the folder's own name, so a worktree missed
+  everything saved for its repository. A project's title in Tare3 is not tried.
+- The block's last line names the `tare_propose_memory` tool where the Python names its
+  `propose --contests` command, and the guard's reason does the same.
+- The supervisor's carry-on message (`[autonomy -- speaking for the developer …]`) is never
+  matched, as a model call made for autonomy is not in the Python.
+- The session id in the log is the Claude session id on a Claude conversation, and
+  `t3:<thread id>` elsewhere.
+- The attention count is kept for five minutes while tare's files are unchanged, because the
+  out-of-date count asks git. A steer of a conversation that works in its project's own folder is
+  not told the folder: it gets the memory block from the folder its last turn started in, and no
+  attention line.
+
+**Who does the job.** `apps/server/src/tare/TareEngine.ts` records which areas are native;
+injection is. On a Claude conversation a native job still stands down while its Python hook is
+registered in `<home>/settings.json`, so nothing is said twice: `prompt-hook` for the memory block,
+`hookline` for the attention line, `guard-hook` for the guard. Other providers run no hooks, so
+Tare3 always does the job there. Once the supervisor is native too, Tare3 sets
+`SWARM_SUPERVISOR=1` on its Claude processes, which silences `prompt-hook`, and the memory block
+becomes Tare3's on Claude as well; `hookline` and `guard-hook` do not read that variable and keep
+their jobs while registered. `TARE3_PYTHON_HOOKS=1` on the server leaves everything to the Python.
 
 ## Autonomy: one source of truth
 
