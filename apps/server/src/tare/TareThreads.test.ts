@@ -9,6 +9,7 @@ import * as Path from "effect/Path";
 
 import * as TareContributors from "./TareContributors.ts";
 import * as TareEngine from "./TareEngine.ts";
+import * as TareCarryOn from "./TareCarryOn.ts";
 import * as TareThreads from "./TareThreads.ts";
 
 const SESSION = "11111111-2222-3333-4444-555555555555";
@@ -207,14 +208,18 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("adds nothing to a turn while every contributor is a stub", () =>
+  it.effect("adds nothing to a turn, and guards a conversation only while high carries it on", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const claudeHome = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-home-" });
       // The layer the server builds, on a home of its own.
-      const threads = yield* Effect.service(TareThreads.TareThreads).pipe(
+      const { threads, carryOn } = yield* Effect.all({
+        threads: TareThreads.TareThreads,
+        carryOn: TareCarryOn.TareCarryOn,
+      }).pipe(
         Effect.provide(
           TareThreads.layer.pipe(
+            Layer.provideMerge(TareCarryOn.layer),
             Layer.provide(TareLibrary.layer({ claudeHome })),
             Layer.provide(
               ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: claudeHome })),
@@ -242,8 +247,25 @@ describe("TareThreads", () => {
         cwd: null,
         nativeThreadId: SESSION,
       });
-      expect(additions.guardsTools).toBe(false);
+      expect(additions.guardsTools).toBe(true);
       expect(additions.environment).not.toHaveProperty("SWARM_SUPERVISOR");
+
+      const run = (command: string) =>
+        threads.preToolUse({
+          thread: turn.thread,
+          threadId: turn.threadId,
+          tool: "Bash",
+          input: { command },
+          cwd: null,
+        });
+      expect(yield* run("rm -rf ~")).toBeNull();
+      yield* carryOn.carriedOn(turn.threadId, "medium");
+      expect(yield* run("rm -rf ~")).toBeNull();
+      yield* carryOn.carriedOn(turn.threadId, "high");
+      expect((yield* run("cd / && sudo rm -rf ~"))?.deny).toContain("`rm -r ~`");
+      expect(yield* run("git push --force origin main")).toBeNull();
+      yield* carryOn.reset(turn.threadId);
+      expect(yield* run("rm -rf ~")).toBeNull();
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 

@@ -551,6 +551,7 @@ import {
   SourceControlSignInResult,
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
+import { TareAutonomyDecisions, TareAutonomyDecisionsInput } from "./tare/supervisor.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
 
 export const WS_METHODS = {
@@ -588,6 +589,7 @@ export const WS_METHODS = {
   tareLibraryReject: "tareLibrary.reject",
   tareAutonomyRead: "tareAutonomy.read",
   tareAutonomySetDial: "tareAutonomy.setDial",
+  tareAutonomyDecisions: "tareAutonomy.decisions",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -2042,6 +2044,13 @@ const WsTareAutonomySetDialRpc = Rpc.make(WS_METHODS.tareAutonomySetDial, {
   error: TareLibraryRpcError,
 });
 
+/** What tare's supervisor decided at this conversation's recent stops. */
+const WsTareAutonomyDecisionsRpc = Rpc.make(WS_METHODS.tareAutonomyDecisions, {
+  payload: TareAutonomyDecisionsInput,
+  success: TareAutonomyDecisions,
+  error: TareLibraryRpcError,
+});
+
 const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   payload: AgentSessionImportInput,
   success: AgentSessionImportResult,
@@ -3065,6 +3074,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLibraryRejectRpc,
   WsTareAutonomyReadRpc,
   WsTareAutonomySetDialRpc,
+  WsTareAutonomyDecisionsRpc,
   WsAssetsCreateUrlRpc,
   WsAssetsPersistChatAttachmentsRpc,
   WsAttachmentsCreateUploadUrlRpc,

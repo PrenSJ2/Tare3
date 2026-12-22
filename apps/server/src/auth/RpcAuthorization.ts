@@ -226,6 +226,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.tareLibraryReject]: AuthSettingsWriteScope,
   [WS_METHODS.tareAutonomyRead]: AuthOrchestrationReadScope,
   [WS_METHODS.tareAutonomySetDial]: AuthSettingsWriteScope,
+  [WS_METHODS.tareAutonomyDecisions]: AuthOrchestrationReadScope,
   [WS_METHODS.assetsCreateUrl]: AuthOrchestrationReadScope,
   [WS_METHODS.assetsPersistChatAttachments]: AuthOrchestrationOperateScope,
   [WS_METHODS.attachmentsCreateUploadUrl]: AuthOrchestrationOperateScope,

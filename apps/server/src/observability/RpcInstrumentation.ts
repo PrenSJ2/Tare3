@@ -303,6 +303,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.tareLibraryAttention]: "tareLibrary",
   [WS_METHODS.tareAutonomyRead]: "tareAutonomy",
   [WS_METHODS.tareAutonomySetDial]: "tareAutonomy",
+  [WS_METHODS.tareAutonomyDecisions]: "tareAutonomy",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";
