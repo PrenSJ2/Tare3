@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -61,26 +62,19 @@ const setup = Effect.fn("test.setup")(function* (options: {
   );
   // What `tare install` and `swarm install` write, with a later modification time each call.
   let saves = 0;
-  const registerPythonHooks = Effect.fn("test.registerPythonHooks")(function* () {
+  const registerPythonHooks = Effect.fn("test.registerPythonHooks")(function* (
+    hooks: Record<string, ReadonlyArray<unknown>> = {
+      Stop: [{ hooks: [{ type: "command", command: '"/opt/bin/swarm-autonomy" Stop' }] }],
+      UserPromptSubmit: [
+        { matcher: "", hooks: [{ type: "command", command: "/opt/bin/tare prompt-hook" }] },
+      ],
+      SessionStart: [
+        { matcher: "", hooks: [{ type: "command", command: "/opt/bin/tare hookline" }] },
+      ],
+    },
+  ) {
     const settings = path.join(claudeHome, "settings.json");
-    yield* fs.writeFileString(
-      settings,
-      JSON.stringify({
-        hooks: {
-          Stop: [{ hooks: [{ type: "command", command: '"/opt/bin/swarm-autonomy" Stop' }] }],
-          UserPromptSubmit: [
-            { matcher: "", hooks: [{ type: "command", command: "/opt/bin/tare prompt-hook" }] },
-          ],
-          SessionStart: [
-            { matcher: "", hooks: [{ type: "command", command: "/opt/bin/tare hookline" }] },
-            {
-              matcher: "",
-              hooks: [{ type: "command", command: "/opt/my-tare-tool/run hookline" }],
-            },
-          ],
-        },
-      }),
-    );
+    yield* fs.writeFileString(settings, JSON.stringify({ hooks }));
     saves += 1;
     yield* fs.utimes(settings, 1_800_000_000 + saves, 1_800_000_000 + saves);
   });
@@ -213,6 +207,46 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("adds nothing to a turn while every contributor is a stub", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const claudeHome = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-home-" });
+      // The layer the server builds, on a home of its own.
+      const threads = yield* Effect.service(TareThreads.TareThreads).pipe(
+        Effect.provide(
+          TareThreads.layer.pipe(
+            Layer.provide(TareLibrary.layer({ claudeHome })),
+            Layer.provide(
+              ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: claudeHome })),
+            ),
+          ),
+        ),
+      );
+      expect(threads.hasTurnContext).toBe(false);
+      for (const driver of ["claudeAgent", "codex"]) {
+        expect(
+          yield* threads.turnContext({ ...turn, driver, nativeThreadId: SESSION, cwd: null }),
+        ).toEqual([]);
+      }
+      expect(
+        yield* threads.preToolUse({
+          thread: turn.thread,
+          threadId: turn.threadId,
+          tool: "Write",
+          input: {},
+          cwd: null,
+        }),
+      ).toBeNull();
+      const additions = yield* threads.forQuery({
+        thread: turn.thread,
+        cwd: null,
+        nativeThreadId: SESSION,
+      });
+      expect(additions.guardsTools).toBe(false);
+      expect(additions.environment).not.toHaveProperty("SWARM_SUPERVISOR");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect.each([
     {
       name: "nothing native yet",
@@ -284,6 +318,34 @@ describe("TareThreads", () => {
       // Read again on the next call: a running server sees `tare install` without a restart.
       yield* registerPythonHooks();
       expect(yield* observe).toEqual(row.hooked);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("does not take another tool's hook for tare's", () =>
+    Effect.gen(function* () {
+      const { threads, project, registerPythonHooks } = yield* setup({
+        tareInstalled: false,
+        contributors: [memory, attention],
+        nativeAreas: { injection: true, supervisor: false },
+      });
+      const command = (text: string) => ({ type: "command", command: text });
+      // `install._group_command`: one command hook, `<path>/tare <argument>` and nothing else.
+      yield* registerPythonHooks({
+        UserPromptSubmit: [
+          { hooks: [command("/opt/bin/tare prompt-hook --dry-run")] },
+          { hooks: [command("/opt/bin/tare prompt-hook"), command("/opt/bin/lint")] },
+        ],
+        SessionStart: [{ hooks: [command("/opt/my-tare-tool/run hookline")] }],
+        // tare registers `hookline` at session start; under another event it is not tare's.
+        Stop: [{ hooks: [command("/opt/bin/tare hookline")] }],
+      });
+      const entries = yield* threads.turnContext({
+        ...turn,
+        driver: "claudeAgent",
+        nativeThreadId: SESSION,
+        cwd: project,
+      });
+      expect(entries.map((entry) => entry.key)).toEqual(["tare_memory", "tare_attention"]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
