@@ -226,9 +226,9 @@ const make = Effect.fn("TareAutonomy.make")(function* (options: { readonly claud
       // that is the developer's to do, not an agent's.
       join: by === "agent" || found.claudeSession === null ? [] : [found.claudeSession],
       scope: found.thread.projectId,
-      // A level typed into the conversation itself wins over the dial: an agent told to stop
-      // being carried on has not stopped until that comes down as well.
-      ...(by === "agent" ? { lower: found.sessions } : {}),
+      // A level typed into the conversation itself wins over the dial: a conversation turned
+      // down from its own control, or by its agent, has not come down until that goes as well.
+      lower: found.sessions,
     });
     return yield* read(input.threadId);
   });

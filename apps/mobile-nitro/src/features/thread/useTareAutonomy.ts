@@ -4,6 +4,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   tareAutonomyActivity,
   tareAutonomyApplies,
+  tareAutonomyChoiceChanges,
   tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
@@ -113,7 +114,7 @@ export function useTareAutonomy(
       ]);
       const picked = TARE_AUTONOMY_LEVELS[index];
       if (index === TARE_AUTONOMY_LEVELS.length) return showActivity();
-      if (picked === undefined || picked === state.dial) return;
+      if (picked === undefined || !tareAutonomyChoiceChanges(state, picked)) return;
       await runAtomCommand(appAtomRegistry, tareLibraryEnvironment.setAutonomyDial, {
         environmentId: threadRef.environmentId,
         input: { threadId: threadRef.threadId, level: picked },

@@ -192,7 +192,7 @@ export class TareLibrary extends Context.Service<
       readonly level: TareAutonomyLevel;
       readonly join: ReadonlyArray<string>;
       readonly scope: string | null;
-      /** Sessions whose own level comes down to `level` too, when it is above it. */
+      /** Sessions whose own level is dropped when it is above `level`, so they follow the dial. */
       readonly lower?: ReadonlyArray<string>;
     }) => Effect.Effect<void, TareLibraryError>;
   }

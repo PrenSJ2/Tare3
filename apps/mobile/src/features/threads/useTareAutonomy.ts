@@ -1,5 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { tareAutonomyApplies } from "@t3tools/client-runtime/state/tare-library";
+import {
+  tareAutonomyApplies,
+  tareAutonomyChoiceChanges,
+} from "@t3tools/client-runtime/state/tare-library";
 import type { ScopedThreadRef, TareAutonomyLevel, TareAutonomyState } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -42,7 +45,7 @@ export function useTareAutonomy(threadRef: ScopedThreadRef | null) {
     level: state.thread?.level ?? state.dial,
     canSet,
     setLevel: (level: TareAutonomyLevel) => {
-      if (level === state.dial) return;
+      if (!tareAutonomyChoiceChanges(state, level)) return;
       void setDial({
         environmentId: threadRef.environmentId,
         input: { threadId: threadRef.threadId, level },

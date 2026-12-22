@@ -127,7 +127,17 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
             <T>tare autonomy, for this project</T>
           </DropdownMenuLabel>
           {TARE_AUTONOMY_LEVELS.map((value) => (
-            <DropdownMenuRadioItem key={value} value={value} closeOnClick disabled={!canSet}>
+            <DropdownMenuRadioItem
+              key={value}
+              value={value}
+              closeOnClick
+              disabled={!canSet}
+              // Choosing the dial's own level changes no value, yet it brings down a conversation
+              // that set a higher level for itself.
+              onClick={() => {
+                if (value === state.dial) autonomy.setLevel(value);
+              }}
+            >
               <span className="flex flex-col">
                 <span>{copy[value].label}</span>
                 <span className="text-muted-foreground text-xs">{copy[value].detail}</span>

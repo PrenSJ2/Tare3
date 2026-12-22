@@ -127,9 +127,9 @@ export function withDialLevel(
 }
 
 /**
- * `autonomy.set_level` for each of `sessions` whose own level (`/autonomy` typed in it) is above
- * `level`. A session's own level wins over its project's dial, so lowering only the dial would
- * leave such a session carried on as far as before. Never raises one, and adds no session.
+ * Drops the own level (`/autonomy` typed in it) of each of `sessions` where it is above `level`,
+ * as `autonomy.clear` does: it wins over the dial, so the session would carry on as far as before.
+ * Set to `level` instead it would be pinned there, out of the dial's reach. Never raises one.
  */
 export function withOwnLevelsLowered(
   state: AutonomyState,
@@ -145,7 +145,7 @@ export function withOwnLevelsLowered(
     ? state
     : {
         ...state,
-        levels: { ...levels, ...Object.fromEntries(lowered.map((id) => [id, level])) },
+        levels: Object.fromEntries(Object.entries(levels).filter(([id]) => !lowered.includes(id))),
       };
 }
 

@@ -71,21 +71,37 @@ describe("TareAutonomy", () => {
       expect((yield* autonomy.lower({ threadId: THREAD, level: "medium" })).dial).toBe("medium");
       expect(yield* onDial).toEqual({});
 
-      // A level typed into the conversation itself wins over the dial, so it comes down too.
+      // A level typed into the conversation itself wins over the dial, so it goes when the
+      // conversation is turned down: by its agent, or by the developer from its control.
       const statePath = path.join(claudeHome, "swarm", "autonomy.json");
-      const state = JSON.parse(yield* fs.readFileString(statePath));
-      yield* fs.writeFileString(
-        statePath,
-        JSON.stringify({ ...state, levels: { [SESSION]: "high", other: "high" } }),
-      );
-      expect((yield* autonomy.read(THREAD)).thread).toEqual({ level: "high", from: "own" });
+      const levels = fs
+        .readFileString(statePath)
+        .pipe(Effect.map((text): unknown => JSON.parse(text).levels));
+      const typeHigh = Effect.gen(function* () {
+        const state = JSON.parse(yield* fs.readFileString(statePath));
+        yield* fs.writeFileString(
+          statePath,
+          JSON.stringify({ ...state, levels: { [SESSION]: "high", other: "high" } }),
+        );
+        expect((yield* autonomy.read(THREAD)).thread).toEqual({ level: "high", from: "own" });
+      });
+      yield* typeHigh;
       expect((yield* autonomy.lower({ threadId: THREAD, level: "medium" })).thread).toEqual({
         level: "medium",
-        from: "own",
+        from: "project",
       });
-      expect(JSON.parse(yield* fs.readFileString(statePath)).levels).toEqual({
-        [SESSION]: "medium",
-        other: "high",
+      expect(yield* levels).toEqual({ other: "high" });
+
+      yield* typeHigh;
+      expect((yield* autonomy.setDial({ threadId: THREAD, level: "normal" })).thread).toEqual({
+        level: "normal",
+        from: "project",
+      });
+      expect(yield* levels).toEqual({ other: "high" });
+      // Pinned at a level of its own it would stay there; on the dial, the developer turns it up.
+      expect((yield* autonomy.setDial({ threadId: THREAD, level: "medium" })).thread).toEqual({
+        level: "medium",
+        from: "project",
       });
 
       const raised = yield* Effect.flip(autonomy.lower({ threadId: THREAD, level: "high" }));
