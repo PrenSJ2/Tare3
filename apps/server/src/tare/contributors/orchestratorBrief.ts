@@ -10,7 +10,6 @@ import {
   buildOrchestratorBrief,
   parseReadyCache,
   standingNotes,
-  type BriefTicket,
 } from "@t3tools/tare-library/orchestratorBrief";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
@@ -45,16 +44,20 @@ export const make = Effect.gen(function* () {
     const open = new Set(
       LocalIssueTracker.STATES.filter((s) => s.category === "open").map((s) => s.name),
     );
-    const tickets: BriefTicket[] = [];
-    for (const name of yield* fs.readDirectory(dir)) {
-      const number = /^(\d+)\.md$/.exec(name)?.[1];
-      if (number === undefined) continue;
-      const text = yield* readText(path.join(dir, name));
-      const ticket = text === null ? null : LocalIssueTracker.parse(Number(number), text);
-      if (ticket !== null && open.has(ticket.state)) {
-        tickets.push({ key: `T-${ticket.number}`, title: ticket.title, state: ticket.state });
-      }
-    }
+    // Every ticket file is read at each message, closed ones too: side by side, not in a row.
+    const tickets = (yield* Effect.forEach(
+      yield* fs.readDirectory(dir),
+      Effect.fnUntraced(function* (name) {
+        const number = /^(\d+)\.md$/.exec(name)?.[1];
+        if (number === undefined) return [];
+        const text = yield* readText(path.join(dir, name));
+        const ticket = text === null ? null : LocalIssueTracker.parse(Number(number), text);
+        return ticket !== null && open.has(ticket.state)
+          ? [{ key: `T-${ticket.number}`, title: ticket.title, state: ticket.state }]
+          : [];
+      }),
+      { concurrency: 16 },
+    )).flat();
     return tickets.toSorted((a, b) => Number(b.key.slice(2)) - Number(a.key.slice(2)));
   });
 

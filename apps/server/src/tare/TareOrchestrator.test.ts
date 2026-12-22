@@ -21,19 +21,22 @@ const issue = (key: string, title: string, assignees: ReadonlyArray<string> = []
   assignees: assignees.map((login) => ({ login, name: null, avatarUrl: null })),
 });
 
-const setup = Effect.fn("setup")(function* (orchestrated: ReadonlyArray<ProjectId>) {
+const setup = Effect.fn("setup")(function* (
+  orchestrated: ReadonlyArray<ProjectId>,
+  tracker = { down: false },
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const claudeHome = yield* fs.makeTempDirectoryScoped({ prefix: "tare-orchestrator-" });
   const asked: Array<ProjectId> = [];
   const orchestrator = yield* TareOrchestrator.make({
     claudeHome,
-    projectFolder: (projectId) =>
-      Effect.succeed(projectId === ACME ? "/work/code/my app" : "/work/code/side"),
+    projectName: (projectId) => Effect.succeed(projectId === ACME ? "my app" : "side"),
     orchestratedProjects: Effect.succeed(orchestrated),
     readyIssues: (projectId) =>
       Effect.sync(() => {
         asked.push(projectId);
+        if (tracker.down) return null;
         return [issue("12", "Ship the beta"), issue("13", "Taken already", ["sam"])];
       }),
   });
@@ -73,7 +76,8 @@ it.layer(NodeServices.layer)("TareOrchestrator", (it) => {
 
   it.effect("reads the ready queue for orchestrated projects, at most once in ten minutes", () =>
     Effect.gen(function* () {
-      const { fs, path, orchestrator, station, asked } = yield* setup([ACME]);
+      const tracker = { down: false };
+      const { fs, path, orchestrator, station, asked } = yield* setup([ACME], tracker);
       yield* TestClock.setTime(1_800_000_000_000);
       yield* orchestrator.refreshReadyQueue;
       yield* orchestrator.refreshReadyQueue;
@@ -97,6 +101,14 @@ it.layer(NodeServices.layer)("TareOrchestrator", (it) => {
       yield* TestClock.adjust("11 minutes");
       yield* orchestrator.refreshReadyQueue;
       expect(asked).toEqual([ACME, ACME]);
+
+      // A tracker that cannot be read empties nothing.
+      tracker.down = true;
+      yield* TestClock.adjust("11 minutes");
+      yield* orchestrator.refreshReadyQueue;
+      expect(asked).toEqual([ACME, ACME, ACME]);
+      const kept = parseReadyCache(yield* fs.readFileString(path.join(station, "ready.json")));
+      expect(kept.items.map((item) => item.key)).toEqual(["#12"]);
     }),
   );
 

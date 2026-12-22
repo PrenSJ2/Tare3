@@ -458,7 +458,9 @@ export const layerProduction = Layer.mergeAll(
   layerScheduledTaskProvided,
   layerWorkflowsProvided,
   layerThreadWorkspaceServiceProvided,
-  TareOrchestrator.layer,
+  TareOrchestrator.layer.pipe(
+    Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
+  ),
   layerSecretRequestsProvided,
   layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),

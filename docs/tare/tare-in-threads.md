@@ -244,7 +244,8 @@ one write, which lands whole beside it.
 more than ten minutes old and some project has an unsettled orchestrator thread, through Tare3's
 issue service, so it covers every tracker a project is bound to and not only GitHub. Each item has
 the tracker's `key` as it is written for people; `number` is null where keys are not numbers. A
-tracker that cannot be read is asked again ten minutes later, not sooner.
+tracker that cannot be read is asked again ten minutes later, not sooner, and its project's items
+stay as they were until it answers.
 
 **Routing.** `tare_route` answers where a piece of work belongs and how it is best done
 (`TareRouter`, rules in `packages/tare-router`). It starts nothing: the orchestrator acts on the

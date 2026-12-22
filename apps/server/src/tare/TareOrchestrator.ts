@@ -31,12 +31,14 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as IssueService from "../issue/IssueService.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as TareEngine from "./TareEngine.ts";
+import * as TareMemoryRoots from "./TareMemoryRoots.ts";
 
 /** `gh search issues --limit 50`: more than this is a backlog, not a queue. */
 const READY_PER_PROJECT = 50;
+/** A tag is a folder's name; the note's own text is cut, and its tag must not outgrow it. */
+const TAG_MAX = 120;
 
 export class TareOrchestrator extends Context.Service<
   TareOrchestrator,
@@ -66,12 +68,12 @@ type OpenIssue = Pick<
 
 export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
   readonly claudeHome: string;
-  /** The folder a project works in; null once the project is gone. */
-  readonly projectFolder: (projectId: ProjectId) => Effect.Effect<string | null>;
+  /** The name the brief knows a project by (its main repository's folder); null once it is gone. */
+  readonly projectName: (projectId: ProjectId) => Effect.Effect<string | null>;
   /** The projects with an orchestrator conversation that is not settled. */
   readonly orchestratedProjects: Effect.Effect<ReadonlyArray<ProjectId>>;
-  /** A project's open issues that carry the ready label; none when its tracker cannot be read. */
-  readonly readyIssues: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<OpenIssue>>;
+  /** A project's open issues that carry the ready label; null when its tracker cannot be read. */
+  readonly readyIssues: (projectId: ProjectId) => Effect.Effect<ReadonlyArray<OpenIssue> | null>;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -84,23 +86,21 @@ export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
   let readyCheckedUntil = 0;
 
   const projectName = (projectId: ProjectId | undefined) =>
-    projectId === undefined
-      ? Effect.succeed(null)
-      : options
-          .projectFolder(projectId)
-          .pipe(Effect.map((folder) => (folder === null ? null : path.basename(folder))));
+    projectId === undefined ? Effect.succeed(null) : options.projectName(projectId);
 
   const note: TareOrchestrator["Service"]["note"] = Effect.fn("TareOrchestrator.note")(
     function* (input) {
       const tag = input.tag?.trim() || (yield* projectName(input.projectId)) || "";
-      if (tag === "" || input.text.trim() === "") {
+      if (tag === "" || tag.length > TAG_MAX || input.text.trim() === "") {
         return yield* new TareLibraryError({
           operation: "tareOrchestrator.note",
           reason: "invalid",
           detail:
             tag === ""
               ? `Say which project the note is for, or \`${NOTE_FOR_ALL}\` for every project.`
-              : "The note is empty.",
+              : tag.length > TAG_MAX
+                ? "That is not a project's folder name: it is too long."
+                : "The note is empty.",
         });
       }
       const line = noteLine({
@@ -128,10 +128,16 @@ export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
     },
   );
 
-  const readyFor = Effect.fn("TareOrchestrator.readyFor")(function* (projectId: ProjectId) {
+  const readyFor = Effect.fn("TareOrchestrator.readyFor")(function* (
+    projectId: ProjectId,
+    known: ReadonlyArray<ReadyIssue>,
+  ) {
     const project = yield* projectName(projectId);
     if (project === null) return [];
-    return (yield* options.readyIssues(projectId))
+    const open = yield* options.readyIssues(projectId);
+    // A tracker that is down says nothing: what was ready before it went stays in the queue.
+    if (open === null) return known.filter((issue) => issue.project === project);
+    return open
       .filter((issue) => issue.assignees.length === 0)
       .map((issue): ReadyIssue => ({
         project,
@@ -149,7 +155,8 @@ export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
     const cached = parseReadyCache(
       yield* fs.readFileString(readyPath).pipe(Effect.option, Effect.map(Option.getOrNull)),
     );
-    if (now - cached.at <= READY_FRESH_SECONDS) {
+    // A time ahead of the clock is not a fresh read: it would never go stale.
+    if (cached.at <= now && now - cached.at <= READY_FRESH_SECONDS) {
       readyCheckedUntil = cached.at + READY_FRESH_SECONDS;
       return;
     }
@@ -157,7 +164,11 @@ export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
     readyCheckedUntil = now + READY_FRESH_SECONDS;
     const stations = new Set(yield* options.orchestratedProjects);
     if (stations.size === 0) return;
-    const items = (yield* Effect.forEach([...stations], readyFor, { concurrency: 2 })).flat();
+    const items = (yield* Effect.forEach(
+      [...stations],
+      (projectId) => readyFor(projectId, cached.items),
+      { concurrency: 2 },
+    )).flat();
     yield* fs.makeDirectory(stationDir, { recursive: true });
     const temporary = path.join(stationDir, "ready.tmp");
     yield* fs.writeFileString(temporary, pythonJsonIndent({ at: now, items }));
@@ -173,16 +184,14 @@ export const make = Effect.fn("TareOrchestrator.make")(function* (options: {
 export const layer = Layer.effect(
   TareOrchestrator,
   Effect.gen(function* () {
-    const projects = yield* ProjectStore.ProjectStoreV2;
+    const roots = yield* TareMemoryRoots.TareMemoryRoots;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const issues = yield* IssueService.IssueService;
     const service = yield* make({
       claudeHome: yield* TareEngine.tareHome,
-      projectFolder: (projectId) =>
-        projects.getShell(projectId).pipe(
-          Effect.map(Option.match({ onNone: () => null, onSome: (shell) => shell.workspaceRoot })),
-          Effect.orElseSucceed(() => null),
-        ),
+      // As the brief names it, so a note and a ready issue reach the project they are for.
+      projectName: (projectId) =>
+        roots.forProject(projectId).pipe(Effect.map((project) => project.name)),
       // Unsettled only: the read stays small, and a settled orchestrator is not being asked.
       orchestratedProjects: projections
         .getShellSnapshot({ location: "active", unsettledOnly: true })
@@ -198,8 +207,8 @@ export const layer = Layer.effect(
         issues
           .list({ state: "open", projectId, labels: [READY_LABEL], limit: READY_PER_PROJECT })
           .pipe(
-            Effect.map(({ entries }) => entries),
-            Effect.orElseSucceed(() => []),
+            Effect.map(({ entries }): ReadonlyArray<OpenIssue> | null => entries),
+            Effect.orElseSucceed(() => null),
           ),
     });
     yield* (yield* Scheduler.Scheduler).register("tare-ready-queue", service.refreshReadyQueue);

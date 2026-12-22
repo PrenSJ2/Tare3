@@ -12,6 +12,8 @@ import { TareOrchestratorToolkit } from "./tools.ts";
 
 const KNOWLEDGE_SHOWN = 3;
 const KNOWLEDGE_CAP = 400;
+/** Longer than any path: the target is quoted in the answer and in the route log. */
+const TARGET_MAX = 1024;
 
 const failure = (error: TareLibraryError) =>
   error.reason === "io"
@@ -22,6 +24,12 @@ export const layer = McpToolAccess.toLayer(TareOrchestratorToolkit, {
   tare_route: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const router = yield* TareRouter.TareRouter;
+      if ((input.target?.length ?? 0) > TARGET_MAX) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "`target` is a project's name or its folder's path.",
+        });
+      }
       const route = yield* router
         .route({ prompt: input.prompt, target: input.target })
         .pipe(Effect.mapError(failure));
