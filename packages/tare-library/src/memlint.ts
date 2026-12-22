@@ -35,7 +35,12 @@ const NEGATION =
   /(?:(?<![\p{L}\p{N}_])(?:never|don'?t|do not|must not|should not|avoid)(?![\p{L}\p{N}_])|^[^\p{L}\p{N}_]*(?:stop|no)(?![\p{L}\p{N}_]))/iu;
 const BOILERPLATE = /^This file provides guidance to Claude Code/i;
 const FRONT = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/;
-const HEAD_END = /(?<=[.!?])\s|\s\*\*|\s>\s/;
+const S = `[${Format.PY_SPACE}]`;
+const HEAD_END = new RegExp(String.raw`(?<=[.!?])${S}|${S}\*\*|${S}>${S}`);
+const BULLET = new RegExp(String.raw`^${S}*(?:[-*+]|\p{Nd}+\.)${S}+`, "u");
+const DESCRIPTION = new RegExp(String.raw`(?:^|\n)description:${S}*([^\n]+)`);
+const TYPE = new RegExp(String.raw`(?:^|\n)${S}*type:${S}*([\p{L}\p{N}_]+)`, "u");
+const LEARNED_BY_TARE = new RegExp(String.raw`(?:^|\n)${S}*learned-by:${S}*tare`);
 const LINE_BREAK = /\r\n|[\n\r\v\f\u001c-\u001e\u0085\u2028\u2029]/;
 
 export interface LintEntry {
@@ -254,17 +259,13 @@ export const make = Effect.fn("TareMemlint.make")(function* (home: string) {
         const found = FRONT.exec(raw.value);
         const front = found?.[1] ?? "";
         const body = found ? (found[2] ?? "") : raw.value;
-        const description = /(?:^|\n)description:\s*([^\n]+)/.exec(front)?.[1] ?? "";
-        const kind = /(?:^|\n)\s*type:\s*([\p{L}\p{N}_]+)/u.exec(front)?.[1];
-        const first =
-          body
-            .trim()
-            .split("\n\n")
-            .find((paragraph) => paragraph.trim()) ?? "";
+        const description = DESCRIPTION.exec(front)?.[1] ?? "";
+        const kind = TYPE.exec(front)?.[1];
+        const first = Format.strip(body).split("\n\n").find(Format.strip) ?? "";
         const text = Format.collapse(`${description} ${first}`);
         if (!text) continue;
         entries.push({
-          store: /(?:^|\n)\s*learned-by:\s*tare/.test(front) ? "auto-memory (tare)" : "auto-memory",
+          store: LEARNED_BY_TARE.test(front) ? "auto-memory (tare)" : "auto-memory",
           project,
           ref: file,
           text,
@@ -280,9 +281,9 @@ export const make = Effect.fn("TareMemlint.make")(function* (home: string) {
     const raw = yield* fs.readFileString(file).pipe(Effect.option);
     if (Option.isNone(raw)) return [];
     return splitLines(raw.value).flatMap((line, index): LintEntry[] => {
-      const text = line.replace(/^\s*(?:[-*+]|\p{Nd}+\.)\s+/u, "").trim();
+      const text = Format.strip(line.replace(BULLET, ""));
       const keep =
-        text.split(/\s+/).filter(Boolean).length >= MIN_WORDS &&
+        Format.collapse(text).split(" ").length >= MIN_WORDS &&
         !["#", "```", "|", "@"].some((mark) => text.startsWith(mark)) &&
         !BOILERPLATE.test(text);
       return keep

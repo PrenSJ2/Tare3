@@ -389,6 +389,10 @@ describe("TareMemory notices entries whose files moved", () => {
     expect(Receipts.unsupported("It holds 3000 rows", "holds 4,000 rows")).toEqual(["3000"]);
     expect(Receipts.unsupported("Needs Python 3 and 2 workers", "python, workers")).toEqual([]);
     expect(Receipts.unsupported("It holds 4000 rows", " \n ")).toEqual(["no evidence quoted"]);
+    // Python's whitespace, not JavaScript's: U+0085 separates words, a byte order mark is text.
+    expect(Receipts.unsupported("It runs `a b`", "a\u0085b")).toEqual([]);
+    expect(Receipts.unsupported("It holds rows", "\u001c")).toEqual(["no evidence quoted"]);
+    expect(Receipts.unsupported("It holds rows", "\ufeff")).toEqual([]);
   });
 });
 
@@ -444,6 +448,15 @@ describe("TareMemory recall", () => {
         expect(again.findings.find((f) => f.stem === "billing-cache-ttl")?.item.summary).toBe(
           "The billing cache drops rows after a day.",
         );
+
+        // Not UTF-8: the Python skips it, and so must this, or a damaged file gets injected.
+        yield* fs.writeFile(
+          path.join(home, "brain", "findings", "damaged.md"),
+          Uint8Array.from([...new TextEncoder().encode("---\nname: damaged\n---\n\nBody "), 0xff]),
+        );
+        const stems = (yield* memory.entries).findings.map((f) => f.stem);
+        expect(stems).not.toContain("damaged");
+        expect(stems).toHaveLength(again.findings.length);
       }),
     ),
   );

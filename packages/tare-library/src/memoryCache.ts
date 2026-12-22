@@ -23,6 +23,15 @@ interface Cached<Item> {
   readonly loaded: Loaded<Item> | null;
 }
 
+/** Python reads these as strict UTF-8 and keeps a leading byte order mark; so does this. */
+const decodeStrict = (bytes: Uint8Array) => {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+};
+
 export const make = Effect.fn("TareMemoryCache.make")(function* (dirs: {
   readonly findingsDir: string;
   readonly prefsDir: string;
@@ -51,8 +60,8 @@ export const make = Effect.fn("TareMemoryCache.make")(function* (dirs: {
         }
         const stem = name.slice(0, -3);
         // A file that is not UTF-8 or has no frontmatter is a note somebody dropped in: skipped.
-        const text = yield* fs.readFileString(file).pipe(Effect.option);
-        const item = Option.isSome(text) ? parse(stem, text.value) : null;
+        const text = yield* fs.readFile(file).pipe(Effect.map(decodeStrict), Effect.option);
+        const item = Option.isSome(text) && text.value !== null ? parse(stem, text.value) : null;
         next.set(name, {
           mtimeMs,
           size,

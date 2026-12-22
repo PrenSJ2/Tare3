@@ -137,9 +137,9 @@ const io = (operation: string) => (cause: unknown) =>
       });
 
 const clean = (values: ReadonlyArray<string> | undefined) =>
-  (values ?? []).map((value) => value.trim()).filter(Boolean);
+  (values ?? []).map(Format.strip).filter(Boolean);
 
-const firstLine = (body: string) => Memlint.splitLines(body).find((line) => line.trim()) ?? "";
+const firstLine = (body: string) => Memlint.splitLines(body).find(Format.strip) ?? "";
 
 const similar = (a: string, b: string) => Memlint.overlap(Memlint.words(a), Memlint.words(b));
 
@@ -205,7 +205,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
       const scope = input.scope ?? "project";
       const when = clean(input.when);
       const projects = clean(input.projects);
-      const target = (input.target ?? "").trim();
+      const target = Format.strip(input.target ?? "");
       const about = kind === "supersede" || kind === "contest";
       if (!text) return yield* invalid("propose", "Say what should be remembered.");
       if (!(Format.SCOPES as ReadonlyArray<string>).includes(scope)) {
@@ -256,7 +256,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         why: Format.collapse(input.why ?? ""),
         how: Format.collapse(input.how ?? ""),
         target,
-        source: (input.source ?? "").trim(),
+        source: Format.strip(input.source ?? ""),
         excerpt: Receipts.cut(Format.collapse(excerpt), EXCERPT_CAP),
         by: input.by ?? "session",
         duplicate_of: duplicate,
@@ -327,7 +327,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
 
   const forget = Effect.fn("TareMemory.forget")(
     function* (name: string) {
-      const wanted = name.trim().replace(/\.md$/, "");
+      const wanted = Format.strip(name).replace(/\.md$/, "");
       // Matched against what is on disk, never built into a path, so nothing else can be named.
       const hit = (yield* cache.load).preferences.find(
         (loaded) => loaded.item.name === wanted || loaded.stem === wanted,
