@@ -57,14 +57,14 @@ export interface TareQueryAdditions {
   readonly guardsTools: boolean;
 }
 
-export const TARE_MCP_SERVER = "tare";
+const TARE_MCP_SERVER = "tare";
 
 /**
  * `start` caps a new session's autonomy at the level of tare's router (`orchestrator._cap` reads
  * the router's `session.json`), and at `high` when no router has run, so it would let a Tare3
  * orchestrator start sessions above the developer's dial. T3's own thread tools start work here.
  */
-export const TARE_MCP_DENIED_TOOLS: ReadonlyArray<string> = [`mcp__${TARE_MCP_SERVER}__start`];
+const TARE_MCP_DENIED_TOOLS: ReadonlyArray<string> = [`mcp__${TARE_MCP_SERVER}__start`];
 
 const NOTHING: TareQueryAdditions = {
   environment: {},
@@ -74,7 +74,7 @@ const NOTHING: TareQueryAdditions = {
   guardsTools: false,
 };
 
-export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
+function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
   return thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true;
 }
 
@@ -83,7 +83,7 @@ export function isOrchestratorThread(thread: Pick<TareThread, "tags">) {
  * subagent, a delegated task, a workflow step) does not: the dial is the developer's say over
  * their own conversations, and a child carried on at `high` would run on with nobody watching it.
  */
-export function followsAutonomyDial(thread: TareThread): boolean {
+function followsAutonomyDial(thread: TareThread): boolean {
   return (
     thread.lineage?.relationshipToParent !== "subagent" &&
     thread.lineage?.workflowStep !== true &&
@@ -97,7 +97,7 @@ export function followsAutonomyDial(thread: TareThread): boolean {
  * long run carry on, `TARE_STATION=project` marks an orchestrator. Off the dial both panel
  * variables are blank, so inherited ones can neither join the session nor lend it a scope.
  */
-export function tareSessionEnvironment(input: {
+function tareSessionEnvironment(input: {
   readonly nativeThreadId: string;
   readonly projectId: string | null;
   readonly orchestrator: boolean;

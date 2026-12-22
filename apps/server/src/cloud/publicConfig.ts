@@ -93,15 +93,13 @@ function makeRelayUrlConfig(fallback = buildTimeRelayUrl) {
 export const relayUrlConfig = makeRelayUrlConfig();
 
 /**
- * The hosted web app's origin. Tare3 has no hosted app of its own and never falls back to T3's, so
- * this is unset unless the user deploys one and sets `T3CODE_HOSTED_APP_URL`.
+ * The hosted web app's origin, which is also where agent sign-ins on the T3 Connect address are
+ * approved. Tare3 has no hosted app of its own and never falls back to T3's, so this is unset
+ * unless the user deploys one and sets `T3CODE_HOSTED_APP_URL`.
  */
 export const hostedAppUrlConfig = makePublicValueConfig("T3CODE_HOSTED_APP_URL", "").pipe(
   Config.mapEffect(validateHostedAppUrl),
 );
-
-/** Where agent sign-ins on the T3 Connect address are approved: the hosted app, when one is set. */
-export const agentApprovalAppUrlConfig = hostedAppUrlConfig;
 
 function validateHostedAppUrl(value: string) {
   try {

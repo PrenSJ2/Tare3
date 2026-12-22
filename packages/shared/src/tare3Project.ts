@@ -2,7 +2,7 @@
 // its update feed, release notes, docs and bug reports here, never at T3's services.
 
 export const TARE3_REPOSITORY = "PrenSJ2/Tare3";
-export const TARE3_DEFAULT_BRANCH = "tare";
+const TARE3_DEFAULT_BRANCH = "tare";
 export const TARE3_REPOSITORY_URL = `https://github.com/${TARE3_REPOSITORY}`;
 export const TARE3_RELEASES_URL = `${TARE3_REPOSITORY_URL}/releases`;
 export const TARE3_NEW_ISSUE_URL = `${TARE3_REPOSITORY_URL}/issues/new`;
