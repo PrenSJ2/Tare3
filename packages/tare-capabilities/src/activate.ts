@@ -279,7 +279,13 @@ export const activate = Effect.fn("TareCapabilities.activate")(function* (
   if (node !== null && node.state === "plugin-disabled" && node.providerPlugin !== null) {
     // The Python answers "already plugin-disabled" for one skill of a disabled plugin. Its plugin
     // is what a person naming that skill wants back.
-    return yield* activatePlugin(db, home, `${node.providerPlugin}@${node.marketplace ?? ""}`);
+    return yield* activatePlugin(
+      db,
+      home,
+      node.marketplace === null
+        ? node.providerPlugin
+        : `${node.providerPlugin}@${node.marketplace}`,
+    );
   }
   if (node !== null) return yield* activateNode(db, home, node);
   const vaulted = yield* resolveViaVault(home, name);

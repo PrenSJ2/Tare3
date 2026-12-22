@@ -216,6 +216,17 @@ const commitAll = Effect.fn("TareCapabilities.vaultCommit")(function* (
   yield* git(root, ["-c", "commit.gpgsign=false", "commit", "-m", message]);
 });
 
+/** `shutil.move`: a rename, or across filesystems a copy and then the removal of what was copied. */
+const move = Effect.fn("TareCapabilities.vaultMove")(function* (from: string, to: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.rename(from, to).pipe(
+    Effect.catch(() =>
+      fs.copy(from, to).pipe(Effect.andThen(fs.remove(from, { recursive: true }))),
+    ),
+    Effect.mapError(ioFailure(`${from} could not be moved to ${to}`)),
+  );
+});
+
 const writeManifest = Effect.fn("TareCapabilities.writeVaultManifest")(function* (
   home: string,
   data: Record<string, unknown>,
@@ -291,7 +302,6 @@ export const stash = Effect.fn("TareCapabilities.stash")(function* (
   source: string,
   kind: VaultKind,
 ) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   if (!(yield* exists(source))) {
     return yield* new VaultWriteError({ detail: `${source} is not on disk` });
@@ -306,23 +316,18 @@ export const stash = Effect.fn("TareCapabilities.stash")(function* (
       detail: `vault already holds a ${kind} entry named ${repr(name)} at ${dest}`,
     });
   }
-  const moveFailed = ioFailure(`${source} could not be moved to ${dest}`);
-  yield* fs.rename(source, dest).pipe(
-    // Another filesystem: copy, then remove what was copied.
-    Effect.catch(() =>
-      fs
-        .copy(source, dest)
-        .pipe(Effect.andThen(fs.remove(source, { recursive: true })), Effect.mapError(moveFailed)),
-    ),
-  );
+  yield* move(source, dest);
+  // A stash that fails leaves the capability where it was and the manifest as it was. The Python
+  // leaves it moved and reports the failure; one folder git cannot add (a repository with no
+  // commit) then fails every later commit in the vault too.
+  const putBack = move(dest, source).pipe(Effect.andThen(writeManifest(home, data)), Effect.ignore);
   yield* writeManifest(home, {
     ...data,
     [kind]: { ...data[kind], [name]: { restored: false } },
   }).pipe(
-    // Unlisted in the vault it would be on no load path and in no index: put it back.
-    Effect.tapError(() => fs.rename(dest, source).pipe(Effect.ignore)),
+    Effect.andThen(commitAll(root, `stash ${kind}/${name}`)),
+    Effect.tapError(() => putBack),
   );
-  yield* commitAll(root, `stash ${kind}/${name}`);
   return dest;
 });
 
@@ -339,10 +344,12 @@ const setRestored = Effect.fn("TareCapabilities.setVaultRestored")(function* (
   yield* writeManifest(home, {
     ...data,
     [kind]: { ...data[kind], [key]: { ...(isRecord(entry) ? entry : {}), restored } },
-  });
-  yield* commitAll(
-    path.join(home, "vault"),
-    `${restored ? "restore" : "unrestore"} ${kind}/${key}`,
+  }).pipe(
+    Effect.andThen(
+      commitAll(path.join(home, "vault"), `${restored ? "restore" : "unrestore"} ${kind}/${key}`),
+    ),
+    // The manifest says what the last commit says, so the caller can undo its link too.
+    Effect.tapError(() => writeManifest(home, data).pipe(Effect.ignore)),
   );
 });
 
@@ -396,6 +403,11 @@ export const restore = Effect.fn("TareCapabilities.restore")(function* (
     yield* fs
       .makeDirectory(path.dirname(live), { recursive: true })
       .pipe(Effect.andThen(fs.symlink(source, live)), Effect.mapError(linkFailed));
+    // A restore that fails has not restored: the link made here goes with it.
+    yield* setRestored(home, key, kind, true).pipe(
+      Effect.tapError(() => fs.remove(live).pipe(Effect.ignore)),
+    );
+    return live;
   }
   yield* setRestored(home, key, kind, true);
   return live;
@@ -424,6 +436,10 @@ export const unrestore = Effect.fn("TareCapabilities.unrestore")(function* (
       });
     }
     yield* fs.remove(live).pipe(Effect.mapError(ioFailure(`${live} could not be removed`)));
+    yield* setRestored(home, key, kind, false).pipe(
+      Effect.tapError(() => fs.symlink(source, live).pipe(Effect.ignore)),
+    );
+    return;
   } else if (yield* exists(live)) {
     return yield* new VaultWriteError({
       detail: `${live} exists and is not a symlink; refusing to remove it`,

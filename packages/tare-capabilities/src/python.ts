@@ -53,7 +53,8 @@ export const compareParts = (a: ReadonlyArray<string>, b: ReadonlyArray<string>)
 
 const escapeNonAscii = (text: string) =>
   text.replace(
-    /[\u0080-\uffff]/g,
+    // `ensure_ascii` escapes everything outside space to tilde; JSON.stringify leaves DEL as it is.
+    /[\u007f-\uffff]/g,
     (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
 

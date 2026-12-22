@@ -204,6 +204,37 @@ describe("the vault never loses or overwrites a capability", () => {
     ),
   );
 
+  it.effect("puts a skill back when the vault cannot commit it, and still shelves the next", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const home = yield* tempHome;
+        yield* write(home, "skills/cloned/SKILL.md", capability("cloned"));
+        yield* write(home, "skills/plain/SKILL.md", capability("plain"));
+        // A repository with no commit is a folder git refuses to add.
+        yield* spawner.string(
+          ChildProcess.make("git", ["init", path.join(home, "skills", "cloned")]),
+        );
+
+        const error = yield* Vault.stash(home, path.join(home, "skills", "cloned"), "skills").pipe(
+          Effect.flip,
+        );
+        expect(error.message).toContain("git add -A failed");
+        expect(yield* fs.exists(path.join(home, "skills", "cloned", "SKILL.md"))).toBe(true);
+        expect(yield* fs.exists(path.join(home, "vault", "skills", "cloned"))).toBe(false);
+        expect((yield* Vault.readManifest(home)).skills).toEqual({});
+
+        yield* Vault.stash(home, path.join(home, "skills", "plain"), "skills");
+        expect((yield* vaultStep(home)).commits).toEqual([
+          "initialize vault",
+          "stash skills/plain",
+        ]);
+      }),
+    ),
+  );
+
   it.effect("refuses to stash over an entry or restore over someone else's capability", () =>
     run(
       Effect.gen(function* () {
