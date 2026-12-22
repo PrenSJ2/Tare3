@@ -1,0 +1,101 @@
+{
+ "seen": {
+  "11111111-aaaa-4aaa-8aaa-000000000001": 994,
+  "22222222-bbbb-4bbb-8bbb-000000000002": 448,
+  "33333333-cccc-4ccc-8ccc-000000000003": 71,
+  "44444444-dddd-4ddd-8ddd-000000000004": 302
+ },
+ "lessons": [
+  {
+   "rule": "Never push to main without asking.",
+   "why": "shared repos",
+   "project": "shop",
+   "session": "11111111",
+   "status": "proposed"
+  },
+  {
+   "rule": "Ask before force-pushing.",
+   "why": "",
+   "project": "shop",
+   "session": "11111111",
+   "status": "proposed"
+  }
+ ],
+ "procedures": {
+  "ios-release": {
+   "description": "Ship an iOS release to TestFlight and the caf\u00e9 App Store listing",
+   "steps": [
+    "bump the version",
+    "build the archive",
+    "upload to TestFlight",
+    "submit for review"
+   ],
+   "sessions": [
+    "11111111",
+    "22222222"
+   ],
+   "projects": [
+    "shop"
+   ],
+   "drafted": true,
+   "held": []
+  },
+  "db-import": {
+   "description": "Import the production database into staging for a rehearsal",
+   "steps": [
+    "export the dump from production",
+    "load the dump into staging",
+    "run the migration checks",
+    "compare the row counts"
+   ],
+   "sessions": [
+    "11111111",
+    "22222222"
+   ],
+   "projects": [
+    "shop"
+   ],
+   "drafted": true,
+   "held": []
+  },
+  "rel": {
+   "description": "release",
+   "steps": [
+    "bump the version",
+    "build the archive",
+    "upload to TestFlight"
+   ],
+   "sessions": [
+    "11111111",
+    "22222222"
+   ],
+   "projects": [
+    "shop"
+   ],
+   "drafted": false,
+   "held": [
+    "its description is too short to say when to use it"
+   ]
+  },
+  "ship-app": {
+   "description": "Publish the Android bundle to the Play Console after a version bump",
+   "steps": [
+    "bump the version",
+    "build the archive",
+    "upload to TestFlight",
+    "submit for review"
+   ],
+   "sessions": [
+    "11111111",
+    "22222222"
+   ],
+   "projects": [
+    "shop"
+   ],
+   "drafted": false,
+   "held": [
+    "its description repeats the installed skill ship-android"
+   ]
+  }
+ }
+}

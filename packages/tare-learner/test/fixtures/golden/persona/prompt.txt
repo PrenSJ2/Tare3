@@ -1,0 +1,33 @@
+Below are real exchanges from one developer's Claude Code sessions in the repository site.app. Each shows what the assistant last said, then what the developer typed next.
+
+Write a profile another agent will use to act AS this developer when they are away: deciding, when a session stops, whether to let it stop, what to type next, or when to leave it for the developer.
+
+Cover, as short concrete bullets drawn from the evidence (quote their words where you can):
+- How they talk: length, tone, typical phrasings.
+- When they say "continue"/"do it" vs. when they push back, and what they push back on.
+- What they ask for after work is "done": reviews, tests, cleanups, simplifications, docs, commits.
+- What they care about in this codebase: conventions, quality bars, things they keep correcting.
+- What they decide themselves and would never want decided for them.
+
+No preamble. Markdown bullets under these headings: ### Voice, ### When they continue, ### When they push back, ### After "done", ### Standards here, ### Theirs to decide.
+
+The repository's AGENTS.md:
+
+Use pnpm. Never npm.
+
+
+
+Exchanges, newest first:
+
+ASSISTANT: the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test. Added the toggle and a test.
+DEVELOPER: looks great, commit it
+
+---
+
+ASSISTANT: (no assistant text)
+DEVELOPER: add a dark mode toggle
+
+---
+
+ASSISTANT: (no assistant text)
+DEVELOPER: why is it tied to the header? it shouldn't be

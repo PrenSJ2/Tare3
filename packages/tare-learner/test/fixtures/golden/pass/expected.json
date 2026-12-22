@@ -1,0 +1,42 @@
+{
+ "replies": {
+  "11111111-aaaa-4aaa-8aaa-000000000001": "{\"feedback\": [{\"name\": \"Deploy with SST\", \"description\": \"deploys go through   SST\", \"rule\": \"Deploy with SST,\\nnever the AWS console.\", \"why\": \"the console drifts\", \"how\": \"any deploy in shop\", \"scope\": \"project\", \"kind\": \"correction\", \"quote\": \"no — always deploy with SST, never the console 🚀\"}, {\"name\": \"ask-before-main\", \"rule\": \"Never push to main without asking.\", \"why\": \"shared repos\", \"scope\": \"Everywhere\"}, {\"name\": \"ask-before-force\", \"rule\": \"Ask before force-pushing.\", \"scope\": \"everywhere\"}, {\"name\": \"ask-again\", \"rule\": \"never push to main, without asking\", \"scope\": \"everywhere\"}], \"findings\": [{\"name\": \"sst-needs-node-20\", \"claim\": \"SST v3 fails silently on Node 18.\", \"why\": \"the deploy exits 0\", \"apply\": \"check node -v first\", \"scope\": \"Tool\", \"tools\": [\"sst\", \" \"], \"tags\": [\"node\"]}], \"procedures\": [{\"name\": \"ios-release\", \"description\": \"Ship an iOS release to TestFlight and the café App Store listing\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\", \"submit for review\"]}, {\"name\": \"db-import\", \"description\": \"Import the production database into staging for a rehearsal\", \"steps\": [\"export the dump from production\", \"load the dump into staging\", \"run the migration checks\"]}, {\"name\": \"rel\", \"description\": \"release\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\"]}, {\"name\": \"ship-app\", \"description\": \"Publish the Android bundle to the Play Console after a version bump\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\", \"submit for review\"]}, {\"name\": \"too-thin\", \"description\": \"Two steps are not a procedure\", \"steps\": [\"one\", \"two\"]}]}",
+  "22222222-bbbb-4bbb-8bbb-000000000002": "Here is what I found:\n{\"feedback\": [{\"name\": \"deploy-to-prod\", \"description\": \"\", \"rule\": \"No: deploy websites straight to production, staging stage is gone; SST deploy targets prod now\", \"scope\": \"project\"}, {\"name\": \"deploy-with-sst\", \"rule\": \"Keep deploying with SST.\", \"kind\": \"confirmation\"}], \"findings\": [{\"name\": \"sst-node-18\", \"claim\": \"SST v3 fails on Node 18 silently.\", \"scope\": \"tool\"}, \"not a finding\"], \"procedures\": [{\"name\": \"release-the-app\", \"matches\": \"ios-release\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\", \"submit for review\"]}, {\"name\": \"db-import\", \"steps\": [\"export the dump from production\", \"load the dump into staging\", \"run the migration checks\", \"compare the row counts\"]}, {\"name\": \"rel\", \"description\": \"release\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\"]}, {\"name\": \"ship-app\", \"steps\": [\"bump the version\", \"build the archive\", \"upload to TestFlight\", \"submit for review\"]}]}\nThat is all."
+ },
+ "ages": {
+  "11111111-aaaa-4aaa-8aaa-000000000001": 3600,
+  "22222222-bbbb-4bbb-8bbb-000000000002": 7200,
+  "33333333-cccc-4ccc-8ccc-000000000003": 10800,
+  "44444444-dddd-4ddd-8ddd-000000000004": 14400,
+  "55555555-eeee-4eee-8eee-000000000005": 600
+ },
+ "proposals": [
+  {
+   "kind": "finding",
+   "text": "SST v3 fails silently on Node 18.",
+   "scope": "tool",
+   "projects": [
+    "shop"
+   ],
+   "tools": [
+    "sst"
+   ],
+   "tags": [
+    "node"
+   ],
+   "why": "the deploy exits 0",
+   "how": "check node -v first",
+   "source": "11111111-aaaa-4aaa-8aaa-000000000001",
+   "by": "learner"
+  },
+  {
+   "kind": "contest",
+   "text": "After it was injected, the developer corrected the session: No: deploy websites straight to production, staging stage is gone; SST deploy targets prod now",
+   "target": "deploy-with-sst",
+   "source": "22222222-bbbb-4bbb-8bbb-000000000002",
+   "excerpt": "No: deploy websites straight to production, staging stage is gone; SST deploy targets prod now",
+   "by": "learner"
+  }
+ ],
+ "summary": "mined 9 invocations from 3 transcripts, tagged 1 new, 1 new finding(s), 0 persona(s) rebuilt, read 2 session(s): 2 memory(ies), 2 skill draft(s), 2 lesson(s) to review, 2 draft(s) held by the gate, 1 injected entry(ies) disputed after a correction, 2 memory index line(s) repaired"
+}

@@ -1,0 +1,6 @@
+{"type": "user", "message": {"content": "ship the iOS build"}, "cwd": "/Users/x/shop"}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Bumped the version and built the archive."}]}}
+{"type": "user", "message": {"content": "no: deploy websites straight to production, the staging stage is gone"}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "Deployed to production."}]}}
+"not an object"
+{torn json

@@ -1,0 +1,2 @@
+{"type": "user", "message": {"content": "why is it tied to the header? it shouldn't be"}, "cwd": "@REPO@/packages/ui"}
+{"type": "user", "message": {"content": "<command-name>/clear</command-name>"}}

@@ -1,0 +1,1 @@
+Use pnpm. Never npm.

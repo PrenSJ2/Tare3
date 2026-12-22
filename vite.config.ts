@@ -418,6 +418,7 @@ export default defineConfig({
       "*.icon/**",
       // Written by the Python tare; tests compare them byte for byte.
       "packages/tare-library/test/fixtures/**",
+      "packages/tare-learner/test/fixtures/**",
     ],
     sortPackageJson: {},
     overrides: [

@@ -1,0 +1,30 @@
+{
+ "commits": [
+  [
+   "fix(ui): kill the reload flicker that every reload showed before the overview fetch returned",
+   "The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one. The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one."
+  ],
+  [
+   "feat(ui): add a new tab",
+   "The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one. The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one."
+  ],
+  [
+   "fix(ui): typo",
+   "small"
+  ],
+  [
+   "fix(api): rename a field",
+   "Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase. Renamed for consistency across the codebase."
+  ],
+  [
+   "fixture: not a fix",
+   "The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one. The startup sequence set the default tab before the overview returned, because the fetch resolves after mount, which meant that every reload flickered through the wrong tab before settling on the right one."
+  ]
+ ],
+ "reply": "NAME: A default set before a fetch resolves flickers!\nSCOPE: Universal\nTOOLS:\nTAGS: ui, startup ,\nCLAIM: A default set before an async fetch\n  resolves flickers on every reload.\nWHY: The fetch resolves after mount, so the first paint uses the default.\nAPPLY: Wait for the overview before choosing a tab.\n",
+ "name": "a-default-set-before-a-fetch-resolves-flickers",
+ "recalled": {
+  "name": "flicker",
+  "summary": "A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. A default set before a fetch flickers. "
+ }
+}
