@@ -6588,6 +6588,8 @@
   "610add3f1338a074": "Use Tare3 in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
   "e6ed2d60342d8ba9": "Open memory",
+  "926cd2a9f18c0e54": "Search memory",
+  "9e86ff8d356e2eaf": "Remember…",
   "6a725327493f7e12": "Open skills",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
@@ -13725,6 +13727,9 @@
   "96cb2416079b7259": ["confirmed ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
+  "db1c97e0815b2093": "Claude's memory, written by tare",
+  "6ab79c635c623b4f": "Claude's memory",
+  "56aa4b92a724af07": "every project",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -17873,6 +17878,7 @@
   "d2c450be66287f70": "Pinned projects come first in project pickers.",
   "3da73251e71a30f9": "Archive",
   "f0c0984e82216433": "Could not open the file",
+  "bf5097d7f3e74ee8": "Forget this preference? Its file is deleted, and that cannot be undone.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
   "101681c041873a23": "Proposed preference",
@@ -17895,7 +17901,19 @@
     }
   ],
   "0b90f0575d3f840b": "Everywhere",
+  "7483810635af8a9a": [
+    "Out of date ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e1e390260aba6f1b": "Out of date",
+  "03eb02d9804a3c9b": "Due",
+  "a78863541eb75804": "Archived",
   "c011c10f2fed1158": "Reading tare's memory…",
+  "28d357df5122c9b8": "Check for repeats",
+  "5bc70f88e08346b5": "Remember…",
   "382a5e202cb39c03": "proposed",
   "7be8525e31b0ebf9": "disputed",
   "be5ffaa432068506": "review overdue",
@@ -17912,11 +17930,14 @@
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
   "4256eab4e8a71480": "State",
+  "2a4bda17ef8cac69": "out of date",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "48cb297eafd12380": "Why tare believes it",
   "b8616e218e18ef85": "Why it was archived",
   "36e11888fa102b81": "What was seen",
   "cd0859404043b65f": "Replaced by",
+  "163d2bf945bcd04b": "Changed since it was saved",
+  "e089091a39e56ae7": "If it still holds, say so. If not, archive it.",
   "9d3084d36bc39812": "Where it applies",
   "f2b836d8c76c6b7e": [
     "When a prompt mentions ",
@@ -19223,6 +19244,7 @@
   "6e8fabf52aa4278a": "Still true",
   "6bb82d6dc0fa81c7": "Edit",
   "009f04442b199b35": "Archive",
+  "e59d224e63263ef4": "Forget",
   "5d2a84dc1955480e": "Why it matters",
   "377724ccd08fe6bd": "How to apply it",
   "068b640c3c9492f3": "Not backed by the quote",
@@ -19231,6 +19253,33 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "5b8c680c657ba79f": ["Propose it for every project: ", ["projects"]],
+  "3232e2a4683dfbb8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " more not shown."
+  ],
+  "c4225ce0e7dc3d05": "Proposed",
+  "564bc4670caa8e20": "Already saved or waiting",
+  "20a968eb15b52093": "Propose",
+  "5a80bf8ba7f7a505": "Rules written down in more than one place: tare's memory, Claude's own memory and your CLAUDE.md files. Nothing here changes a file.",
+  "4a93b614539ba77f": "Reading every rule…",
+  "3bc44ea0d8540a2c": "No rule is repeated across projects, and none contradict each other.",
+  "aec20eeefc71e0cb": "Said in several projects, and nowhere for all of them",
+  "3f01e44c2b886447": "Said twice in the same place",
+  "6e85bc7f78a48212": "About the same thing, and one says not to",
+  "32dedba8b1e1851e": "Say what to remember.",
+  "6433fc6079e42680": "Add at least one word that says when it applies.",
+  "ae5122172c22aa08": "Use uv for Python, never pip.",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "51e95b20934c2e71": "Remember",
+  "d8071633e25beca0": "A choice you want every later conversation to follow. It is put in front of a prompt that mentions one of its words.",
+  "672d09a51710befc": "What to remember",
+  "2026b2d78c54346a": "When a prompt mentions",
+  "4347e73a1aa91697": "Only in project (optional)",
+  "0d2f4f77a381b4ef": "Remember",
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -23574,6 +23623,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched memory ", ["count"], " time"],
+        "other": ["Searched memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search memory ", ["count"], " time"],
+        "other": ["Tried to search memory ", ["count"], " times"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Proposed ", ["count"], " memory"],
+        "other": ["Proposed ", ["count"], " memories"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to propose ", ["count"], " memory"],
+        "other": ["Tried to propose ", ["count"], " memories"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -23978,5 +24067,15 @@
       }
     ]
   ],
-  "edc9a4696a9654c8": "Review"
+  "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " saved memory may be out of date"],
+        "other": [["count"], " saved memories may be out of date"]
+      }
+    ]
+  ]
 }

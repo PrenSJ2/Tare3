@@ -12628,6 +12628,8 @@
   "c68bd27284c78ed2": "Włącz najpierw projekty i zgłoszenia",
   "fce679c6487f1cf4": "Najpierw projekty i zgłoszenia",
   "f15f47075f96886d": "Biblioteka",
+  "926cd2a9f18c0e54": "Szukaj w pamięci",
+  "9e86ff8d356e2eaf": "Zapamiętaj…",
   "f101ed3586e8039c": "Zamknij paletę poleceń",
   "fc080539514cc277": "Szukaj poleceń, projektów i wątków",
   "dbc0288da29ce1d4": "Przeszukiwanie wiadomości…",
@@ -12653,6 +12655,8 @@
   "82f8ecf4f9d0c262": "Dlaczego zarchiwizowano",
   "ec3edfda7b3ad7af": "Co zaobserwowano",
   "3fc4a62fe3b1396b": "Zastąpione przez",
+  "8994f19ef65a2ac1": "Zmienione od zapisania",
+  "f8b520c2adac28fb": "Jeśli to nadal prawda, potwierdź. Jeśli nie, zarchiwizuj.",
   "f1e91fd7d120dd3e": "Dotyczy",
   "dee0ba3b7665f5ff": ["Gdy prompt wspomina ", ["terms"]],
   "c8bb99201be23a8c": ["Wszędzie, gdzie używa się ", ["tools"]],
@@ -12678,6 +12682,9 @@
   "d68f43f7f1e108e3": "Dlaczego to już nie obowiązuje",
   "38cff4f1fa314e4a": "Przywróć",
   "747ec79bfe72d565": "Nadal aktualne",
+  "ff1daadb79f56dc5": "Zapomnij",
+  "4524350a30b7e6c8": "Zapomnieć tę preferencję?",
+  "90d001f7db60a35c": "Jej plik zostanie usunięty i nie da się tego cofnąć.",
   "1d659b3b6585bcab": ["Edytuj na ", ["machine"]],
   "6a41a8535aba6dd3": "Archiwizuj",
   "05c29d15bcf65424": ["Kwestionuje ", ["target"]],
@@ -12700,12 +12707,23 @@
   "5a92111be71fa580": "Edytuj",
   "fcb33cf051a3c7c7": "Odrzuć",
   "8397cdadf18dff69": "Pamięć",
+  "36cf332db1884060": "Zapamiętaj",
+  "d8df79ed95f407ec": "Sprawdź powtórzenia",
   "722685d752fae307": "Odczytywanie pamięci tare…",
   "2ac358df19c5a784": "Nie udało się odczytać pamięci tare",
   "fba08410289a1999": "Tego już nie ma w pamięci",
   "aeef2793ef581c77": "Od odczytania listy zostało rozstrzygnięte lub usunięte.",
+  "32dedba8b1e1851e": "Napisz, co zapamiętać.",
+  "6433fc6079e42680": "Dodaj co najmniej jedno słowo, które mówi, kiedy to obowiązuje.",
+  "392799dbcc2c6180": "Wybór, którego ma się trzymać każda późniejsza rozmowa. Jest umieszczany przed promptem, który wspomina jedno z jego słów.",
+  "d4c6ace169e61dc9": "Co zapamiętać",
+  "ae5122172c22aa08": "Do Pythona używaj uv, nigdy pip.",
+  "b680e16cea28a2cf": "Gdy prompt wspomina",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "cce42b91a76eeadb": "Tylko w projekcie (opcjonalnie)",
   "6e8103ce3148ef88": "tare nie zachował do tego cytatu.",
   "6d68eb92988afd54": "To połączenie może czytać pamięć tare, ale nie może o niej decydować.",
+  "1376db9e9306148f": "Zaproponuj",
   "2c1c6292486adf53": "Skille",
   "8fc566dd2c26c330": "Do przeglądu",
   "a069b8e067b76254": "Czeka na Ciebie",
@@ -12717,6 +12735,13 @@
   "ac99c1e85bc673a3": "Najczęściej używane",
   "93542083e4574d64": "Gotowe do użycia",
   "9478a45786113a6e": "Odłożone",
+  "7efda9bd40c7ceed": "Wszystko",
+  "3c96191aa1031e9b": "Nieaktualne",
+  "c9535d0940be805c": "Do przeglądu",
+  "a05b4fb080a9bae4": "Zarchiwizowane",
+  "3baf87ebbdc2ca10": "Zapamiętaj…",
+  "4e4e43e162b49612": "Nic tu nie ma",
+  "3a02c8128fe020a9": "Żaden zapisany wpis nie pasuje do tego filtra.",
   "7eb65315994962c1": "W pamięci jeszcze nic nie ma",
   "c14850edff407a8d": "Tu pojawia się to, czego tare uczy się z Twoich sesji, i to, co proponuje zachować.",
   "2fd8f7b2b667030c": "Brak wyników",
@@ -14596,6 +14621,19 @@
   "e221492ee6826dbe": "nigdy",
   "e525238d97a31d35": "Przejrzyj",
   "13d3fca9c92aad0f": "Wszędzie",
+  "68d4307d65007f49": "Zapamiętaj",
+  "64cf9a1ba0c75a70": "Zaproponuj",
+  "eb4f64b51ec2bc5e": "Zaproponowano",
+  "6cac230abc8c3b46": "Już zapisane lub czeka",
+  "63c99807f9859716": ["Nie pokazano jeszcze ", ["count"], "."],
+  "35d25bd97becb638": "Odczytywanie wszystkich reguł…",
+  "fe9be7c38b066c8b": "Nie udało się sprawdzić powtórzeń",
+  "a2bccdb61cb5d86d": "Nic się nie powtarza",
+  "5ae9750cc17eeb04": "Żadna reguła nie powtarza się między projektami i żadne nie są ze sobą sprzeczne.",
+  "e20860533d5408bf": "Reguły zapisane w więcej niż jednym miejscu: w pamięci tare, we własnej pamięci Claude'a i w Twoich plikach CLAUDE.md. Nic tutaj nie zmienia żadnego pliku.",
+  "f4022a28b25d55d5": "Powiedziane w kilku projektach, a nigdzie dla wszystkich",
+  "cb1478b8fd2848a9": "Powiedziane dwa razy w tym samym miejscu",
+  "ae469a515b4a2fec": "O tym samym, a jedna mówi, żeby tego nie robić",
   "5a8c3e0f1c53f321": "Wszędzie, gdzie używa się jego narzędzi",
   "78fe01805ad3aaa1": "Jeden projekt",
   "7097c7d210167d35": ["po terminie od ", ["day"]],
@@ -14634,6 +14672,9 @@
     ]
   ],
   "80169c6962cf6fec": "nieużywany",
+  "db1c97e0815b2093": "Pamięć Claude'a, zapisana przez tare",
+  "6ab79c635c623b4f": "Pamięć Claude'a",
+  "56aa4b92a724af07": "każdy projekt",
   "bd3eb121e41826a9": "Nie udało się załadować szkiców.",
   "cfabf3f8789b1423": ["Nie udało się przenieść zgłoszenia do ", ["state"]],
   "2fb50136186574af": "Triage",
@@ -15898,6 +15939,54 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Przeszukano pamięć ", ["count"], " raz"],
+        "few": ["Przeszukano pamięć ", ["count"], " razy"],
+        "many": ["Przeszukano pamięć ", ["count"], " razy"],
+        "other": ["Przeszukano pamięć ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano przeszukać pamięć ", ["count"], " raz"],
+        "few": ["Próbowano przeszukać pamięć ", ["count"], " razy"],
+        "many": ["Próbowano przeszukać pamięć ", ["count"], " razy"],
+        "other": ["Próbowano przeszukać pamięć ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaproponowano ", ["count"], " wpis"],
+        "few": ["Zaproponowano ", ["count"], " wpisy"],
+        "many": ["Zaproponowano ", ["count"], " wpisów"],
+        "other": ["Zaproponowano ", ["count"], " wpisu"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano zaproponować ", ["count"], " wpis"],
+        "few": ["Próbowano zaproponować ", ["count"], " wpisy"],
+        "many": ["Próbowano zaproponować ", ["count"], " wpisów"],
+        "other": ["Próbowano zaproponować ", ["count"], " wpisu"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -16139,6 +16228,18 @@
     ]
   ],
   "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " zapisany wpis może być nieaktualny"],
+        "few": [["count"], " zapisane wpisy mogą być nieaktualne"],
+        "many": [["count"], " zapisanych wpisów może być nieaktualnych"],
+        "other": [["count"], " zapisanego wpisu może być nieaktualne"]
+      }
+    ]
+  ],
   "696dfecf42a87f56": "Czeka na ciebie. Otwórz rozmowę na telefonie, aby zobaczyć, czego potrzebuje.",
   "95ffbc960864f5e4": "Agent zatrzymał się, zanim odpowiedziałeś. Otwórz rozmowę, aby kontynuować.",
   "d7647cf424d66095": "Otwórz rozmowę na telefonie, aby odpowiedzieć.",

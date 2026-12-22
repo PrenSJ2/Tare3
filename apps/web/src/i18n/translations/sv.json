@@ -6655,6 +6655,8 @@
   "610add3f1338a074": "Använd Tare3 i en annan app (MCP)",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "e6ed2d60342d8ba9": "Open memory",
+  "926cd2a9f18c0e54": "Sök i minnet",
+  "9e86ff8d356e2eaf": "Kom ihåg…",
   "6a725327493f7e12": "Open skills",
   "cb786d50180baabf": "Öppna användning",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
@@ -13847,6 +13849,9 @@
   "96cb2416079b7259": ["bekräftad ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
+  "db1c97e0815b2093": "Claudes minne, skrivet av tare",
+  "6ab79c635c623b4f": "Claudes minne",
+  "56aa4b92a724af07": "alla projekt",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -17978,6 +17983,7 @@
   "d2c450be66287f70": "Fästa projekt visas först i projektväljare.",
   "3da73251e71a30f9": "Arkiv",
   "f0c0984e82216433": "Could not open the file",
+  "bf5097d7f3e74ee8": "Glömma den här preferensen? Dess fil tas bort, och det går inte att ångra.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
   "101681c041873a23": "Proposed preference",
@@ -18000,7 +18006,19 @@
     }
   ],
   "0b90f0575d3f840b": "Everywhere",
+  "7483810635af8a9a": [
+    "Inaktuella ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e1e390260aba6f1b": "Inaktuella",
+  "03eb02d9804a3c9b": "Att granska",
+  "a78863541eb75804": "Arkiverade",
   "c011c10f2fed1158": "Reading tare's memory…",
+  "28d357df5122c9b8": "Sök efter upprepningar",
+  "5bc70f88e08346b5": "Kom ihåg…",
   "382a5e202cb39c03": "proposed",
   "7be8525e31b0ebf9": "disputed",
   "be5ffaa432068506": "review overdue",
@@ -18017,11 +18035,14 @@
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
   "4256eab4e8a71480": "State",
+  "2a4bda17ef8cac69": "inaktuell",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "48cb297eafd12380": "Why tare believes it",
   "b8616e218e18ef85": "Why it was archived",
   "36e11888fa102b81": "What was seen",
   "cd0859404043b65f": "Replaced by",
+  "163d2bf945bcd04b": "Ändrat sedan det sparades",
+  "e089091a39e56ae7": "Om det fortfarande stämmer, säg det. Annars arkiverar du det.",
   "9d3084d36bc39812": "Where it applies",
   "f2b836d8c76c6b7e": [
     "When a prompt mentions ",
@@ -19331,6 +19352,7 @@
   "6e8fabf52aa4278a": "Still true",
   "6bb82d6dc0fa81c7": "Edit",
   "009f04442b199b35": "Archive",
+  "e59d224e63263ef4": "Glöm",
   "5d2a84dc1955480e": "Why it matters",
   "377724ccd08fe6bd": "How to apply it",
   "068b640c3c9492f3": "Not backed by the quote",
@@ -19339,6 +19361,33 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "5b8c680c657ba79f": ["Föreslå den för alla projekt: ", ["projects"]],
+  "3232e2a4683dfbb8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " till visas inte."
+  ],
+  "c4225ce0e7dc3d05": "Föreslagen",
+  "564bc4670caa8e20": "Redan sparad eller väntar",
+  "20a968eb15b52093": "Föreslå",
+  "5a80bf8ba7f7a505": "Regler som står på mer än ett ställe: tares minne, Claudes eget minne och dina CLAUDE.md-filer. Inget här ändrar någon fil.",
+  "4a93b614539ba77f": "Läser alla regler…",
+  "3bc44ea0d8540a2c": "Ingen regel upprepas mellan projekt, och inga säger emot varandra.",
+  "aec20eeefc71e0cb": "Sagt i flera projekt, men ingenstans för alla",
+  "3f01e44c2b886447": "Sagt två gånger på samma ställe",
+  "6e85bc7f78a48212": "Om samma sak, och en säger att låta bli",
+  "32dedba8b1e1851e": "Skriv vad som ska kommas ihåg.",
+  "6433fc6079e42680": "Lägg till minst ett ord som säger när det gäller.",
+  "ae5122172c22aa08": "Använd uv för Python, aldrig pip.",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "51e95b20934c2e71": "Kom ihåg",
+  "d8071633e25beca0": "Ett val som du vill att alla senare konversationer ska följa. Det läggs framför en prompt som nämner något av dess ord.",
+  "672d09a51710befc": "Vad som ska kommas ihåg",
+  "2026b2d78c54346a": "När en prompt nämner",
+  "4347e73a1aa91697": "Endast i projektet (valfritt)",
+  "0d2f4f77a381b4ef": "Kom ihåg",
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -23710,6 +23759,46 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Sökte i minnet ", ["count"], " gång"],
+        "other": ["Sökte i minnet ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte söka i minnet ", ["count"], " gång"],
+        "other": ["Försökte söka i minnet ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Föreslog ", ["count"], " minne"],
+        "other": ["Föreslog ", ["count"], " minnen"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte föreslå ", ["count"], " minne"],
+        "other": ["Försökte föreslå ", ["count"], " minnen"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -24112,5 +24201,15 @@
       }
     ]
   ],
-  "edc9a4696a9654c8": "Review"
+  "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " sparat minne kan vara inaktuellt"],
+        "other": [["count"], " sparade minnen kan vara inaktuella"]
+      }
+    ]
+  ]
 }

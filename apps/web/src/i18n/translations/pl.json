@@ -7448,6 +7448,8 @@
   "610add3f1338a074": "Użyj Tare3 w innej aplikacji (MCP)",
   "c4a57796810f295b": "Otwórz przepływy pracy",
   "e6ed2d60342d8ba9": "Open memory",
+  "926cd2a9f18c0e54": "Szukaj w pamięci",
+  "9e86ff8d356e2eaf": "Zapamiętaj…",
   "6a725327493f7e12": "Open skills",
   "cb786d50180baabf": "Otwórz użycie",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
@@ -15095,6 +15097,9 @@
   "96cb2416079b7259": ["potwierdzone ", ["day"]],
   "5ff7fe90bd67f768": "Finding",
   "7d33e9c17c8f8a92": "Preference",
+  "db1c97e0815b2093": "Pamięć Claude'a, zapisana przez tare",
+  "6ab79c635c623b4f": "Pamięć Claude'a",
+  "56aa4b92a724af07": "każdy projekt",
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [
@@ -19546,6 +19551,7 @@
   "d2c450be66287f70": "Przypięte projekty są pierwsze w selektorach projektów.",
   "3da73251e71a30f9": "Archiwizuj",
   "f0c0984e82216433": "Could not open the file",
+  "bf5097d7f3e74ee8": "Zapomnieć tę preferencję? Jej plik zostanie usunięty i nie da się tego cofnąć.",
   "05c29d15bcf65424": ["Disputes ", ["target"]],
   "08d848831ff172ab": ["Replaces ", ["target"]],
   "101681c041873a23": "Proposed preference",
@@ -19568,7 +19574,19 @@
     }
   ],
   "0b90f0575d3f840b": "Everywhere",
+  "7483810635af8a9a": [
+    "Nieaktualne ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "e1e390260aba6f1b": "Nieaktualne",
+  "03eb02d9804a3c9b": "Do przeglądu",
+  "a78863541eb75804": "Zarchiwizowane",
   "c011c10f2fed1158": "Reading tare's memory…",
+  "28d357df5122c9b8": "Sprawdź powtórzenia",
+  "5bc70f88e08346b5": "Zapamiętaj…",
   "382a5e202cb39c03": "proposed",
   "7be8525e31b0ebf9": "disputed",
   "be5ffaa432068506": "review overdue",
@@ -19585,11 +19603,14 @@
   "25860781f4102941": "Where",
   "a09ec8401a2297a5": "Use",
   "4256eab4e8a71480": "State",
+  "2a4bda17ef8cac69": "nieaktualne",
   "6e8103ce3148ef88": "tare kept no quote for this one.",
   "48cb297eafd12380": "Why tare believes it",
   "b8616e218e18ef85": "Why it was archived",
   "36e11888fa102b81": "What was seen",
   "cd0859404043b65f": "Replaced by",
+  "163d2bf945bcd04b": "Zmienione od zapisania",
+  "e089091a39e56ae7": "Jeśli to nadal prawda, potwierdź. Jeśli nie, zarchiwizuj.",
   "9d3084d36bc39812": "Where it applies",
   "f2b836d8c76c6b7e": [
     "When a prompt mentions ",
@@ -20922,6 +20943,7 @@
   "6e8fabf52aa4278a": "Still true",
   "6bb82d6dc0fa81c7": "Edit",
   "009f04442b199b35": "Archive",
+  "e59d224e63263ef4": "Zapomnij",
   "5d2a84dc1955480e": "Why it matters",
   "377724ccd08fe6bd": "How to apply it",
   "068b640c3c9492f3": "Not backed by the quote",
@@ -20930,6 +20952,34 @@
   "eb417e1a79b4bfa4": "Keep",
   "d8dc48ed70135f26": "Edit",
   "0447b5eaffd16ba3": "Reject",
+  "5b8c680c657ba79f": ["Zaproponuj dla każdego projektu: ", ["projects"]],
+  "3232e2a4683dfbb8": [
+    "Nie pokazano jeszcze ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "c4225ce0e7dc3d05": "Zaproponowano",
+  "564bc4670caa8e20": "Już zapisane lub czeka",
+  "20a968eb15b52093": "Zaproponuj",
+  "5a80bf8ba7f7a505": "Reguły zapisane w więcej niż jednym miejscu: w pamięci tare, we własnej pamięci Claude'a i w Twoich plikach CLAUDE.md. Nic tutaj nie zmienia żadnego pliku.",
+  "4a93b614539ba77f": "Odczytywanie wszystkich reguł…",
+  "3bc44ea0d8540a2c": "Żadna reguła nie powtarza się między projektami i żadne nie są ze sobą sprzeczne.",
+  "aec20eeefc71e0cb": "Powiedziane w kilku projektach, a nigdzie dla wszystkich",
+  "3f01e44c2b886447": "Powiedziane dwa razy w tym samym miejscu",
+  "6e85bc7f78a48212": "O tym samym, a jedna mówi, żeby tego nie robić",
+  "32dedba8b1e1851e": "Napisz, co zapamiętać.",
+  "6433fc6079e42680": "Dodaj co najmniej jedno słowo, które mówi, kiedy to obowiązuje.",
+  "ae5122172c22aa08": "Do Pythona używaj uv, nigdy pip.",
+  "83a78e73a57724e2": "python, pip, virtualenv",
+  "51e95b20934c2e71": "Zapamiętaj",
+  "d8071633e25beca0": "Wybór, którego ma się trzymać każda późniejsza rozmowa. Jest umieszczany przed promptem, który wspomina jedno z jego słów.",
+  "672d09a51710befc": "Co zapamiętać",
+  "2026b2d78c54346a": "Gdy prompt wspomina",
+  "4347e73a1aa91697": "Tylko w projekcie (opcjonalnie)",
+  "0d2f4f77a381b4ef": "Zapamiętaj",
   "461163db10ee7b15": "draft by tare",
   "f05a9c56a9512583": "shelved",
   "0a863de1f1fc0359": "plugin",
@@ -25552,6 +25602,54 @@
       }
     ]
   ],
+  "876cdcc98df3370a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Przeszukano pamięć ", ["count"], " raz"],
+        "few": ["Przeszukano pamięć ", ["count"], " razy"],
+        "many": ["Przeszukano pamięć ", ["count"], " razy"],
+        "other": ["Przeszukano pamięć ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "580b4ed8d486fd77": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano przeszukać pamięć ", ["count"], " raz"],
+        "few": ["Próbowano przeszukać pamięć ", ["count"], " razy"],
+        "many": ["Próbowano przeszukać pamięć ", ["count"], " razy"],
+        "other": ["Próbowano przeszukać pamięć ", ["count"], " raza"]
+      }
+    ]
+  ],
+  "7b9cd40a6bd6ddd9": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zaproponowano ", ["count"], " wpis"],
+        "few": ["Zaproponowano ", ["count"], " wpisy"],
+        "many": ["Zaproponowano ", ["count"], " wpisów"],
+        "other": ["Zaproponowano ", ["count"], " wpisu"]
+      }
+    ]
+  ],
+  "8b8b590f6f00b651": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano zaproponować ", ["count"], " wpis"],
+        "few": ["Próbowano zaproponować ", ["count"], " wpisy"],
+        "many": ["Próbowano zaproponować ", ["count"], " wpisów"],
+        "other": ["Próbowano zaproponować ", ["count"], " wpisu"]
+      }
+    ]
+  ],
   "790a2271983a387d": [
     [
       "count",
@@ -25970,5 +26068,17 @@
       }
     ]
   ],
-  "edc9a4696a9654c8": "Review"
+  "edc9a4696a9654c8": "Review",
+  "badc546f6f71b652": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " zapisany wpis może być nieaktualny"],
+        "few": [["count"], " zapisane wpisy mogą być nieaktualne"],
+        "many": [["count"], " zapisanych wpisów może być nieaktualnych"],
+        "other": [["count"], " zapisanego wpisu może być nieaktualne"]
+      }
+    ]
+  ]
 }
