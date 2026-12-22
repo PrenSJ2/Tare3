@@ -713,6 +713,8 @@ const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
     ),
   ),
   Layer.provide(UsageLimitSources.layerResetFallback),
+  // tare's ready queue lists issues through the one service every other reader shares.
+  Layer.provide(layerIssueService.pipe(Layer.provide(RuntimeLayer.layerProjectService))),
   Layer.provide(layerTaskFolders),
   Layer.provide(layerScheduledTaskWebhookOrigin),
   Layer.provide(ProviderUsageAnalytics.layer),

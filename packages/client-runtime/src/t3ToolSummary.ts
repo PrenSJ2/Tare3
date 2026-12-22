@@ -1205,6 +1205,16 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "tare-route":
+      label = done
+        ? resolve(msg("Worked out where the work belongs"))
+        : resolve(msg("Tried to work out where the work belongs"));
+      break;
+    case "tare-note":
+      label = done
+        ? resolve(msg("Kept a note for the orchestrator"))
+        : resolve(msg("Tried to keep a note for the orchestrator"));
+      break;
     case "tare-learning-status":
       label = done
         ? resolve(msg("Checked what tare learned"))

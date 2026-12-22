@@ -1,0 +1,35 @@
+{
+  "name": "@t3tools/tare-router",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./approach": {
+      "types": "./src/approach.ts",
+      "import": "./src/approach.ts"
+    },
+    "./decide": {
+      "types": "./src/decide.ts",
+      "import": "./src/decide.ts"
+    },
+    "./routeLog": {
+      "types": "./src/routeLog.ts",
+      "import": "./src/routeLog.ts"
+    },
+    "./rules": {
+      "types": "./src/rules.ts",
+      "import": "./src/rules.ts"
+    }
+  },
+  "scripts": {
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "dependencies": {
+    "@t3tools/tare-library": "workspace:*",
+    "@t3tools/tare-supervisor": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

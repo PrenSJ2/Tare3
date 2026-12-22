@@ -102,6 +102,8 @@ export type T3McpToolSummaryAction =
   | "send-to-user"
   | "tare-learning-status"
   | "tare-learn-now"
+  | "tare-route"
+  | "tare-note"
   | "feedback"
   | "memory-recall"
   | "memory-propose"
@@ -494,6 +496,8 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "attachment-discard",
   ),
   t3_thread_send_attachments: tool(["Send", "Sending", "Sent", "attachments"], "attachment-send"),
+  tare_route: tool(["Route", "Routing", "Routed", "a piece of work"], "tare-route"),
+  tare_note: tool(["Keep", "Keeping", "Kept", "a note"], "tare-note"),
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   tare_autonomy_status: tool(["Read", "Reading", "Read", "tare's autonomy"], "autonomy-read"),

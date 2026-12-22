@@ -16,6 +16,8 @@
     "tare-memory-injection": "node --env-file-if-exists=../.env tare-memory-injection/run.ts",
     "tare-learner": "node tare-learner/run.ts",
     "tare-supervisor": "node tare-supervisor/run.ts",
+    "tare-router": "node tare-router/run.ts",
+    "tare-orchestrator-brief": "node tare-orchestrator-brief/run.ts",
     "test": "vp test run --config ../vite.config.ts --dir ."
   },
   "dependencies": {
@@ -24,6 +26,8 @@
     "@t3tools/provider-core": "workspace:*",
     "@t3tools/shared": "workspace:*",
     "@t3tools/tare-learner": "workspace:*",
+    "@t3tools/tare-library": "workspace:*",
+    "@t3tools/tare-router": "workspace:*",
     "@t3tools/tare-supervisor": "workspace:*",
     "effect": "catalog:"
   },

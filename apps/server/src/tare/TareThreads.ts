@@ -3,27 +3,11 @@
  * process, so a change there reaches the next process and never restarts a running one;
  * `turnContext` and `preToolUse` are asked each time and fan out to `TareContributors`.
  */
-import * as NodeOS from "node:os";
-
-import {
-  TARE_ORCHESTRATOR_THREAD_TAG,
-  tareMemoryAttention,
-  type TareMemoryList,
-} from "@t3tools/contracts";
-import * as LocalIssueTracker from "@t3tools/issue-tracker-local/server/LocalIssueTracker";
-import {
-  buildOrchestratorBrief,
-  parseReadyCache,
-  projectMemory,
-  standingNotes,
-  type BriefTicket,
-} from "@t3tools/tare-library/orchestratorBrief";
-import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
+import { TARE_ORCHESTRATOR_THREAD_TAG } from "@t3tools/contracts";
+import { projectRole } from "@t3tools/tare-library/orchestratorBrief";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import { MCP_APP_MODEL_CONTEXT_MAX_BYTES } from "../mcpApps/McpAppModelContext.ts";
@@ -39,37 +23,16 @@ import * as TareEngine from "./TareEngine.ts";
 
 export type { TareThread } from "./TareContributors.ts";
 
-/** tare's MCP server as the SDK takes it (`orchestrator.prepare` writes the same to `mcp.json`). */
-export interface TareStdioServer {
-  readonly type: "stdio";
-  readonly command: string;
-  readonly args: Array<string>;
-  readonly env: Record<string, string>;
-}
-
 export interface TareQueryAdditions {
   readonly environment: Readonly<Record<string, string>>;
-  readonly mcpServers: Readonly<Record<string, TareStdioServer>>;
-  readonly disallowedTools: ReadonlyArray<string>;
-  /** Appended to the system prompt; empty when the thread is not an orchestrator. */
+  /** Appended to the system prompt: an orchestrator's role, else empty. */
   readonly instructions: string;
   /** Whether `preToolUse` can refuse a call, so a process that it cannot never asks. */
   readonly guardsTools: boolean;
 }
 
-const TARE_MCP_SERVER = "tare";
-
-/**
- * `start` caps a new session's autonomy at the level of tare's router (`orchestrator._cap` reads
- * the router's `session.json`), and at `high` when no router has run, so it would let a Tare3
- * orchestrator start sessions above the developer's dial. T3's own thread tools start work here.
- */
-const TARE_MCP_DENIED_TOOLS: ReadonlyArray<string> = [`mcp__${TARE_MCP_SERVER}__start`];
-
 const NOTHING: TareQueryAdditions = {
   environment: {},
-  mcpServers: {},
-  disallowedTools: [],
   instructions: "",
   guardsTools: false,
 };
@@ -158,61 +121,10 @@ function sendable(entry: TareContextEntry): ReadonlyArray<TareContextEntry> {
   return [{ key, text: lastLine > 0 ? cut.slice(0, lastLine) : cut.replace(/\uFFFD+$/, "") }];
 }
 
-export const make = Effect.fn("TareThreads.make")(function* (options: {
-  readonly claudeHome: string;
-  /** `orchestrator.tare_bin`: the real tare, which a stale one on PATH can shadow. */
-  readonly tareBin: string;
-}) {
-  const fs = yield* FileSystem.FileSystem;
+export const make = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const library = yield* TareLibrary.TareLibrary;
   const engine = yield* TareEngine.TareEngine;
   const contributors = yield* TareContributors.TareContributors;
-  const stationDir = path.join(options.claudeHome, "tare", "orchestrator");
-  const notesPath = path.join(stationDir, "notes.log");
-
-  const readText = (file: string) =>
-    fs.readFileString(file).pipe(Effect.option, Effect.map(Option.getOrNull));
-
-  // Local tickets live beside the project; a project on a tracker has no such folder.
-  const localTickets = Effect.fn("TareThreads.localTickets")(function* (cwd: string) {
-    const dir = path.join(cwd, ".tare", "tickets");
-    if (!(yield* fs.exists(dir))) return null;
-    const open = new Set(
-      LocalIssueTracker.STATES.filter((s) => s.category === "open").map((s) => s.name),
-    );
-    const tickets: BriefTicket[] = [];
-    for (const name of yield* fs.readDirectory(dir)) {
-      const number = /^(\d+)\.md$/.exec(name)?.[1];
-      if (number === undefined) continue;
-      const text = yield* readText(path.join(dir, name));
-      const ticket = text === null ? null : LocalIssueTracker.parse(Number(number), text);
-      if (ticket !== null && open.has(ticket.state)) {
-        tickets.push({ key: `T-${ticket.number}`, title: ticket.title, state: ticket.state });
-      }
-    }
-    return tickets.toSorted((a, b) => Number(b.key.slice(2)) - Number(a.key.slice(2)));
-  });
-
-  const brief = Effect.fn("TareThreads.brief")(function* (cwd: string, tareTools: boolean) {
-    const project = path.basename(cwd);
-    const memory = yield* library.listMemory.pipe(
-      Effect.orElseSucceed((): TareMemoryList => ({ entries: [], proposals: [] })),
-    );
-    return buildOrchestratorBrief({
-      project,
-      tareTools,
-      tickets: yield* localTickets(cwd),
-      ready: parseReadyCache(yield* readText(path.join(stationDir, "ready.json"))),
-      memory: projectMemory(memory.entries, project),
-      attention: tareMemoryAttention(memory),
-      notes: standingNotes({
-        log: (yield* readText(notesPath)) ?? "",
-        logPath: notesPath,
-        project,
-      }),
-    });
-  });
 
   // Its Python hook, when one is registered, is read at each call: a process outlives a change.
   const contribution = <A>(
@@ -292,36 +204,14 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
     ),
   });
 
-  const forQuery = Effect.fn("TareThreads.forQuery")(
-    function* (input: Parameters<TareThreads["Service"]["forQuery"]>[0]) {
+  // The role only: what stands in the project changes, and comes with each message instead.
+  const forQuery: TareThreads["Service"]["forQuery"] = (input) =>
+    Effect.sync(() => {
       const base = always(input);
-      if (!isOrchestratorThread(input.thread) || input.cwd === null) return base;
-      const tareTools = yield* fs.exists(options.tareBin);
-      const additions: TareQueryAdditions = {
-        ...base,
-        mcpServers: tareTools
-          ? {
-              [TARE_MCP_SERVER]: {
-                type: "stdio",
-                command: options.tareBin,
-                args: ["mcp"],
-                env: { TARE_STATION: "project" },
-              },
-            }
-          : {},
-        disallowedTools: tareTools ? TARE_MCP_DENIED_TOOLS : [],
-        instructions: yield* brief(input.cwd, tareTools),
-      };
-      return additions;
-    },
-    // tare is an addition: a conversation starts without it rather than not at all.
-    (effect, input) =>
-      effect.pipe(
-        Effect.catchCause((cause) =>
-          Effect.logWarning("tare additions unavailable", { cause }).pipe(Effect.as(always(input))),
-        ),
-      ),
-  );
+      return isOrchestratorThread(input.thread) && input.cwd !== null
+        ? { ...base, instructions: projectRole(path.basename(input.cwd)) }
+        : base;
+    });
 
   return TareThreads.of({
     forQuery,
@@ -333,17 +223,8 @@ export const make = Effect.fn("TareThreads.make")(function* (options: {
   });
 });
 
-/**
- * tare itself at `~/.local/bin/tare`. Needs the `TareLibrary` the rest of the server reads, and
- * brings the engine with it for whoever else asks what is native.
- */
-export const layer = Layer.effect(
-  TareThreads,
-  Effect.gen(function* () {
-    const path = yield* Path.Path;
-    return yield* make({
-      claudeHome: yield* TareEngine.tareHome,
-      tareBin: path.join(NodeOS.homedir(), ".local", "bin", "tare"),
-    });
-  }),
-).pipe(Layer.provide(TareContributors.layer), Layer.provideMerge(TareEngine.layer));
+/** Brings the engine with it for whoever else asks what is native. */
+export const layer = Layer.effect(TareThreads, make).pipe(
+  Layer.provide(TareContributors.layer),
+  Layer.provideMerge(TareEngine.layer),
+);

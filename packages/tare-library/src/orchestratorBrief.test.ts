@@ -1,10 +1,11 @@
-import type { TareMemoryEntry } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
   buildOrchestratorBrief,
+  migrateLegacyNotes,
+  noteLine,
   parseReadyCache,
-  projectMemory,
+  projectRole,
   standingNotes,
 } from "./orchestratorBrief.ts";
 
@@ -17,31 +18,7 @@ const LOG = [
   "2026-12-05  [tare] the console moved to Tauri",
 ].join("\n");
 
-const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEntry => ({
-  name,
-  kind: "finding",
-  path: `/home/.claude/brain/findings/${name}.md`,
-  summary: `${name} holds`,
-  body: name,
-  scope: "project",
-  projects: ["tare"],
-  tools: [],
-  appliesWhen: [],
-  status: "active",
-  statusNote: "",
-  confidence: null,
-  supersededBy: null,
-  evidence: null,
-  source: "",
-  commit: null,
-  savedOn: null,
-  lastConfirmed: null,
-  reviewBy: "2027-01-01",
-  due: false,
-  injected: 0,
-  injectedRecently: 0,
-  ...patch,
-});
+const DAY = { year: 2026, month: 12, day: 6 };
 
 describe("standingNotes", () => {
   it("gives a project's orchestrator its own notes and those for all, newest last", () => {
@@ -65,61 +42,122 @@ describe("standingNotes", () => {
   });
 });
 
+describe("noteLine", () => {
+  it("writes the Python's line: the day, the project as a tag, the note on one line", () => {
+    expect(noteLine({ day: DAY, project: "tare", text: "  ship the\nWatch app  first " })).toBe(
+      "2026-12-06  [tare] ship the Watch app first\n",
+    );
+    expect(noteLine({ day: DAY, project: "", text: "for the router" })).toBe(
+      "2026-12-06  for the router\n",
+    );
+  });
+
+  it("keeps the end of a note that is too long", () => {
+    const line = noteLine({ day: DAY, project: "tare", text: `${"a".repeat(500)} the point` });
+    expect(line).toBe(`2026-12-06  [tare] …${"a".repeat(389)} the point\n`);
+  });
+
+  // The Python compares the tag with the raw name, so `My App [beta]` never saw its own notes.
+  it("tags a project whose name has spaces or brackets so that it finds its notes again", () => {
+    const log = noteLine({ day: DAY, project: "My App [beta]", text: "freeze on Friday" });
+    expect(log).toBe("2026-12-06  [My-App-beta-] freeze on Friday\n");
+    expect(standingNotes({ log, logPath: "/n.log", project: "My App [beta]" })).toBe(
+      "- 2026-12-06  [My-App-beta-] freeze on Friday",
+    );
+  });
+
+  it("moves the notes a home kept before they were a log", () => {
+    expect(migrateLegacyNotes("- 2026-11-01: [tare] first: of many\n\n2026-11-02: second\n")).toBe(
+      "2026-11-01  [tare] first: of many\n2026-11-02  second\n",
+    );
+  });
+});
+
+describe("the orchestrator's role", () => {
+  it("names Tare3's own tools and none of the Python's", () => {
+    const role = projectRole("tare");
+    expect(role).toContain("# You are the orchestrator of tare");
+    expect(role).toContain("you do not change code in this conversation");
+    for (const tool of [
+      "list_issues",
+      "create_issue",
+      "link_issue",
+      "t3_thread_launch",
+      "t3_thread_read",
+      "t3_thread_send",
+      "t3_thread_list",
+      "tare_note",
+      "tare_propose_memory",
+      "tare_route",
+    ]) {
+      expect(role, tool).toContain(`\`${tool}\``);
+    }
+    for (const python of [
+      "`note`",
+      "`propose_memory`",
+      "`status`",
+      "`send`",
+      "`read`",
+      "`start`",
+    ]) {
+      expect(role, python).not.toContain(python);
+    }
+  });
+});
+
 describe("buildOrchestratorBrief", () => {
-  it("names the project's open tickets, its queue, its memory and its notes", () => {
+  it("names the project's open tickets, its queue, what waits and its notes", () => {
     const brief = buildOrchestratorBrief({
       project: "tare",
-      tareTools: true,
       tickets: [{ key: "T-2", title: "Watch app", state: "In progress" }],
       ready: parseReadyCache(
         JSON.stringify({
           at: 1,
           items: [
             { project: "tare", number: 9, title: "Queue me", url: "u" },
+            { project: "tare", number: null, key: "ENG-4", title: "From Linear", url: "u" },
             { project: "vive", number: 3, title: "Not here", url: "u" },
           ],
         }),
-      ),
-      memory: projectMemory(
-        [
-          entry("kept"),
-          entry("elsewhere", { projects: ["vive"] }),
-          entry("gone", { status: "archived" }),
-        ],
-        "tare",
-      ),
+      ).items,
       attention: { proposals: 2, due: 1 },
       notes: "- 2026-12-05  [tare] the console moved to Tauri",
     });
-    expect(brief).toContain("# You are the orchestrator of tare");
-    expect(brief).toContain("you do not change code in this conversation");
-    for (const tool of ["create_issue", "t3_thread_launch", "link_issue", "t3_thread_read"]) {
-      expect(brief).toContain(`\`${tool}\``);
-    }
-    expect(brief).toContain("propose_memory");
-    expect(brief).toContain("- 1 open ticket(s):\n  - T-2 [In progress] Watch app");
-    expect(brief).toContain("  - #9 Queue me");
-    expect(brief).not.toContain("Not here");
-    expect(brief).toContain("- 2 memory proposal(s) wait for the person");
-    expect(brief).toContain("- 1 saved fact(s) due for review");
-    expect(brief).toContain("- (finding) kept holds");
-    expect(brief).not.toContain("elsewhere holds");
-    expect(brief).not.toContain("gone holds");
-    expect(brief).toContain("## Your standing notes\n\n- 2026-12-05  [tare] the console moved");
+    expect(brief).toBe(
+      [
+        "tare's brief for tare: where things stand now.",
+        "",
+        "- 1 open ticket(s):",
+        "  - T-2 [In progress] Watch app",
+        "- 2 issue(s) labelled ready-for-agent, unclaimed:",
+        "  - #9 Queue me",
+        "  - ENG-4 From Linear",
+        "- 2 memory proposal(s) wait for the developer, who decides them in Needs you",
+        "- 1 saved fact(s) due for the developer's review, in the Library",
+        "",
+        "Your standing notes:",
+        "- 2026-12-05  [tare] the console moved to Tauri",
+      ].join("\n"),
+    );
   });
 
-  it("points at the tracker when tickets are not local, and leaves tare's tools out without them", () => {
-    const brief = buildOrchestratorBrief({
-      project: "tare",
-      tareTools: false,
-      tickets: null,
-      ready: [],
-      memory: [],
-      attention: { proposals: 0, due: 0 },
-      notes: "",
-    });
-    expect(brief).toContain("`list_issues` reads them");
-    expect(brief).not.toContain("propose_memory");
-    expect(brief).not.toContain("standing notes");
+  it("points at the tracker when tickets are not local, and says nothing of what is empty", () => {
+    expect(
+      buildOrchestratorBrief({
+        project: "tare",
+        tickets: null,
+        ready: [],
+        attention: { proposals: 0, due: 0 },
+        notes: "",
+      }),
+    ).toBe(
+      "tare's brief for tare: where things stand now.\n\n- This project's tickets live in its tracker: `list_issues` reads them.",
+    );
+  });
+
+  it("reads a ready queue that is missing or broken as empty and stale", () => {
+    expect(parseReadyCache(null)).toEqual({ at: 0, items: [] });
+    expect(parseReadyCache("{")).toEqual({ at: 0, items: [] });
+    expect(parseReadyCache('{"at": 12.5, "items": "no"}')).toEqual({ at: 12.5, items: [] });
   });
 });

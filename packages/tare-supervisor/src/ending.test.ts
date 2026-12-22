@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { golden } from "../test/golden.ts";
+import { golden, PYTHON_COMMAND_LINES, pythonGolden } from "../test/golden.ts";
 import * as Approach from "./approach.ts";
 import {
   ENDING_ANSWERS,
@@ -13,7 +13,7 @@ import {
 } from "./ending.ts";
 
 describe("the ending judge's answer", () => {
-  it("uses the Python's sentences", () => {
+  it("uses the Python's sentences, in Tare3's words where they named its command line", () => {
     expect({
       APPROACHES: Approach.APPROACHES,
       APPROACH_LINES: Approach.APPROACH_LINES,
@@ -37,6 +37,20 @@ describe("the ending judge's answer", () => {
         text,
       ]);
     }
+  });
+
+  it("differs from the Python only where it named a command line Tare3 does not have", () => {
+    const python = JSON.stringify(pythonGolden.constants);
+    const native = JSON.stringify([
+      Approach.APPROACH_LINES,
+      Approach.LEARN_LINE,
+      Approach.CLOSE_LINE,
+    ]);
+    for (const [pythonSentence, nativeSentence] of PYTHON_COMMAND_LINES) {
+      expect(python).toContain(JSON.stringify(pythonSentence).slice(1, -1));
+      expect(native).toContain(JSON.stringify(nativeSentence).slice(1, -1));
+    }
+    expect(native).not.toMatch(/swarm |tare propose|tare remember/);
   });
 
   it("is the last JSON object in its output, normalised as the Python does", () => {

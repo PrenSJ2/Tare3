@@ -162,7 +162,8 @@ interface Golden {
   };
 }
 
-export const golden = Object.fromEntries(
+/** The fixtures exactly as the Python wrote them. */
+export const pythonGolden = Object.fromEntries(
   NodeFS.readFileSync(NodePath.join(FIXTURES, "golden.jsonl"), "utf8")
     .split("\n")
     .filter(Boolean)
@@ -183,3 +184,45 @@ export const gitOutput = <K extends string>(
       output[args.join(" ")] ?? "",
     ]),
   ) as Record<K, string>;
+
+/**
+ * The sentences that named the Python's command line, and what Tare3 types instead: the one
+ * place the supervisor's words differ from the Python's on purpose. The fixture file keeps the
+ * Python's words; `golden` is that file with these three sentences in Tare3's.
+ */
+export const PYTHON_COMMAND_LINES: ReadonlyArray<readonly [python: string, native: string]> = [
+  [
+    'and register it with `swarm done-check set "<command>"`. Each time you stop, it is run, and you are sent back with its output until it passes.',
+    "and say what it is. Run it yourself before you stop, and keep going until it passes.",
+  ],
+  [
+    'as a finding (`tare propose "<the claim>" --tool <tool> --evidence "<what showed it>"`) so the next session does not have to dig again. The developer reviews proposals; do not use `tare remember` for this.',
+    "as a finding with the `tare_propose_memory` tool (the claim as `text`, what showed it as `evidence`) so the next session does not have to dig again. The developer reviews proposals.",
+  ],
+  [
+    "close it with `swarm agenda done <id>` so it is not handed out again.",
+    "say so with its number (#<id>) in your closing message, so it is not handed out again.",
+  ],
+];
+
+const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+
+/** Strings at any depth, including a sentence held inside a line of JSON. */
+function inNativeWords<T>(value: T): T {
+  if (typeof value === "string") {
+    return PYTHON_COMMAND_LINES.reduce<string>(
+      (text, [python, native]) =>
+        text.replaceAll(python, native).replaceAll(inJson(python), inJson(native)),
+      value,
+    ) as T;
+  }
+  if (Array.isArray(value)) return value.map(inNativeWords) as T;
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, inNativeWords(item)]),
+    ) as T;
+  }
+  return value;
+}
+
+export const golden = inNativeWords(pythonGolden);

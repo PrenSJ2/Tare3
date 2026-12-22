@@ -15695,10 +15695,6 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                           ),
                       )
               : undefined;
-          const tareMcpServers =
-            tare === undefined || Object.keys(tare.mcpServers).length === 0
-              ? undefined
-              : { ...mcpOverrides.mcpServers, ...tare.mcpServers };
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
             modelSelection: turnInput.modelSelection,
@@ -15733,15 +15729,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ...(mcpOverrides.allowedTools === undefined
               ? {}
               : { allowedTools: mcpOverrides.allowedTools }),
-            ...(tareMcpServers !== undefined
-              ? { mcpServers: tareMcpServers }
-              : mcpOverrides.mcpServers === undefined
-                ? {}
-                : { mcpServers: mcpOverrides.mcpServers }),
+            ...(mcpOverrides.mcpServers === undefined
+              ? {}
+              : { mcpServers: mcpOverrides.mcpServers }),
             ...(tare?.instructions ? { tareInstructions: tare.instructions } : {}),
-            ...(tare && tare.disallowedTools.length > 0
-              ? { disallowedTools: tare.disallowedTools }
-              : {}),
             browserToolsAvailable: mcpSession?.capabilities?.has("preview") === true,
             deviceToolsAvailable: mcpSession?.capabilities?.has("device") === true,
             homeWidgetsAvailable: Option.exists(

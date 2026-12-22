@@ -1,0 +1,2656 @@
+{
+  "approach": [
+    {
+      "approach": "workflow",
+      "asked": null,
+      "prompt": "use a workflow to migrate every endpoint",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "ralph",
+      "asked": null,
+      "prompt": "ralph this until the types pass",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "ralph",
+      "asked": null,
+      "prompt": "keep going until lint is clean",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "best-of-n",
+      "asked": null,
+      "prompt": "best of 3 on the parser",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "best-of-n",
+      "asked": null,
+      "prompt": "make three different attempts at the cache",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "worktree",
+      "asked": null,
+      "prompt": "do it in its own worktree",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "tdd",
+      "asked": null,
+      "prompt": "fix it test-first",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "review",
+      "asked": null,
+      "prompt": "get it reviewed once it works",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "subagents",
+      "asked": null,
+      "prompt": "research the options in parallel",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "plan",
+      "asked": null,
+      "prompt": "plan it first, then build",
+      "raw": "unasked",
+      "why": "the prompt asks for it"
+    },
+    {
+      "approach": "",
+      "asked": null,
+      "prompt": "fix the typo in the README",
+      "raw": "unasked",
+      "why": ""
+    },
+    {
+      "approach": "",
+      "asked": null,
+      "prompt": "",
+      "raw": "unasked",
+      "why": ""
+    },
+    {
+      "approach": "",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": null,
+      "why": ""
+    },
+    {
+      "approach": "",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": "nonsense",
+      "why": ""
+    },
+    {
+      "approach": "tdd+learn",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": "{\"approach\": \"TDD \", \"learn\": true, \"why\": \"a bug\\nto pin\"}",
+      "why": "a bug to pin"
+    },
+    {
+      "approach": "plan",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": "{\"approach\": \"plan\", \"learn\": \"yes\", \"why\": \"wide\"}",
+      "why": "wide"
+    },
+    {
+      "approach": "direct",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": "{\"approach\": \"direct\", \"learn\": false}",
+      "why": ""
+    },
+    {
+      "approach": "",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\nrework the importer so every row is validated before it is written to the ledger\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": "{\"approach\": \"vibes\", \"learn\": true}",
+      "why": ""
+    },
+    {
+      "approach": "recursive",
+      "asked": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\np p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p \n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}",
+      "prompt": "p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p ",
+      "raw": "{\"approach\": \"recursive\"}",
+      "why": ""
+    }
+  ],
+  "build_prompt": [
+    {
+      "known": 9,
+      "named": [],
+      "prompt": "why is the import slow",
+      "text": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhy is the import slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}"
+    },
+    {
+      "known": 9,
+      "named": ["parity", "dough-tax"],
+      "prompt": "compare parity with dough-tax",
+      "text": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ncompare parity with dough-tax\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: dough-tax, parity\nOf those, parity can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}"
+    },
+    {
+      "known": 0,
+      "named": [],
+      "prompt": "anything",
+      "text": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nanything\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n(none)\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}"
+    },
+    {
+      "known": 2,
+      "named": ["vive"],
+      "prompt": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "text": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\npppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n\nThe prompt mentions these by name: vive\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}"
+    }
+  ],
+  "build_prompt_many": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhich one\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- proj-0 (/work/many/proj-0): known project\n- proj-1 (/work/many/proj-1): known project\n- proj-2 (/work/many/proj-2): known project\n- proj-3 (/work/many/proj-3): known project\n- proj-4 (/work/many/proj-4): known project\n- proj-5 (/work/many/proj-5): known project\n- proj-6 (/work/many/proj-6): known project\n- proj-7 (/work/many/proj-7): known project\n- proj-8 (/work/many/proj-8): known project\n- proj-9 (/work/many/proj-9): known project\n- proj-10 (/work/many/proj-10): known project\n- proj-11 (/work/many/proj-11): known project\n- proj-12 (/work/many/proj-12): known project\n- proj-13 (/work/many/proj-13): known project\n- proj-14 (/work/many/proj-14): known project\n- proj-15 (/work/many/proj-15): known project\n- proj-16 (/work/many/proj-16): known project\n- proj-17 (/work/many/proj-17): known project\n- proj-18 (/work/many/proj-18): known project\n- proj-19 (/work/many/proj-19): known project\n- proj-20 (/work/many/proj-20): known project\n- proj-21 (/work/many/proj-21): known project\n- proj-22 (/work/many/proj-22): known project\n- proj-23 (/work/many/proj-23): known project\n- proj-24 (/work/many/proj-24): known project\n- proj-25 (/work/many/proj-25): known project\n- proj-26 (/work/many/proj-26): known project\n- proj-27 (/work/many/proj-27): known project\n- proj-28 (/work/many/proj-28): known project\n- proj-29 (/work/many/proj-29): known project\n- proj-30 (/work/many/proj-30): known project\n- proj-31 (/work/many/proj-31): known project\n- proj-32 (/work/many/proj-32): known project\n- proj-33 (/work/many/proj-33): known project\n- proj-34 (/work/many/proj-34): known project\n- proj-35 (/work/many/proj-35): known project\n- proj-36 (/work/many/proj-36): known project\n- proj-37 (/work/many/proj-37): known project\n- proj-38 (/work/many/proj-38): known project\n- proj-39 (/work/many/proj-39): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+  "constants": {
+    "APPROACHES": [
+      "direct",
+      "plan",
+      "tdd",
+      "subagents",
+      "review",
+      "worktree",
+      "best-of-n",
+      "workflow",
+      "ralph",
+      "recursive"
+    ],
+    "APPROACH_MIN_WORDS": 8,
+    "APPROACH_PROMPT": "A developer typed this prompt for a Claude Code session. Decide HOW the session should do it, not where. Reply with one JSON object and nothing else. Do not use tools.\n\n<<<\n{prompt}\n>>>\n\nPick the ONE approach that fits best. More machinery costs more (several agents use many times the tokens of one) and only pays when the work is wide or the stakes are high; when in doubt, \"direct\".\n\n- \"direct\": one session, in its checkout. Questions, small or single changes, anything sequential and clear. The usual answer.\n- \"plan\": a change across several files or with an unclear shape, where reading first and writing the plan down avoids rework.\n- \"tdd\": a bug to reproduce and fix, or behaviour that can be pinned by a test before it is written.\n- \"subagents\": several independent things to read, research or search (areas of a codebase, options to compare, sources), combined by one session that does the edits.\n- \"review\": a change that matters (security, money, data, a public API, a tricky refactor) that should be checked by a reviewer who did not write it.\n- \"worktree\": a risky or experimental change, or one that must not touch the checkout where other work is going on.\n- \"best-of-n\": a hard problem with no obvious approach and a test to judge by: a few genuinely different attempts, the best one kept.\n- \"workflow\": a large fan-out over many similar items (every file, every endpoint, every module) or a multi-stage pipeline with each part verified.\n- \"ralph\": a long mechanical job with a done-check a machine can run (all tests pass, no type errors, the migration is complete, zero lint errors): loop until it passes.\n- \"recursive\": an input far bigger than one context (a huge log, a whole large codebase, a long dataset) to be split, answered piece by piece, and combined.\n\nAlso say \"learn\": true when the work is likely to uncover a non-obvious cause worth remembering (a hard bug, a confusing failure, an environment problem), else false.\n\n{{\"approach\": \"<one of the above>\", \"learn\": true|false, \"why\": \"<one short sentence>\"}}",
+    "GENERIC": [
+      "agent",
+      "api",
+      "app",
+      "client",
+      "code",
+      "demo",
+      "docs",
+      "env",
+      "example",
+      "examples",
+      "main",
+      "new",
+      "project",
+      "server",
+      "site",
+      "src",
+      "temp",
+      "test",
+      "tests",
+      "tmp",
+      "web",
+      "website"
+    ],
+    "MAX_CANDIDATES": 5,
+    "MODEL_PROJECTS": 40,
+    "MODEL_PROMPT": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\n{prompt}\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n{projects}\n{named}\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}}",
+    "PROMPT_CHARS": 4000,
+    "SLUG_STOP": [
+      "a",
+      "an",
+      "and",
+      "be",
+      "bootstrap",
+      "brand",
+      "build",
+      "called",
+      "can",
+      "create",
+      "for",
+      "from",
+      "i",
+      "in",
+      "init",
+      "initialise",
+      "initialize",
+      "is",
+      "it",
+      "let",
+      "lets",
+      "like",
+      "make",
+      "me",
+      "my",
+      "named",
+      "need",
+      "new",
+      "of",
+      "on",
+      "our",
+      "please",
+      "s",
+      "scaffold",
+      "scratch",
+      "set",
+      "setup",
+      "some",
+      "spin",
+      "start",
+      "that",
+      "the",
+      "this",
+      "to",
+      "up",
+      "us",
+      "want",
+      "which",
+      "with",
+      "would",
+      "you"
+    ],
+    "STAGES": ["routed", "dispatched", "session"]
+  },
+  "decide": [
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "none",
+        "path": null,
+        "project": null,
+        "reason": "the prompt is empty"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "none",
+        "path": null,
+        "project": null,
+        "reason": "the prompt is empty"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "",
+      "raw": "unasked",
+      "target": "vive"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "you named it"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/vive",
+        "project": "vive",
+        "reason": "you named it"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "vive"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "you named it"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "reason": "you named it"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "Dough Tax"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "is called 'legacy'"
+          },
+          {
+            "name": "vault/legacy",
+            "path": "/work/code/vault/legacy",
+            "why": "is called 'legacy'"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "2 projects are called 'legacy'; name one by path"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "legacy"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "its name contains 'leg'"
+          },
+          {
+            "name": "vault/legacy",
+            "path": "/work/code/vault/legacy",
+            "why": "its name contains 'leg'"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "you named 'leg', and no project is called that"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "leg"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "it's",
+            "path": "/work/code/its",
+            "why": "you named it"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/its",
+        "project": "it's",
+        "reason": "you named it"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "it's"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "you named 'say \"hi\"', and no project is called that"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "say \"hi\""
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "you named 'nothing', and no project is called that"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "nothing"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "its name contains './vive'"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "you named './vive', and './vive' is a relative path; name the project or give the whole path"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "./vive"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "you named a path inside vive"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/vive",
+        "project": "vive",
+        "reason": "you named a path inside vive"
+      },
+      "forced": true,
+      "known": null,
+      "prompt": "ship it",
+      "raw": "unasked",
+      "target": "/work/code/vive/src/mail"
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "named in the prompt"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "reason": "the prompt names dough-tax"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "fix the dough tax import",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "named in the prompt"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/vive",
+        "project": "vive",
+        "reason": "the prompt names vive"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "vive needs a new mailer",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "new",
+        "path": "/work/code/crumb-shop",
+        "project": "crumb-shop",
+        "reason": "the prompt asks to start a new project and names no existing one; the path is proposed, not created"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "start a new project called crumb shop",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ncreate a new app called tare two\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model's answer could not be read"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "create a new app called tare two",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nstart a new project for vive's guests\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: vive\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "named in the prompt"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "model: it names vive"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "start a new project for vive's guests",
+      "raw": "{\"choice\": \"unsure\", \"why\": \"it names vive.\"}",
+      "target": null
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "project",
+        "path": "/work/code",
+        "project": "code",
+        "reason": "no projects are known and the prompt does not ask to start one; it is for no one project, so it goes to code, the folder that holds them all"
+      },
+      "forced": false,
+      "known": [],
+      "prompt": "hello there",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "new",
+        "path": "/work/code/project",
+        "project": "project",
+        "reason": "the prompt asks to start a new project and names no existing one; the path is proposed, not created"
+      },
+      "forced": false,
+      "known": [],
+      "prompt": "start a new project",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare is slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model could not be reached"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare is slow",
+      "raw": null,
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare is slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model could not be reached"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare is slow",
+      "raw": "raises",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare is slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model could not be reached"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare is slow",
+      "raw": 5,
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare is slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model's answer could not be read"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare is slow",
+      "raw": "not json",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare is slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare\nOf those, tare can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "no rule placed the prompt and the model's answer could not be read"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare is slow",
+      "raw": "{\"choice\": \"maybe\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhy is the import slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "the import lives there"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "the model's runner-up"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "reason": "model: the import lives there"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "why is the import slow",
+      "raw": "{\"choice\": \"project\", \"project\": \"Dough-Tax\", \"candidates\": [\"vive\", \"dough-tax\", \"nope\", \"VIVE\"], \"why\": \"  the import\\nlives there.. \"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhy is the import slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "the model chose it"
+          }
+        ],
+        "kind": "project",
+        "path": "/work/code/vive",
+        "project": "vive",
+        "reason": "the model chose it"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "why is the import slow",
+      "raw": "{\"choice\": \"project\", \"project\": \"vive\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhy is the import slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "the model thought it plausible"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "the model named 'ghost', which is not a known project"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "why is the import slow",
+      "raw": "{\"choice\": \"project\", \"project\": \"ghost\", \"candidates\": [\"tare\"]}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare or parity\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare, parity\nOf those, tare, parity can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "the model thought it plausible"
+          },
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "the model named None, which is not a known project"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare or parity",
+      "raw": "{\"choice\": \"project\", \"project\": null, \"candidates\": [\"tare\", \"h2o\"]}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhy is the import slow\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "the model named 7, which is not a known project"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "why is the import slow",
+      "raw": "{\"choice\": \"project\", \"project\": 7}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nsomething fresh\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "the model thought it plausible"
+          }
+        ],
+        "kind": "new",
+        "path": "/work/code/rye-bread-timer-app-extra-words",
+        "project": "rye-bread-timer-app-extra-words",
+        "reason": "model: none of them; the path is proposed, not created"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "something fresh",
+      "raw": "{\"choice\": \"new\", \"new_name\": \"Rye Bread Timer App With Extra Words\", \"candidates\": [\"vive\"], \"why\": \"none of them\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nsomething fresh and unnamed\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [],
+        "kind": "new",
+        "path": "/work/code/something-fresh-unnamed",
+        "project": "something-fresh-unnamed",
+        "reason": "the model read it as starting something new; the path is proposed, not created"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "something fresh and unnamed",
+      "raw": "{\"choice\": \"new\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhat is a monad\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [],
+        "kind": "project",
+        "path": "/work/code",
+        "project": "code",
+        "reason": "model: a general question; it is for no one project, so it goes to code, the folder that holds them all"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "what is a monad",
+      "raw": "{\"choice\": \"none\", \"why\": \"a general question\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhat is a monad\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [],
+        "kind": "project",
+        "path": "/work/code",
+        "project": "code",
+        "reason": "the model found no project it is work for; it is for no one project, so it goes to code, the folder that holds them all"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "what is a monad",
+      "raw": "{\"choice\": \"none\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\ntare or parity\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nThe prompt mentions these by name: tare, parity\nOf those, tare, parity can also be read as an ordinary word: check which the prompt means.\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "its name is in the prompt, but it is also an ordinary word"
+          },
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "the model thought it plausible"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "model: two fit"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "tare or parity",
+      "raw": "{\"choice\": \"unsure\", \"candidates\": [\"h2o\", \"tare\"], \"why\": \"two fit\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhich of them\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "the model could not tell which project"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "which of them",
+      "raw": "{\"choice\": \"unsure\"}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhich of them\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "the model thought it plausible"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "the model could not tell which project"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "which of them",
+      "raw": "{\"choice\": \"unsure\", \"candidates\": [\"h2o\"]}",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhich of them\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "kind": "ambiguous",
+        "path": null,
+        "project": null,
+        "reason": "model: ['a', 1]"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "which of them",
+      "raw": "Here you go: {\"choice\": \"UNSURE \", \"why\": [\"a\", 1]}",
+      "target": null
+    }
+  ],
+  "decide_without_root": [
+    {
+      "asked": null,
+      "decision": {
+        "candidates": [],
+        "kind": "none",
+        "path": null,
+        "project": null,
+        "reason": "no projects are known and the prompt does not ask to start one"
+      },
+      "forced": false,
+      "known": [],
+      "prompt": "hello there",
+      "raw": "unasked",
+      "target": null
+    },
+    {
+      "asked": "You are routing one prompt to the project it belongs to on this machine.\n\nReply with one JSON object and nothing else. Do not use tools.\n\nThe prompt, exactly as it was typed:\n<<<\nwhat is a monad\n>>>\n\nProjects Claude Code has been used in on this machine, most recently active first:\n- vive (/work/code/vive): 2 live sessions; recent sessions: \"Guest list import\"; \"Fix the RSVP mailer\"; \"Seating chart\"\n- tare (/work/code/tare): 1 live session\n- dough-tax (/work/code/dough-tax): last active 2026-12-19; recent sessions: \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n- parity (/work/code/parity): last active 2026-11-02\n- mapa/legacy (/work/code/mapa/legacy): known project\n- vault/legacy (/work/code/vault/legacy): known project\n- olive-grove (/work/code/olive-grove): known project\n- h2o (/work/code/h2o): known project\n- it's (/work/code/its): known project\n\nDecide where the prompt should go:\n- \"project\": it is work on one of the projects above, and you can say what in the prompt points at that project.\n- \"new\": it asks to start something that none of those projects is.\n- \"none\": it is not work for any project (a general question, small talk).\n- \"unsure\": more than one project fits, or nothing in the prompt lets you tell. This is a correct answer and far better than a guess: a wrong choice starts work in the wrong repository.\n\n{\"choice\": \"project|new|none|unsure\", \"project\": \"<a name exactly as listed, or null>\", \"new_name\": \"<short-kebab-case directory name, or null>\", \"candidates\": [\"<names from the list that plausibly fit, best first>\"], \"why\": \"<one sentence a person can check>\"}",
+      "decision": {
+        "candidates": [],
+        "kind": "none",
+        "path": null,
+        "project": null,
+        "reason": "model: a general question"
+      },
+      "forced": false,
+      "known": null,
+      "prompt": "what is a monad",
+      "raw": "{\"choice\": \"none\", \"why\": \"a general question\"}",
+      "target": null
+    }
+  ],
+  "distinctive": [
+    {
+      "distinctive": false,
+      "name": "tare"
+    },
+    {
+      "distinctive": true,
+      "name": "vive"
+    },
+    {
+      "distinctive": true,
+      "name": "dough-tax"
+    },
+    {
+      "distinctive": true,
+      "name": "h2o"
+    },
+    {
+      "distinctive": false,
+      "name": "parity"
+    },
+    {
+      "distinctive": true,
+      "name": "mapa/legacy"
+    },
+    {
+      "distinctive": false,
+      "name": "--"
+    },
+    {
+      "distinctive": false,
+      "name": "Notes"
+    }
+  ],
+  "known": [
+    {
+      "last_active": null,
+      "live_sessions": 2,
+      "name": "vive",
+      "path": "/work/code/vive",
+      "titles": ["Guest list import", "Fix the RSVP mailer", "Seating chart", "A fourth"]
+    },
+    {
+      "last_active": "2026-12-20T18:00:00+00:00",
+      "live_sessions": 1,
+      "name": "tare",
+      "path": "/work/code/tare",
+      "titles": []
+    },
+    {
+      "last_active": "2026-12-19T08:00:00+00:00",
+      "live_sessions": 0,
+      "name": "dough-tax",
+      "path": "/work/code/dough-tax",
+      "titles": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "last_active": "2026-11-02T08:00:00+00:00",
+      "live_sessions": 0,
+      "name": "parity",
+      "path": "/work/code/parity",
+      "titles": []
+    },
+    {
+      "last_active": null,
+      "live_sessions": 0,
+      "name": "mapa/legacy",
+      "path": "/work/code/mapa/legacy",
+      "titles": []
+    },
+    {
+      "last_active": null,
+      "live_sessions": 0,
+      "name": "vault/legacy",
+      "path": "/work/code/vault/legacy",
+      "titles": []
+    },
+    {
+      "last_active": null,
+      "live_sessions": 0,
+      "name": "olive-grove",
+      "path": "/work/code/olive-grove",
+      "titles": []
+    },
+    {
+      "last_active": null,
+      "live_sessions": 0,
+      "name": "h2o",
+      "path": "/work/code/h2o",
+      "titles": []
+    },
+    {
+      "last_active": null,
+      "live_sessions": 0,
+      "name": "it's",
+      "path": "/work/code/its",
+      "titles": []
+    }
+  ],
+  "named": [
+    {
+      "named": ["dough-tax"],
+      "prompt": "fix the dough tax import"
+    },
+    {
+      "named": ["dough-tax"],
+      "prompt": "dough-tax is slow"
+    },
+    {
+      "named": ["dough-tax"],
+      "prompt": "doughtax"
+    },
+    {
+      "named": [],
+      "prompt": "ask seb@tare about it"
+    },
+    {
+      "named": [],
+      "prompt": "look at tare-console"
+    },
+    {
+      "named": [],
+      "prompt": "see docs/tare/notes.md"
+    },
+    {
+      "named": ["tare"],
+      "prompt": "tare's README is stale"
+    },
+    {
+      "named": ["tare"],
+      "prompt": "(tare)."
+    },
+    {
+      "named": ["tare"],
+      "prompt": "`tare` needs a release"
+    },
+    {
+      "named": [],
+      "prompt": "the legacy importer"
+    },
+    {
+      "named": ["mapa/legacy"],
+      "prompt": "mapa/legacy needs a migration"
+    },
+    {
+      "named": ["vive", "tare"],
+      "prompt": "compare vive with tare"
+    },
+    {
+      "named": ["olive-grove"],
+      "prompt": "olive grove and olivegrove"
+    },
+    {
+      "named": ["h2o", "parity"],
+      "prompt": "H2O, then parity"
+    },
+    {
+      "named": [],
+      "prompt": "fix the app"
+    },
+    {
+      "named": [],
+      "prompt": "it's broken"
+    },
+    {
+      "named": ["tare", "vive"],
+      "prompt": "TARE and Vive"
+    },
+    {
+      "named": ["dough-tax", "tare"],
+      "prompt": "dough tax tare"
+    }
+  ],
+  "names": {
+    "projects": [
+      {
+        "last_active": "2026-12-21T09:30:00+00:00",
+        "live_sessions": 2,
+        "name": "tare",
+        "path": "/work/code/tare"
+      },
+      {
+        "last_active": "2026-12-21T09:29:30+00:00",
+        "live_sessions": 1,
+        "name": "vive",
+        "path": "/work/code/vive"
+      },
+      {
+        "last_active": "2026-12-21T07:30:00+00:00",
+        "live_sessions": 1,
+        "name": "mapa/legacy",
+        "path": "/work/code/mapa/legacy"
+      },
+      {
+        "last_active": "2026-12-20T09:30:00+00:00",
+        "live_sessions": 1,
+        "name": "vault/legacy",
+        "path": "/work/code/vault/legacy"
+      },
+      {
+        "last_active": "2026-12-20T08:30:00+00:00",
+        "live_sessions": 1,
+        "name": "code/api",
+        "path": "/work/code/api"
+      },
+      {
+        "last_active": "2026-12-20T06:00:00+00:00",
+        "live_sessions": 1,
+        "name": "other/API",
+        "path": "/work/other/API"
+      },
+      {
+        "last_active": "2026-12-20T05:51:40+00:00",
+        "live_sessions": 1,
+        "name": "api/api",
+        "path": "/work/api/api"
+      }
+    ],
+    "rows": [
+      {
+        "at": 1797845400.0,
+        "path": "/work/code/tare"
+      },
+      {
+        "at": 1797844800.0,
+        "path": "/work/code/tare"
+      },
+      {
+        "at": 1797845370.0,
+        "path": "/work/code/vive"
+      },
+      {
+        "at": 1797838200.0,
+        "path": "/work/code/mapa/legacy"
+      },
+      {
+        "at": 1797759000.0,
+        "path": "/work/code/vault/legacy"
+      },
+      {
+        "at": 1797755400.0,
+        "path": "/work/code/api"
+      },
+      {
+        "at": 1797746400.0,
+        "path": "/work/other/API"
+      },
+      {
+        "at": 1797745900.0,
+        "path": "/work/api/api"
+      }
+    ]
+  },
+  "near": [
+    {
+      "near": ["mapa/legacy", "vault/legacy"],
+      "target": "leg"
+    },
+    {
+      "near": ["dough-tax"],
+      "target": "tax"
+    },
+    {
+      "near": [],
+      "target": ""
+    },
+    {
+      "near": [],
+      "target": "zzz"
+    },
+    {
+      "near": ["dough-tax", "olive-grove", "h2o"],
+      "target": "o"
+    }
+  ],
+  "new_name": [
+    {
+      "name": "crumb-shop",
+      "prompt": "create a new app called the crumb shop"
+    },
+    {
+      "name": "crumb-shop",
+      "prompt": "start a new project named \"Crumb Shop\""
+    },
+    {
+      "name": "crumb",
+      "prompt": "create a new app called crumb and deploy it"
+    },
+    {
+      "name": "crumb",
+      "prompt": "create a new app called Crumb for my bakery"
+    },
+    {
+      "name": "app",
+      "prompt": "create a new app called the"
+    },
+    {
+      "name": "project-tracking-sourdough-starters",
+      "prompt": "start a new project for tracking sourdough starters at home"
+    },
+    {
+      "name": "app",
+      "prompt": "create a new app"
+    },
+    {
+      "name": "flour-power",
+      "prompt": "make a new tool called `flour.power`"
+    },
+    {
+      "name": "x-1",
+      "prompt": "start a new project called x-1 that\nsings"
+    }
+  ],
+  "ordinary": {
+    "cases": [
+      {
+        "ordinary": true,
+        "word": "note"
+      },
+      {
+        "ordinary": true,
+        "word": "notes"
+      },
+      {
+        "ordinary": true,
+        "word": "Parity"
+      },
+      {
+        "ordinary": true,
+        "word": "tare"
+      },
+      {
+        "ordinary": true,
+        "word": "walked"
+      },
+      {
+        "ordinary": true,
+        "word": "walking"
+      },
+      {
+        "ordinary": false,
+        "word": "boxes"
+      },
+      {
+        "ordinary": false,
+        "word": "vive"
+      },
+      {
+        "ordinary": false,
+        "word": "xs"
+      },
+      {
+        "ordinary": false,
+        "word": "zzz"
+      },
+      {
+        "ordinary": false,
+        "word": "olivegrove"
+      }
+    ],
+    "without_a_list": true,
+    "words": ["Note", "parity", "tare", "walk", "legacy", "olive", "grove"]
+  },
+  "parse": [
+    {
+      "output": "{\"choice\": \"project\", \"project\": \"vive\"}",
+      "parsed": {
+        "choice": "project",
+        "project": "vive"
+      }
+    },
+    {
+      "output": "Sure:\n```json\n{\"choice\": \"none\"}\n```",
+      "parsed": {
+        "choice": "none"
+      }
+    },
+    {
+      "output": "broken {\"choice\": \"project\", then {\"choice\": \"none\"}",
+      "parsed": null
+    },
+    {
+      "output": "no object",
+      "parsed": null
+    },
+    {
+      "output": "[1, 2]",
+      "parsed": null
+    },
+    {
+      "output": "{\"a\": {\"b\": \"}\"}} tail",
+      "parsed": {
+        "a": {
+          "b": "}"
+        }
+      }
+    },
+    {
+      "output": "",
+      "parsed": null
+    },
+    {
+      "output": "{\"choice\": \"unsure\"} {\"choice\": \"project\"}",
+      "parsed": {
+        "choice": "unsure"
+      }
+    }
+  ],
+  "proposed": [
+    {
+      "name": "crumb",
+      "proposed": ["crumb-3", "/work/code/crumb-3"]
+    },
+    {
+      "name": "tare",
+      "proposed": ["tare-2", "/work/code/tare-2"]
+    },
+    {
+      "name": "fresh",
+      "proposed": ["fresh", "/work/code/fresh"]
+    },
+    {
+      "name": "TARE",
+      "proposed": ["TARE-2", "/work/code/TARE-2"]
+    }
+  ],
+  "resolve_target": [
+    {
+      "hits": [],
+      "how": "",
+      "target": ""
+    },
+    {
+      "hits": [],
+      "how": "",
+      "target": "  "
+    },
+    {
+      "hits": ["vive"],
+      "how": "you named it",
+      "target": "vive"
+    },
+    {
+      "hits": ["vive"],
+      "how": "you named it",
+      "target": "VIVE"
+    },
+    {
+      "hits": ["dough-tax"],
+      "how": "you named it",
+      "target": "Dough Tax"
+    },
+    {
+      "hits": ["dough-tax"],
+      "how": "you named it",
+      "target": "doughtax"
+    },
+    {
+      "hits": ["mapa/legacy", "vault/legacy"],
+      "how": "you named it",
+      "target": "legacy"
+    },
+    {
+      "hits": ["mapa/legacy"],
+      "how": "you named it",
+      "target": "mapa/legacy"
+    },
+    {
+      "hits": [],
+      "how": "",
+      "target": "vi"
+    },
+    {
+      "hits": [],
+      "how": "",
+      "target": "nothing"
+    },
+    {
+      "hits": [],
+      "how": "'./vive' is a relative path; name the project or give the whole path",
+      "target": "./vive"
+    },
+    {
+      "hits": [],
+      "how": "'../x' is a relative path; name the project or give the whole path",
+      "target": "../x"
+    },
+    {
+      "hits": [],
+      "how": "'docs/vive' is a relative path; name the project or give the whole path",
+      "target": "docs/vive"
+    },
+    {
+      "hits": ["vive"],
+      "how": "you named its path",
+      "target": "/work/code/vive"
+    },
+    {
+      "hits": ["vive"],
+      "how": "you named a path inside vive",
+      "target": "/work/code/vive/src/mail"
+    },
+    {
+      "hits": ["it's"],
+      "how": "you named it",
+      "target": "its"
+    }
+  ],
+  "root_entries": [
+    "crumb",
+    "crumb-2",
+    "dough-tax",
+    "h2o",
+    "its",
+    "mapa",
+    "olive-grove",
+    "parity",
+    "tare",
+    "vault",
+    "vive"
+  ],
+  "route": [
+    {
+      "how": null,
+      "prompt": "@vive fix the RSVP mailer",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "you named it"
+          }
+        ],
+        "forced": true,
+        "id": "a1b2c3d4e5f6",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/vive",
+        "project": "vive",
+        "prompt": "fix the RSVP mailer",
+        "reason": "you named it",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "@VIVE",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "forced": true,
+        "id": "a1b2c3d4e5f7",
+        "kind": "none",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "",
+        "reason": "the prompt is empty",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "@viv fix the RSVP mailer",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "its name contains 'viv'"
+          }
+        ],
+        "forced": true,
+        "id": "a1b2c3d4e5f8",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@viv fix the RSVP mailer",
+        "reason": "you named 'viv', and no project is called that",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "@dataclass fields are wrong",
+      "raw": "{\"choice\": \"unsure\"}",
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e5f9",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@dataclass fields are wrong",
+        "reason": "the model could not tell which project",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "@README.md what does this say",
+      "raw": "{\"choice\": \"none\", \"why\": \"a question about a file\"}",
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "forced": false,
+        "id": "a1b2c3d4e5fa",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code",
+        "project": "code",
+        "prompt": "@README.md what does this say",
+        "reason": "model: a question about a file; it is for no one project, so it goes to code, the folder that holds them all",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "  fix the dough tax import  ",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "you named it"
+          }
+        ],
+        "forced": true,
+        "id": "a1b2c3d4e5fb",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/tare",
+        "project": "tare",
+        "prompt": "fix the dough tax import",
+        "reason": "you named it",
+        "stage": "routed"
+      },
+      "target": "tare"
+    },
+    {
+      "how": null,
+      "prompt": "fix the dough tax import, and plan it first",
+      "raw": null,
+      "route": {
+        "approach": "plan",
+        "approach_why": "the prompt asks for it",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "named in the prompt"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e5fc",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "prompt": "fix the dough tax import, and plan it first",
+        "reason": "the prompt names dough-tax",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": "{\"approach\": \"review\", \"learn\": true, \"why\": \"money\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger in dough-tax",
+      "raw": null,
+      "route": {
+        "approach": "review+learn",
+        "approach_why": "money",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "named in the prompt"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e5fd",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "prompt": "rework the importer so every row is validated before it is written to the ledger in dough-tax",
+        "reason": "the prompt names dough-tax",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": "{\"approach\": \"review\", \"learn\": true, \"why\": \"money\"}",
+      "prompt": "rework the importer so every row is validated before it is written to the ledger",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e5fe",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "rework the importer so every row is validated before it is written to the ledger",
+        "reason": "no rule placed the prompt and the model could not be reached",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "start a new project called crumb shop and keep going until the tests pass",
+      "raw": null,
+      "route": {
+        "approach": "ralph",
+        "approach_why": "the prompt asks for it",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "forced": false,
+        "id": "a1b2c3d4e5ff",
+        "kind": "new",
+        "knowledge": [],
+        "path": "/work/code/crumb-shop",
+        "project": "crumb-shop",
+        "prompt": "start a new project called crumb shop and keep going until the tests pass",
+        "reason": "the prompt asks to start a new project and names no existing one; the path is proposed, not created",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "naïve café ☕ for h2o",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "named in the prompt"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e600",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/h2o",
+        "project": "h2o",
+        "prompt": "naïve café ☕ for h2o",
+        "reason": "the prompt names h2o",
+        "stage": "routed"
+      },
+      "target": null
+    },
+    {
+      "how": null,
+      "prompt": "@it's ship it",
+      "raw": null,
+      "route": {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "forced": false,
+        "id": "a1b2c3d4e601",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@it's ship it",
+        "reason": "no rule placed the prompt and the model could not be reached",
+        "stage": "routed"
+      },
+      "target": null
+    }
+  ],
+  "route_log": {
+    "all": [
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e601",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@it's ship it",
+        "reason": "no rule placed the prompt and the model could not be reached",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "named in the prompt"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e600",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/h2o",
+        "project": "h2o",
+        "prompt": "naïve café ☕ for h2o",
+        "reason": "the prompt names h2o",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "ralph",
+        "approach_why": "the prompt asks for it",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5ff",
+        "kind": "new",
+        "knowledge": [],
+        "path": "/work/code/crumb-shop",
+        "project": "crumb-shop",
+        "prompt": "start a new project called crumb shop and keep going until the tests pass",
+        "reason": "the prompt asks to start a new project and names no existing one; the path is proposed, not created",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5fe",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "rework the importer so every row is validated before it is written to the ledger",
+        "reason": "no rule placed the prompt and the model could not be reached",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "review+learn",
+        "approach_why": "money",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "named in the prompt"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5fd",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "prompt": "rework the importer so every row is validated before it is written to the ledger in dough-tax",
+        "reason": "the prompt names dough-tax",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "plan",
+        "approach_why": "the prompt asks for it",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "named in the prompt"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5fc",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/dough-tax",
+        "project": "dough-tax",
+        "prompt": "fix the dough tax import, and plan it first",
+        "reason": "the prompt names dough-tax",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "you named it"
+          }
+        ],
+        "dispatch": null,
+        "forced": true,
+        "id": "a1b2c3d4e5fb",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/tare",
+        "project": "tare",
+        "prompt": "fix the dough tax import",
+        "reason": "you named it",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5fa",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code",
+        "project": "code",
+        "prompt": "@README.md what does this say",
+        "reason": "model: a question about a file; it is for no one project, so it goes to code, the folder that holds them all",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5f9",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@dataclass fields are wrong",
+        "reason": "the model could not tell which project",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "its name contains 'viv'"
+          }
+        ],
+        "dispatch": null,
+        "forced": true,
+        "id": "a1b2c3d4e5f8",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@viv fix the RSVP mailer",
+        "reason": "you named 'viv', and no project is called that",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "dispatch": null,
+        "forced": true,
+        "id": "a1b2c3d4e5f7",
+        "kind": "none",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "",
+        "reason": "the prompt is empty",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "you named it"
+          }
+        ],
+        "dispatch": null,
+        "forced": true,
+        "id": "a1b2c3d4e5f6",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/vive",
+        "project": "vive",
+        "prompt": "fix the RSVP mailer",
+        "reason": "you named it",
+        "session": null,
+        "stage": "routed"
+      }
+    ],
+    "recent": [
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "vive",
+            "path": "/work/code/vive",
+            "why": "2 live sessions"
+          },
+          {
+            "name": "tare",
+            "path": "/work/code/tare",
+            "why": "1 live session"
+          },
+          {
+            "name": "dough-tax",
+            "path": "/work/code/dough-tax",
+            "why": "last active 2026-12-19"
+          },
+          {
+            "name": "parity",
+            "path": "/work/code/parity",
+            "why": "last active 2026-11-02"
+          },
+          {
+            "name": "mapa/legacy",
+            "path": "/work/code/mapa/legacy",
+            "why": "known project"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e601",
+        "kind": "ambiguous",
+        "knowledge": [],
+        "path": null,
+        "project": null,
+        "prompt": "@it's ship it",
+        "reason": "no rule placed the prompt and the model could not be reached",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "",
+        "approach_why": "",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [
+          {
+            "name": "h2o",
+            "path": "/work/code/h2o",
+            "why": "named in the prompt"
+          }
+        ],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e600",
+        "kind": "project",
+        "knowledge": [],
+        "path": "/work/code/h2o",
+        "project": "h2o",
+        "prompt": "naïve café ☕ for h2o",
+        "reason": "the prompt names h2o",
+        "session": null,
+        "stage": "routed"
+      },
+      {
+        "approach": "ralph",
+        "approach_why": "the prompt asks for it",
+        "at": "2026-12-21T09:30:00+00:00",
+        "candidates": [],
+        "dispatch": null,
+        "forced": false,
+        "id": "a1b2c3d4e5ff",
+        "kind": "new",
+        "knowledge": [],
+        "path": "/work/code/crumb-shop",
+        "project": "crumb-shop",
+        "prompt": "start a new project called crumb shop and keep going until the tests pass",
+        "reason": "the prompt asks to start a new project and names no existing one; the path is proposed, not created",
+        "session": null,
+        "stage": "routed"
+      }
+    ],
+    "text": "{\"id\": \"a1b2c3d4e5f6\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"fix the RSVP mailer\", \"kind\": \"project\", \"project\": \"vive\", \"path\": \"/work/code/vive\", \"candidates\": [{\"name\": \"vive\", \"path\": \"/work/code/vive\", \"why\": \"you named it\"}], \"reason\": \"you named it\", \"knowledge\": [], \"forced\": true, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5f7\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"\", \"kind\": \"none\", \"project\": null, \"path\": null, \"candidates\": [], \"reason\": \"the prompt is empty\", \"knowledge\": [], \"forced\": true, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5f8\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"@viv fix the RSVP mailer\", \"kind\": \"ambiguous\", \"project\": null, \"path\": null, \"candidates\": [{\"name\": \"vive\", \"path\": \"/work/code/vive\", \"why\": \"its name contains 'viv'\"}], \"reason\": \"you named 'viv', and no project is called that\", \"knowledge\": [], \"forced\": true, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5f9\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"@dataclass fields are wrong\", \"kind\": \"ambiguous\", \"project\": null, \"path\": null, \"candidates\": [{\"name\": \"vive\", \"path\": \"/work/code/vive\", \"why\": \"2 live sessions\"}, {\"name\": \"tare\", \"path\": \"/work/code/tare\", \"why\": \"1 live session\"}, {\"name\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"why\": \"last active 2026-12-19\"}, {\"name\": \"parity\", \"path\": \"/work/code/parity\", \"why\": \"last active 2026-11-02\"}, {\"name\": \"mapa/legacy\", \"path\": \"/work/code/mapa/legacy\", \"why\": \"known project\"}], \"reason\": \"the model could not tell which project\", \"knowledge\": [], \"forced\": false, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5fa\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"@README.md what does this say\", \"kind\": \"project\", \"project\": \"code\", \"path\": \"/work/code\", \"candidates\": [], \"reason\": \"model: a question about a file; it is for no one project, so it goes to code, the folder that holds them all\", \"knowledge\": [], \"forced\": false, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5fb\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"fix the dough tax import\", \"kind\": \"project\", \"project\": \"tare\", \"path\": \"/work/code/tare\", \"candidates\": [{\"name\": \"tare\", \"path\": \"/work/code/tare\", \"why\": \"you named it\"}], \"reason\": \"you named it\", \"knowledge\": [], \"forced\": true, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5fc\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"fix the dough tax import, and plan it first\", \"kind\": \"project\", \"project\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"candidates\": [{\"name\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"why\": \"named in the prompt\"}], \"reason\": \"the prompt names dough-tax\", \"knowledge\": [], \"forced\": false, \"approach\": \"plan\", \"approach_why\": \"the prompt asks for it\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5fd\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"rework the importer so every row is validated before it is written to the ledger in dough-tax\", \"kind\": \"project\", \"project\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"candidates\": [{\"name\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"why\": \"named in the prompt\"}], \"reason\": \"the prompt names dough-tax\", \"knowledge\": [], \"forced\": false, \"approach\": \"review+learn\", \"approach_why\": \"money\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5fe\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"rework the importer so every row is validated before it is written to the ledger\", \"kind\": \"ambiguous\", \"project\": null, \"path\": null, \"candidates\": [{\"name\": \"vive\", \"path\": \"/work/code/vive\", \"why\": \"2 live sessions\"}, {\"name\": \"tare\", \"path\": \"/work/code/tare\", \"why\": \"1 live session\"}, {\"name\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"why\": \"last active 2026-12-19\"}, {\"name\": \"parity\", \"path\": \"/work/code/parity\", \"why\": \"last active 2026-11-02\"}, {\"name\": \"mapa/legacy\", \"path\": \"/work/code/mapa/legacy\", \"why\": \"known project\"}], \"reason\": \"no rule placed the prompt and the model could not be reached\", \"knowledge\": [], \"forced\": false, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e5ff\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"start a new project called crumb shop and keep going until the tests pass\", \"kind\": \"new\", \"project\": \"crumb-shop\", \"path\": \"/work/code/crumb-shop\", \"candidates\": [], \"reason\": \"the prompt asks to start a new project and names no existing one; the path is proposed, not created\", \"knowledge\": [], \"forced\": false, \"approach\": \"ralph\", \"approach_why\": \"the prompt asks for it\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e600\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"naïve café ☕ for h2o\", \"kind\": \"project\", \"project\": \"h2o\", \"path\": \"/work/code/h2o\", \"candidates\": [{\"name\": \"h2o\", \"path\": \"/work/code/h2o\", \"why\": \"named in the prompt\"}], \"reason\": \"the prompt names h2o\", \"knowledge\": [], \"forced\": false, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n{\"id\": \"a1b2c3d4e601\", \"at\": \"2026-12-21T09:30:00+00:00\", \"prompt\": \"@it's ship it\", \"kind\": \"ambiguous\", \"project\": null, \"path\": null, \"candidates\": [{\"name\": \"vive\", \"path\": \"/work/code/vive\", \"why\": \"2 live sessions\"}, {\"name\": \"tare\", \"path\": \"/work/code/tare\", \"why\": \"1 live session\"}, {\"name\": \"dough-tax\", \"path\": \"/work/code/dough-tax\", \"why\": \"last active 2026-12-19\"}, {\"name\": \"parity\", \"path\": \"/work/code/parity\", \"why\": \"last active 2026-11-02\"}, {\"name\": \"mapa/legacy\", \"path\": \"/work/code/mapa/legacy\", \"why\": \"known project\"}], \"reason\": \"no rule placed the prompt and the model could not be reached\", \"knowledge\": [], \"forced\": false, \"approach\": \"\", \"approach_why\": \"\", \"stage\": \"routed\"}\n"
+  },
+  "slugify": [
+    {
+      "limit": 6,
+      "slug": "crumb-shop-deluxe-edition-five-six",
+      "text": "Crumb Shop Deluxe Edition Five Six Seven"
+    },
+    {
+      "limit": 4,
+      "slug": "",
+      "text": "the a an"
+    },
+    {
+      "limit": 4,
+      "slug": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "limit": 4,
+      "slug": "rye-co",
+      "text": "Rye & Co."
+    }
+  ],
+  "starts_new": [
+    {
+      "prompt": "start a new project for my bakery",
+      "starts": true
+    },
+    {
+      "prompt": "Create a brand-new app called crumb",
+      "starts": true
+    },
+    {
+      "prompt": "make me a new cli",
+      "starts": true
+    },
+    {
+      "prompt": "set up our new internal web app",
+      "starts": true
+    },
+    {
+      "prompt": "setup a new site",
+      "starts": true
+    },
+    {
+      "prompt": "add a new website section",
+      "starts": false
+    },
+    {
+      "prompt": "create a new endpoint",
+      "starts": false
+    },
+    {
+      "prompt": "spin up a new tiny little game",
+      "starts": true
+    },
+    {
+      "prompt": "build the new really very long named tool",
+      "starts": false
+    },
+    {
+      "prompt": "initialise a new repository",
+      "starts": true
+    },
+    {
+      "prompt": "a new project would be nice",
+      "starts": false
+    }
+  ]
+}

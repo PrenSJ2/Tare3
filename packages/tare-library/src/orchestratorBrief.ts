@@ -1,20 +1,55 @@
 /**
- * The station brief for a project's orchestrator, ported from the Python's `orchestrator.brief`,
- * `standing_notes` and `stations.PROJECT_ROLE`. Only what tare keeps in files: the live sessions
- * the Python reads over HTTP are this server's own conversations here.
+ * What a project's orchestrator is told, ported from the Python's `stations.PROJECT_ROLE`,
+ * `orchestrator.brief`, `note` and `standing_notes`. The role goes in the system prompt once; the
+ * brief is what changes, and goes ahead of each message.
  */
-import type { TareMemoryEntry } from "@t3tools/contracts";
+import { collapse, formatDay, type Day } from "./format.ts";
 
 /** `orchestrator.NOTES_SHOWN`: the newest notes that come back with each prompt. */
-export const NOTES_SHOWN = 20;
+const NOTES_SHOWN = 20;
 /** `orchestrator.READY`: the label that queues an issue for an agent. */
 export const READY_LABEL = "ready-for-agent";
+/** `orchestrator.READY_FRESH`: how long a cached ready queue is used, in seconds. */
+export const READY_FRESH_SECONDS = 600;
+/** A note tagged with this is put in front of every project's orchestrator. */
+export const NOTE_FOR_ALL = "all";
+const NOTE_CHARS = 400;
 
 const NOTE_PROJECT = /^\S+\s+\[([^\]]+)\]\s/;
 
+/** A project's name as a note's tag holds it: no brackets and no white space. */
+const noteLabel = (project: string) => project.replace(/[[\]\s]+/g, "-");
+
+/** `orchestrator._one_line`: one line, and when it is too long its end is what is kept. */
+const lastLine = (text: string, limit: number) => {
+  const flat = collapse(text);
+  const chars = Array.from(flat);
+  return chars.length <= limit ? flat : `…${chars.slice(-(limit - 1)).join("")}`;
+};
+
+/** The line `orchestrator.note` appends to `notes.log`; an empty `project` leaves it untagged. */
+export function noteLine(input: {
+  readonly day: Day;
+  readonly project: string;
+  readonly text: string;
+}): string {
+  const project = input.project.trim();
+  const tag = project ? `[${noteLabel(project)}] ` : "";
+  return `${formatDay(input.day)}  ${tag}${lastLine(input.text, NOTE_CHARS)}\n`;
+}
+
+/** The Python's one-time move of `notes.md` (`- day: text`) into the log's lines. */
+export const migrateLegacyNotes = (legacy: string) =>
+  legacy
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "")
+    .map((line) => `${(line.startsWith("- ") ? line.slice(2) : line).replace(": ", "  ")}\n`)
+    .join("");
+
 /**
  * `orchestrator.standing_notes`: the newest notes. For one project's orchestrator only its own and
- * those tagged `all`; cross-project reading is opt-in, never by default.
+ * those tagged `all`; cross-project reading is opt-in, never by default. Unlike the Python, the
+ * project is compared as its tag holds it, so a name with a space in it finds its own notes.
  */
 export function standingNotes(input: {
   readonly log: string;
@@ -24,11 +59,11 @@ export function standingNotes(input: {
 }): string {
   const keep = input.keep ?? NOTES_SHOWN;
   let lines = input.log.split(/\r?\n/).filter((line) => line.trim() !== "");
-  const project = input.project;
-  if (project) {
+  if (input.project) {
+    const label = noteLabel(input.project);
     lines = lines.filter((line) => {
       const tag = NOTE_PROJECT.exec(line)?.[1];
-      return tag === project || tag === "all";
+      return tag === label || tag === NOTE_FOR_ALL;
     });
   }
   const shown = keep > 0 ? lines.slice(-keep) : [];
@@ -37,32 +72,56 @@ export function standingNotes(input: {
   return head + shown.map((line) => `- ${line}`).join("\n");
 }
 
-/** An item of the Python's `ready.json` cache: an issue someone approved for an agent. */
+/** An item of `ready.json`: an open, unassigned issue someone approved for an agent. */
 export interface ReadyIssue {
   readonly project: string;
-  readonly number: number;
+  /** The tracker's own scope: `owner/name` on a git host. */
+  readonly repo: string;
+  /** Null when the tracker's keys are not numbers; `key` is always how it is written. */
+  readonly number: number | null;
+  readonly key: string;
   readonly title: string;
   readonly url: string;
 }
 
-export function parseReadyCache(text: string | null): ReadonlyArray<ReadyIssue> {
-  if (text === null) return [];
-  let parsed: unknown;
+export interface ReadyCache {
+  /** Seconds since the epoch the queue was read; 0 when it never was. */
+  readonly at: number;
+  readonly items: ReadonlyArray<ReadyIssue>;
+}
+
+/** `ready.json`, the Python's or this server's; anything unreadable is an empty, stale queue. */
+export function parseReadyCache(text: string | null): ReadyCache {
+  let parsed: unknown = null;
   try {
-    parsed = JSON.parse(text);
+    parsed = text === null ? null : JSON.parse(text);
   } catch {
-    return [];
+    parsed = null;
   }
-  const items =
-    parsed !== null && typeof parsed === "object" && "items" in parsed ? parsed.items : null;
-  if (!Array.isArray(items)) return [];
-  return items.flatMap((item: unknown) => {
-    if (item === null || typeof item !== "object") return [];
-    const { project, number, title, url } = item as Record<string, unknown>;
-    return typeof project === "string" && typeof number === "number" && typeof title === "string"
-      ? [{ project, number, title, url: typeof url === "string" ? url : "" }]
-      : [];
-  });
+  const record = parsed !== null && typeof parsed === "object" ? parsed : {};
+  const at = "at" in record && typeof record.at === "number" ? record.at : 0;
+  const items = "items" in record && Array.isArray(record.items) ? record.items : [];
+  return {
+    at,
+    items: items.flatMap((item: unknown) => {
+      if (item === null || typeof item !== "object") return [];
+      const { project, repo, number, key, title, url } = item as Record<string, unknown>;
+      const written =
+        typeof key === "string" ? key : typeof number === "number" ? `#${number}` : null;
+      return typeof project === "string" && typeof title === "string" && written !== null
+        ? [
+            {
+              project,
+              repo: typeof repo === "string" ? repo : "",
+              number: typeof number === "number" ? number : null,
+              key: written,
+              title,
+              url: typeof url === "string" ? url : "",
+            },
+          ]
+        : [];
+    }),
+  };
 }
 
 /** A ticket the brief names: Tare3's local tickets, read from the project's files. */
@@ -72,21 +131,6 @@ export interface BriefTicket {
   readonly state: string;
 }
 
-/** Saved facts and preferences that apply to `project`, as the prompt hook would offer them. */
-export function projectMemory(
-  entries: ReadonlyArray<TareMemoryEntry>,
-  project: string,
-): ReadonlyArray<TareMemoryEntry> {
-  return entries.filter(
-    (e) =>
-      e.status !== "archived" &&
-      e.supersededBy === null &&
-      e.scope === "project" &&
-      e.projects.includes(project),
-  );
-}
-
-const MEMORY_SHOWN = 12;
 const TICKETS_SHOWN = 30;
 
 const oneLine = (text: string, limit: number) => {
@@ -94,8 +138,9 @@ const oneLine = (text: string, limit: number) => {
   return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
 };
 
-export function projectRole(project: string, tareTools: boolean): string {
-  const lines = [
+/** What the orchestrator is, and the tools it works with: every one of them Tare3's own. */
+export function projectRole(project: string): string {
+  return [
     `# You are the orchestrator of ${project}`,
     "",
     "You are the one conversation in Tare3 that stands for this project: its general " +
@@ -122,33 +167,35 @@ export function projectRole(project: string, tareTools: boolean): string {
     "Answer questions, plans and how the project is getting on yourself, from the repository, " +
       "its tickets and its conversations (`t3_thread_list`). Before filing more than five issues " +
       "at once, list them and wait for a yes.",
-  ];
-  if (!tareTools) return lines.join("\n");
-  return [
-    ...lines,
     "",
-    "Use tare's `note` tool for working context that should outlive today; the newest notes come " +
-      "back each time this conversation starts. Something every session should know is proposed " +
-      "with `propose_memory`, with the evidence; the developer accepts or rejects it.",
+    "What is open now (tickets, the queue of issues ready for an agent, memory proposals " +
+      "waiting, your notes) comes ahead of the developer's message as tare's brief. It is read " +
+      "again for each message: go by the newest one.",
     "",
-    "tare's `status` and `read` show its other sessions. Never answer a permission prompt for " +
-      "another session. Before you `send` a decision on the developer's behalf, say what you " +
-      "will send and wait for a yes, unless they already told you to decide.",
+    "Keep working context that should outlive today with `tare_note`; the newest notes come " +
+      "back in the brief. Something every conversation should know is proposed with " +
+      "`tare_propose_memory`, with the evidence; the developer keeps or rejects it.",
+    "",
+    "A prompt that may be work for another project: ask `tare_route` where it belongs and how " +
+      "it is best done before you start anything here, and tell the developer when it is not " +
+      "this project's.",
+    "",
+    "Never answer a permission prompt for another conversation. Before you send one a decision " +
+      "on the developer's behalf (`t3_thread_send`), say what you will send and wait for a " +
+      "yes, unless they already told you to decide.",
   ].join("\n");
 }
 
-/** `orchestrator.brief` for one project's station, with what Tare3 knows that the Python reads over HTTP. */
+/** `orchestrator.brief` for one project's station: what stands now, in tare's files and Tare3's. */
 export function buildOrchestratorBrief(input: {
   readonly project: string;
-  /** tare's MCP server is attached, so `note` and `propose_memory` are there to use. */
-  readonly tareTools: boolean;
+  /** Null when the project's tickets live in a tracker rather than beside it. */
   readonly tickets: ReadonlyArray<BriefTicket> | null;
   readonly ready: ReadonlyArray<ReadyIssue>;
-  readonly memory: ReadonlyArray<TareMemoryEntry>;
   readonly attention: { readonly proposals: number; readonly due: number };
   readonly notes: string;
 }): string {
-  const lines = [projectRole(input.project, input.tareTools), "", "## Where things stand", ""];
+  const lines = [`tare's brief for ${input.project}: where things stand now.`, ""];
   if (input.tickets === null) {
     lines.push("- This project's tickets live in its tracker: `list_issues` reads them.");
   } else if (input.tickets.length === 0) {
@@ -165,27 +212,20 @@ export function buildOrchestratorBrief(input: {
   const ready = input.ready.filter((issue) => issue.project === input.project);
   if (ready.length > 0) {
     lines.push(`- ${ready.length} issue(s) labelled ${READY_LABEL}, unclaimed:`);
-    for (const issue of ready) lines.push(`  - #${issue.number} ${oneLine(issue.title, 120)}`);
+    for (const issue of ready) lines.push(`  - ${issue.key} ${oneLine(issue.title, 120)}`);
   }
   if (input.attention.proposals > 0) {
     lines.push(
-      `- ${input.attention.proposals} memory proposal(s) wait for the person (Needs you, or \`tare proposals\`)`,
+      `- ${input.attention.proposals} memory proposal(s) wait for the developer, who decides them in Needs you`,
     );
   }
   if (input.attention.due > 0) {
-    lines.push(`- ${input.attention.due} saved fact(s) due for review (\`tare review\`)`);
-  }
-  if (input.memory.length > 0) {
-    lines.push("", `## What tare keeps for ${input.project}`, "");
-    for (const entry of input.memory.slice(0, MEMORY_SHOWN)) {
-      lines.push(`- (${entry.kind}) ${oneLine(entry.summary, 200)}`);
-    }
-    if (input.memory.length > MEMORY_SHOWN) {
-      lines.push(`- …and ${input.memory.length - MEMORY_SHOWN} more in the Library`);
-    }
+    lines.push(
+      `- ${input.attention.due} saved fact(s) due for the developer's review, in the Library`,
+    );
   }
   if (input.notes !== "") {
-    lines.push("", "## Your standing notes", "", input.notes);
+    lines.push("", "Your standing notes:", input.notes);
   }
   return lines.join("\n");
 }

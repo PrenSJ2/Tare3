@@ -22,6 +22,8 @@ import * as TareCapabilities from "../tare/TareCapabilities.ts";
 import * as TareHomeServices from "../tare/TareHomeServices.ts";
 import * as TareMemoryRoots from "../tare/TareMemoryRoots.ts";
 import * as TareModel from "../tare/TareModel.ts";
+import * as TareOrchestrator from "../tare/TareOrchestrator.ts";
+import * as TareRouter from "../tare/TareRouter.ts";
 import * as TareLearner from "../tare/TareLearner.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
@@ -456,6 +458,9 @@ export const layerProduction = Layer.mergeAll(
   layerScheduledTaskProvided,
   layerWorkflowsProvided,
   layerThreadWorkspaceServiceProvided,
+  TareOrchestrator.layer.pipe(
+    Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
+  ),
   layerSecretRequestsProvided,
   layerFeedbackStoreProvided,
   GuestShareService.layer.pipe(Layer.provide(layerOrchestratorProvided)),
@@ -463,6 +468,11 @@ export const layerProduction = Layer.mergeAll(
     Layer.provide(Layer.merge(layerThreadManagementProvided, layerOrchestratorProvided)),
   ),
   layerAgentSessionScannerProvided,
+  TareRouter.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(layerManagedProjectFoldersProvided, TareHomeServices.layer, TareModel.layer),
+    ),
+  ),
   TareSupervisor.layer.pipe(
     Layer.provide(
       Layer.mergeAll(layerThreadManagementProvided, TareHomeServices.layer, TareModel.layer),

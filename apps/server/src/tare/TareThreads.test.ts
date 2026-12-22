@@ -1,6 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,7 +14,6 @@ const SESSION = "11111111-2222-3333-4444-555555555555";
 const PROJECT = "66666666-7777-8888-9999-000000000000";
 
 const setup = Effect.fn("test.setup")(function* (options: {
-  readonly tareInstalled: boolean;
   readonly contributors?: ReadonlyArray<TareContributors.TareContributor>;
   readonly nativeAreas?: Record<TareEngine.TareArea, boolean>;
   readonly pythonHooksForced?: boolean;
@@ -25,29 +23,11 @@ const setup = Effect.fn("test.setup")(function* (options: {
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "tare-threads-" });
   const claudeHome = path.join(root, "claude");
   const project = path.join(root, "acme");
-  const tareBin = path.join(root, "bin", "tare");
-  yield* fs.makeDirectory(path.join(claudeHome, "tare", "orchestrator"), { recursive: true });
-  yield* fs.writeFileString(
-    path.join(claudeHome, "tare", "orchestrator", "notes.log"),
-    "2026-12-01  [acme] the release waits on legal\n2026-12-02  [other] not for acme\n",
-  );
-  yield* fs.makeDirectory(path.join(project, ".tare", "tickets"), { recursive: true });
-  yield* fs.writeFileString(
-    path.join(project, ".tare", "tickets", "1.md"),
-    '---\ntitle: "Ship the beta"\nstate: "In progress"\n---\n\nbody\n',
-  );
-  yield* fs.writeFileString(
-    path.join(project, ".tare", "tickets", "2.md"),
-    '---\ntitle: "Old idea"\nstate: "Done"\n---\n',
-  );
-  if (options.tareInstalled) {
-    yield* fs.makeDirectory(path.dirname(tareBin), { recursive: true });
-    yield* fs.writeFileString(tareBin, "#!/bin/sh\n");
-  }
-  const threads = yield* TareThreads.make({ claudeHome, tareBin }).pipe(
+  yield* fs.makeDirectory(claudeHome, { recursive: true });
+  yield* fs.makeDirectory(project, { recursive: true });
+  const threads = yield* TareThreads.make.pipe(
     Effect.provide(
       Layer.mergeAll(
-        TareLibrary.layer({ claudeHome }),
         Layer.succeed(TareContributors.TareContributors, options.contributors ?? []),
         Layer.effect(
           TareEngine.TareEngine,
@@ -78,7 +58,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
     saves += 1;
     yield* fs.utimes(settings, 1_800_000_000 + saves, 1_800_000_000 + saves);
   });
-  return { threads, project, tareBin, registerPythonHooks };
+  return { threads, project, registerPythonHooks };
 });
 
 const memory: TareContributors.TareContributor = {
@@ -98,7 +78,7 @@ const turn = { thread: { tags: [], projectId: PROJECT }, threadId: "thread-1", p
 describe("TareThreads", () => {
   it.effect("puts every conversation on tare's autonomy dial and nothing more", () =>
     Effect.gen(function* () {
-      const { threads, project } = yield* setup({ tareInstalled: true });
+      const { threads, project } = yield* setup({});
       const additions = yield* threads.forQuery({
         thread: { tags: [], projectId: PROJECT },
         cwd: project,
@@ -113,8 +93,6 @@ describe("TareThreads", () => {
           // Injection and the supervisor are both Tare3's, so the Python hooks stand down.
           SWARM_SUPERVISOR: "1",
         },
-        mcpServers: {},
-        disallowedTools: [],
         instructions: "",
         guardsTools: false,
       });
@@ -123,7 +101,7 @@ describe("TareThreads", () => {
 
   it.effect("keeps conversations an agent started for itself off the dial, at normal", () =>
     Effect.gen(function* () {
-      const { threads, project } = yield* setup({ tareInstalled: true });
+      const { threads, project } = yield* setup({});
       const children = [
         { tags: [], projectId: PROJECT, lineage: { relationshipToParent: "subagent" as const } },
         {
@@ -160,7 +138,7 @@ describe("TareThreads", () => {
 
   it.effect("leaves the scope blank for a conversation with no project to scope it to", () =>
     Effect.gen(function* () {
-      const { threads, project } = yield* setup({ tareInstalled: true });
+      const { threads, project } = yield* setup({});
       const additions = yield* threads.forQuery({
         thread: { tags: [] },
         cwd: project,
@@ -176,9 +154,9 @@ describe("TareThreads", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("gives a project's orchestrator tare's MCP server and its station brief", () =>
+  it.effect("gives a project's orchestrator its role, and no server or tool of the Python's", () =>
     Effect.gen(function* () {
-      const { threads, project, tareBin } = yield* setup({ tareInstalled: true });
+      const { threads, project } = yield* setup({});
       const additions = yield* threads.forQuery({
         thread: { tags: ["orchestrator"], projectId: PROJECT },
         cwd: project,
@@ -186,31 +164,76 @@ describe("TareThreads", () => {
       });
       expect(additions.environment.TARE_STATION).toBe("project");
       expect(additions.environment.TARE_PANEL_SCOPE).toBe(PROJECT);
-      expect(additions.mcpServers).toEqual({
-        tare: { type: "stdio", command: tareBin, args: ["mcp"], env: { TARE_STATION: "project" } },
-      });
-      // Its autonomy cap reads tare's router, not this conversation.
-      expect(additions.disallowedTools).toEqual(["mcp__tare__start"]);
+      // The role and nothing a process could start: Tare3's own MCP server carries tare's tools.
+      expect(Object.keys(additions).toSorted()).toEqual([
+        "environment",
+        "guardsTools",
+        "instructions",
+      ]);
       expect(additions.instructions).toContain("# You are the orchestrator of acme");
-      expect(additions.instructions).toContain("- T-1 [In progress] Ship the beta");
-      expect(additions.instructions).not.toContain("Old idea");
-      expect(additions.instructions).toContain("[acme] the release waits on legal");
-      expect(additions.instructions).not.toContain("not for acme");
+      expect(additions.instructions).toContain("`tare_note`");
+      expect(additions.instructions).not.toContain("tare mcp");
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("leaves tare's tools out when tare is not installed", () =>
+  it.effect("tells an orchestrator what stands now, a ticket filed since it opened included", () =>
     Effect.gen(function* () {
-      const { threads, project } = yield* setup({ tareInstalled: false });
-      const additions = yield* threads.forQuery({
-        thread: { tags: ["orchestrator"], projectId: PROJECT },
-        cwd: project,
-        nativeThreadId: SESSION,
-      });
-      expect(additions.mcpServers).toEqual({});
-      expect(additions.disallowedTools).toEqual([]);
-      expect(additions.instructions).toContain("# You are the orchestrator of acme");
-      expect(additions.instructions).not.toContain("propose_memory");
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { threads, home, root } = yield* TareHome.make();
+      const project = path.join(root, "acme");
+      const tickets = path.join(project, ".tare", "tickets");
+      yield* fs.makeDirectory(tickets, { recursive: true });
+      yield* fs.makeDirectory(path.join(home, "tare", "orchestrator"), { recursive: true });
+      yield* fs.writeFileString(
+        path.join(home, "tare", "orchestrator", "notes.log"),
+        "2026-12-01  [acme] the release waits on legal\n2026-12-02  [other] not for acme\n",
+      );
+      yield* fs.writeFileString(
+        path.join(tickets, "1.md"),
+        '---\ntitle: "Ship the beta"\nstate: "In progress"\n---\n\nbody\n',
+      );
+      yield* fs.writeFileString(
+        path.join(tickets, "2.md"),
+        '---\ntitle: "Old idea"\nstate: "Done"\n---\n',
+      );
+      const orchestrator = { tags: ["orchestrator"], projectId: PROJECT };
+      const told = (cwd: string | null, driver = "codex") =>
+        threads
+          .turnContext({
+            thread: orchestrator,
+            threadId: "thread-o",
+            driver,
+            nativeThreadId: null,
+            cwd,
+            prompt: "what is open?",
+          })
+          .pipe(Effect.map((entries) => entries.find((entry) => entry.key === "tare_brief")?.text));
+
+      const first = yield* told(project);
+      expect(first).toContain("tare's brief for acme");
+      expect(first).toContain("- T-1 [In progress] Ship the beta");
+      expect(first).not.toContain("Old idea");
+      expect(first).toContain("[acme] the release waits on legal");
+      expect(first).not.toContain("not for acme");
+
+      yield* fs.writeFileString(
+        path.join(tickets, "3.md"),
+        '---\ntitle: "Filed an hour in"\nstate: "Ready"\n---\n',
+      );
+      // A steer is not told its folder; the brief is still the project's, and current.
+      const second = yield* told(null, "claudeAgent");
+      expect(second).toContain("- 2 open ticket(s):\n  - T-3 [Ready] Filed an hour in");
+
+      // Only the orchestrator is briefed.
+      expect(
+        yield* threads.turnContext({
+          ...turn,
+          driver: "codex",
+          nativeThreadId: null,
+          cwd: project,
+        }),
+      ).toEqual([]);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
@@ -333,7 +356,6 @@ describe("TareThreads", () => {
   ])("stands down for the Python hooks: $name", (row) =>
     Effect.gen(function* () {
       const { threads, project, registerPythonHooks } = yield* setup({
-        tareInstalled: false,
         contributors: [memory, attention],
         nativeAreas: row.nativeAreas,
         pythonHooksForced: row.forced,
@@ -364,7 +386,6 @@ describe("TareThreads", () => {
   it.effect("does not take another tool's hook for tare's", () =>
     Effect.gen(function* () {
       const { threads, project, registerPythonHooks } = yield* setup({
-        tareInstalled: false,
         contributors: [memory, attention],
         nativeAreas: { injection: true, supervisor: false },
       });
@@ -406,7 +427,6 @@ describe("TareThreads", () => {
         },
       });
       const { threads, project } = yield* setup({
-        tareInstalled: false,
         nativeAreas: { injection: true, supervisor: false },
         contributors: [
           failing("throws"),

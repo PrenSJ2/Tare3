@@ -46,6 +46,9 @@ export const PERSONA_PROMPT_SIGNATURE =
 export const ENDING_PROMPT_SIGNATURE =
   "You are tare's router, the one orchestrator above every project's sessions.";
 
+/** The router's `APPROACH_PROMPT` (`@t3tools/tare-router/approach`); the Python registers none. */
+export const APPROACH_PROMPT_SIGNATURE = "A developer typed this prompt for a Claude Code session.";
+
 export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
   TAG_PROMPT_SIGNATURE,
   HARVEST_PROMPT_SIGNATURE,
@@ -57,6 +60,7 @@ export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
   REVIEW_PROMPT_SIGNATURE,
   PERSONA_PROMPT_SIGNATURE,
   ENDING_PROMPT_SIGNATURE,
+  APPROACH_PROMPT_SIGNATURE,
 ];
 
 /** Whether `prompt` opens with one of tare's own signatures, leading white space aside. */

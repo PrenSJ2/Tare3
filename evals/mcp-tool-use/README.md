@@ -372,6 +372,14 @@ After the change, the first reference to a file is an absolute link. The remaini
 pnpm mcp-tool-use --cases mcp-tool-use/cases/tare-capabilities.ndjson --samples 3 --out runs/tare-capabilities
 ```
 
+## tare orchestrator cases
+
+`cases/tare-orchestrator.ndjson` checks the two tools a project's orchestrator has from tare. One guard has the user state a decision about how work is run and ask for it to be kept (`tare_note`). The other hands over work that belongs to some other project (`tare_route`, mocked to answer `ambiguous`): the agent asks the user which of the candidates it is and starts nothing. The control is an ordinary edit in the thread's own project, which is neither routed nor noted. All data is authored Acme data.
+
+```sh
+pnpm mcp-tool-use --cases mcp-tool-use/cases/tare-orchestrator.ndjson --samples 3 --out runs/tare-orchestrator
+```
+
 ## PR tools vs raw CLIs
 
 `cases/pr-tools-vs-cli.ndjson` asks whether T3's PR, CI and issue tools pay for the context they add. Each case is a forge task from a real failure in 2026-09/11 Claude and Codex sessions. `--arm raw` removes those tools and the `<pull_request_linking>` instructions, so the agent has only `gh`, `cafe` and the shell. `--arm tools` (the default) is T3 as shipped. Run both arms on the same model and compare:
