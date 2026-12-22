@@ -3,12 +3,17 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import type { ChildProcessSpawner } from "effect/process";
 import type * as Scope from "effect/Scope";
 
 import type * as Store from "./store.ts";
 
 export const run = <A, E>(
-  effect: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path | Scope.Scope>,
+  effect: Effect.Effect<
+    A,
+    E,
+    FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+  >,
 ) => effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 /** Resolved, because macOS keeps its temp folder behind a symlink and tare resolves links. */

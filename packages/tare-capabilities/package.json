@@ -31,6 +31,10 @@
       "types": "./src/tag.ts",
       "import": "./src/tag.ts"
     },
+    "./walk": {
+      "types": "./src/walk.ts",
+      "import": "./src/walk.ts"
+    },
     "./vault": {
       "types": "./src/vault.ts",
       "import": "./src/vault.ts"

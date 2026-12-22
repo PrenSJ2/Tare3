@@ -22,7 +22,6 @@ interface Golden {
     readonly links: ReadonlyArray<readonly [link: string, target: string]>;
   };
   readonly replies: Record<string, string>;
-  readonly edges: ReadonlyArray<readonly [src: string, dst: string, type: string]>;
   readonly tagPrompt: string;
   readonly ownPromptSignatures: ReadonlyArray<string>;
   readonly nowMs: number;
@@ -46,6 +45,7 @@ interface Golden {
     readonly usage: ReadonlyArray<Row>;
     readonly events: ReadonlyArray<Row>;
     readonly tagCache: ReadonlyArray<Row>;
+    readonly edges: ReadonlyArray<Row>;
     readonly lookups: ReadonlyArray<{
       readonly query: string;
       readonly results: ReadonlyArray<Row & { readonly score: number }>;
@@ -131,8 +131,8 @@ describe("TareCapabilities builds what the Python tare builds", () => {
         expect(built.indexed).toBe(expected.indexed);
 
         const db = yield* Store.open(home);
-        const insertEdge = db.prepare("INSERT INTO edges (src, dst, type) VALUES (?, ?, ?)");
-        for (const edge of golden.edges) insertEdge.run(...edge);
+        expect(select(db, "SELECT * FROM edges ORDER BY type, src, dst")).toEqual(expected.edges);
+        expect(built.edges).toBe(expected.edges.length);
 
         for (const { query, results } of expected.lookups) {
           const found = yield* capabilities.lookup({ query, cwd: golden.cwd });

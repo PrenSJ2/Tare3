@@ -67,11 +67,6 @@
     "shelved-declared": "{\"purpose_line\": \"Optimizes Unity builds.\", \"when_to_use\": \"When a Unity game build is slow.\", \"tags\": [\"unity\", \"performance\"]}",
     "it's quoted": "{\"purpose_line\": \"Reviews Rust performance.\", \"when_to_use\": \"On Rust code review for performance.\", \"tags\": [\"rust\", \"performance\", \"review\"]}"
   },
-  "edges": [
-    ["skill:alpha", "skill:plug@mkt:top", "routes-to"],
-    ["plugin:plug@mkt", "skill:alpha", "provided-by"],
-    ["agent:code-reviewer", "skill:alpha", "routes-to"]
-  ],
   "tagPrompt": "You are tagging a single Claude Code capability for a local search index.\n\nReturn ONLY a JSON object with exactly these keys:\n  \"purpose_line\": one sentence saying what it does.\n  \"when_to_use\":  one sentence saying when it should fire.\n  \"tags\":         a list of 3-6 short lowercase keywords.\n\nCapability name: alpha\nDescription:\nDeploys {things}.\nTwice.\n",
   "ownPromptSignatures": [
     "You are tagging a single Claude Code capability for a local search index.",
@@ -1176,6 +1171,106 @@
         "tags": "rust, performance, review"
       }
     ],
+    "edges": [
+      {
+        "src": "skill:gone@mkt:thing",
+        "dst": "plugin:gone@mkt",
+        "type": "provided-by",
+        "weight": 1.0,
+        "evidence": "ships in gone"
+      },
+      {
+        "src": "skill:off@mkt:sleepy",
+        "dst": "plugin:off@mkt",
+        "type": "provided-by",
+        "weight": 1.0,
+        "evidence": "ships in off"
+      },
+      {
+        "src": "skill:plug@mkt:deep/inner",
+        "dst": "plugin:plug@mkt",
+        "type": "provided-by",
+        "weight": 1.0,
+        "evidence": "ships in plug"
+      },
+      {
+        "src": "skill:plug@mkt:top",
+        "dst": "plugin:plug@mkt",
+        "type": "provided-by",
+        "weight": 1.0,
+        "evidence": "ships in plug"
+      },
+      {
+        "src": "skill:zero@other:z",
+        "dst": "plugin:zero@other",
+        "type": "provided-by",
+        "weight": 1.0,
+        "evidence": "ships in zero"
+      },
+      {
+        "src": "agent:find-skills",
+        "dst": "skill:find-skills",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      },
+      {
+        "src": "agent:find-skills",
+        "dst": "skill:link-ext",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      },
+      {
+        "src": "skill:alpha",
+        "dst": "skill:beta-dir",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'alpha'"
+      },
+      {
+        "src": "skill:beta-dir",
+        "dst": "skill:alpha",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'alpha'"
+      },
+      {
+        "src": "skill:find-skills",
+        "dst": "agent:find-skills",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      },
+      {
+        "src": "skill:find-skills",
+        "dst": "skill:link-ext",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      },
+      {
+        "src": "skill:fm-tab-quoted",
+        "dst": "skill:fm-tab",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'fm-tab'"
+      },
+      {
+        "src": "skill:link-ext",
+        "dst": "agent:find-skills",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      },
+      {
+        "src": "skill:link-ext",
+        "dst": "skill:find-skills",
+        "type": "routes-to",
+        "weight": 1.0,
+        "evidence": "body references 'find-skills'"
+      }
+    ],
     "lookups": [
       {
         "query": "deploy the site to aws",
@@ -1189,11 +1284,7 @@
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
             "score": 13.92548325551508,
-            "chains": [
-              "plugin:plug@mkt --(provided-by)--> alpha",
-              "code-reviewer --(routes-to)--> alpha",
-              "alpha --(routes-to)--> top-skill"
-            ]
+            "chains": ["alpha --(routes-to)--> alpha", "alpha --(routes-to)--> alpha"]
           },
           {
             "id": "skill:beta-dir",
@@ -1204,7 +1295,7 @@
             "whenToUse": "When shipping the café site.",
             "invocations": 0,
             "score": 6.1332805502870675,
-            "chains": []
+            "chains": ["alpha --(routes-to)--> alpha", "alpha --(routes-to)--> alpha"]
           },
           {
             "id": "skill:off@mkt:sleepy",
@@ -1215,7 +1306,7 @@
             "whenToUse": "",
             "invocations": 0,
             "score": 2.737005736970506,
-            "chains": []
+            "chains": ["sleepy --(provided-by)--> plugin:off@mkt"]
           },
           {
             "id": "skill:fm-twice",
@@ -1280,7 +1371,7 @@
             "whenToUse": "",
             "invocations": 1,
             "score": 14.277437144602288,
-            "chains": ["code-reviewer --(routes-to)--> alpha"]
+            "chains": []
           },
           {
             "id": "skill:it's quoted",
@@ -1302,11 +1393,7 @@
             "whenToUse": "When shipping the café site.",
             "invocations": 3,
             "score": 2.053799669552464,
-            "chains": [
-              "plugin:plug@mkt --(provided-by)--> alpha",
-              "code-reviewer --(routes-to)--> alpha",
-              "alpha --(routes-to)--> top-skill"
-            ]
+            "chains": ["alpha --(routes-to)--> alpha", "alpha --(routes-to)--> alpha"]
           },
           {
             "id": "skill:shelved-declared",

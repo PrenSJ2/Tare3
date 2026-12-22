@@ -8,6 +8,7 @@ import * as NodeSqlite from "node:sqlite";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 
 /** `db.SCHEMA`, character for character: `sqlite_master.sql` then matches a Python-made file. */
@@ -74,8 +75,15 @@ CREATE VIRTUAL TABLE IF NOT EXISTS nodes_fts USING fts5(
 );
 `;
 
-/** Python's `sqlite3.connect` default: how long a write waits for another process's lock. */
+/**
+ * Python's `sqlite3.connect` default: how long a write waits for another process's lock. The wait
+ * is synchronous in `node:sqlite` and holds the server's event loop, so only the background
+ * rebuild takes it.
+ */
 const BUSY_TIMEOUT_MS = 5000;
+
+/** The longest a call a person or an agent is waiting on may hold the event loop for a lock. */
+export const INTERACTIVE_BUSY_TIMEOUT_MS = 150;
 
 export type Store = NodeSqlite.DatabaseSync;
 
@@ -102,7 +110,10 @@ const databasePath = Effect.fn("TareCapabilities.databasePath")(function* (home:
 });
 
 /** `db.connect`: opens the graph, creating the file and any missing table. Closed with the scope. */
-export const open = Effect.fn("TareCapabilities.openStore")(function* (home: string) {
+export const open = Effect.fn("TareCapabilities.openStore")(function* (
+  home: string,
+  options?: { readonly busyTimeoutMs?: number },
+) {
   const fs = yield* FileSystem.FileSystem;
   const file = yield* databasePath(home);
   yield* fs
@@ -112,7 +123,7 @@ export const open = Effect.fn("TareCapabilities.openStore")(function* (home: str
     Effect.try({
       try: () => {
         const db = new NodeSqlite.DatabaseSync(file, {
-          timeout: BUSY_TIMEOUT_MS,
+          timeout: options?.busyTimeoutMs ?? BUSY_TIMEOUT_MS,
           allowExtension: false,
         });
         try {
@@ -151,3 +162,24 @@ export const attempt = <A>(operation: string, body: () => A) =>
     try: body,
     catch: (cause) => new CapabilityStoreError({ operation, cause }),
   });
+
+const SQLITE_BUSY = 5;
+const SQLITE_LOCKED = 6;
+
+const isBusy = (error: CapabilityStoreError) => {
+  const cause: unknown = error.cause;
+  if (typeof cause !== "object" || cause === null || !("errcode" in cause)) return false;
+  // The low byte is the primary code; the rest says which kind of busy it was.
+  const code = Number(cause.errcode) & 0xff;
+  return code === SQLITE_BUSY || code === SQLITE_LOCKED;
+};
+
+/**
+ * One write transaction on a connection opened with `INTERACTIVE_BUSY_TIMEOUT_MS`. While another
+ * process holds the lock it tries again between sleeps, about as long as Python's five seconds in
+ * all, and the event loop is free in between.
+ */
+export const write = <A>(db: Store, operation: string, body: () => A) =>
+  attempt(operation, () => transaction(db, body)).pipe(
+    Effect.retry({ while: isBusy, schedule: Schedule.spaced("100 millis"), times: 20 }),
+  );

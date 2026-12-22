@@ -116,53 +116,73 @@ const textOrNull = (value: unknown) =>
   value === null || value === undefined ? null : String(value);
 
 /**
- * `tag.tag_all`, committed per capability where the Python commits once at the end: an
+ * `tag.tag_all`, committed per new answer where the Python commits once at the end: an
  * interrupted run keeps every tag it already paid a model call for.
  */
 export const tagAll = Effect.fn("TareCapabilities.tagAll")(function* (db: Store.Store, ask: Ask) {
   const nodes = yield* Store.attempt("tagAll", () =>
     db.prepare("SELECT id, name, desc_raw FROM nodes WHERE COALESCE(desc_raw, '') != ''").all(),
   );
-  let tagged = 0;
-  let cached = 0;
-  let failed = 0;
-  for (const node of nodes) {
+  const fromCache = (digest: string) => {
+    const hit = db
+      .prepare("SELECT purpose_line, when_to_use, tags FROM tag_cache WHERE content_hash = ?")
+      .get(digest);
+    return hit
+      ? ({
+          purposeLine: textOrNull(hit.purpose_line),
+          whenToUse: textOrNull(hit.when_to_use),
+          tags: textOrNull(hit.tags),
+        } satisfies TagFields)
+      : null;
+  };
+  const setTags = (id: string, digest: string, fields: TagFields) =>
+    db
+      .prepare(
+        "UPDATE nodes SET purpose_line = ?, when_to_use = ?, tags = ?, content_hash = ?, tag_source = 'claude' WHERE id = ?",
+      )
+      .run(fields.purposeLine, fields.whenToUse, fields.tags, digest, id);
+
+  const pending = nodes.map((node) => {
     const name = String(node.name);
     const description = String(node.desc_raw);
-    const digest = contentHash(name, description);
-    const hit = yield* Store.attempt("tagAll", () =>
-      db
-        .prepare("SELECT purpose_line, when_to_use, tags FROM tag_cache WHERE content_hash = ?")
-        .get(digest),
-    );
-    let fields: TagFields;
-    if (hit) {
-      fields = {
-        purposeLine: textOrNull(hit.purpose_line),
-        whenToUse: textOrNull(hit.when_to_use),
-        tags: textOrNull(hit.tags),
-      };
+    return { id: String(node.id), name, description, digest: contentHash(name, description) };
+  });
+  // Everything already paid for goes in with one commit; only a new answer gets its own.
+  const uncached = yield* Store.attempt("tagAll", () =>
+    Store.transaction(db, () =>
+      pending.filter((node) => {
+        const fields = fromCache(node.digest);
+        if (fields !== null) setTags(node.id, node.digest, fields);
+        return fields === null;
+      }),
+    ),
+  );
+  let cached = pending.length - uncached.length;
+  let tagged = 0;
+  let failed = 0;
+  for (const node of uncached) {
+    // Two capabilities with the same words share one answer.
+    const earlier = yield* Store.attempt("tagAll", () => fromCache(node.digest));
+    if (earlier !== null) {
+      yield* Store.attempt("tagAll", () =>
+        Store.transaction(db, () => setTags(node.id, node.digest, earlier)),
+      );
       cached += 1;
-    } else {
-      const reply = yield* ask(tagPrompt(name, description));
-      const answer = reply._tag === "Some" ? normalise(reply.value, name) : null;
-      if (answer === null) {
-        failed += 1;
-        continue;
-      }
-      fields = answer;
-      tagged += 1;
+      continue;
     }
+    const reply = yield* ask(tagPrompt(node.name, node.description));
+    const fields = reply._tag === "Some" ? normalise(reply.value, node.name) : null;
+    if (fields === null) {
+      failed += 1;
+      continue;
+    }
+    tagged += 1;
     yield* Store.attempt("tagAll", () =>
       Store.transaction(db, () => {
-        if (!hit) {
-          db.prepare(
-            "INSERT OR REPLACE INTO tag_cache (content_hash, purpose_line, when_to_use, tags) VALUES (?, ?, ?, ?)",
-          ).run(digest, fields.purposeLine, fields.whenToUse, fields.tags);
-        }
         db.prepare(
-          "UPDATE nodes SET purpose_line = ?, when_to_use = ?, tags = ?, content_hash = ?, tag_source = 'claude' WHERE id = ?",
-        ).run(fields.purposeLine, fields.whenToUse, fields.tags, digest, String(node.id));
+          "INSERT OR REPLACE INTO tag_cache (content_hash, purpose_line, when_to_use, tags) VALUES (?, ?, ?, ?)",
+        ).run(node.digest, fields.purposeLine, fields.whenToUse, fields.tags);
+        setTags(node.id, node.digest, fields);
       }),
     );
   }
