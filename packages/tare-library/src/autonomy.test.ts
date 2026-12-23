@@ -30,11 +30,12 @@ describe("sessionAutonomy", () => {
     expect(sessionAutonomy(written, "stranger")).toEqual({ level: "normal", from: "none" });
   });
 
-  it("keeps a project nobody turned up at normal, whatever the unscoped dial says", () => {
+  it("reads a project nobody has turned as high, not as the unscoped dial", () => {
     // `panel_level` is written alongside every scoped level so an older tare still obeys the
-    // dial; reading it here would turn up every project nobody has touched.
-    expect(sessionAutonomy(written, "inOther")).toEqual({ level: "normal", from: "project" });
-    expect(scopedDialLevel(written, "unseen")).toEqual({ level: "normal", from: "project" });
+    // dial; reading it here would hand every untouched project whatever was set last.
+    const turnedDown = { ...written, panel_level: "normal" };
+    expect(sessionAutonomy(turnedDown, "inOther")).toEqual({ level: "high", from: "project" });
+    expect(scopedDialLevel(turnedDown, "unseen")).toEqual({ level: "high", from: "project" });
   });
 
   it("reads an unknown scoped level string as normal", () => {
@@ -53,9 +54,9 @@ describe("sessionAutonomy", () => {
     expect(sessionAutonomy(written, "byHand")).toEqual({ level: "normal", from: "none" });
   });
 
-  it("reads a missing, torn or unknown dial as normal", () => {
-    expect(dialLevel(parseAutonomyState(null))).toBe("normal");
-    expect(dialLevel(parseAutonomyState('{"panel_level": "hi'))).toBe("normal");
+  it("reads a dial nobody has turned as high, and an unknown level as normal", () => {
+    expect(dialLevel(parseAutonomyState(null))).toBe("high");
+    expect(dialLevel(parseAutonomyState('{"panel_level": "hi'))).toBe("high");
     expect(dialLevel({ panel_level: "max" })).toBe("normal");
   });
 });
@@ -78,7 +79,7 @@ describe("withDialLevel", () => {
     });
     expect(sessionAutonomy(next, "fresh")).toEqual({ level: "normal", from: "project" });
     // Another project's conversations are left where they were.
-    expect(sessionAutonomy(next, "inOther")).toEqual({ level: "normal", from: "project" });
+    expect(sessionAutonomy(next, "inOther")).toEqual({ level: "high", from: "project" });
   });
 
   it("leaves other projects' levels alone", () => {

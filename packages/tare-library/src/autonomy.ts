@@ -31,9 +31,19 @@ export function parseAutonomyState(text: string | null): AutonomyState {
   }
 }
 
+/**
+ * What a dial nobody has turned reads as. Not the Python's, which reads `normal`: the developer
+ * wants conversations carried on unless they turn one down, and a level they set is always stored.
+ */
+export const UNSET_DIAL_LEVEL: TareAutonomyLevel = "high";
+
+/** A level nobody wrote is the default; one written that is no level stays the Python's `normal`. */
+const dialOr = (stored: unknown): TareAutonomyLevel =>
+  stored === undefined ? UNSET_DIAL_LEVEL : isLevel(stored) ? stored : "normal";
+
 /** `autonomy._panel`: the dial sessions with no scope follow, and tare's own console. */
 export function dialLevel(state: AutonomyState): TareAutonomyLevel {
-  return isLevel(state.panel_level) ? state.panel_level : "normal";
+  return dialOr(state.panel_level);
 }
 
 /**
@@ -48,7 +58,7 @@ export function scopedDialLevel(
 ): { readonly level: TareAutonomyLevel; readonly from: "project" | "dial" } {
   if (scope === null || scope === "") return { level: dialLevel(state), from: "dial" };
   const scoped = record(state.panel_levels)[scope];
-  return { level: isLevel(scoped) ? scoped : "normal", from: "project" };
+  return { level: dialOr(scoped), from: "project" };
 }
 
 /**
