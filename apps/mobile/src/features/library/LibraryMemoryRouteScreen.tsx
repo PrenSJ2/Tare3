@@ -8,6 +8,8 @@ import {
 import { tareMemoryRowState, tareMemoryRows } from "@t3tools/client-runtime/state/tare-library";
 import {
   tareMemoryCanForget,
+  tareMemoryCanLink,
+  tareMemoryLinkChoices,
   tareMemoryStaleByName,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
@@ -18,10 +20,10 @@ import {
   type TareMemoryStaleEntry,
   type TareProposal,
 } from "@t3tools/contracts";
-import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
@@ -153,9 +155,141 @@ function ReadOnlyNote() {
   );
 }
 
+/** What a finding links to and what links to it, with a link added or taken away in place. */
+function EntryLinks(props: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: TareMemoryEntry;
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly canDecide: boolean;
+  readonly onOpen: (name: string) => void;
+}) {
+  const { environmentId, entry } = props;
+  const gt = useGT();
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const link = useAtomCommand(tareMemoryEnvironment.link, { reportFailure: false });
+  const unlink = useAtomCommand(tareMemoryEnvironment.unlink, { reportFailure: false });
+  const decided = useDecisionOutcome();
+  const known = new Set(props.entries.map((candidate) => candidate.name));
+  const choices = adding ? tareMemoryLinkChoices(props.entries, entry, query) : [];
+  const change = async (run: typeof link, to: string, title: string) => {
+    if (busy) return false;
+    setBusy(true);
+    const result = await run({ environmentId, input: { from: entry.name, to } });
+    setBusy(false);
+    return decided(title, result);
+  };
+  const named = (name: string) =>
+    known.has(name) ? (
+      <Pressable
+        accessibilityRole="link"
+        className="min-w-0 flex-1 py-1.5"
+        onPress={() => props.onOpen(name)}
+      >
+        <Text className="text-sm text-primary-text" numberOfLines={1}>
+          {name}
+        </Text>
+      </Pressable>
+    ) : (
+      <Text className="min-w-0 flex-1 py-1.5 text-sm text-foreground-muted" numberOfLines={1}>
+        {name}
+      </Text>
+    );
+  return (
+    <>
+      <DetailSection title={gt({ context: "what this memory entry links to" })`Links`}>
+        {entry.links.map((name) => (
+          <View key={name} className="flex-row items-center gap-2">
+            {named(name)}
+            <Button
+              size="compact"
+              tone="text"
+              label={gt({ context: "verb, take a link away" })`Remove`}
+              accessibilityLabel={gt`Remove the link to ${{ name }}`}
+              disabled={!props.canDecide || busy}
+              onPress={() =>
+                void change(unlink, name, gt({ context: "verb, take a link away" })`Remove`)
+              }
+            />
+          </View>
+        ))}
+        {entry.links.length === 0 && !adding ? (
+          <Text className="text-sm text-foreground-muted">{gt`Links to nothing yet.`}</Text>
+        ) : null}
+        {adding ? (
+          <View className="gap-1">
+            <TextInput
+              autoFocus
+              value={query}
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel={gt`Find an entry to link to`}
+              placeholder={gt`Find an entry to link to`}
+              onChangeText={setQuery}
+              className="rounded-xl border border-input-border bg-input px-3 py-2 text-base text-foreground"
+            />
+            {choices.map((choice) => (
+              <Pressable
+                key={choice.name}
+                accessibilityRole="button"
+                disabled={busy}
+                className="py-1.5"
+                onPress={async () => {
+                  const done = await change(
+                    link,
+                    choice.name,
+                    gt({ context: "button, link this memory entry to another" })`Add link`,
+                  );
+                  if (done) {
+                    setAdding(false);
+                    setQuery("");
+                  }
+                }}
+              >
+                <Text className="text-sm text-foreground" numberOfLines={1}>
+                  {choice.name}
+                </Text>
+                <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+                  {choice.summary}
+                </Text>
+              </Pressable>
+            ))}
+            {choices.length === 0 ? (
+              <Text className="text-xs text-foreground-muted">
+                {gt`Nothing to link to matches.`}
+              </Text>
+            ) : null}
+            <Button size="compact" label={gt`Cancel`} onPress={() => setAdding(false)} />
+          </View>
+        ) : (
+          <Button
+            size="compact"
+            label={gt({ context: "button, link this memory entry to another" })`Add link`}
+            disabled={!props.canDecide}
+            onPress={() => setAdding(true)}
+          />
+        )}
+      </DetailSection>
+      {entry.backlinks.length > 0 ? (
+        <DetailSection title={gt({ context: "entries that link to this one" })`Linked from`}>
+          {entry.backlinks.map((name) => (
+            <View key={name} className="flex-row">
+              {named(name)}
+            </View>
+          ))}
+        </DetailSection>
+      ) : null}
+    </>
+  );
+}
+
 function EntryDetail(props: {
   readonly environmentId: EnvironmentId;
   readonly entry: TareMemoryEntry;
+  /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly onOpen: (name: string) => void;
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
@@ -270,6 +404,15 @@ function EntryDetail(props: {
             : []),
         ]}
       />
+      {tareMemoryCanLink(entry) ? (
+        <EntryLinks
+          environmentId={environmentId}
+          entry={entry}
+          entries={props.entries}
+          canDecide={canDecide}
+          onOpen={props.onOpen}
+        />
+      ) : null}
       {archiving ? (
         <DecisionForm
           label={gt`Why archive it`}
@@ -550,6 +693,15 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
               key={row.key}
               environmentId={environmentId}
               entry={row.entry}
+              entries={memory.data.entries}
+              onOpen={(name) =>
+                navigation.dispatch(
+                  StackActions.push("LibraryMemory", {
+                    environmentId: route.params.environmentId,
+                    item: `entry:${name}`,
+                  }),
+                )
+              }
               due={tareMemoryRowState(row) === "review-due"}
               stale={stale.get(row.entry.name) ?? null}
               canForget={tareMemoryCanForget(row)}

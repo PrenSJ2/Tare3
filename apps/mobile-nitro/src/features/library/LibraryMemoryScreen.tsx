@@ -8,6 +8,8 @@ import {
 } from "@t3tools/client-runtime/state/tare-library";
 import {
   tareMemoryCanForget,
+  tareMemoryCanLink,
+  tareMemoryLinkChoices,
   tareMemoryStaleByName,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
@@ -35,6 +37,7 @@ import {
 } from "../../state/tareLibrary.ts";
 import { Button } from "../../ui/Button.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { confirmAlert } from "../../ui/uikit.ts";
@@ -42,6 +45,7 @@ import { ListMessage } from "../forge/ForgeUI.tsx";
 import {
   DecisionForm,
   DetailFacts,
+  Field,
   DetailSection,
   DetailText,
   Quote,
@@ -64,9 +68,131 @@ function Heading(props: { readonly meta: string; readonly title: string }) {
   );
 }
 
+/** What a finding links to and what links to it, with a link added or taken away in place. */
+function EntryLinks(props: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: TareMemoryEntry;
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly canDecide: boolean;
+  readonly onOpen: (name: string) => void;
+}) {
+  const { environmentId, entry } = props;
+  const theme = useTheme();
+  const m = useMessages();
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const decided = useDecisionOutcome();
+  const known = new Set(props.entries.map((candidate) => candidate.name));
+  const choices = adding ? tareMemoryLinkChoices(props.entries, entry, query) : [];
+  const addLabel = m(msg({ context: "button, link this memory entry to another" })`Add link`);
+  const removeLabel = m(msg({ context: "verb, take a link away" })`Remove`);
+  const change = async (command: typeof tareMemoryEnvironment.link, to: string, title: string) => {
+    if (busy) return false;
+    setBusy(true);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      command,
+      { environmentId, input: { from: entry.name, to } },
+      { reportFailure: false },
+    );
+    setBusy(false);
+    return decided(title, result);
+  };
+  const named = (name: string) =>
+    known.has(name) ? (
+      <Pressable
+        onPress={() => props.onOpen(name)}
+        layout={{ flex: 1, paddingTop: 6, paddingBottom: 6 }}
+      >
+        <Text fontSize={14} color={theme.primaryText} numberOfLines={1}>
+          {name}
+        </Text>
+      </Pressable>
+    ) : (
+      <View layout={{ flex: 1, paddingTop: 6, paddingBottom: 6 }}>
+        <Text fontSize={14} color={theme.muted} numberOfLines={1}>
+          {name}
+        </Text>
+      </View>
+    );
+  return (
+    <>
+      <DetailSection title={m(msg({ context: "what this memory entry links to" })`Links`)}>
+        {entry.links.map((name) => (
+          <View key={name} layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {named(name)}
+            {props.canDecide ? (
+              <Button
+                compact
+                tone="text"
+                label={removeLabel}
+                disabled={busy}
+                onPress={() => void change(tareMemoryEnvironment.unlink, name, removeLabel)}
+              />
+            ) : null}
+          </View>
+        ))}
+        {entry.links.length === 0 && !adding ? (
+          <DetailText tone="muted" text={m(msg("Links to nothing yet."))} />
+        ) : null}
+        {adding ? (
+          <View layout={{ gap: 4 }}>
+            <Field
+              focus
+              initial=""
+              placeholder={m(msg("Find an entry to link to"))}
+              minHeight={36}
+              onChange={setQuery}
+            />
+            {choices.map((choice) => (
+              <Pressable
+                key={choice.name}
+                onPress={() =>
+                  void change(tareMemoryEnvironment.link, choice.name, addLabel).then((done) => {
+                    if (!done) return;
+                    setAdding(false);
+                    setQuery("");
+                  })
+                }
+                layout={{ gap: 2, paddingTop: 6, paddingBottom: 6 }}
+              >
+                <Text fontSize={14} color={theme.foreground} numberOfLines={1}>
+                  {choice.name}
+                </Text>
+                <Text fontSize={12} color={theme.muted} numberOfLines={1}>
+                  {choice.summary}
+                </Text>
+              </Pressable>
+            ))}
+            {choices.length === 0 ? (
+              <DetailText tone="muted" text={m(msg("Nothing to link to matches."))} />
+            ) : null}
+            <Button compact label={m(msg("Cancel"))} onPress={() => setAdding(false)} />
+          </View>
+        ) : props.canDecide ? (
+          <Button compact label={addLabel} onPress={() => setAdding(true)} />
+        ) : null}
+      </DetailSection>
+      {entry.backlinks.length > 0 ? (
+        <DetailSection title={m(msg({ context: "entries that link to this one" })`Linked from`)}>
+          {entry.backlinks.map((name) => (
+            <View key={name} layout={{ flexDirection: "row" }}>
+              {named(name)}
+            </View>
+          ))}
+        </DetailSection>
+      ) : null}
+    </>
+  );
+}
+
 function EntryDetail(props: {
   readonly environmentId: EnvironmentId;
   readonly entry: TareMemoryEntry;
+  /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly onOpen: (name: string) => void;
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
@@ -200,6 +326,15 @@ function EntryDetail(props: {
             : []),
         ]}
       />
+      {tareMemoryCanLink(entry) ? (
+        <EntryLinks
+          environmentId={environmentId}
+          entry={entry}
+          entries={props.entries}
+          canDecide={canDecide}
+          onOpen={props.onOpen}
+        />
+      ) : null}
       {archiving ? (
         <DecisionForm
           placeholder={m(msg("Why it no longer holds"))}
@@ -468,6 +603,10 @@ export function LibraryMemoryScreen() {
               key={row.key}
               environmentId={environmentId}
               entry={row.entry}
+              entries={memory.data.entries}
+              onOpen={(name) =>
+                navigation.push("LibraryMemory", { environmentId, item: `entry:${name}` })
+              }
               due={tareMemoryRowState(row) === "review-due"}
               stale={stale.get(row.entry.name) ?? null}
               canForget={tareMemoryCanForget(row)}

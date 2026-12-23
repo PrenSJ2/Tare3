@@ -323,6 +323,9 @@ A link tare suggests between two findings is listed with the proposals but is no
 not a Needs you row. It is worked out from the findings on each read, never written to
 `proposals.jsonl`: the Python accepts a kind it does not know as a `supersede`. Only the decision
 is stored, in `brain/link-decisions.jsonl`, so a pair decided either way is not suggested again.
+A link the developer adds or removes in an entry's detail is recorded there the same way. Removing
+only reaches the closing `See also` paragraph: a link written into a sentence is the author's, and
+the server refuses it. Agents get no tool for either, as they get none to keep a proposal.
 
 The counts refresh after Library decisions (`rereadMemory`). They are not polled; they go stale after
 60 seconds and refresh the next time the atom is read. On mobile, the source counts the first
