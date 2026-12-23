@@ -87,6 +87,7 @@ export class TareSupervisorError extends Schema.TaggedError<TareSupervisorError>
 
 export interface SupervisedThread extends Pick<
   OrchestrationV2ThreadShell,
+  | "id"
   | "projectId"
   | "archivedAt"
   | "latestRunId"

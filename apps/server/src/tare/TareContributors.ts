@@ -18,6 +18,7 @@ import type { TareArea, TarePythonHook } from "./TareEngine.ts";
 
 /** What tare reads of a conversation. */
 export interface TareThread {
+  readonly id?: string | undefined;
   readonly tags?: ReadonlyArray<string> | undefined;
   /** The project the conversation belongs to; it scopes the autonomy dial the conversation follows. */
   readonly projectId?: string | undefined;

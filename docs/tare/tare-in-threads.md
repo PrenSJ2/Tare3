@@ -131,10 +131,11 @@ tare's console does:
   adds the conversation to `panel_sessions` and its project to `panel_scopes`, so the conversation
   follows **its project's dial** (`panel_levels[project]`). With `high`, it is carried on in the
   same conversation rather than by a detached supervisor.
-- A conversation an agent started for itself (a subagent, a delegated task, a workflow step) does
-  not follow the dial. Its process gets `TARE_PANEL_SESSION` and `TARE_PANEL_SCOPE` blank, so even
-  ones the server inherited can neither join it to the panel nor lend it a project's level, and it
-  stays at `normal` (`followsAutonomyDial` in `apps/server/src/tare/TareThreads.ts`).
+- A task an agent delegated is a conversation of its own and follows its project's dial like any
+  other. An inline subagent, a workflow step and a task delegated from another environment do
+  not: their turn ending is their answer to whoever started them. Their processes get `TARE_PANEL_SESSION` and `TARE_PANEL_SCOPE` blank, so
+  even ones the server inherited can neither join them to the panel nor lend them a project's
+  level, and they stay at `normal` (`followsAutonomyDial` in `apps/server/src/tare/TareThreads.ts`).
 - The UI control (web: the thread header; mobile: the thread title menu; all three: "Set autonomy"
   in the command palette) shows the conversation's effective level, which is `level_for(session)` in Python and `sessionAutonomy` in
   `packages/tare-library/src/autonomy.ts`. Setting it moves that project's dial and joins the

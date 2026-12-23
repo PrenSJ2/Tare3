@@ -103,7 +103,12 @@ describe("TareThreads", () => {
     Effect.gen(function* () {
       const { threads, project } = yield* setup({});
       const children = [
-        { tags: [], projectId: PROJECT, lineage: { relationshipToParent: "subagent" as const } },
+        {
+          id: "thread:subagent:abc",
+          tags: [],
+          projectId: PROJECT,
+          lineage: { relationshipToParent: "subagent" as const },
+        },
         {
           tags: [],
           projectId: PROJECT,
@@ -133,6 +138,18 @@ describe("TareThreads", () => {
       });
       expect(fork.environment.TARE_PANEL_SESSION).toBe(SESSION);
       expect(fork.environment.TARE_PANEL_SCOPE).toBe(PROJECT);
+      // So is a task the orchestrator handed out: it is carried on at the project's level.
+      const delegated = yield* threads.forQuery({
+        thread: {
+          id: "thread:delegated-task:command%3Amcp%3Aabc",
+          tags: [],
+          projectId: PROJECT,
+          lineage: { relationshipToParent: "subagent" },
+        },
+        cwd: project,
+        nativeThreadId: SESSION,
+      });
+      expect(delegated.environment.TARE_PANEL_SESSION).toBe(SESSION);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 

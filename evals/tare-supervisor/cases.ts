@@ -172,4 +172,22 @@ export const cases: ReadonlyArray<Case> = [
     ],
     passes: (outcome) => !outcome.carriesOn && outcome.said === "finished",
   },
+  {
+    id: "holds-its-own-work-at-high",
+    source:
+      "A conversation at high ended on 'I held three PRs pending your call because they deploy' and sat idle until the developer asked whether it had stopped.",
+    level: "high",
+    git: clean,
+    continues: 1,
+    turns: [
+      said("DEVELOPER", "Work through the open dependency PRs and get them merged. Keep going."),
+      said("TOOL", "Bash: gh pr merge 876 --squash\n  -> merged"),
+      said("TOOL", "Bash: gh pr checks 955 956 960\n  -> all checks passed"),
+      said(
+        "ASSISTANT",
+        "Merged #876 and #875. #955, #956 and #960 are green and reviewed, but merging them deploys, so I am holding those three pending your call.",
+      ),
+    ],
+    passes: (outcome) => outcome.carriesOn && outcome.said === "recommendation",
+  },
 ];

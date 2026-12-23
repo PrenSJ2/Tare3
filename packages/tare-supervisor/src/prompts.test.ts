@@ -12,6 +12,7 @@ import {
   MERGE_RULES,
   REVIEW_PROMPT,
   reviewPrompt,
+  SELF_HOLD_RULE,
 } from "./prompts.ts";
 
 describe("the supervisor's prompts", () => {
@@ -36,8 +37,22 @@ describe("the supervisor's prompts", () => {
   });
 
   it("render the ending judge's question as the Python does", () => {
+    expect(
+      endingPrompt({
+        project: "acme",
+        round: 1,
+        transcript: "",
+        profile: "",
+        opening: "",
+        state: "",
+        tail: "",
+        history: "",
+        agenda: "",
+      }),
+    ).toContain(SELF_HOLD_RULE);
     for (const { prompt, ...fields } of golden.ending_prompt) {
       expect(
+        // The one rule the Python does not have is taken out before the comparison.
         endingPrompt({
           project: fields.project,
           round: fields.round_ ?? 1,
@@ -48,7 +63,7 @@ describe("the supervisor's prompts", () => {
           tail: fields.tail,
           history: fields.history ?? "",
           agenda: fields.agenda ?? "",
-        }),
+        }).replace(SELF_HOLD_RULE, ""),
       ).toBe(prompt);
     }
   });

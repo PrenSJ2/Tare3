@@ -3,7 +3,8 @@
  * process, so a change there reaches the next process and never restarts a running one;
  * `turnContext` and `preToolUse` are asked each time and fan out to `TareContributors`.
  */
-import { isTareOrchestratorThread } from "@t3tools/contracts";
+import { isTareOrchestratorThread, ThreadId } from "@t3tools/contracts";
+import { isDelegatedTaskThread } from "@t3tools/provider-core/server/IdAllocator";
 import { projectRole } from "@t3tools/tare-library/orchestratorBrief";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -42,15 +43,16 @@ export function isOrchestratorThread(thread: Pick<TareThread, "tags" | "lineage"
 }
 
 /**
- * Whether a conversation follows tare's autonomy dial. One an agent started for itself (a
- * subagent, a delegated task, a workflow step) does not: the dial is the developer's say over
- * their own conversations, and a child carried on at `high` would run on with nobody watching it.
+ * Whether a conversation follows tare's autonomy dial. A task an agent delegated does: it is a
+ * conversation of its own in the project, and at `high` the developer expects it carried on like
+ * any other. An inline subagent or a workflow step does not, since its turn ending is its answer
+ * to the parent; neither does one delegated from another environment, whose dial is elsewhere.
  */
 export function followsAutonomyDial(thread: TareThread): boolean {
+  if (thread.lineage?.workflowStep === true || thread.delegatedFrom != null) return false;
   return (
-    thread.lineage?.relationshipToParent !== "subagent" &&
-    thread.lineage?.workflowStep !== true &&
-    thread.delegatedFrom == null
+    thread.lineage?.relationshipToParent !== "subagent" ||
+    (thread.id !== undefined && isDelegatedTaskThread(ThreadId.make(thread.id)))
   );
 }
 

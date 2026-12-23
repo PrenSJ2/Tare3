@@ -88,6 +88,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
   let held: TareCarryOn.TareCarryOn["Service"] | undefined;
   const decidingWhenAsked: Array<boolean> = [];
   let thread: TareSupervisor.SupervisedThread = {
+    id: THREAD,
     projectId: PROJECT,
     archivedAt: null,
     latestRunId: null,

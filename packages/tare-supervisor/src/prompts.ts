@@ -155,6 +155,15 @@ export function reviewPrompt(input: {
   });
 }
 
+const BLOCKED_RULE = 'tell it to "continue" another way, or move on to the "next" item.';
+
+/**
+ * Not in the Python, whose judge let a session stop on a hold it had placed on itself ("holding
+ * these three for your call"), which left `high` paused until the developer came back.
+ */
+export const SELF_HOLD_RULE =
+  ' A hold the session put on its own work ("holding these for your call", "pending your approval", "leaving that decision to you") is not a reason for "waiting", "finished" or "yours" either: answer "recommendation", so it makes the call itself and carries it out. Only something the developer typed themselves ("do not merge", "leave that one") keeps a thing held.';
+
 /** `router.ending`'s prompt: what the ending judge at `high` is asked. */
 export function endingPrompt(input: {
   /** The project's folder name. */
@@ -169,7 +178,7 @@ export function endingPrompt(input: {
   readonly history: string;
   readonly agenda: string;
 }): string {
-  return format(ENDING_PROMPT, {
+  return format(ENDING_PROMPT.replace(BLOCKED_RULE, BLOCKED_RULE + SELF_HOLD_RULE), {
     project: input.project,
     round: input.round,
     transcript: input.transcript || "(not available)",
