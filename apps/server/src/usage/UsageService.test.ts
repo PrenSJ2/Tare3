@@ -2970,6 +2970,7 @@ describe("UsageService", () => {
         { cwd: NodePath.join(home, "removed", "sub"), prompt: "hi" },
         { cwd: NodePath.join(home, "plain"), prompt: "hi" },
         { cwd: undefined, prompt: "hi" },
+        { cwd: NodePath.join(home, "plain", ".claude", "worktrees", "agent-1"), prompt: "hi" },
       ];
       const paths = sessions.map((_, i) =>
         NodePath.join(NodePath.dirname(transcript), `folder-${i}.jsonl`),
@@ -2989,7 +2990,7 @@ describe("UsageService", () => {
       const expected = {
         [NodePath.join(repo, "pkg")]: 1,
         [NodePath.join(home, "project", "sub")]: 2,
-        [NodePath.join(home, "plain")]: 3,
+        [NodePath.join(home, "plain")]: 3 + 5,
         "": 4,
       };
       yield* Effect.gen(function* () {

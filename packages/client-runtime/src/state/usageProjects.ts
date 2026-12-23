@@ -7,7 +7,15 @@ import {
   type UsageSummary,
 } from "@t3tools/contracts";
 import { isSameOrInsideProjectPath } from "@t3tools/shared/path";
-import { ownedUsageBuckets, usageBucketTokens } from "@t3tools/shared/usageMerge";
+import {
+  mergeUsage,
+  ownedUsageBuckets,
+  usageBucketTokens,
+  type MergedUsage,
+} from "@t3tools/shared/usageMerge";
+
+import { mSource, msg } from "gt-i18n";
+import type { M } from "gt-i18n";
 
 import type { EnvironmentProject } from "./models.ts";
 import { deriveLogicalProjectKeyFromSettings } from "./projectGrouping.ts";
@@ -160,13 +168,36 @@ export function withUsageProject<E extends EnvironmentBuckets>(
   );
 }
 
-const isUsageProvider = (value: string): value is UsageProviderKind =>
-  (UsageProviderKind.literals as readonly string[]).includes(value);
+/** The merged totals of one project. Sessions stay those of every project: a history counts them. */
+export function mergeProjectUsage(
+  environments: readonly EnvironmentBuckets[],
+  projects: readonly UsageProject[],
+  projectKey: string,
+): MergedUsage {
+  return mergeUsage(
+    withUsageProject(environments, projects, projectKey).flatMap(
+      ({ environmentId, label, summary }) =>
+        summary === null ? [] : [{ environmentId, label, summary }],
+    ),
+    USAGE_CONTRACT_VERSION,
+  );
+}
 
-/** The usage history a provider driver's subscription limits are spent by. */
-export function usageProviderOfDriver(driver: string): UsageProviderKind | null {
-  if (driver === "claudeAgent") return "claude";
-  return isUsageProvider(driver) ? driver : null;
+/** One line naming the projects that spent the most of a limit window, marked as an estimate. */
+export function limitProjectsLine(
+  totals: readonly ProjectUsageTotals[],
+  formatShare: (share: number) => string,
+  resolve: M = mSource,
+): string {
+  const ranked = totals.filter((entry) => entry.costUsd > 0).sort((a, b) => b.costUsd - a.costUsd);
+  const shares = ranked
+    .slice(0, 3)
+    .map((entry) => `${entry.title ?? resolve(msg("Other"))} ${formatShare(entry.costShare)}`)
+    .join(" · ");
+  const more = ranked.length - 3;
+  return more > 0
+    ? resolve(msg`By project (estimate): ${{ shares }} · ${{ more }} more`)
+    : resolve(msg`By project (estimate): ${{ shares }}`);
 }
 
 const HOUR_MS = 60 * 60 * 1000;

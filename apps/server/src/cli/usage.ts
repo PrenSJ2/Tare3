@@ -306,7 +306,7 @@ export const usageCommand = Command.make("usage").pipe(
       }).pipe(
         Command.withDescription(
           name === "tokens"
-            ? "Read token totals and per-model daily buckets."
+            ? "Read token totals and daily buckets per model and folder."
             : "Read estimated API-equivalent cost, not subscription charges.",
         ),
         Command.withHandler((flags) => runUsage(name, flags)),

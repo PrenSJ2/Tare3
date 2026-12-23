@@ -83,6 +83,17 @@ export async function mainCheckoutFolder(
   }
 }
 
+/**
+ * Claude Code keeps its own worktrees inside the checkout, at `.claude/worktrees/<name>`. Named
+ * by path because most are removed after their session, when git can no longer place them.
+ */
+const NESTED_WORKTREE = /^(.+)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+(?=[\\/]|$)/;
+
+export function withoutNestedWorktree(folder: string): string {
+  const match = NESTED_WORKTREE.exec(folder);
+  return match === null ? folder : `${match[1]}${folder.slice(match[0].length)}`;
+}
+
 export interface UsageFoldersSnapshot {
   /** Transcript path to the folder its head names; null when it names none. */
   readonly files: Readonly<Record<string, string | null>>;
@@ -155,7 +166,11 @@ export function makeUsageFolders(
       const resolved = new Map<string, string>();
       const unknown: string[] = [];
       for (const folder of folders) {
-        const known = underWorktree(folder, worktrees) ?? checkouts.get(folder);
+        const outer = withoutNestedWorktree(folder);
+        const known =
+          underWorktree(folder, worktrees) ??
+          checkouts.get(folder) ??
+          (outer === folder ? undefined : outer);
         if (known !== undefined) resolved.set(folder, known);
         else if (plain.has(folder) || !probe) resolved.set(folder, folder);
         else unknown.push(folder);
