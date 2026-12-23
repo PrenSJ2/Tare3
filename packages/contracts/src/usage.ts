@@ -62,6 +62,11 @@ export const UsageBucket = Schema.Struct({
   provider: UsageProviderKind,
   model: TrimmedNonEmptyString,
   sourcePath: Schema.optional(NonBlankString),
+  /**
+   * The folder the usage ran in, a git worktree folded into its main checkout. Absent when the
+   * provider's history names no folder, and on older servers.
+   */
+  folder: Schema.optional(NonBlankString),
   totals: UsageTokenTotals,
   costUsd: Schema.Number,
   cacheSavingsUsd: Schema.Number,

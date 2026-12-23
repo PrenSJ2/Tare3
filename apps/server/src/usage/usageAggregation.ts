@@ -482,6 +482,7 @@ export class UsageAggregator {
     readonly provider: string;
     readonly model: string;
     readonly source: string;
+    readonly folder: string;
     readonly bucket: MutableBucket;
   } | null = null;
   #duplicatesDropped = 0;
@@ -503,7 +504,8 @@ export class UsageAggregator {
     }
   }
 
-  add(input: UsageRecord, sourcePath?: string): boolean {
+  /** `folder` is where the record's session ran, when its transcript says; it splits the bucket. */
+  add(input: UsageRecord, sourcePath?: string, folder?: string): boolean {
     if (!keepsUsageRecord(this.#options.modelFilter, input)) return false;
     const record = this.#mapModel(input);
     if (record.dedupeKey !== null) {
@@ -520,7 +522,7 @@ export class UsageAggregator {
       }
     }
 
-    const bucket = this.#placeInWindow(record, sourcePath ?? "");
+    const bucket = this.#placeInWindow(record, sourcePath ?? "", folder ?? "");
     if (record.dedupeKey !== null) this.#seen.set(record.dedupeKey, { record, bucket });
     if (bucket === null) {
       this.#outOfWindow += 1;
@@ -532,7 +534,7 @@ export class UsageAggregator {
     return true;
   }
 
-  addPreAggregated(entry: PreAggregatedDayBucket, sourcePath?: string): boolean {
+  addPreAggregated(entry: PreAggregatedDayBucket, sourcePath?: string, folder?: string): boolean {
     if (
       this.#hourlyWindow !== null ||
       entry.day < this.#options.sinceDay ||
@@ -540,7 +542,14 @@ export class UsageAggregator {
     ) {
       return false;
     }
-    const bucket = this.#bucketFor(entry.day, -1, entry.provider, entry.model, sourcePath ?? "");
+    const bucket = this.#bucketFor(
+      entry.day,
+      -1,
+      entry.provider,
+      entry.model,
+      sourcePath ?? "",
+      folder ?? "",
+    );
     const totals = bucket.totals;
     totals.uncachedInputTokens += entry.totals.uncachedInputTokens;
     totals.cachedInputTokens += entry.totals.cachedInputTokens;
@@ -574,7 +583,7 @@ export class UsageAggregator {
     return true;
   }
 
-  #placeInWindow(record: UsageRecord, source: string): MutableBucket | null {
+  #placeInWindow(record: UsageRecord, source: string, folder: string): MutableBucket | null {
     if (
       this.#hourlyWindow !== null &&
       (record.timestampMs < this.#hourlyWindow.sinceTimeMs ||
@@ -596,7 +605,7 @@ export class UsageAggregator {
       this.#hourlyWindow === null
         ? -1
         : Math.floor((record.timestampMs - this.#hourlyWindow.sinceTimeMs) / HOUR_MS);
-    return this.#bucketFor(day, hourIndex, record.provider, record.model, source);
+    return this.#bucketFor(day, hourIndex, record.provider, record.model, source, folder);
   }
 
   #accumulate(bucket: MutableBucket, record: UsageRecord): void {
@@ -622,6 +631,7 @@ export class UsageAggregator {
     provider: string,
     model: string,
     source: string,
+    folder: string,
   ): MutableBucket {
     const last = this.#lastBucket;
     if (
@@ -630,14 +640,15 @@ export class UsageAggregator {
       last.hourIndex === hourIndex &&
       last.provider === provider &&
       last.model === model &&
-      last.source === source
+      last.source === source &&
+      last.folder === folder
     ) {
       return last.bucket;
     }
     const window = this.#hourlyWindow;
     const hourStart =
       window === null ? "" : new Date(window.sinceTimeMs + hourIndex * HOUR_MS).toISOString();
-    const key = `${day}\u0000${hourStart}\u0000${provider}\u0000${model}\u0000${source}`;
+    const key = `${day}\u0000${hourStart}\u0000${provider}\u0000${model}\u0000${source}\u0000${folder}`;
     let bucket = this.#buckets.get(key);
     if (bucket === undefined) {
       bucket = {
@@ -657,7 +668,7 @@ export class UsageAggregator {
       };
       this.#buckets.set(key, bucket);
     }
-    this.#lastBucket = { day, hourIndex, provider, model, source, bucket };
+    this.#lastBucket = { day, hourIndex, provider, model, source, folder, bucket };
     return bucket;
   }
 
@@ -670,9 +681,11 @@ export class UsageAggregator {
     for (const [key, bucket] of this.#buckets) {
       const [day = "", hourStart = "", provider = ""] = key.split("\u0000", 3);
       const modelStart = day.length + hourStart.length + provider.length + 3;
-      const sourceSeparator = key.lastIndexOf("\u0000");
+      const folderSeparator = key.lastIndexOf("\u0000");
+      const sourceSeparator = key.lastIndexOf("\u0000", folderSeparator - 1);
       const model = key.slice(modelStart, sourceSeparator);
-      const sourcePath = key.slice(sourceSeparator + 1);
+      const sourcePath = key.slice(sourceSeparator + 1, folderSeparator);
+      const folder = key.slice(folderSeparator + 1);
       const category = bucket.categoryCostUsd;
       const fastCostUsd = roundUsd(bucket.fastCostUsd);
       const ultrafastCostUsd = roundUsd(bucket.ultrafastCostUsd);
@@ -683,6 +696,7 @@ export class UsageAggregator {
         provider: provider as UsageBucket["provider"],
         model,
         ...(sourcePath === "" ? {} : { sourcePath }),
+        ...(folder === "" ? {} : { folder }),
         totals: { ...bucket.totals },
         costUsd: bucket.costUsd,
         cacheSavingsUsd: bucket.cacheSavingsUsd,

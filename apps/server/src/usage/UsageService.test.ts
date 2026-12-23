@@ -56,6 +56,7 @@ import * as ProviderHostLive from "../provider/ProviderHostLive.ts";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import { totalTokens, type UsageRecord } from "@t3tools/provider-core/server/usage";
 import * as UsageService from "./UsageService.ts";
+import * as UsageWorktrees from "./UsageWorktrees.ts";
 import { MuseUsageHome } from "@t3tools/provider-muse/server";
 import { SCAN_CACHE_FILE_NAME } from "./usageScanCache.ts";
 
@@ -2951,6 +2952,76 @@ describe("UsageService", () => {
     }),
   );
 
+  it.effect("names the folder each transcript ran in, a worktree as its main checkout", () =>
+    Effect.gen(function* () {
+      const { transcript, settings, home } = yield* setup;
+      const repo = NodePath.join(home, "repo");
+      const linked = NodePath.join(home, "linked");
+      const gitDir = NodePath.join(repo, ".git", "worktrees", "linked");
+      yield* Effect.promise(async () => {
+        await NodeFSP.mkdir(gitDir, { recursive: true });
+        await NodeFSP.writeFile(NodePath.join(gitDir, "commondir"), "../..\n");
+        await NodeFSP.mkdir(NodePath.join(linked, "pkg"), { recursive: true });
+        await NodeFSP.writeFile(NodePath.join(linked, ".git"), `gitdir: ${gitDir}\n`);
+      });
+      const sessions = [
+        // The quoted cwd inside the prompt text is escaped JSON and must not be taken.
+        { cwd: NodePath.join(linked, "pkg"), prompt: '{"cwd":"/elsewhere"}' },
+        { cwd: NodePath.join(home, "removed", "sub"), prompt: "hi" },
+        { cwd: NodePath.join(home, "plain"), prompt: "hi" },
+        { cwd: undefined, prompt: "hi" },
+      ];
+      const paths = sessions.map((_, i) =>
+        NodePath.join(NodePath.dirname(transcript), `folder-${i}.jsonl`),
+      );
+      yield* Effect.forEach(sessions, ({ cwd, prompt }, i) =>
+        Effect.promise(() =>
+          NodeFSP.writeFile(
+            paths[i]!,
+            `${JSON.stringify({ type: "user", message: { content: prompt }, cwd })}\n${claudeLine(i, i + 1, "claude-fable-5", `session-${i}`)}`,
+          ),
+        ),
+      );
+      const outputByFolder = (summary: UsageSummary) =>
+        Object.fromEntries(
+          summary.buckets.map((bucket) => [bucket.folder ?? "", bucket.totals.outputTokens]),
+        );
+      const expected = {
+        [NodePath.join(repo, "pkg")]: 1,
+        [NodePath.join(home, "project", "sub")]: 2,
+        [NodePath.join(home, "plain")]: 3,
+        "": 4,
+      };
+      yield* Effect.gen(function* () {
+        const service = yield* UsageService.make;
+        assert.deepStrictEqual(outputByFolder(yield* service.readSummary(WINDOW)), expected);
+        yield* service.awaitPersisted;
+        // Attribution outlives both the transcripts and the worktree they ran in.
+        yield* Effect.forEach([...paths, linked], (target) =>
+          Effect.promise(() => NodeFSP.rm(target, { recursive: true })),
+        );
+        const restarted = yield* UsageService.make;
+        assert.deepStrictEqual(outputByFolder(yield* restarted.readSummary(WINDOW)), expected);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          layerService({ prefix: "usage-folders", home, settings }).pipe(
+            Layer.provideMerge(
+              Layer.succeed(
+                UsageWorktrees.UsageWorktrees,
+                UsageWorktrees.UsageWorktrees.of({
+                  projectFolders: Effect.succeed(
+                    new Map([[NodePath.join(home, "removed"), NodePath.join(home, "project")]]),
+                  ),
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+    }),
+  );
+
   it.effect.each(["readable", "malformed", "unreadable"] as const)(
     "upgrades a v20 cache with the usage saved in its %s changes file",
     (changesFile) =>
@@ -3427,7 +3498,7 @@ describe("UsageService", () => {
           yield* service.awaitPersisted;
 
           const { stateDir } = yield* ServerConfig.ServerConfig;
-          const summaryPath = NodePath.join(stateDir, "usage-summary-cache-v1.json");
+          const summaryPath = NodePath.join(stateDir, "usage-summary-cache-v2.json");
           const fileSystem = yield* FileSystem.FileSystem;
           assert.isTrue(yield* fileSystem.exists(summaryPath));
           const persistedText = yield* fileSystem.readFileString(summaryPath);
@@ -3439,7 +3510,7 @@ describe("UsageService", () => {
           assert.include(persistedText, piSessionDir);
           assert.include(persistedText, "sha256:");
 
-          // Restart serves provisional directly from usage-summary-cache-v1.json with refreshing: true.
+          // Restart serves provisional directly from usage-summary-cache-v2.json with refreshing: true.
           yield* Effect.promise(() => NodeFSP.appendFile(transcript, claudeLine(2, 9)));
           const restarted = yield* UsageService.make;
           const fast = yield* restarted.readSummary({ ...WINDOW, provisional: true });

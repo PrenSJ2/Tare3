@@ -75,6 +75,11 @@ export interface TranscriptUsageFormat<State> {
     readonly initial: () => State;
     readonly schema: Schema.Codec<State, unknown>;
   };
+  /**
+   * Set when every session file names its working folder as a `"cwd"` string near its start, so
+   * the file's usage can be attributed to a project. Absent means the format records no folder.
+   */
+  readonly sessionFolderInHead?: true;
   /** Enable cross-file deduplication when session records can appear in multiple files. */
   readonly sharedSessionsAcrossFiles?: true;
 }

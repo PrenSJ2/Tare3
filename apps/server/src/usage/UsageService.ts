@@ -48,6 +48,8 @@ import type {
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
+import { makeUsageFolders } from "./usageFolders.ts";
+import * as UsageWorktrees from "./UsageWorktrees.ts";
 import {
   canonicalModelFilter,
   makeUsageDayFormatter,
@@ -105,7 +107,9 @@ const TRANSCRIPT_DIR_CONCURRENCY = 4;
 const PERSIST_DEBOUNCE_MS = 2_000;
 const SUMMARY_CACHE_CAPACITY = 16;
 const PERSISTED_SUMMARY_LIMIT = 6;
-const SUMMARY_DISK_CACHE_FILE_NAME = "usage-summary-cache-v1.json";
+// v2: summaries saved before buckets named a folder would answer with none.
+const SUMMARY_DISK_CACHE_FILE_NAME = "usage-summary-cache-v2.json";
+const FOLDERS_CACHE_FILE_NAME = "usage-folders-v1.json";
 const FILE_ROLLUP_CONTEXT_LIMIT = 2;
 
 const transcriptReaders = BUILT_IN_USAGE_DRIVERS.flatMap((driver) =>
@@ -161,6 +165,15 @@ const decodePersistedSummaryCache = Schema.decodeUnknownEffect(
 const encodePersistedSummaryCache = Schema.encodeEffect(
   Schema.fromJsonString(PersistedSummaryCacheFile),
 );
+
+const FoldersCacheJson = Schema.fromJsonString(
+  Schema.Struct({
+    files: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
+    checkouts: Schema.Record(Schema.String, Schema.String),
+  }),
+);
+const decodeFoldersCache = Schema.decodeUnknownEffect(FoldersCacheJson);
+const encodeFoldersCache = Schema.encodeEffect(FoldersCacheJson);
 
 const ScanCacheJson = Schema.fromJsonString(Schema.Unknown);
 const decodeScanCacheFile = Schema.decodeUnknownEffect(ScanCacheJson);
@@ -511,6 +524,7 @@ export const make = Effect.gen(function* () {
   const scanCachePath = path.join(config.stateDir, SCAN_CACHE_FILE_NAME);
   const changesPath = `${scanCachePath}.changes`;
   const summaryCachePath = path.join(config.stateDir, SUMMARY_DISK_CACHE_FILE_NAME);
+  const foldersCachePath = path.join(config.stateDir, FOLDERS_CACHE_FILE_NAME);
   const statFingerprint = (filePath: string) =>
     fileSystem.stat(filePath).pipe(
       Effect.map((info) => ({
@@ -555,6 +569,14 @@ export const make = Effect.gen(function* () {
       Effect.map((value) => value.trim() || hostname),
       Effect.orElseSucceed(() => hostname),
     ));
+  const worktrees = yield* Effect.serviceOption(UsageWorktrees.UsageWorktrees);
+  const folders = makeUsageFolders(
+    path,
+    yield* fileSystem.readFileString(foldersCachePath).pipe(
+      Effect.flatMap(decodeFoldersCache),
+      Effect.orElseSucceed(() => undefined),
+    ),
+  );
   let rates: RateTable = new Map();
   let ratesVersion = 0;
   // Keys daily file rollups; unlike ratesVersion it skips refreshes that leave every price unchanged.
@@ -2356,6 +2378,33 @@ export const make = Effect.gen(function* () {
       return rollup;
     };
 
+    // A session file names its folder once, so it is asked per file and never per record.
+    const folderPaths: string[] = [];
+    for (const [index, { provider }] of scannedDirs.entries()) {
+      if (transcriptFormats.get(provider)?.sessionFolderInHead !== true) continue;
+      for (const file of filesByDir[index] ?? []) {
+        if (file.records.length > 0) folderPaths.push(file.path);
+      }
+    }
+    const appWorktrees =
+      folderPaths.length > 0 && Option.isSome(worktrees)
+        ? yield* worktrees.value.projectFolders
+        : new Map<string, string>();
+    const folderOfFile =
+      folderPaths.length === 0
+        ? new Map<string, string>()
+        : yield* Effect.promise(() =>
+            folders.resolve({ paths: folderPaths, probe: !fromMemory, worktrees: appWorktrees }),
+          );
+    if (folders.takeDirty()) {
+      yield* encodeFoldersCache(folders.snapshot((filePath) => fileCache.has(filePath))).pipe(
+        Effect.flatMap((contents) => writeCacheFile(foldersCachePath, contents)),
+        Effect.catchCause((cause) =>
+          Effect.logWarning("failed to save the usage folders cache", { cause }),
+        ),
+      );
+    }
+
     for (const [
       index,
       {
@@ -2379,6 +2428,7 @@ export const make = Effect.gen(function* () {
       let counted = false;
 
       for (const file of filesByDir[index] ?? []) {
+        const folder = folderOfFile.get(file.path);
         const cached = activeCachedFiles.get(file);
         const canUseRollup =
           isDaily &&
@@ -2410,7 +2460,7 @@ export const make = Effect.gen(function* () {
           }
           scannedFiles += 1;
           for (const bucket of rollup.buckets) {
-            if (aggregator.addPreAggregated(bucket, dir)) {
+            if (aggregator.addPreAggregated(bucket, dir, folder)) {
               counted = true;
               for (const sessionId of bucket.sessionIds) sessionIds.add(sessionId);
             }
@@ -2456,7 +2506,7 @@ export const make = Effect.gen(function* () {
             eventOccurrences.set(key, occurrence);
             usageRecord = { ...record, dedupeKey: key + ":" + occurrence };
           }
-          if (aggregator.add(usageRecord, dir)) {
+          if (aggregator.add(usageRecord, dir, folder)) {
             counted = true;
             if (record.sessionId.length > 0) sessionIds.add(record.sessionId);
           }

@@ -491,6 +491,7 @@ function codexSpeed(serviceTier: unknown): UsageSpeed {
 }
 
 export const codexUsageFormat: TranscriptUsageFormat<CodexScanState> = {
+  sessionFolderInHead: true,
   selectFields: {
     type: true,
     timestamp: true,

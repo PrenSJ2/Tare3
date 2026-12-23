@@ -508,6 +508,10 @@
       "types": "./src/state/usageSelection.ts",
       "default": "./src/state/usageSelection.ts"
     },
+    "./state/usage-projects": {
+      "types": "./src/state/usageProjects.ts",
+      "default": "./src/state/usageProjects.ts"
+    },
     "./state/usage-progress": {
       "types": "./src/state/usageProgress.ts",
       "default": "./src/state/usageProgress.ts"
