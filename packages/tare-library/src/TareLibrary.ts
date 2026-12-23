@@ -168,6 +168,16 @@ export class TareLibrary extends Context.Service<
     /** Still true: active again, dated, review pushed on, pin dropped (`lifecycle.confirm`). */
     readonly confirm: (name: string) => Effect.Effect<void, TareLibraryError>;
     readonly archive: (name: string, reason: string) => Effect.Effect<void, TareLibraryError>;
+    /** Write `[[to]]` into the closing `See also` of the finding `from`. */
+    readonly link: (input: {
+      readonly from: string;
+      readonly to: string;
+    }) => Effect.Effect<void, TareLibraryError>;
+    /** Take that link back out. One written into a sentence is refused: it is the author's. */
+    readonly unlink: (input: {
+      readonly from: string;
+      readonly to: string;
+    }) => Effect.Effect<void, TareLibraryError>;
     /** Write what a proposal says (`proposals.accept`). */
     readonly keep: (id: string) => Effect.Effect<void, TareLibraryError>;
     /** Keep it in the developer's words (`proposals.revise`). */
@@ -652,11 +662,21 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       const text = yield* fs.readFileString(file);
       yield* fs.writeFileString(file, Links.withLink(text, suggestion.to));
     }
+    yield* noteLinkDecision(suggestion.from, suggestion.to, status, reason);
+  });
+
+  /** A pair once decided is never suggested again, whichever way the decision went. */
+  const noteLinkDecision = Effect.fn("TareLibrary.noteLinkDecision")(function* (
+    from: string,
+    to: string,
+    status: "accepted" | "rejected",
+    reason: string,
+  ) {
     const at = new Format.PyFloat((yield* Clock.currentTimeMillis) / 1000);
     yield* fs.makeDirectory(brainDir, { recursive: true });
     yield* fs.writeFileString(
       linkDecisionsPath,
-      `${Format.pythonJson({ from: suggestion.from, to: suggestion.to, status, at, ...(reason ? { reason } : {}) })}\n`,
+      `${Format.pythonJson({ from, to, status, at, ...(reason ? { reason } : {}) })}\n`,
       { flag: "a" },
     );
   });
@@ -989,6 +1009,64 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     yield* setStatus("archive", name, "archived", reason);
   }, mapIo("archive"));
 
+  /** The file of the finding `name`; links run between findings only. */
+  const findFinding = Effect.fn("TareLibrary.findFinding")(function* (
+    operation: string,
+    name: string,
+  ) {
+    const file = path.join(findingsDir, `${name}.md`);
+    // What `Format.WIKILINK` can name: anything else could never be linked to.
+    if (!/^[a-z0-9-]+$/.test(name)) {
+      return yield* fail(operation, "invalid", "That is not the name of a finding.");
+    }
+    if (!(yield* fs.exists(file))) {
+      return yield* fail(operation, "not-found", `No finding is called ${name}.`);
+    }
+    return file;
+  });
+
+  const link = Effect.fn("TareLibrary.link")(function* (input: {
+    readonly from: string;
+    readonly to: string;
+  }) {
+    if (input.from === input.to) {
+      return yield* fail("link", "invalid", "A finding cannot link to itself.");
+    }
+    const file = yield* findFinding("link", input.from);
+    yield* findFinding("link", input.to);
+    const text = yield* fs.readFileString(file);
+    const next = Links.withLink(text, input.to);
+    if (next === text) {
+      // Already linked is done; anything else is a file with no frontmatter to write under.
+      if (Format.parseFinding(input.from, text)?.links.includes(input.to)) return;
+      return yield* fail("link", "invalid", `${input.from} could not be read as a finding.`);
+    }
+    yield* fs.writeFileString(file, next);
+    yield* noteLinkDecision(input.from, input.to, "accepted", "");
+  }, mapIo("link"));
+
+  const unlink = Effect.fn("TareLibrary.unlink")(function* (input: {
+    readonly from: string;
+    readonly to: string;
+  }) {
+    const file = yield* findFinding("unlink", input.from);
+    const text = yield* fs.readFileString(file);
+    const next = Links.withoutLink(text, input.to);
+    const still = Format.parseFinding(input.from, next)?.links.includes(input.to) === true;
+    if (next === text && !still) {
+      return yield* fail("unlink", "not-found", `${input.from} does not link to ${input.to}.`);
+    }
+    if (still) {
+      return yield* fail(
+        "unlink",
+        "conflict",
+        `The link to ${input.to} is written into a sentence of ${input.from}. Edit the file to remove it.`,
+      );
+    }
+    yield* fs.writeFileString(file, next);
+    yield* noteLinkDecision(input.from, input.to, "rejected", "removed by the developer");
+  }, mapIo("unlink"));
+
   const keep = Effect.fn("TareLibrary.keep")(function* (id: string) {
     const link = yield* findLinkSuggestion(id);
     if (link) return yield* decideLink(link, "accepted", "");
@@ -1087,6 +1165,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       listSkills,
       confirm,
       archive,
+      link,
+      unlink,
       keep,
       keepRevised,
       reject,

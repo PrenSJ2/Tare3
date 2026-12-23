@@ -409,4 +409,37 @@ describe("TareLibrary links between findings", () => {
       }),
     ),
   );
+
+  it.effect("links and unlinks two findings by hand, and leaves a sentence's link alone", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, dir, library, cards, entry } = yield* linkedHome;
+        yield* library.link({ from: VOID, to: LINES });
+        yield* library.link({ from: VOID, to: LINES });
+        expect(yield* fs.readFileString(path.join(dir, `${VOID}.md`))).toMatch(
+          new RegExp(`issue a new one\\.\\n\\nSee also \\[\\[${LINES}\\]\\]\\n$`),
+        );
+        expect((yield* entry(LINES)).backlinks).toEqual([VOID]);
+        // Linked by hand is decided too, so tare stops suggesting the pair.
+        expect(yield* cards).toEqual([]);
+
+        yield* library.unlink({ from: VOID, to: LINES });
+        expect((yield* entry(VOID)).links).toEqual([]);
+        expect(yield* cards).toEqual([]);
+
+        const flip = (effect: Effect.Effect<void, { readonly reason: string }>) =>
+          Effect.flip(effect).pipe(Effect.map((error) => error.reason));
+        expect(yield* flip(library.link({ from: VOID, to: VOID }))).toBe("invalid");
+        expect(yield* flip(library.link({ from: VOID, to: "no-such-finding" }))).toBe("not-found");
+        expect(yield* flip(library.link({ from: "../escape", to: LINES }))).toBe("invalid");
+        expect(yield* flip(library.unlink({ from: VOID, to: LINES }))).toBe("not-found");
+
+        const inSentence = path.join(dir, `${LINES}.md`);
+        const text = body(LINES, `Newest first, unlike [[${VOID}]] would suggest.`);
+        yield* fs.writeFileString(inSentence, text);
+        expect(yield* flip(library.unlink({ from: LINES, to: VOID }))).toBe("conflict");
+        expect(yield* fs.readFileString(inSentence)).toBe(text);
+      }),
+    ),
+  );
 });

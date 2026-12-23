@@ -11,6 +11,8 @@ import { tareMemoryMap } from "@t3tools/client-runtime/state/tare-memory-map";
 import {
   searchTareMemoryRows,
   tareMemoryCanForget,
+  tareMemoryCanLink,
+  tareMemoryLinkChoices,
   tareMemoryRecallInput,
   tareMemoryStaleByName,
   tareMemoryViewFromKey,
@@ -30,7 +32,7 @@ import type {
   TareProposal,
 } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BrainIcon } from "lucide-react";
+import { BrainIcon, XIcon } from "lucide-react";
 import { AsyncResult } from "effect/reactivity";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useState, type ReactNode } from "react";
@@ -53,6 +55,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -177,6 +180,13 @@ function MemoryLibrary({
   const canRemember = useAtomValue(tareMemoryEnvironment.remember.permissionAtom(environmentId));
   const projects = tareMemoryProjects(rows);
   const selected = shown.find((row) => row.key === search.item) ?? shown[0] ?? null;
+  // An entry a search or filter is hiding is opened by clearing them, so it can be shown.
+  const openEntry = (name: string) => {
+    const item = `entry:${name}`;
+    onSearchChange(
+      shown.some((row) => row.key === item) ? { item } : { item, q: undefined, filter: undefined },
+    );
+  };
   const needsALook = rows.filter(tareMemoryNeedsALook).length;
   const chips: LibraryChip[] = [
     { key: "all", label: <T context="filter chip, every entry">All</T> },
@@ -320,6 +330,8 @@ function MemoryLibrary({
             state={tareMemoryRowState(selected)}
             stale={stale.get(selected.entry.name) ?? null}
             canForget={tareMemoryCanForget(selected)}
+            entries={list?.entries ?? []}
+            onOpen={openEntry}
           />
         ) : (
           <ProposalDetail
@@ -615,6 +627,139 @@ function ReasonForm({
   );
 }
 
+/** What a finding links to and what links to it, with a link added or taken away in place. */
+function EntryLinks({
+  environmentId,
+  entry,
+  entries,
+  canDecide,
+  onOpen,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly entry: TareMemoryEntry;
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly canDecide: boolean;
+  readonly onOpen: (name: string) => void;
+}) {
+  const gt = useGT();
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
+  const link = useAtomCommand(tareMemoryEnvironment.link);
+  const unlink = useAtomCommand(tareMemoryEnvironment.unlink);
+  const decided = useDecisionOutcome();
+  const known = new Set(entries.map((candidate) => candidate.name));
+  const choices = adding ? tareMemoryLinkChoices(entries, entry, query) : [];
+  const named = (name: string) =>
+    known.has(name) ? (
+      <Button size="xs" variant="link" onClick={() => onOpen(name)}>
+        <span className="truncate">{name}</span>
+      </Button>
+    ) : (
+      <span className="truncate px-2 text-muted-foreground">{name}</span>
+    );
+  return (
+    <>
+      <DetailSection title={<T context="what this memory entry links to">Links</T>}>
+        <ul className="flex flex-col">
+          {entry.links.map((name) => (
+            <li key={name} className="flex min-w-0 items-center justify-between gap-1">
+              {named(name)}
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                disabled={!canDecide}
+                aria-label={gt`Remove the link to ${{ name }}`}
+                onClick={async () => {
+                  decided(await unlink({ environmentId, input: { from: entry.name, to: name } }));
+                }}
+              >
+                <XIcon />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {entry.links.length === 0 && !adding ? (
+          <p className="text-muted-foreground">
+            <T>Links to nothing yet.</T>
+          </p>
+        ) : null}
+        {adding ? (
+          <div className="mt-1 flex flex-col gap-1">
+            <Input
+              autoFocus
+              size="sm"
+              aria-label={gt`Find an entry to link to`}
+              placeholder={gt`Find an entry to link to`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setAdding(false);
+              }}
+            />
+            <ul className="flex flex-col">
+              {choices.map((choice) => (
+                <li key={choice.name} className="flex min-w-0">
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    title={choice.summary}
+                    onClick={async () => {
+                      const done = decided(
+                        await link({
+                          environmentId,
+                          input: { from: entry.name, to: choice.name },
+                        }),
+                      );
+                      if (done) {
+                        setAdding(false);
+                        setQuery("");
+                      }
+                    }}
+                  >
+                    <span className="truncate">{choice.name}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {choices.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                <T>Nothing to link to matches.</T>
+              </p>
+            ) : null}
+            <div>
+              <Button size="xs" variant="ghost" onClick={() => setAdding(false)}>
+                <T>Cancel</T>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-1">
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={!canDecide}
+              onClick={() => setAdding(true)}
+            >
+              <T context="button, link this memory entry to another">Add link</T>
+            </Button>
+          </div>
+        )}
+      </DetailSection>
+      {entry.backlinks.length > 0 ? (
+        <DetailSection title={<T context="entries that link to this one">Linked from</T>}>
+          <ul className="flex flex-col">
+            {entry.backlinks.map((name) => (
+              <li key={name} className="flex min-w-0">
+                {named(name)}
+              </li>
+            ))}
+          </ul>
+        </DetailSection>
+      ) : null}
+    </>
+  );
+}
+
 function EntryDetail({
   environmentId,
   availableEditors,
@@ -622,6 +767,8 @@ function EntryDetail({
   state,
   stale,
   canForget,
+  entries,
+  onOpen,
 }: {
   readonly environmentId: EnvironmentId;
   readonly availableEditors: readonly EditorId[];
@@ -630,6 +777,9 @@ function EntryDetail({
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
   readonly canForget: boolean;
+  /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
+  readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly onOpen: (name: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -699,6 +849,15 @@ function EntryDetail({
         <DetailSection title={<T context="a second place a memory entry is saved">Also kept in</T>}>
           <span className="break-all">{entry.repoFolder}</span>
         </DetailSection>
+      ) : null}
+      {tareMemoryCanLink(entry) ? (
+        <EntryLinks
+          environmentId={environmentId}
+          entry={entry}
+          entries={entries}
+          canDecide={canDecide}
+          onOpen={onOpen}
+        />
       ) : null}
       <DetailSection title={<T context="how often it was used">Use</T>}>
         {gt`${plural(

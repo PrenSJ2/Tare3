@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { tareMemoryRows } from "./tareLibrary.ts";
 import {
   searchTareMemoryRows,
+  tareMemoryLinkChoices,
   tareMemoryRecallInput,
   tareMemoryStaleByName,
   tareMemoryViewFromKey,
@@ -143,6 +144,28 @@ describe("searchTareMemoryRows", () => {
     expect(show("out-of-date")).toEqual(["cache-holds-rows"]);
     expect(show("due")).toEqual(["uv-not-pip"]);
     expect(show("project:billing")).toEqual(["billing-ttl"]);
+  });
+});
+
+describe("tareMemoryLinkChoices", () => {
+  it("offers findings in force that are not linked yet, narrowed by what is typed", () => {
+    const from = entry("retry-budget", { links: ["linked-already"] });
+    const entries = [
+      from,
+      entry("linked-already"),
+      entry("queue-backlog", { summary: "The queue backs up under load." }),
+      entry("stale-cache"),
+      entry("retired", { status: "archived" }),
+      entry("replaced", { supersededBy: "stale-cache" }),
+      entry("a choice", { kind: "preference" }),
+    ];
+    const names = (query: string, of = from) =>
+      tareMemoryLinkChoices(entries, of, query).map((choice) => choice.name);
+    expect(names("")).toEqual(["queue-backlog", "stale-cache"]);
+    expect(names("LOAD queue")).toEqual(["queue-backlog"]);
+    expect(names("nothing like it")).toEqual([]);
+    // A preference links to nothing.
+    expect(names("", entries.at(-1))).toEqual([]);
   });
 });
 

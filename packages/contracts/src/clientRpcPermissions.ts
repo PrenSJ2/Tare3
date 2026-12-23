@@ -42,6 +42,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // What tare keeps is put in front of agents' prompts, as instructions in settings are.
   [WS_METHODS.tareLibraryConfirm]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryArchive]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryLink]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLibraryUnlink]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryKeep]: AuthSettingsWriteScope,
   [WS_METHODS.tareCapabilitiesShelve]: AuthSettingsWriteScope,
   [WS_METHODS.tareCapabilitiesRestore]: AuthSettingsWriteScope,

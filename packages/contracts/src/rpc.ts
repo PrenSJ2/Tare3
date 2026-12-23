@@ -167,6 +167,7 @@ import {
   TareLibraryError,
   TareLibraryListInput,
   TareMemoryArchiveInput,
+  TareMemoryLinkInput,
   TareMemoryAttention,
   TareMemoryList,
   TareMemoryRef,
@@ -632,6 +633,8 @@ export const WS_METHODS = {
   tareLearningOutcomes: "tareLearning.outcomes",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
+  tareLibraryLink: "tareLibrary.link",
+  tareLibraryUnlink: "tareLibrary.unlink",
   tareLibraryKeep: "tareLibrary.keep",
   tareLibraryKeepRevised: "tareLibrary.keepRevised",
   tareLibraryReject: "tareLibrary.reject",
@@ -2155,6 +2158,18 @@ const WsTareLibraryArchiveRpc = Rpc.make(WS_METHODS.tareLibraryArchive, {
   error: TareLibraryRpcError,
 });
 
+const WsTareLibraryLinkRpc = Rpc.make(WS_METHODS.tareLibraryLink, {
+  payload: TareMemoryLinkInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
+const WsTareLibraryUnlinkRpc = Rpc.make(WS_METHODS.tareLibraryUnlink, {
+  payload: TareMemoryLinkInput,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLibraryKeepRpc = Rpc.make(WS_METHODS.tareLibraryKeep, {
   payload: TareProposalRef,
   success: Schema.Void,
@@ -3263,6 +3278,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLearningOutcomesRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,
+  WsTareLibraryLinkRpc,
+  WsTareLibraryUnlinkRpc,
   WsTareLibraryKeepRpc,
   WsTareLibraryKeepRevisedRpc,
   WsTareLibraryRejectRpc,

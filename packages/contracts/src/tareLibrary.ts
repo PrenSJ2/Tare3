@@ -181,6 +181,10 @@ export const TareMemoryArchiveInput = Schema.Struct({
 });
 export type TareMemoryArchiveInput = typeof TareMemoryArchiveInput.Type;
 
+/** A link from one finding to another, by their names. */
+export const TareMemoryLinkInput = Schema.Struct({ from: TareMemoryName, to: TareMemoryName });
+export type TareMemoryLinkInput = typeof TareMemoryLinkInput.Type;
+
 export const TareProposalId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{4,64}$/));
 
 export const TareProposalRef = Schema.Struct({ id: TareProposalId });

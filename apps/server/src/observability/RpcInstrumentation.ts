@@ -302,6 +302,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.tareCapabilitiesApplyShelvePlan]: "tareCapabilities",
   [WS_METHODS.tareLibraryConfirm]: "tareLibrary",
   [WS_METHODS.tareLibraryArchive]: "tareLibrary",
+  [WS_METHODS.tareLibraryLink]: "tareLibrary",
+  [WS_METHODS.tareLibraryUnlink]: "tareLibrary",
   [WS_METHODS.tareLibraryKeep]: "tareLibrary",
   [WS_METHODS.tareLibraryKeepRevised]: "tareLibrary",
   [WS_METHODS.tareLibraryReject]: "tareLibrary",

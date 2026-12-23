@@ -1,6 +1,7 @@
 import {
   WS_METHODS,
   type EnvironmentId,
+  type TareMemoryEntry,
   type TareMemoryLintEntry,
   type TareMemoryLintReport,
   type TareMemoryRecallInput,
@@ -93,6 +94,16 @@ export function createTareMemoryEnvironmentAtoms<R, E>(
       label: "environment-command:tare-memory:archive",
       tag: WS_METHODS.tareLibraryArchive,
       onSettled: reread(stale),
+    }),
+    link: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-memory:link",
+      tag: WS_METHODS.tareLibraryLink,
+      onSettled: reread(),
+    }),
+    unlink: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-memory:unlink",
+      tag: WS_METHODS.tareLibraryUnlink,
+      onSettled: reread(),
     }),
     forget: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-memory:forget",
@@ -203,6 +214,42 @@ export function searchTareMemoryRows(input: {
 /** Only a preference can be forgotten; a finding is archived, so its history stays. */
 export const tareMemoryCanForget = (row: TareMemoryRow) =>
   row.kind === "entry" && row.entry.kind === "preference";
+
+/** How many the link picker offers at once. */
+export const TARE_MEMORY_LINK_CHOICES = 8;
+const LINKABLE_NAME = /^[a-z0-9-]+$/;
+
+/** Links run between findings, and only a name tare can write as `[[name]]` can hold one. */
+export const tareMemoryCanLink = (entry: TareMemoryEntry) =>
+  entry.kind === "finding" && LINKABLE_NAME.test(entry.name);
+
+/**
+ * The findings `from` can still be linked to, for a picker: in force, not itself and not linked
+ * already, narrowed to those whose name or claim holds every word typed.
+ */
+export function tareMemoryLinkChoices(
+  entries: ReadonlyArray<TareMemoryEntry>,
+  from: TareMemoryEntry,
+  query: string,
+): ReadonlyArray<TareMemoryEntry> {
+  if (!tareMemoryCanLink(from)) return [];
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries
+    .filter(
+      (entry) =>
+        tareMemoryCanLink(entry) &&
+        entry.name !== from.name &&
+        entry.status !== "archived" &&
+        entry.supersededBy === null &&
+        !from.links.includes(entry.name),
+    )
+    .filter((entry) => {
+      const text = `${entry.name} ${entry.summary}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    })
+    .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
+    .slice(0, TARE_MEMORY_LINK_CHOICES);
+}
 
 const TERM_SEPARATOR = /[,\n]/;
 

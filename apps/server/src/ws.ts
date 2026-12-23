@@ -4771,6 +4771,10 @@ const layerWsRpc = (
             tareLibrary
               .archive(input.name, input.reason)
               .pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
+          [WS_METHODS.tareLibraryLink]: (input) =>
+            tareLibrary.link(input).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
+          [WS_METHODS.tareLibraryUnlink]: (input) =>
+            tareLibrary.unlink(input).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
           [WS_METHODS.tareLibraryKeep]: (input) =>
             tareLibrary.keep(input.id).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
           [WS_METHODS.tareLibraryKeepRevised]: (input) =>
