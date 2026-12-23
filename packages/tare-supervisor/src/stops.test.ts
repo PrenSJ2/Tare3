@@ -24,7 +24,7 @@ import {
 } from "./ending.ts";
 import { REPOSITORY_GIT, repositoryState } from "./gitState.ts";
 import * as Persona from "./persona.ts";
-import { endingPrompt, reviewPrompt } from "./prompts.ts";
+import { endingPrompt, reviewPrompt, SELF_HOLD_RULE } from "./prompts.ts";
 import { pythonJsonAscii } from "./python.ts";
 import { asInstruction, keepsGoing, parse, screen, stopNotice, type Verdict } from "./screen.ts";
 
@@ -122,7 +122,7 @@ describe("whole stops, against the Python hook", () => {
           history: historyLines(told),
           agenda: Agenda.renderAgenda(yield* agenda.items(repo)),
         });
-        if (stop.prompt !== null) expect(prompt).toBe(stop.prompt);
+        if (stop.prompt !== null) expect(prompt.replace(SELF_HOLD_RULE, "")).toBe(stop.prompt);
         const answer = readEnding(stop.raw);
         if (answer === null) return yield* handedBack(NO_ANSWER_WHY, true);
         const checked = withoutRepeat(answer, told);
