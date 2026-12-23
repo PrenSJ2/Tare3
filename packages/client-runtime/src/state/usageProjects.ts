@@ -20,8 +20,18 @@ import type { M } from "gt-i18n";
 import type { EnvironmentProject } from "./models.ts";
 import { deriveLogicalProjectKeyFromSettings } from "./projectGrouping.ts";
 
-/** The group for usage in no known project, and for usage whose history names no folder. */
+/** The group for usage whose history names no folder. */
 export const OTHER_USAGE_PROJECT = "";
+
+const FOLDER_KEY = "folder:";
+
+/** A folder that is no known project is its own row, named by where it ends: `vive/api`. */
+const folderTitle = (folder: string) =>
+  folder
+    .split(/[\\/]/)
+    .filter((part) => part !== "")
+    .slice(-2)
+    .join("/");
 
 export interface UsageProject {
   readonly environmentId: EnvironmentId;
@@ -51,7 +61,8 @@ export function usageProjects(projects: readonly EnvironmentProject[]): readonly
 
 /**
  * Names the project a bucket's folder belongs to on its environment: the deepest project the
- * folder is inside, else the only project inside the folder, else {@link OTHER_USAGE_PROJECT}.
+ * folder is inside, else the only project inside the folder, else the folder itself. Usage
+ * with no folder is {@link OTHER_USAGE_PROJECT}.
  */
 export function usageProjectResolver(
   projects: readonly UsageProject[],
@@ -81,7 +92,7 @@ export function usageProjectResolver(
           .filter((project) => isSameOrInsideProjectPath(folder, project.workspaceRoot))
           .map((project) => project.key),
       );
-      key = inside.size === 1 ? [...inside][0]! : OTHER_USAGE_PROJECT;
+      key = inside.size === 1 ? [...inside][0]! : `${FOLDER_KEY}${folder}`;
     }
     resolved.set(cacheKey, key);
     return key;
@@ -131,7 +142,12 @@ export function usageByProject(
     .filter(([, entry]) => entry.costUsd > 0 || entry.totalTokens > 0)
     .map(([key, entry]) => ({
       key,
-      title: key === OTHER_USAGE_PROJECT ? null : (titles.get(key) ?? null),
+      title:
+        key === OTHER_USAGE_PROJECT
+          ? null
+          : key.startsWith(FOLDER_KEY)
+            ? folderTitle(key.slice(FOLDER_KEY.length))
+            : (titles.get(key) ?? null),
       costUsd: entry.costUsd,
       totalTokens: entry.totalTokens,
       costShare: costUsd === 0 ? 0 : entry.costUsd / costUsd,

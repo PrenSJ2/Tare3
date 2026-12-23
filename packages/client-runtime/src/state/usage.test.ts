@@ -240,9 +240,12 @@ describe("usage by project", () => {
       usageByProject(environments, projects).map((row) => [row.key, row.title, row.costUsd]),
     ).toEqual([
       ["app", "App", 10],
+      // A folder that is no project on its environment is its own row, named by where it ends.
+      ["folder:/code/app", "code/app", 9],
       ["tool", "Tool", 3],
       ["web", "Web", 2],
-      [OTHER_USAGE_PROJECT, null, 15],
+      ["folder:/code/application", "code/application", 1],
+      [OTHER_USAGE_PROJECT, null, 5],
     ]);
     const filtered = withUsageProject(environments, projects, "app");
     expect(filtered.map((entry) => entry.summary.buckets.map((b) => b.costUsd))).toEqual([
