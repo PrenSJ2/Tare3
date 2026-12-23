@@ -11,6 +11,8 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resetCreditFailureText } from "@t3tools/client-runtime/state/usage";
+import { limitWindowProjects, usageProjects } from "@t3tools/client-runtime/state/usage-projects";
+import { makeWindow } from "@t3tools/shared/usageFormat";
 import {
   type LimitPace,
   paceOf,
@@ -25,7 +27,9 @@ import { Fragment, useLayoutEffect, useState } from "react";
 
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { observeResize } from "../../lib/observeResize";
+import { useProjects } from "../../state/entities";
 import { environmentPresentations } from "../../state/presentation";
+import { useUsage } from "../../state/usage";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -40,9 +44,9 @@ import {
   AlertDialogTitle,
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
-import { UsageLimitsPooled } from "./UsageLimitsPooled";
+import { UsageLimitsPooled, type LimitProjectsOf } from "./UsageLimitsPooled";
 import { formatResetsIn, resetCreditChoices } from "@t3tools/shared/usageLimitsCopy";
-import { PROVIDER_PRESENTATION } from "./usageProviders";
+import { PROVIDER_ORDER, PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const PACE: Record<LimitPace, { readonly label: string; readonly icon: typeof GaugeIcon }> = {
@@ -393,6 +397,9 @@ export function ResetCredits({
   );
 }
 
+// Covers the longest limit window, a calendar month.
+const LIMIT_USAGE_DAYS = 32;
+
 /** Advance now only on explicit refresh to avoid page repaints from ticking. */
 export function UsageLimitsSection({
   selectedEnvironmentIds,
@@ -404,6 +411,22 @@ export function UsageLimitsSection({
   readonly now: number;
 }) {
   const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+  // Kept across renders: a new window object each render would ask for the usage again.
+  const [usageWindows] = useState(() => ({
+    hourly: makeWindow(1, new Date(now), "hour"),
+    daily: makeWindow(LIMIT_USAGE_DAYS, new Date(now)),
+  }));
+  const hourly = useUsage(usageWindows.hourly, selectedEnvironmentIds).selectedEnvironments;
+  const daily = useUsage(usageWindows.daily, selectedEnvironmentIds).selectedEnvironments;
+  const projects = usageProjects(useProjects());
+  const projectsOf: LimitProjectsOf = (driver, windows) => {
+    const provider = PROVIDER_ORDER.find(
+      (kind) => PROVIDER_PRESENTATION[kind].driverKind === driver,
+    );
+    return provider === undefined
+      ? null
+      : limitWindowProjects({ provider, windows, now, hourly, daily, projects });
+  };
   const hiddenDrivers = new Set<ServerProvider["driver"]>(
     [...hiddenProviders].map((provider) => PROVIDER_PRESENTATION[provider].driverKind),
   );
@@ -433,5 +456,5 @@ export function UsageLimitsSection({
       ];
     }),
   );
-  return <UsageLimitsPooled presentations={selected} now={now} />;
+  return <UsageLimitsPooled presentations={selected} now={now} projectsOf={projectsOf} />;
 }

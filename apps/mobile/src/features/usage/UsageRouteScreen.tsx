@@ -5,6 +5,13 @@ import { EnvironmentId, USAGE_CONTRACT_VERSION, type UsageProviderKind } from "@
 import { type RouteProp, useIsFocused, useRoute } from "@react-navigation/native";
 import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
 import {
+  mergeProjectUsage,
+  OTHER_USAGE_PROJECT,
+  usageByProject,
+  usageProjects,
+  type ProjectUsageTotals,
+} from "@t3tools/client-runtime/state/usage-projects";
+import {
   updatingProvidersLabel,
   usageEnvironmentProgress,
   usageProgress,
@@ -41,8 +48,8 @@ import {
   part,
   type Msg,
 } from "gt-react-native";
-import { use, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { use, useMemo, useRef, useState, type ReactNode } from "react";
+import { Pressable, View } from "react-native";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,6 +64,7 @@ import { useFormattingLocale } from "../../i18n/formattingLocale";
 import type { MessageResolver } from "../../i18n/messages";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
+import { useProjects } from "../../state/entities";
 import { useUsage, type EnvironmentUsageStatus } from "../../state/usage";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { usageAxisDayLabel, usageAxisHourLabel } from "./usageAxisLabels";
@@ -166,12 +174,25 @@ function UsageScreen(props: {
   const [hiddenProviders, setHiddenProviders] = useState<ReadonlySet<UsageProviderKind>>(
     () => new Set(),
   );
-  const { merged, environments, selectedEnvironments, isPending, refresh } = useUsage(
-    window,
-    selectedEnvironmentIds,
-    hiddenProviders,
-    !headerOnly,
-  );
+  const {
+    merged: mergedProjects,
+    environments,
+    selectedEnvironments,
+    isPending,
+    refresh,
+  } = useUsage(window, selectedEnvironmentIds, hiddenProviders, !headerOnly);
+  const allProjects = useProjects();
+  const [projectKey, setProjectKey] = useState<string | null>(null);
+  const { byProject, merged } = useMemo(() => {
+    const projects = usageProjects(allProjects);
+    return {
+      byProject: usageByProject(selectedEnvironments, projects),
+      merged:
+        projectKey === null
+          ? mergedProjects
+          : mergeProjectUsage(selectedEnvironments, projects, projectKey),
+    };
+  }, [allProjects, selectedEnvironments, mergedProjects, projectKey]);
   const isFocused = useIsFocused();
   const limits = useRefreshLimits(
     selectedEnvironmentIds,
@@ -463,6 +484,19 @@ function UsageScreen(props: {
                             </View>
                           </SettingsSection>
                         ) : null}
+                        {byProject.length > 0 ? (
+                          <SettingsSection
+                            title={gt`By project`}
+                            footer={gt`Tap a project to show only its usage.`}
+                          >
+                            <ProjectRows
+                              projects={byProject}
+                              metric={metric}
+                              selectedKey={projectKey}
+                              onSelect={setProjectKey}
+                            />
+                          </SettingsSection>
+                        ) : null}
                       </UsageUpdating>
                     </>
                   )}
@@ -723,6 +757,85 @@ function UsageRows({
               </Text>
             </View>
           </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function ProjectRows(props: {
+  readonly projects: readonly ProjectUsageTotals[];
+  readonly metric: UsageChartMetric;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string | null) => void;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const cost = props.metric === "cost";
+  // Hermes lacks toSorted.
+  const ordered = cost
+    ? props.projects
+    : [...props.projects].sort(
+        (a, b) =>
+          Number(a.key === OTHER_USAGE_PROJECT) - Number(b.key === OTHER_USAGE_PROJECT) ||
+          b.totalTokens - a.totalTokens,
+      );
+  const peak = ordered.reduce(
+    (most, project) => Math.max(most, cost ? project.costUsd : project.totalTokens),
+    0,
+  );
+  return (
+    <View className="py-1">
+      {ordered.map((project) => {
+        const selected = project.key === props.selectedKey;
+        const name = project.title ?? gt`Other`;
+        const amount = formatUsd(project.costUsd, locale);
+        const tokens = formatTokens(project.totalTokens, locale);
+        const share = formatPercent(
+          cost ? project.costShare : project.tokenShare,
+          undefined,
+          locale,
+        );
+        const value = cost ? project.costUsd : project.totalTokens;
+        return (
+          <Pressable
+            key={project.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            accessibilityLabel={[
+              name,
+              cost ? amount : tokenLabel(project.totalTokens, tokens, m),
+              cost ? gt`${{ share }} of cost` : gt`${{ share }} of tokens`,
+            ].join(", ")}
+            onPress={() => props.onSelect(selected ? null : project.key)}
+            className={cn("gap-1.5 px-4 py-2.5", selected && "bg-subtle")}
+          >
+            <View className="flex-row items-center gap-3">
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-base font-t3-medium text-foreground" numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text className="text-sm tabular-nums text-foreground-muted">{share}</Text>
+              </View>
+              <View className="max-w-[46%] items-end gap-0.5">
+                <Text className="text-base font-t3-medium tabular-nums text-foreground">
+                  {cost ? amount : tokens}
+                </Text>
+                <Text className="text-sm tabular-nums text-foreground-muted">
+                  {cost ? tokenLabel(project.totalTokens, tokens, m) : amount}
+                </Text>
+              </View>
+            </View>
+            {peak > 0 && value > 0 ? (
+              <View className="h-1 overflow-hidden rounded-full bg-subtle">
+                <View
+                  className="h-full rounded-full bg-foreground-muted"
+                  style={{ width: `${Math.max(2, (value / peak) * 100)}%` }}
+                />
+              </View>
+            ) : null}
+          </Pressable>
         );
       })}
     </View>

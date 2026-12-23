@@ -4319,6 +4319,8 @@
   "ad023fae4ab1cca4": "Fast",
   "7bb15878b4ca3ccb": "Ultrafast",
   "6c9aa89730dc32f3": "Wg modelu",
+  "332e9d791482e439": "Według projektu",
+  "0a1bc572c5aaa930": "Stuknij projekt, aby zobaczyć tylko jego użycie.",
   "2f3938b87c64406c": "Niewycenione",
   "960c41b8acd78b7a": "resetuje się teraz",
   "f7824e97228dad3e": "Resetuje się za chwilę",
@@ -9359,6 +9361,8 @@
   "5bf4e4a7d3901fc7": ["Aktualizowanie ", ["count"], " dostawców…"],
   "8f1d27e2eb919df2": ["Aktualizowanie ", ["environment"], "…"],
   "08450a53b35a1bec": ["Aktualizowanie ", ["count"], " środowisk…"],
+  "ab721c0182546fb8": ["Według projektu (szacunek): ", ["shares"], " · i ", ["more"], " więcej"],
+  "982329823a64ed52": ["Według projektu (szacunek): ", ["shares"]],
   "e47bff1f4fec4e62": ["Operacja kontroli wersji '", ["operation"], "' jest niedostępna."],
   "a901983e4e48c1a4": [
     "Akcja kontroli wersji '",

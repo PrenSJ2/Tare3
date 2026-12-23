@@ -1,5 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toggleUsageProvider } from "@t3tools/client-runtime/state/usage";
+import {
+  limitProjectsLine,
+  limitWindowProjects,
+  mergeProjectUsage,
+  OTHER_USAGE_PROJECT,
+  usageByProject,
+  usageProjects,
+  type ProjectUsageTotals,
+} from "@t3tools/client-runtime/state/usage-projects";
 import { usageProgress } from "@t3tools/client-runtime/state/usage-progress";
 import { type EnvironmentId, type UsageProviderKind } from "@t3tools/contracts";
 import {
@@ -14,7 +23,11 @@ import {
   makeWindow,
 } from "@t3tools/shared/usageFormat";
 import { formatCacheSavings, usageSourceMessages } from "@t3tools/shared/usageFormatCopy";
-import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
+import {
+  CHATGPT_USAGE_URL,
+  type LimitPool,
+  type LimitPoolWindow,
+} from "@t3tools/shared/usageLimits";
 import { collectExternalUsageLinks } from "@t3tools/shared/usageLimitsCopy";
 import {
   isModelCostUnknown,
@@ -37,9 +50,11 @@ import { ListDataSource, List, type ListRenderers, Text, View } from "nitro-ui-r
 
 import { type MessageResolver, useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import { environmentPresentations } from "../../state/environments.ts";
+import { environmentProjects } from "../../state/threads.ts";
 import { useUsage } from "../../state/usage.ts";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { filterMenu, NavigationBar } from "../../ui/NavigationBar.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
 import {
@@ -52,7 +67,7 @@ import { buildChartDays, type UsageChartMetric } from "./usageChartData.ts";
 import { UsageDailyChart } from "./UsageDailyChart.tsx";
 import { useProviderColors, useUsageMixColors } from "./usageColors.ts";
 import { toggleUsageEnvironment } from "./usageEnvironmentSelection.ts";
-import { PROVIDER_LABEL, PROVIDER_ORDER } from "./usageProviders.ts";
+import { PROVIDER_LABEL, PROVIDER_ORDER, usageProviderKind } from "./usageProviders.ts";
 import { useListBottomPadding } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 
@@ -72,6 +87,9 @@ const WINDOW_OPTIONS = [
 ] as const;
 
 const CHART_HEIGHT = 156;
+// Covers the longest limit window, a calendar month.
+const LIMIT_USAGE_DAYS = 32;
+const NO_HIDDEN_PROVIDERS: ReadonlySet<UsageProviderKind> = new Set();
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_LABEL[provider];
 
 type BlockItem = { readonly node: ReactNode; readonly signature?: string };
@@ -121,12 +139,25 @@ export function UsageScreen() {
   const [hiddenProviders, setHiddenProviders] = useState<ReadonlySet<UsageProviderKind>>(
     () => new Set(),
   );
-  const { merged, environments, selectedEnvironments, isPending, refresh } = useUsage(
-    window,
-    selectedEnvironmentIds,
-    hiddenProviders,
-    !showingLimits,
-  );
+  const {
+    merged: mergedProjects,
+    environments,
+    selectedEnvironments,
+    isPending,
+    refresh,
+  } = useUsage(window, selectedEnvironmentIds, hiddenProviders, !showingLimits);
+  const allProjects = useAtomValue(environmentProjects.projectsAtom);
+  const [projectKey, setProjectKey] = useState<string | null>(null);
+  const { byProject, merged } = useMemo(() => {
+    const projects = usageProjects(allProjects);
+    return {
+      byProject: usageByProject(selectedEnvironments, projects),
+      merged:
+        projectKey === null
+          ? mergedProjects
+          : mergeProjectUsage(selectedEnvironments, projects, projectKey),
+    };
+  }, [allProjects, selectedEnvironments, mergedProjects, projectKey]);
   const isFocused = useIsFocused();
   const limits = useRefreshLimits(selectedEnvironmentIds, isFocused && showingLimits);
   const sourceMessages = showingLimits
@@ -276,11 +307,52 @@ export function UsageScreen() {
     () => (failedLabelsKey === "" ? [] : failedLabelsKey.split("\0")),
     [failedLabelsKey],
   );
+  // Kept across renders: a new window object each render would ask for the usage again.
+  const [limitUsageWindows] = useState(() => ({
+    hourly: makeWindow(1, undefined, "hour"),
+    daily: makeWindow(LIMIT_USAGE_DAYS),
+  }));
+  const limitHourly = useUsage(
+    limitUsageWindows.hourly,
+    selectedEnvironmentIds,
+    NO_HIDDEN_PROVIDERS,
+    showingLimits,
+  ).selectedEnvironments;
+  const limitDaily = useUsage(
+    limitUsageWindows.daily,
+    selectedEnvironmentIds,
+    NO_HIDDEN_PROVIDERS,
+    showingLimits,
+  ).selectedEnvironments;
+  const limitProjects = useMemo(() => usageProjects(allProjects), [allProjects]);
+  const formattingLocale = useFormattingLocale();
+  const limitsNow = limits.now;
+  const estimateOf = useCallback(
+    (pool: LimitPool, window: LimitPoolWindow) => {
+      const provider = usageProviderKind(pool.driver);
+      const totals =
+        provider === null
+          ? null
+          : limitWindowProjects({
+              provider,
+              windows: window.members.map((member) => member.window),
+              now: limitsNow,
+              hourly: limitHourly,
+              daily: limitDaily,
+              projects: limitProjects,
+            });
+      return totals === null
+        ? undefined
+        : limitProjectsLine(totals, (share) => formatPercent(share, 0, formattingLocale), m);
+    },
+    [limitHourly, limitDaily, limitProjects, limitsNow, formattingLocale, m],
+  );
   const limitBlocks = useUsageLimitBlocks({
     enabled: showingLimits,
     now: limits.now,
     failedLabels: stableFailedLabels,
     selectedEnvironmentIds,
+    estimateOf,
   });
 
   add("view", viewBlock);
@@ -386,6 +458,31 @@ export function UsageScreen() {
                 <UsageRows entries={merged.models} metric={metric} />
               </View>
             </SectionCard>,
+          ),
+        );
+      }
+      if (byProject.length > 0) {
+        add(
+          "projects",
+          dim(
+            <View layout={{ gap: 6 }}>
+              <SectionCard title={m(msg("By project"))}>
+                <ProjectRows
+                  projects={byProject}
+                  metric={metric}
+                  selectedKey={projectKey}
+                  onSelect={setProjectKey}
+                />
+              </SectionCard>
+              <Text
+                fontSize={12}
+                color={theme.secondary}
+                numberOfLines={0}
+                layout={{ paddingLeft: 20, paddingRight: 20 }}
+              >
+                {m(msg("Tap a project to show only its usage."))}
+              </Text>
+            </View>,
           ),
         );
       }
@@ -709,6 +806,92 @@ function UsageRows(props: {
               </Text>
             </View>
           </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function ProjectRows(props: {
+  readonly projects: readonly ProjectUsageTotals[];
+  readonly metric: UsageChartMetric;
+  readonly selectedKey: string | null;
+  readonly onSelect: (key: string | null) => void;
+}) {
+  const theme = useTheme();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const cost = props.metric === "cost";
+  const ordered = cost
+    ? props.projects
+    : [...props.projects].sort(
+        (a, b) =>
+          Number(a.key === OTHER_USAGE_PROJECT) - Number(b.key === OTHER_USAGE_PROJECT) ||
+          b.totalTokens - a.totalTokens,
+      );
+  const peak = ordered.reduce(
+    (most, project) => Math.max(most, cost ? project.costUsd : project.totalTokens),
+    0,
+  );
+  return (
+    <View layout={{ paddingTop: 4, paddingBottom: 4 }}>
+      {ordered.map((project) => {
+        const selected = project.key === props.selectedKey;
+        const amount = formatUsd(project.costUsd, locale);
+        const tokens = formatTokens(project.totalTokens, locale);
+        const share = formatPercent(
+          cost ? project.costShare : project.tokenShare,
+          undefined,
+          locale,
+        );
+        const value = cost ? project.costUsd : project.totalTokens;
+        return (
+          <Pressable
+            key={project.key}
+            onPress={() => props.onSelect(selected ? null : project.key)}
+            layout={{
+              gap: 6,
+              paddingLeft: 16,
+              paddingRight: 16,
+              paddingTop: 10,
+              paddingBottom: 10,
+            }}
+            style={{ background: selected ? theme.subtle : "transparent" }}
+          >
+            <View layout={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View layout={{ flex: 1, gap: 2 }}>
+                <Text fontSize={15} color={theme.foreground} numberOfLines={1}>
+                  {project.title ?? m(msg("Other"))}
+                </Text>
+                <Text fontSize={12} color={theme.secondary}>
+                  {cost ? m(msg`${{ share }} of cost`) : m(msg`${{ share }} of tokens`)}
+                </Text>
+              </View>
+              <View layout={{ alignItems: "flex-end", gap: 2 }}>
+                <Text fontSize={15} fontWeight="medium" color={theme.foreground}>
+                  {cost ? amount : tokens}
+                </Text>
+                <Text fontSize={12} color={theme.secondary}>
+                  {cost
+                    ? m(
+                        msg`${plural({ count: Math.round(project.totalTokens) }, { one: part`${{ tokens }} token`, other: part`${{ tokens }} tokens` })}`,
+                      )
+                    : amount}
+                </Text>
+              </View>
+            </View>
+            {peak > 0 && value > 0 ? (
+              <View
+                layout={{ height: 4, overflow: "hidden" }}
+                style={{ background: theme.subtle, cornerRadius: 2 }}
+              >
+                <View
+                  layout={{ height: 4, width: `${Math.max(2, (value / peak) * 100)}%` }}
+                  style={{ background: theme.secondary, cornerRadius: 2 }}
+                />
+              </View>
+            ) : null}
+          </Pressable>
         );
       })}
     </View>

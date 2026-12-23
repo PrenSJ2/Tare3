@@ -4157,6 +4157,8 @@
   "ad023fae4ab1cca4": "Snabb",
   "7bb15878b4ca3ccb": "Ultrasnabb",
   "6c9aa89730dc32f3": "Per modell",
+  "332e9d791482e439": "Per projekt",
+  "0a1bc572c5aaa930": "Tryck på ett projekt för att bara visa dess användning.",
   "2f3938b87c64406c": "Utan pris",
   "960c41b8acd78b7a": "återställs nu",
   "f7824e97228dad3e": "Återställs strax",
@@ -8492,6 +8494,8 @@
   "5bf4e4a7d3901fc7": ["Uppdaterar ", ["count"], " leverantörer…"],
   "8f1d27e2eb919df2": ["Uppdaterar ", ["environment"], "…"],
   "08450a53b35a1bec": ["Uppdaterar ", ["count"], " miljöer…"],
+  "ab721c0182546fb8": ["Per projekt (uppskattning): ", ["shares"], " · ", ["more"], " till"],
+  "982329823a64ed52": ["Per projekt (uppskattning): ", ["shares"]],
   "e47bff1f4fec4e62": ["Versionshanteringsåtgärden ”", ["operation"], "” är inte tillgänglig."],
   "a901983e4e48c1a4": [
     "Versionshanteringsåtgärden ”",

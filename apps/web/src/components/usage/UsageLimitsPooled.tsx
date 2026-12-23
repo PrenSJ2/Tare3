@@ -13,7 +13,13 @@ import {
   usageLimitDisplayPercent,
   type ResetCreditChoice,
 } from "@t3tools/shared/usageLimits";
-import { T, Var, useGT, useMessages, plural, part } from "gt-react";
+import { T, Var, useGT, useLocale, useMessages, plural, part } from "gt-react";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import {
+  limitProjectsLine,
+  type ProjectUsageTotals,
+} from "@t3tools/client-runtime/state/usage-projects";
+import { formatPercent } from "@t3tools/shared/usageFormat";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import { AlertTriangleIcon, ExternalLinkIcon, InfoIcon, TicketIcon } from "lucide-react";
@@ -39,6 +45,7 @@ import { Button } from "../ui/button";
 import { OpenAI } from "../Icons";
 import { Alert, AlertTitle } from "../ui/alert";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PaceIcon, ResetCreditDialog, barColor, usePaceMark, useResetCredit } from "./UsageLimits";
 import {
   collectExternalUsageLinks,
@@ -638,16 +645,43 @@ function PoolBar({
   );
 }
 
+/** An estimate of the projects that spent a limit's windows; null when there is none to show. */
+export type LimitProjectsOf = (
+  driver: LimitPool["driver"],
+  windows: readonly ServerProviderUsageWindow[],
+) => readonly ProjectUsageTotals[] | null;
+
+function LimitProjects({ projects }: { readonly projects: readonly ProjectUsageTotals[] }) {
+  const gt = useGT();
+  const m = useMessages();
+  const locale = useLocale();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <p
+          tabIndex={0}
+          className="cursor-default truncate text-xs text-muted-foreground outline-none md:col-span-2"
+        />
+      }
+      label={gt`Estimated from the cost of local usage since this window opened. The provider reports only the percentage.`}
+    >
+      {limitProjectsLine(projects, (share) => formatPercent(share, 0, locale), m)}
+    </SharedTooltipTrigger>
+  );
+}
+
 function PoolWindowCard({
   pool,
   color,
   now,
   label,
   description,
+  projects,
 }: {
   readonly pool: LimitPoolWindow;
   readonly color: string;
   readonly now: number;
+  readonly projects: readonly ProjectUsageTotals[] | null;
   readonly label?: string | null | undefined;
   readonly description?: string | undefined;
 }) {
@@ -687,6 +721,7 @@ function PoolWindowCard({
         ) : null}
       </div>
       <PoolBar pool={pool} color={color} now={now} />
+      {projects ? <LimitProjects projects={projects} /> : null}
       {description ? (
         <p className="text-xs text-muted-foreground md:col-span-2">{description}</p>
       ) : null}
@@ -756,9 +791,11 @@ function PoolSection({
   pool,
   now,
   links,
+  projectsOf,
 }: {
   readonly pool: LimitPool;
   readonly now: number;
+  readonly projectsOf: LimitProjectsOf | undefined;
   readonly links: readonly ExternalUsageLink[];
 }) {
   const color = barColor(pool.driver);
@@ -793,6 +830,12 @@ function PoolSection({
             now={now}
             label={details?.label}
             description={details?.description}
+            projects={
+              projectsOf?.(
+                pool.driver,
+                window.members.map((member) => member.window),
+              ) ?? null
+            }
           />
         );
       })}
@@ -803,9 +846,11 @@ function PoolSection({
 export function UsageLimitsPooled({
   presentations,
   now,
+  projectsOf,
 }: {
   readonly presentations: Parameters<typeof collectLimitAccounts>[0];
   readonly now: number;
+  readonly projectsOf?: LimitProjectsOf;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const gt = useGT();
@@ -835,6 +880,7 @@ export function UsageLimitsPooled({
             <PoolSection
               pool={pool}
               now={now}
+              projectsOf={projectsOf}
               links={externalLinks.filter((link) => link.driver === pool.driver)}
             />
           </Fragment>
