@@ -2,7 +2,7 @@ import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { tareMemoryRows } from "./tareLibrary.ts";
-import { tareMemoryMap } from "./tareMemoryMap.ts";
+import { tareMemoryMap, tareMemoryMapDetail } from "./tareMemoryMap.ts";
 
 const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEntry => ({
   name,
@@ -138,5 +138,13 @@ describe("tareMemoryMap", () => {
         expect(apart).toBeGreaterThan(left.r + right.r);
       }
     }
+  });
+
+  it("shows more of each entry as the zoom grows, and does not flick at a threshold", () => {
+    expect([1, 2.2, 4, 8].map((zoom) => tareMemoryMapDetail(zoom))).toEqual([0, 1, 2, 3]);
+    // Just under where the card appeared: kept while it is shown, not yet drawn while it is not.
+    expect(tareMemoryMapDetail(7.5, 3)).toBe(3);
+    expect(tareMemoryMapDetail(7.5, 2)).toBe(2);
+    expect(tareMemoryMapDetail(7, 3)).toBe(2);
   });
 });

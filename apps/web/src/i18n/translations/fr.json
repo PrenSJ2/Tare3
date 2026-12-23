@@ -23210,6 +23210,7 @@
   "d545afed7ac8afae": "Library",
   "30b018f62207f40c": "Afficher toute la carte",
   "fc15ad66bd894227": "Carte de la mémoire. Les flèches passent d’une entrée à l’autre.",
+  "1f93bc06a3c0ebaa": ["Used: ", ["used"], " · Links: ", ["links"]],
   "3bb797f5e51b7015": "En vigueur",
   "83818dab51568a72": "En attente de vous",
   "fdd68c55708401e6": "À revoir ou obsolète",

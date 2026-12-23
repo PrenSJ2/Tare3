@@ -19,7 +19,13 @@ export interface TareMemoryMapNode {
   /** The row's key, so choosing a node chooses the row. */
   readonly key: string;
   readonly label: string;
+  /** The whole name, for when there is room to show it. */
+  readonly name: string;
   readonly summary: string;
+  /** Times it was put in front of an agent. */
+  readonly used: number;
+  /** Entries it links to or that link to it. */
+  readonly links: number;
   readonly mark: TareMemoryMapMark;
   /** The hub it is drawn around. */
   readonly hub: string;
@@ -55,6 +61,28 @@ const CLUSTER_GAP = 44;
 const MARGIN = 40;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const LABEL_MAX = 24;
+
+/** How much of a node is drawn: a dot, then its name, then a line of what it says, then a card. */
+export type TareMemoryMapDetail = 0 | 1 | 2 | 3;
+
+const DETAIL_ZOOMS = [2.2, 4, 8] as const;
+const DETAIL_SLACK = 0.9;
+
+/**
+ * The detail a zoom level shows. A level already shown is kept until the zoom falls a little below
+ * where it appeared, so a zoom resting on a threshold does not flick between two drawings.
+ */
+export function tareMemoryMapDetail(
+  zoom: number,
+  shown: TareMemoryMapDetail = 0,
+): TareMemoryMapDetail {
+  let detail: TareMemoryMapDetail = 0;
+  for (const [index, at] of DETAIL_ZOOMS.entries()) {
+    if (zoom < (shown > index ? at * DETAIL_SLACK : at)) break;
+    detail = (index + 1) as TareMemoryMapDetail;
+  }
+  return detail;
+}
 
 const byText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 const round = (value: number) => Math.round(value * 10) / 10;
@@ -149,6 +177,9 @@ export function tareMemoryMap(
       nodes.push({
         key: row.key,
         label: cut(row.kind === "entry" ? row.entry.name : row.proposal.text),
+        name: row.kind === "entry" ? row.entry.name : row.proposal.text,
+        used: row.kind === "entry" ? row.entry.injected : 0,
+        links: row.kind === "entry" ? row.entry.links.length + row.entry.backlinks.length : 0,
         summary: row.kind === "entry" ? row.entry.summary : row.proposal.text,
         mark: markOf(row, staleNames),
         hub: cluster.key,

@@ -1,7 +1,9 @@
-import type {
-  TareMemoryMap,
-  TareMemoryMapEdge,
-  TareMemoryMapMark,
+import {
+  tareMemoryMapDetail,
+  type TareMemoryMap,
+  type TareMemoryMapDetail,
+  type TareMemoryMapEdge,
+  type TareMemoryMapMark,
 } from "@t3tools/client-runtime/state/tare-memory-map";
 import { MinusIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
@@ -11,10 +13,14 @@ import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 
 const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 6;
-/** Names are drawn beside every node once there is room for them. */
-const LABEL_ZOOM = 2.2;
+const ZOOM_MAX = 12;
+/** With this few entries there is room for every name from the start. */
 const LABEL_FEW = 24;
+/** Past this zoom a dot stops growing on screen, which leaves the room for what is written. */
+const DOT_ZOOM = 2;
+const SUMMARY_MAX = 64;
+const CARD_WIDTH = 220;
+const CARD_HEIGHT = 96;
 
 const MARK_FILL: Record<TareMemoryMapMark, string> = {
   active: "fill-success",
@@ -34,9 +40,13 @@ interface View {
   readonly x: number;
   readonly y: number;
   readonly k: number;
+  readonly detail: TareMemoryMapDetail;
 }
 
-const HOME: View = { x: 0, y: 0, k: 1 };
+const HOME: View = { x: 0, y: 0, k: 1, detail: 0 };
+
+const cut = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 function LegendItem({
   swatch,
@@ -94,7 +104,14 @@ export function MemoryMap({
     ...map.hubs.map((hub) => [hub.key, hub] as const),
     ...map.nodes.map((node) => [node.key, node] as const),
   ]);
-  const labelled = view.k >= LABEL_ZOOM || map.nodes.length <= LABEL_FEW;
+  const detail = map.nodes.length <= LABEL_FEW ? Math.max(1, view.detail) : view.detail;
+  // What is written is only drawn for what is on screen, with a margin for what is half in view.
+  const inView = (node: { x: number; y: number }) => {
+    const pad = Math.max(map.width, map.height) / view.k;
+    const x = (node.x * view.k + view.x - map.width / 2) / view.k;
+    const y = (node.y * view.k + view.y - map.height / 2) / view.k;
+    return Math.abs(x) < pad && Math.abs(y) < pad;
+  };
 
   /** Screen pixels to the drawing's own units, which `preserveAspectRatio` scales to fit. */
   const unitsPerPixel = () => {
@@ -105,11 +122,14 @@ export function MemoryMap({
   const zoomBy = (factor: number, origin?: { x: number; y: number }) =>
     setView((current) => {
       const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.k * factor));
-      const cx = origin?.x ?? map.width / 2;
-      const cy = origin?.y ?? map.height / 2;
-      // Keep the point under the pointer (or the middle) where it is.
+      // The buttons zoom in on the chosen entry, so getting closer does not lose it.
+      const chosen = selectedKey === null ? undefined : at.get(selectedKey);
+      const cx = origin?.x ?? (chosen ? chosen.x * current.k + current.x : map.width / 2);
+      const cy = origin?.y ?? (chosen ? chosen.y * current.k + current.y : map.height / 2);
+      // Keep that point (under the pointer, the chosen entry, or the middle) where it is.
       return {
         k,
+        detail: tareMemoryMapDetail(k, current.detail),
         x: cx - ((cx - current.x) / current.k) * k,
         y: cy - ((cy - current.y) / current.k) * k,
       };
@@ -247,9 +267,9 @@ export function MemoryMap({
                 />
                 <text
                   x={hub.x}
-                  y={hub.y - hub.r - 6}
+                  y={hub.y - hub.r - 6 / view.k ** 0.8}
                   textAnchor="middle"
-                  fontSize={hub.kind === "tool" ? 10 : 12}
+                  fontSize={(hub.kind === "tool" ? 11 : 13) / view.k ** 0.8}
                   className={cn(
                     "pointer-events-none font-medium",
                     hub.kind === "tool" ? "fill-muted-foreground" : "fill-foreground",
@@ -273,7 +293,7 @@ export function MemoryMap({
                   y1={from.y}
                   x2={to.x}
                   y2={to.y}
-                  strokeWidth={(edge.kind === "also-in" ? 0.75 : 1.5) / Math.sqrt(view.k)}
+                  strokeWidth={(edge.kind === "also-in" ? 0.75 : 1.5) / view.k ** 0.8}
                   strokeDasharray={
                     edge.kind === "suggested" ? "4 4" : edge.kind === "also-in" ? "1 4" : undefined
                   }
@@ -287,6 +307,9 @@ export function MemoryMap({
             })}
             {map.nodes.map((node) => {
               const selected = node.key === selectedKey;
+              const r = node.r * Math.min(1, DOT_ZOOM / view.k);
+              const written = selected || (detail >= 1 && (detail === 1 || inView(node)));
+              const card = written && detail === 3;
               return (
                 <g
                   key={node.key}
@@ -303,22 +326,51 @@ export function MemoryMap({
                   <circle
                     cx={node.x}
                     cy={node.y}
-                    r={node.r}
-                    strokeWidth={selected ? 2.5 / Math.sqrt(view.k) : 0}
+                    r={r}
+                    strokeWidth={selected ? 2.5 / view.k : 0}
                     className={cn(MARK_FILL[node.mark], "stroke-foreground")}
                   />
-                  {selected || labelled ? (
+                  {card ? (
+                    <g
+                      transform={`translate(${node.x + r + 4 / view.k} ${node.y - CARD_HEIGHT / 2 / view.k}) scale(${1 / view.k})`}
+                    >
+                      <foreignObject width={CARD_WIDTH} height={CARD_HEIGHT}>
+                        <div
+                          className={cn(
+                            "flex h-full flex-col gap-0.5 overflow-hidden rounded-md border bg-popover px-2 py-1.5 text-xs leading-snug text-popover-foreground",
+                            selected ? "border-foreground" : "border-border",
+                          )}
+                        >
+                          <span className="truncate font-medium">{node.name}</span>
+                          <span className="line-clamp-3 text-muted-foreground">{node.summary}</span>
+                          <span className="mt-auto truncate text-muted-foreground/80">
+                            {gt`Used: ${{ used: node.used }} · Links: ${{ links: node.links }}`}
+                          </span>
+                        </div>
+                      </foreignObject>
+                    </g>
+                  ) : written ? (
                     <text
-                      x={node.x + node.r + 3}
+                      x={node.x + r + 3 / view.k}
                       y={node.y}
-                      dominantBaseline="central"
-                      fontSize={(selected ? 12 : 10) / view.k}
+                      dominantBaseline={detail === 2 ? "auto" : "central"}
+                      fontSize={(selected ? 13 : 12) / view.k}
                       className={cn(
                         "pointer-events-none",
                         selected ? "fill-foreground font-medium" : "fill-muted-foreground",
                       )}
                     >
-                      {node.label}
+                      {detail === 2 ? node.name : node.label}
+                      {detail === 2 ? (
+                        <tspan
+                          x={node.x + r + 3 / view.k}
+                          dy={14 / view.k}
+                          fontSize={11 / view.k}
+                          className="fill-muted-foreground/80 font-normal"
+                        >
+                          {cut(node.summary, SUMMARY_MAX)}
+                        </tspan>
+                      ) : null}
                     </text>
                   ) : null}
                 </g>
