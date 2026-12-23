@@ -230,3 +230,68 @@ export function tareMemoryMap(
     edges: [...edges.values()],
   };
 }
+
+const RING_GAP = 90;
+const RING_SPACING = 46;
+const RING_REACH = 2;
+
+/**
+ * The same memory drawn around one entry: what it links to on the first ring, what those link to
+ * on the second, and nothing further. Null when the entry is not on the map or links to nothing,
+ * so there is no picture to draw.
+ */
+export function tareMemoryMapAround(map: TareMemoryMap, centre: string): TareMemoryMap | null {
+  const byKey = new Map(map.nodes.map((node) => [node.key, node]));
+  if (!byKey.has(centre)) return null;
+  const joined = map.edges.filter((edge) => edge.kind !== "also-in");
+  const hops = new Map([[centre, 0]]);
+  for (let hop = 1; hop <= RING_REACH; hop++) {
+    for (const edge of joined) {
+      for (const [near, far] of [
+        [edge.from, edge.to],
+        [edge.to, edge.from],
+      ] as const) {
+        if (hops.get(near) === hop - 1 && !hops.has(far)) hops.set(far, hop);
+      }
+    }
+  }
+  if (hops.size === 1) return null;
+
+  const rings = Array.from({ length: RING_REACH }, (_, index) =>
+    [...hops].filter(([, hop]) => hop === index + 1).map(([key]) => key),
+  );
+  const radii: number[] = [];
+  for (const ring of rings) {
+    const fits = (ring.length * RING_SPACING) / (2 * Math.PI);
+    radii.push(Math.max((radii.at(-1) ?? 0) + RING_GAP, fits));
+  }
+  const reach = radii[rings.findLastIndex((ring) => ring.length > 0)] ?? RING_GAP;
+  const height = 2 * (reach + MARGIN + HUB_LABEL_ROOM);
+  // Names are written to the right of each dot, so the picture is wider than it is tall.
+  const width = height * 1.8;
+  const place = (key: string, x: number, y: number) => {
+    const node = byKey.get(key);
+    return node ? [{ ...node, x: round(x), y: round(y) }] : [];
+  };
+  return {
+    width: round(width),
+    height: round(height),
+    hubs: [],
+    nodes: [
+      ...place(centre, width / 2, height / 2),
+      ...rings.flatMap((ring, index) =>
+        ring.flatMap((key, slot) => {
+          // Each ring starts a half-step round from the last, so names do not stack in a line.
+          const angle = ((slot + index / 2) / ring.length) * 2 * Math.PI - Math.PI / 2;
+          const radius = radii[index] ?? RING_GAP;
+          return place(
+            key,
+            width / 2 + radius * Math.cos(angle),
+            height / 2 + radius * Math.sin(angle),
+          );
+        }),
+      ),
+    ],
+    edges: joined.filter((edge) => hops.has(edge.from) && hops.has(edge.to)),
+  };
+}

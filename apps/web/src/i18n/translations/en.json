@@ -22806,6 +22806,7 @@
   "3a195d270e3d0b7f": "No entry fits this filter and search.",
   "a0b4a63ba7ba7085": "Show everything",
   "d545afed7ac8afae": "Library",
+  "dc73d5efcc4fb75e": "Show only what the chosen entry links to",
   "30b018f62207f40c": "Show the whole map",
   "fc15ad66bd894227": "Memory map. Arrow keys move between entries.",
   "1f93bc06a3c0ebaa": ["Used: ", ["used"], " · Links: ", ["links"]],

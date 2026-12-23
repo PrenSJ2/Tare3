@@ -2,7 +2,7 @@ import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { tareMemoryRows } from "./tareLibrary.ts";
-import { tareMemoryMap, tareMemoryMapDetail } from "./tareMemoryMap.ts";
+import { tareMemoryMap, tareMemoryMapAround, tareMemoryMapDetail } from "./tareMemoryMap.ts";
 
 const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEntry => ({
   name,
@@ -146,5 +146,27 @@ describe("tareMemoryMap", () => {
     expect(tareMemoryMapDetail(7.5, 3)).toBe(3);
     expect(tareMemoryMapDetail(7.5, 2)).toBe(2);
     expect(tareMemoryMapDetail(7, 3)).toBe(2);
+  });
+
+  it("draws one entry with what it links to around it, two steps out and no further", () => {
+    const chain = tareMemoryMap(
+      tareMemoryRows({
+        entries: [
+          entry("a", { links: ["b"] }),
+          entry("b", { links: ["c"] }),
+          entry("c", { links: ["d"] }),
+          entry("d"),
+          entry("alone"),
+        ],
+        proposals: [],
+      }),
+    );
+    const around = tareMemoryMapAround(chain, "entry:a");
+    expect(around?.nodes.map((node) => node.key)).toEqual(["entry:a", "entry:b", "entry:c"]);
+    expect(around?.edges.map((edge) => edge.key)).toEqual(["entry:a~entry:b", "entry:b~entry:c"]);
+    expect(around?.hubs).toEqual([]);
+    // Nothing to draw around an entry that links to nothing, or one that is not on the map.
+    expect(tareMemoryMapAround(chain, "entry:alone")).toBeNull();
+    expect(tareMemoryMapAround(chain, "entry:missing")).toBeNull();
   });
 });

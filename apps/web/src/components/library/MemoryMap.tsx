@@ -1,11 +1,12 @@
 import {
+  tareMemoryMapAround,
   tareMemoryMapDetail,
   type TareMemoryMap,
   type TareMemoryMapDetail,
   type TareMemoryMapEdge,
   type TareMemoryMapMark,
 } from "@t3tools/client-runtime/state/tare-memory-map";
-import { MinusIcon, PlusIcon, ScanIcon } from "lucide-react";
+import { MinusIcon, OrbitIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
@@ -88,7 +89,7 @@ const line = (kind: TareMemoryMapEdge["kind"]) => (
  * `tareMemoryMap`; nothing here animates, and panning or zooming only moves one transform.
  */
 export function MemoryMap({
-  map,
+  map: whole,
   selectedKey,
   onSelect,
 }: {
@@ -98,6 +99,10 @@ export function MemoryMap({
 }) {
   const gt = useGT();
   const [view, setView] = useState<View>(HOME);
+  const [around, setAround] = useState(false);
+  const linked = selectedKey === null ? null : tareMemoryMapAround(whole, selectedKey);
+  const ringed = around && linked !== null;
+  const map = ringed ? linked : whole;
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const at = new Map<string, { x: number; y: number }>([
@@ -211,6 +216,20 @@ export function MemoryMap({
         <div className="ml-auto flex items-center gap-1">
           <Button
             size="icon-xs"
+            variant={ringed ? "secondary" : "ghost"}
+            aria-pressed={ringed}
+            disabled={linked === null}
+            aria-label={gt`Show only what the chosen entry links to`}
+            title={gt`Show only what the chosen entry links to`}
+            onClick={() => {
+              setAround((on) => !on);
+              setView(HOME);
+            }}
+          >
+            <OrbitIcon />
+          </Button>
+          <Button
+            size="icon-xs"
             variant="ghost"
             aria-label={gt`Zoom out`}
             onClick={() => zoomBy(1 / 1.4)}
@@ -310,6 +329,14 @@ export function MemoryMap({
               const r = node.r * Math.min(1, DOT_ZOOM / view.k);
               const written = selected || (detail >= 1 && (detail === 1 || inView(node)));
               const card = written && detail === 3;
+              // Around one entry, names are written away from the middle so they do not cross it.
+              const above = ringed && selected;
+              const leftward = ringed && !selected && node.x < map.width / 2 - 1;
+              const textX = above
+                ? node.x
+                : leftward
+                  ? node.x - r - 3 / view.k
+                  : node.x + r + 3 / view.k;
               return (
                 <g
                   key={node.key}
@@ -351,9 +378,10 @@ export function MemoryMap({
                     </g>
                   ) : written ? (
                     <text
-                      x={node.x + r + 3 / view.k}
-                      y={node.y}
-                      dominantBaseline={detail === 2 ? "auto" : "central"}
+                      x={textX}
+                      y={above ? node.y - r - (detail === 2 ? 20 : 6) / view.k : node.y}
+                      textAnchor={above ? "middle" : leftward ? "end" : "start"}
+                      dominantBaseline={above || detail === 2 ? "auto" : "central"}
                       fontSize={(selected ? 13 : 12) / view.k}
                       className={cn(
                         "pointer-events-none",
@@ -363,7 +391,7 @@ export function MemoryMap({
                       {detail === 2 ? node.name : node.label}
                       {detail === 2 ? (
                         <tspan
-                          x={node.x + r + 3 / view.k}
+                          x={textX}
                           dy={14 / view.k}
                           fontSize={11 / view.k}
                           className="fill-muted-foreground/80 font-normal"
