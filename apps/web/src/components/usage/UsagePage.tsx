@@ -16,7 +16,19 @@ import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
-import { environmentIdsKey, refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
+import {
+  environmentIdsKey,
+  refreshUsageLimits,
+  withoutUsageProviders,
+} from "@t3tools/client-runtime/state/usage";
+import {
+  mergeProjectUsage,
+  OTHER_USAGE_PROJECT,
+  usageByProject,
+  usageProjects,
+  withUsageProject,
+  type ProjectUsageTotals,
+} from "@t3tools/client-runtime/state/usage-projects";
 import {
   updatingProvidersLabel,
   usageEnvironmentProgress,
@@ -47,6 +59,7 @@ import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { isModelPickerOpen } from "../../modelPickerVisibility";
 import { shortcutLabelForCommand } from "../../keybindings";
 import type { EnvironmentUsageStatus } from "@t3tools/client-runtime/state/usage-selection";
+import { useProjects } from "../../state/entities";
 import { useUsage } from "../../state/usage";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
@@ -73,6 +86,8 @@ import {
   MenuCheckboxItem,
   MenuItem,
   MenuPopup,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 } from "../ui/menu";
@@ -128,6 +143,9 @@ function isUsageMetric(value: string | null | undefined): value is UsageMetric {
 function isUsageWindowDays(value: number): value is UsagePagePreferences["windowDays"] {
   return WINDOW_OPTIONS.some((option) => option.days === value);
 }
+
+// Not a project key: those name a repository or a folder, and the other row's is empty.
+const ALL_PROJECTS = "\u0000all";
 
 const providerLabel = (provider: UsageProviderKind) => PROVIDER_PRESENTATION[provider].label;
 
@@ -231,7 +249,17 @@ export function UsagePage() {
     isPartial,
     refresh,
   } = useUsage(window, selectedEnvironmentIds, hiddenProviders);
-  const merged = shown?.merged ?? answeredUsage;
+  const projects = usageProjects(useProjects());
+  const [projectKey, setProjectKey] = useState<string | null>(null);
+  const visibleEnvironments = withoutUsageProviders(
+    shown?.environments ?? selectedEnvironments,
+    hiddenProviders,
+  );
+  const byProject = usageByProject(visibleEnvironments, projects);
+  const merged =
+    projectKey === null
+      ? (shown?.merged ?? answeredUsage)
+      : mergeProjectUsage(visibleEnvironments, projects, projectKey);
   const shownWindow = shown?.window ?? window;
   const shownHourly = shownWindow.resolution === "hour";
   const refreshingUsage = isRefreshing && !showingLimits;
@@ -419,12 +447,25 @@ export function UsagePage() {
           />
         </WorkspaceBreadcrumbItem>
         <WorkspaceBreadcrumbSeparator />
-        <WorkspaceBreadcrumbItem current className="min-w-10">
+        <WorkspaceBreadcrumbItem current={showingLimits} className="min-w-10">
           <UsageProviderFilter
             hiddenProviders={hiddenProviders}
             onChange={(next) => updatePreferences({ hiddenProviders: next })}
           />
         </WorkspaceBreadcrumbItem>
+        {/* Limits split each window by project themselves, so they take no project filter. */}
+        {showingLimits ? null : (
+          <>
+            <WorkspaceBreadcrumbSeparator />
+            <WorkspaceBreadcrumbItem current className="min-w-10">
+              <UsageProjectFilter
+                projects={byProject}
+                selectedKey={projectKey}
+                onChange={setProjectKey}
+              />
+            </WorkspaceBreadcrumbItem>
+          </>
+        )}
       </WorkspaceBreadcrumb>
       {!showingLimits ? (
         <span className="hidden min-w-0 truncate text-xs text-muted-foreground @7xl/usage-header:block">
@@ -591,6 +632,9 @@ export function UsagePage() {
                 refreshingUsage={refreshingUsage}
                 showChatGptSharing={showChatGptSharing}
                 onSelectModel={selectUsageModel}
+                projects={byProject}
+                projectKey={projectKey}
+                onSelectProject={setProjectKey}
               />
             )}
           </WorkspacePageContainer>
@@ -599,7 +643,11 @@ export function UsagePage() {
       {showingLimits ? null : (
         <UsageModelDialogHost
           models={merged.models}
-          environments={shown?.environments ?? selectedEnvironments}
+          environments={withUsageProject(
+            shown?.environments ?? selectedEnvironments,
+            projects,
+            projectKey,
+          )}
           metric={metric === "tokens" ? "tokens" : "cost"}
           chartWindow={{
             days,
@@ -639,6 +687,9 @@ function UsageOverview({
   refreshingUsage,
   showChatGptSharing,
   onSelectModel,
+  projects,
+  projectKey,
+  onSelectProject,
 }: {
   readonly merged: MergedUsage;
   readonly shownWindow: UsageSummaryInput;
@@ -652,11 +703,26 @@ function UsageOverview({
   readonly refreshingUsage: boolean;
   readonly showChatGptSharing: boolean;
   readonly onSelectModel: (key: string) => void;
+  readonly projects: readonly ProjectUsageTotals[];
+  readonly projectKey: string | null;
+  readonly onSelectProject: (key: string | null) => void;
 }) {
   const gt = useGT();
   const locale = useLocale();
   const m = useMessages();
-  const [breakdown, setBreakdown] = useState<"model" | "time">("model");
+  const [breakdown, setBreakdown] = useState<"model" | "project" | "time">("model");
+  const rankedProjects =
+    metric === "tokens"
+      ? projects.toSorted(
+          (a, b) =>
+            Number(a.key === OTHER_USAGE_PROJECT) - Number(b.key === OTHER_USAGE_PROJECT) ||
+            b.totalTokens - a.totalTokens,
+        )
+      : projects;
+  const projectPeak = projects.reduce(
+    (peak, project) => Math.max(peak, metric === "tokens" ? project.totalTokens : project.costUsd),
+    0,
+  );
   const shownHourly = shownWindow.resolution === "hour";
   const loading = usageLoading(showingKept, selectedEnvironments, refreshingUsage, hiddenProviders);
   // Copy the primitive; JSX reads of loading.partial would merge all derivations into one compiler cache
@@ -719,16 +785,19 @@ function UsageOverview({
             </p>
             <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <span>
-                <span className={figureClass(loadingPartial)}>
-                  {gt`${plural(
-                    { count: merged.sessions },
-                    {
-                      one: part`${{ formatted: formatCount(merged.sessions, locale) }} session`,
-                      other: part`${{ formatted: formatCount(merged.sessions, locale) }} sessions`,
-                    },
-                  )}`}
-                </span>
-                {metric === "cost" && ` · ${gt`API estimate`}`}
+                {/* Sessions are counted per history, so one project's share of them is unknown. */}
+                {projectKey === null ? (
+                  <span className={figureClass(loadingPartial)}>
+                    {gt`${plural(
+                      { count: merged.sessions },
+                      {
+                        one: part`${{ formatted: formatCount(merged.sessions, locale) }} session`,
+                        other: part`${{ formatted: formatCount(merged.sessions, locale) }} sessions`,
+                      },
+                    )}`}
+                  </span>
+                ) : null}
+                {metric === "cost" && `${projectKey === null ? " · " : ""}${gt`API estimate`}`}
               </span>
               {metric === "cost" && merged.costQuality.unpricedShare > 0 && (
                 <Popover>
@@ -929,12 +998,15 @@ function UsageOverview({
             value={[breakdown]}
             onValueChange={(next) => {
               const value = next[0];
-              if (value === "model" || value === "time") setBreakdown(value);
+              if (value === "model" || value === "project" || value === "time") {
+                setBreakdown(value);
+              }
             }}
           >
             {(
               [
                 { value: "model", label: gt`Model` },
+                { value: "project", label: gt`Project` },
                 { value: "time", label: shownHourly ? gt`Hour` : gt`Day` },
               ] as const
             ).map((option) => (
@@ -1022,6 +1094,83 @@ function UsageOverview({
                       </td>
                       <td className={cn("py-2.5 pr-2 pl-6", rowFigures)}>
                         {formatTokens(model.totalTokens, locale)}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        ) : breakdown === "project" ? (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-right text-xs text-muted-foreground">
+                <th className="py-2 pr-3 pl-2 text-left font-normal">#</th>
+                <th className="w-full py-2 text-left font-normal">
+                  <T>Project</T>
+                </th>
+                <th className="py-2 pl-6 font-normal">
+                  <T>Cost</T>
+                </th>
+                <th className="hidden py-2 pl-6 font-normal sm:table-cell">
+                  <T context="column heading, percentage share">Share</T>
+                </th>
+                <th className="py-2 pr-2 pl-6 font-normal">
+                  <T>Tokens</T>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rankedProjects.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-muted-foreground">
+                    <T>No activity in this window.</T>
+                  </td>
+                </tr>
+              ) : (
+                rankedProjects.map((project, index) => {
+                  const value = metric === "tokens" ? project.totalTokens : project.costUsd;
+                  const selected = project.key === projectKey;
+                  return (
+                    <tr
+                      key={project.key}
+                      className={cn(
+                        "relative border-b border-border/50 text-right whitespace-nowrap text-muted-foreground tabular-nums transition-colors hover:bg-muted/50 has-focus-visible:bg-muted/50",
+                        selected && "bg-muted/50",
+                        figureClass(loadingPartial),
+                      )}
+                    >
+                      <td className="py-2.5 pr-3 pl-2 text-left text-xs">{index + 1}</td>
+                      <td className="py-2.5 text-left whitespace-normal">
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => onSelectProject(selected ? null : project.key)}
+                          className="flex items-center gap-2 text-left text-foreground outline-none after:absolute after:inset-0"
+                        >
+                          {project.title ?? gt`Other`}
+                        </button>
+                        {value > 0 && projectPeak > 0 ? (
+                          <div aria-hidden className="mt-1.5 h-0.5 max-w-48">
+                            <div
+                              className="h-full rounded-full bg-foreground/60"
+                              style={{ width: `max(0.5rem, ${(value / projectPeak) * 100}%)` }}
+                            />
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 pl-6 text-foreground">
+                        {formatUsd(project.costUsd, locale)}
+                      </td>
+                      <td className="hidden py-2.5 pl-6 sm:table-cell">
+                        {formatPercent(
+                          metric === "tokens" ? project.tokenShare : project.costShare,
+                          undefined,
+                          locale,
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-2 pl-6">
+                        {formatTokens(project.totalTokens, locale)}
                       </td>
                     </tr>
                   );
@@ -1451,6 +1600,50 @@ function UsageProviderFilter({
             </span>
           </MenuCheckboxItem>
         ))}
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function UsageProjectFilter({
+  projects,
+  selectedKey,
+  onChange,
+}: {
+  readonly projects: readonly ProjectUsageTotals[];
+  readonly selectedKey: string | null;
+  readonly onChange: (key: string | null) => void;
+}) {
+  const gt = useGT();
+  const titleOf = (project: ProjectUsageTotals) => project.title ?? gt`Other`;
+  const selected = projects.find((project) => project.key === selectedKey);
+  // A project with no usage in the shown window is not listed, yet stays selected until cleared.
+  const label =
+    selectedKey === null ? gt`All projects` : selected ? titleOf(selected) : gt`One project`;
+  return (
+    <Menu>
+      <MenuTrigger render={<InlineButton />} className="group/usage-project min-w-0 max-w-full">
+        <span className="min-w-0 truncate">{label}</span>
+        <ChevronDownIcon
+          className="size-3.5 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover/usage-project:opacity-100 group-focus-visible/usage-project:opacity-100 group-data-popup-open/usage-project:opacity-100"
+          aria-hidden
+        />
+      </MenuTrigger>
+      <MenuPopup align="start">
+        <MenuRadioGroup
+          value={selectedKey ?? ALL_PROJECTS}
+          onValueChange={(value) => onChange(value === ALL_PROJECTS ? null : String(value))}
+        >
+          <MenuRadioItem value={ALL_PROJECTS}>
+            <T>All projects</T>
+          </MenuRadioItem>
+          {projects.length > 0 ? <MenuSeparator /> : null}
+          {projects.map((project) => (
+            <MenuRadioItem key={project.key} value={project.key}>
+              <span className="truncate">{titleOf(project)}</span>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
       </MenuPopup>
     </Menu>
   );

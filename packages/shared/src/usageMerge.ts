@@ -370,12 +370,11 @@ const EMPTY_MERGED: MergedUsage = {
   contractMismatches: [],
 };
 
-export function mergeUsage(
+/** What each mergeable environment adds once a history two of them read is counted once. */
+function ownedContributions(
   environments: readonly EnvironmentUsage[],
   expectedContractVersion: number,
-): MergedUsage {
-  if (environments.length === 0) return EMPTY_MERGED;
-
+) {
   const current: EnvironmentUsage[] = [];
   const contractMismatches: UsageContractMismatch[] = [];
   for (const environment of environments) {
@@ -406,6 +405,46 @@ export function mergeUsage(
     sessionsByFingerprint,
     duplicates,
   } = claimSources(current, sourceKey);
+  return {
+    contractMismatches,
+    duplicates,
+    contributions: current.map((environment) => ({
+      environmentId: environment.environmentId,
+      ...ownedContribution(
+        environment,
+        ownerScanByFingerprint,
+        supplementalBucketsByEnvironment.get(environment.environmentId) ?? new Set(),
+        sessionsByFingerprint,
+        sourceKey,
+      ),
+    })),
+  };
+}
+
+/** The buckets `mergeUsage` adds up, each with the environment that reported it. */
+export function ownedUsageBuckets(
+  environments: readonly EnvironmentUsage[],
+  expectedContractVersion: number,
+): ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly bucket: UsageBucket }> {
+  return ownedContributions(environments, expectedContractVersion).contributions.flatMap(
+    ({ environmentId, buckets }) => buckets.map((bucket) => ({ environmentId, bucket })),
+  );
+}
+
+export function usageBucketTokens(bucket: UsageBucket): number {
+  return bucketTokens(bucket);
+}
+
+export function mergeUsage(
+  environments: readonly EnvironmentUsage[],
+  expectedContractVersion: number,
+): MergedUsage {
+  if (environments.length === 0) return EMPTY_MERGED;
+
+  const { contractMismatches, duplicates, contributions } = ownedContributions(
+    environments,
+    expectedContractVersion,
+  );
 
   let costUsd = 0;
   let uncachedInputTokens = 0;
@@ -457,15 +496,8 @@ export function mergeUsage(
   >();
   const contributingEnvironments: EnvironmentId[] = [];
 
-  for (const environment of current) {
-    const { buckets, sessionsByProvider } = ownedContribution(
-      environment,
-      ownerScanByFingerprint,
-      supplementalBucketsByEnvironment.get(environment.environmentId) ?? new Set(),
-      sessionsByFingerprint,
-      sourceKey,
-    );
-    if (buckets.length > 0) contributingEnvironments.push(environment.environmentId);
+  for (const { environmentId, buckets, sessionsByProvider } of contributions) {
+    if (buckets.length > 0) contributingEnvironments.push(environmentId);
 
     for (const [providerKind, providerSessions] of sessionsByProvider) {
       sessions += providerSessions;

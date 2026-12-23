@@ -4217,6 +4217,8 @@
   "ad023fae4ab1cca4": "Rapide",
   "7bb15878b4ca3ccb": "Ultrarapide",
   "6c9aa89730dc32f3": "Par modèle",
+  "332e9d791482e439": "Par projet",
+  "0a1bc572c5aaa930": "Touchez un projet pour n’afficher que son utilisation.",
   "2f3938b87c64406c": "Sans prix",
   "960c41b8acd78b7a": "réinitialisation maintenant",
   "f7824e97228dad3e": "Réinitialisation imminente",
@@ -8606,6 +8608,8 @@
   "5bf4e4a7d3901fc7": ["Mise à jour de ", ["count"], " fournisseurs…"],
   "8f1d27e2eb919df2": ["Mise à jour de ", ["environment"], "…"],
   "08450a53b35a1bec": ["Mise à jour de ", ["count"], " environnements…"],
+  "ab721c0182546fb8": ["Par projet (estimation) : ", ["shares"], " · ", ["more"], " de plus"],
+  "982329823a64ed52": ["Par projet (estimation) : ", ["shares"]],
   "e47bff1f4fec4e62": [
     "L’opération de gestion de versions « ",
     ["operation"],

@@ -1,7 +1,13 @@
 import { usageLimitsShowUsedAtom } from "../../state/preferences";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, type UsageProviderKind } from "@t3tools/contracts";
+import {
+  limitProjectsLine,
+  limitWindowProjects,
+  usageProjects,
+} from "@t3tools/client-runtime/state/usage-projects";
+import { formatPercent, makeWindow } from "@t3tools/shared/usageFormat";
 import { providerClients } from "@t3tools/client-runtime/provider-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import {
@@ -13,6 +19,7 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
   type LimitAccount,
+  type LimitPool,
   type LimitPoolWindow,
 } from "@t3tools/shared/usageLimits";
 import {
@@ -21,7 +28,7 @@ import {
   cursorUsageWindowDetails,
 } from "@t3tools/shared/usageLimitsCopy";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react-native";
-import { type ReactNode, use, useId, useState } from "react";
+import { type ReactNode, use, useId, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useNowMinuteMs } from "../../lib/clock";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
@@ -32,13 +39,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ProviderIcon } from "../../components/ProviderIcon";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import type { MessageResolver } from "../../i18n/messages";
+import { useProjects } from "../../state/entities";
+import { useUsage } from "../../state/usage";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { environmentPresentations } from "../../state/presentation";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useAtomValueWhileVisible } from "../home/home-route-visibility";
 import { refillLabel, ResetCredits, resetLabels } from "./UsageLimitsSection";
 import { usageProviderKind, useProviderColors } from "./usageProviders";
+
+// Covers the longest limit window, a calendar month.
+const LIMIT_USAGE_DAYS = 32;
+const NO_HIDDEN_PROVIDERS: ReadonlySet<UsageProviderKind> = new Set();
 
 const PACE_LABEL = {
   ahead: msg("Ahead of pace"),
@@ -191,6 +205,7 @@ function PoolWindowRow({
   heading,
   accountLabel,
   description,
+  estimate,
   wide,
 }: {
   readonly pool: LimitPoolWindow;
@@ -201,6 +216,8 @@ function PoolWindowRow({
   readonly heading?: ReactNode;
   readonly accountLabel: string;
   readonly description?: string;
+  /** Which projects spent this window, as an estimate from local usage. */
+  readonly estimate?: string | undefined;
   readonly wide: boolean;
 }) {
   const showUsed = useAtomValue(usageLimitsShowUsedAtom) === true;
@@ -249,6 +266,11 @@ function PoolWindowRow({
         ) : null}
       </View>
       {description ? <Text className="text-sm text-foreground-muted">{description}</Text> : null}
+      {estimate ? (
+        <Text className="text-sm text-foreground-muted" numberOfLines={2}>
+          {estimate}
+        </Text>
+      ) : null}
       {single ? (
         <View className="h-2.5">
           <PaceGap
@@ -563,6 +585,33 @@ export function UsageLimitsSection({
   const externalLinks = collectExternalUsageLinks(selected, m);
   const colors = useProviderColors();
   const gt = useGT();
+  const locale = useFormattingLocale();
+  // Kept across renders: a new window object each render would ask for the usage again.
+  const [usageWindows] = useState(() => ({
+    hourly: makeWindow(1, new Date(now), "hour"),
+    daily: makeWindow(LIMIT_USAGE_DAYS, new Date(now)),
+  }));
+  const hourly = useUsage(usageWindows.hourly, selectedEnvironmentIds, NO_HIDDEN_PROVIDERS);
+  const daily = useUsage(usageWindows.daily, selectedEnvironmentIds, NO_HIDDEN_PROVIDERS);
+  const allProjects = useProjects();
+  const projects = useMemo(() => usageProjects(allProjects), [allProjects]);
+  const estimateOf = (pool: LimitPool, window: LimitPoolWindow) => {
+    const provider = usageProviderKind(pool.driver);
+    const totals =
+      provider === null
+        ? null
+        : limitWindowProjects({
+            provider,
+            windows: window.members.map((member) => member.window),
+            now,
+            hourly: hourly.selectedEnvironments,
+            daily: daily.selectedEnvironments,
+            projects,
+          });
+    return totals === null
+      ? undefined
+      : limitProjectsLine(totals, (share) => formatPercent(share, 0, locale), m);
+  };
   return (
     <View className="gap-4">
       {pools.length === 0 &&
@@ -658,6 +707,7 @@ export function UsageLimitsSection({
                 accountLabel={accountLabel}
                 label={details?.label}
                 description={details?.description}
+                estimate={estimateOf(pool, window)}
                 wide={wide}
               />
             ))}

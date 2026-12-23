@@ -2,6 +2,7 @@ import {
   EnvironmentId,
   UsageDay,
   USAGE_CONTRACT_VERSION,
+  type UsageBucket,
   type UsageModelFilter,
   type UsageSummary,
   type UsageSummaryInput,
@@ -12,6 +13,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { EnvironmentPresentation } from "../connection/presentation.ts";
 import { refreshUsage, refreshUsageLimits } from "./usage.ts";
+import {
+  limitWindowProjects,
+  OTHER_USAGE_PROJECT,
+  usageByProject,
+  withUsageProject,
+} from "./usageProjects.ts";
 
 const input = {
   sinceDay: UsageDay.make("2026-09-05"),
@@ -155,5 +162,120 @@ describe("limits refresh cooldown", () => {
     expect(await joined).toBe("new limits");
     expect(newCheck).toHaveBeenCalledTimes(1);
     expect(otherManual).not.toHaveBeenCalled();
+  });
+});
+
+describe("usage by project", () => {
+  const home = EnvironmentId.make("home");
+  const laptop = EnvironmentId.make("laptop");
+  const home2 = EnvironmentId.make("home-2");
+  const bucket = (folder: string | undefined, costUsd: number, more?: Partial<UsageBucket>) =>
+    ({
+      day: UsageDay.make("2026-09-05"),
+      provider: "claude",
+      model: "claude-fable-5",
+      sourcePath: "/h/.claude",
+      ...(folder === undefined ? {} : { folder }),
+      totals: {
+        uncachedInputTokens: costUsd,
+        cachedInputTokens: 0,
+        cacheCreationTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+      },
+      costUsd,
+      cacheSavingsUsd: 0,
+      costSource: "modelPriced",
+      records: 1,
+      unpricedRecords: 0,
+      sessions: 1,
+      ...more,
+    }) satisfies UsageBucket;
+  const answer = (environmentId: EnvironmentId, hostId: string, buckets: UsageBucket[]) => ({
+    environmentId,
+    label: environmentId,
+    summary: {
+      ...summary,
+      buckets,
+      sources: [
+        {
+          fingerprint: {
+            hostId,
+            provider: "claude" as const,
+            resolvedHomePath: "/h/.claude",
+            volumeId: `vol-${hostId}`,
+          },
+          status: "ok" as const,
+          scannedFiles: 1,
+          skippedFiles: 0,
+          malformedRecords: 0,
+          distinctSessions: 1,
+          message: null,
+        },
+      ],
+    },
+  });
+  const projects = [
+    { environmentId: home, key: "app", title: "App", workspaceRoot: "/code/app" },
+    { environmentId: home, key: "web", title: "Web", workspaceRoot: "/code/app/web" },
+    { environmentId: home, key: "tool", title: "Tool", workspaceRoot: "/code/mono/tool" },
+    { environmentId: laptop, key: "app", title: "App", workspaceRoot: "/Users/me/app" },
+    { environmentId: home2, key: "app", title: "App", workspaceRoot: "/code/app" },
+  ];
+  const environments = [
+    answer(home, "home", [
+      bucket("/code/app/server", 4),
+      bucket("/code/app/web/src", 2),
+      bucket("/code/application", 1),
+      bucket("/code/mono", 3),
+      bucket(undefined, 5),
+    ]),
+    // A second environment on the same machine reads the same history: it must not count twice.
+    answer(home2, "home", [bucket("/code/app/server", 4)]),
+    answer(laptop, "laptop", [bucket("/Users/me/app", 6), bucket("/code/app", 9)]),
+  ];
+
+  it("gathers folders into their project, one row per project across environments", () => {
+    expect(
+      usageByProject(environments, projects).map((row) => [row.key, row.title, row.costUsd]),
+    ).toEqual([
+      ["app", "App", 10],
+      ["tool", "Tool", 3],
+      ["web", "Web", 2],
+      [OTHER_USAGE_PROJECT, null, 15],
+    ]);
+    const filtered = withUsageProject(environments, projects, "app");
+    expect(filtered.map((entry) => entry.summary.buckets.map((b) => b.costUsd))).toEqual([
+      [4],
+      [4],
+      [6],
+    ]);
+  });
+
+  it("estimates a limit window from the usage since it opened", () => {
+    const now = Date.parse("2026-09-05T12:00:00Z");
+    const daily = [
+      answer(home, "home", [
+        bucket("/code/app", 8, { day: UsageDay.make("2026-09-01") }),
+        bucket("/code/app", 1, { day: UsageDay.make("2026-09-04") }),
+        bucket("/code/mono/tool", 3, { day: UsageDay.make("2026-09-05") }),
+        bucket("/code/app", 7, { day: UsageDay.make("2026-09-05"), provider: "codex" }),
+      ]),
+    ];
+    const estimate = (resetsAt: string, windowDurationMins: number) =>
+      limitWindowProjects({
+        provider: "claude",
+        windows: [{ label: "Weekly", resetsAt, windowDurationMins }],
+        now,
+        hourly: [],
+        daily,
+        projects,
+      })?.map((row) => [row.key, row.costUsd]);
+    expect(estimate("2026-09-10T00:00:00Z", 7 * 24 * 60)).toEqual([
+      ["tool", 3],
+      ["app", 1],
+    ]);
+    // Opened within the day: whole days would count spend from before it, so hours are needed.
+    expect(estimate("2026-09-05T14:00:00Z", 5 * 60)).toBeUndefined();
   });
 });

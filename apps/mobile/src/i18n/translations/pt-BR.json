@@ -4193,6 +4193,8 @@
   "ad023fae4ab1cca4": "Rápido",
   "7bb15878b4ca3ccb": "Ultrarrápido",
   "6c9aa89730dc32f3": "Por modelo",
+  "332e9d791482e439": "Por projeto",
+  "0a1bc572c5aaa930": "Toque em um projeto para ver apenas o uso dele.",
   "2f3938b87c64406c": "Sem preço",
   "960c41b8acd78b7a": "renova agora",
   "f7824e97228dad3e": "Renova em instantes",
@@ -8559,6 +8561,8 @@
   "5bf4e4a7d3901fc7": ["Atualizando ", ["count"], " provedores…"],
   "8f1d27e2eb919df2": ["Atualizando ", ["environment"], "…"],
   "08450a53b35a1bec": ["Atualizando ", ["count"], " ambientes…"],
+  "ab721c0182546fb8": ["Por projeto (estimativa): ", ["shares"], " · ", ["more"], " a mais"],
+  "982329823a64ed52": ["Por projeto (estimativa): ", ["shares"]],
   "e47bff1f4fec4e62": [
     "A operação de controle de versão '",
     ["operation"],

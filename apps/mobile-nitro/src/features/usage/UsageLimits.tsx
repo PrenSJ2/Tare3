@@ -180,6 +180,8 @@ function PoolWindowRow(props: {
   readonly label?: string | null;
   readonly heading?: ReactNode;
   readonly description?: string;
+  /** Which projects spent this window, as an estimate from local usage. */
+  readonly estimate?: string | undefined;
 }) {
   const { pool, now } = props;
   const showUsed = useAtomValue(preferencesAtom, (preferences) => preferences.usageLimitsShowUsed);
@@ -219,6 +221,11 @@ function PoolWindowRow(props: {
       {props.description ? (
         <Text fontSize={12} color={theme.secondary} numberOfLines={0}>
           {props.description}
+        </Text>
+      ) : null}
+      {props.estimate ? (
+        <Text fontSize={12} color={theme.secondary} numberOfLines={2}>
+          {props.estimate}
         </Text>
       ) : null}
       <View layout={{ flexDirection: "row", gap: 4 }}>
@@ -400,6 +407,8 @@ const LimitPoolCard = memo(function LimitPoolCard(props: {
   readonly pool: LimitPool;
   readonly now: number;
   readonly environmentIds: readonly string[] | null;
+  /** By window key; a window with no estimate is absent. */
+  readonly estimates: Readonly<Record<string, string>>;
 }) {
   const { pool, now, environmentIds } = props;
   const theme = useTheme();
@@ -446,6 +455,7 @@ const LimitPoolCard = memo(function LimitPoolCard(props: {
             heading={inlineHeading ? heading : null}
             label={details?.label}
             description={details?.description}
+            estimate={props.estimates[`${window.kind}:${window.id}`]}
           />
         ))}
       </View>
@@ -597,8 +607,10 @@ export function useUsageLimitBlocks(props: {
   readonly now: number;
   readonly failedLabels: readonly string[];
   readonly selectedEnvironmentIds: ReadonlySet<EnvironmentId> | null;
+  /** The projects line for one limit window; keep its identity while its inputs hold. */
+  readonly estimateOf: (pool: LimitPool, window: LimitPoolWindow) => string | undefined;
 }): readonly { readonly key: string; readonly node: ReactNode; readonly signature: string }[] {
-  const { enabled, now, failedLabels, selectedEnvironmentIds } = props;
+  const { enabled, now, failedLabels, selectedEnvironmentIds, estimateOf } = props;
   const theme = useTheme();
   const m = useMessages();
   const presentations = useAtomValue(
@@ -655,10 +667,22 @@ export function useUsageLimitBlocks(props: {
       });
     }
     for (const pool of pools) {
+      const estimates: Record<string, string> = {};
+      for (const window of pool.windows) {
+        const estimate = estimateOf(pool, window);
+        if (estimate !== undefined) estimates[`${window.kind}:${window.id}`] = estimate;
+      }
       blocks.push({
         key: `limits:pool:${pool.driver}`,
-        signature: JSON.stringify([pool, now, environmentIds]),
-        node: <LimitPoolCard pool={pool} now={now} environmentIds={environmentIds} />,
+        signature: JSON.stringify([pool, now, environmentIds, estimates]),
+        node: (
+          <LimitPoolCard
+            pool={pool}
+            now={now}
+            environmentIds={environmentIds}
+            estimates={estimates}
+          />
+        ),
       });
     }
     for (const link of externalLinks) {
@@ -685,6 +709,7 @@ export function useUsageLimitBlocks(props: {
     failedLabels,
     theme.secondary,
     environmentIds,
+    estimateOf,
   ]);
 }
 

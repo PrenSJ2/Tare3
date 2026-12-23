@@ -113,6 +113,7 @@ export const piUsageFormat: TranscriptUsageFormat<typeof PiScanState.Type> = {
     message: { role: true, provider: true, model: true, responseModel: true, usage: true },
   },
   usageMarkers: ['"usage"', '"session"'],
+  sessionFolderInHead: true,
   parseLine: (line, state) => {
     let parsed: unknown;
     try {

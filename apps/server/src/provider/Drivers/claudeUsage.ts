@@ -134,6 +134,7 @@ export const claudeUsageFormat: TranscriptUsageFormat<void> = {
     message: { id: true, model: true, usage: true },
   },
   usageMarkers: ['"usage"'],
+  sessionFolderInHead: true,
   parseLine: (line) => parseClaudeLine(line),
   parseProjected: (projected) => parseClaudeRecord(projected),
 };

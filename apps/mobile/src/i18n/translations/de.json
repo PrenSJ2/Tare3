@@ -4176,6 +4176,8 @@
   "ad023fae4ab1cca4": "Schnell",
   "7bb15878b4ca3ccb": "Ultraschnell",
   "6c9aa89730dc32f3": "Nach Modell",
+  "332e9d791482e439": "Nach Projekt",
+  "0a1bc572c5aaa930": "Tippe auf ein Projekt, um nur dessen Nutzung zu sehen.",
   "2f3938b87c64406c": "Ohne Preis",
   "960c41b8acd78b7a": "wird jetzt zurückgesetzt",
   "f7824e97228dad3e": "Wird gleich zurückgesetzt",
@@ -8577,6 +8579,8 @@
   "5bf4e4a7d3901fc7": [["count"], " Anbieter werden aktualisiert…"],
   "8f1d27e2eb919df2": [["environment"], " wird aktualisiert…"],
   "08450a53b35a1bec": [["count"], " Umgebungen werden aktualisiert…"],
+  "ab721c0182546fb8": ["Nach Projekt (Schätzung): ", ["shares"], " · ", ["more"], " weitere"],
+  "982329823a64ed52": ["Nach Projekt (Schätzung): ", ["shares"]],
   "e47bff1f4fec4e62": ["Der Versionskontrollvorgang „", ["operation"], "“ ist nicht verfügbar."],
   "a901983e4e48c1a4": [
     "Die Versionskontrollaktion „",

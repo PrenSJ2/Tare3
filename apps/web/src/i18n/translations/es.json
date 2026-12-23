@@ -4028,6 +4028,8 @@
   "c0c720add533e30c": "Actualizando…",
   "8f1d27e2eb919df2": ["Actualizando ", ["environment"], "…"],
   "08450a53b35a1bec": ["Actualizando ", ["count"], " entornos…"],
+  "ab721c0182546fb8": ["Por proyecto (estimación): ", ["shares"], " · ", ["more"], " más"],
+  "982329823a64ed52": ["Por proyecto (estimación): ", ["shares"]],
   "e47bff1f4fec4e62": [
     "La operación de control de versiones '",
     ["operation"],
@@ -22792,6 +22794,7 @@
   "06ec0d8964fa64d8": [["name"], ": queda un ", ["remaining"], "%"],
   "a8a79aa2f38c0d46": "Segmento",
   "6bbf019322d4310a": "Límite de 0 $",
+  "63f62b4fa1507340": "Estimado a partir del coste del uso local desde que se abrió esta ventana. El proveedor solo informa del porcentaje.",
   "809a44f7d19a7a67": "Gestionar uso",
   "a00e74aaa421c524": "restante",
   "79dc57b3b1a40f91": [
@@ -22953,6 +22956,7 @@
   "b11af3f3da3d494e": "Los totales son parciales mientras se escanean los entornos seleccionados.",
   "8062808b87ce6032": "Precios de modelos",
   "cf5409d12fc3f53b": "Todos los proveedores",
+  "9eda62107551fc6d": "Todos los proyectos",
   "624edfb10567d447": "No se cargaron los precios",
   "2614b8d802282577": "Acceso de solo lectura",
   "2ffd304d8c1d42b1": "Introduce un ID de modelo.",

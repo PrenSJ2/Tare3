@@ -4069,6 +4069,8 @@
   "c0c720add533e30c": "Wird aktualisiert…",
   "8f1d27e2eb919df2": [["environment"], " wird aktualisiert…"],
   "08450a53b35a1bec": [["count"], " Umgebungen werden aktualisiert…"],
+  "ab721c0182546fb8": ["Nach Projekt (Schätzung): ", ["shares"], " · ", ["more"], " weitere"],
+  "982329823a64ed52": ["Nach Projekt (Schätzung): ", ["shares"]],
   "e47bff1f4fec4e62": ["Der Versionskontrollvorgang „", ["operation"], "“ ist nicht verfügbar."],
   "a901983e4e48c1a4": [
     "Die Versionskontrollaktion „",
@@ -22873,6 +22875,7 @@
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % übrig"],
   "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "0-$-Limit",
+  "63f62b4fa1507340": "Geschätzt anhand der Kosten der lokalen Nutzung, seit dieses Zeitfenster begonnen hat. Der Anbieter meldet nur den Prozentsatz.",
   "809a44f7d19a7a67": "Nutzung verwalten",
   "a00e74aaa421c524": "übrig",
   "79dc57b3b1a40f91": [
@@ -23034,6 +23037,7 @@
   "b11af3f3da3d494e": "Die Summen sind unvollständig, während ausgewählte Umgebungen scannen.",
   "8062808b87ce6032": "Modellpreise",
   "cf5409d12fc3f53b": "Alle Anbieter",
+  "9eda62107551fc6d": "Alle Projekte",
   "624edfb10567d447": "Preise nicht geladen",
   "2614b8d802282577": "Nur Lesezugriff",
   "2ffd304d8c1d42b1": "Gib eine Modell-ID ein.",
