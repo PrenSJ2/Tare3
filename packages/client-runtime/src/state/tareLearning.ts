@@ -454,8 +454,8 @@ export function tareSkillDraftName(skill: Pick<TareSkill, "state" | "path">): st
 const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];
 
 /**
- * Lessons and skill drafts waiting on the developer, for Needs you: accept one there, or open
- * Learning to read it whole or reject it. Labels arrive translated from the app.
+ * Lessons and skill drafts waiting on the developer, for Needs you: accept or reject one there,
+ * or open Learning to read it whole. Labels arrive translated from the app.
  */
 export function createTareLearningDecisionSource(input: {
   /** The machine whose tare the Library shows by default; null while none is connected. */
@@ -470,10 +470,16 @@ export function createTareLearningDecisionSource(input: {
   readonly labels: {
     readonly acceptLesson: string;
     readonly acceptDraft: string;
+    readonly reject: string;
     readonly review: string;
   };
   readonly acceptLesson: (environmentId: EnvironmentId, lesson: TareLesson) => Promise<unknown>;
   readonly acceptDraft: (
+    environmentId: EnvironmentId,
+    draft: TareSkillDraftSummary,
+  ) => Promise<unknown>;
+  readonly rejectLesson: (environmentId: EnvironmentId, lesson: TareLesson) => Promise<unknown>;
+  readonly rejectDraft: (
     environmentId: EnvironmentId,
     draft: TareSkillDraftSummary,
   ) => Promise<unknown>;
@@ -490,8 +496,18 @@ export function createTareLearningDecisionSource(input: {
       AsyncResult.getOrElse(get(input.draftsAtom(environmentId)), () => null)?.drafts ?? [];
     if (lessons.length === 0 && drafts.length === 0) return NO_DECISIONS;
     const canDecide = get(input.canDecideAtom(environmentId));
-    const actions = (key: string, label: string, run: () => Promise<unknown>) => [
-      ...(canDecide ? [{ id: "accept", label, primary: true, run }] : []),
+    const actions = (
+      key: string,
+      label: string,
+      run: () => Promise<unknown>,
+      reject: () => Promise<unknown>,
+    ) => [
+      ...(canDecide
+        ? [
+            { id: "accept", label, primary: true, run },
+            { id: "reject", label: input.labels.reject, run: reject },
+          ]
+        : []),
       { id: "review", label: input.labels.review, run: () => input.review(environmentId, key) },
     ];
     return [
@@ -503,8 +519,11 @@ export function createTareLearningDecisionSource(input: {
           where: lesson.project || null,
           text: lesson.rule,
           raisedAt: "",
-          actions: actions(key, input.labels.acceptLesson, () =>
-            input.acceptLesson(environmentId, lesson),
+          actions: actions(
+            key,
+            input.labels.acceptLesson,
+            () => input.acceptLesson(environmentId, lesson),
+            () => input.rejectLesson(environmentId, lesson),
           ),
         };
       }),
@@ -516,8 +535,11 @@ export function createTareLearningDecisionSource(input: {
           where: null,
           text: draft.description === "" ? draft.name : `${draft.name}: ${draft.description}`,
           raisedAt: "",
-          actions: actions(key, input.labels.acceptDraft, () =>
-            input.acceptDraft(environmentId, draft),
+          actions: actions(
+            key,
+            input.labels.acceptDraft,
+            () => input.acceptDraft(environmentId, draft),
+            () => input.rejectDraft(environmentId, draft),
           ),
         };
       }),

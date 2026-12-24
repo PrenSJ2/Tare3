@@ -72,9 +72,16 @@ describe("createTareLearningDecisionSource", () => {
         Atom.make(AsyncResult.success({ lessons: [lesson(1, "rejected"), lesson(2, "proposed")] })),
       draftsAtom: () => Atom.make(AsyncResult.success({ drafts })),
       canDecideAtom: () => Atom.make(canDecide),
-      labels: { acceptLesson: "Add rule", acceptDraft: "Install skill", review: "Review" },
+      labels: {
+        acceptLesson: "Add rule",
+        acceptDraft: "Install skill",
+        reject: "Reject",
+        review: "Review",
+      },
       acceptLesson: async (_, accepted) => void decided.push(`lesson ${accepted.number}`),
       acceptDraft: async (_, accepted) => void decided.push(`draft ${accepted.name}`),
+      rejectLesson: async (_, rejected) => void decided.push(`reject lesson ${rejected.number}`),
+      rejectDraft: async (_, rejected) => void decided.push(`reject draft ${rejected.name}`),
       review: async (_, key) => void decided.push(`review ${key}`),
     });
     return { decisions: AtomRegistry.make().get(source.decisionsAtom), decided };
@@ -83,13 +90,21 @@ describe("createTareLearningDecisionSource", () => {
   it("asks about each waiting lesson and skill draft, and never about a settled lesson", async () => {
     const { decisions, decided } = make(true);
     expect(decisions.map((d) => [d.kind, d.where, d.text, d.actions.map((a) => a.label)])).toEqual([
-      ["memory", "acme", "rule 2", ["Add rule", "Review"]],
-      ["skill", null, "release-app: cut a release", ["Install skill", "Review"]],
+      ["memory", "acme", "rule 2", ["Add rule", "Reject", "Review"]],
+      ["skill", null, "release-app: cut a release", ["Install skill", "Reject", "Review"]],
     ]);
     await decisions[0]!.actions[0]!.run();
     await decisions[1]!.actions[0]!.run();
+    await decisions[0]!.actions[1]!.run();
     await decisions[1]!.actions[1]!.run();
-    expect(decided).toEqual(["lesson 2", "draft release-app", "review draft:release-app"]);
+    await decisions[1]!.actions[2]!.run();
+    expect(decided).toEqual([
+      "lesson 2",
+      "draft release-app",
+      "reject lesson 2",
+      "reject draft release-app",
+      "review draft:release-app",
+    ]);
   });
 
   it("only offers a review where this client may not decide", () => {

@@ -21,6 +21,7 @@ export function TareLearningDecisions() {
   const router = useRouter();
   const acceptLesson = gt({ context: "verb, add a learned rule to CLAUDE.md" })`Add rule`;
   const acceptDraft = gt({ context: "verb, make a drafted skill usable by Claude" })`Install skill`;
+  const reject = gt({ context: "verb, decline a learned rule or a drafted skill" })`Reject`;
   const review = gt({ context: "verb, open a lesson or skill draft in the Library" })`Review`;
   const failedLabel = gt`That did not go through.`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Needs you holds its decision sources in the atom registry; this one follows the language its labels are in
@@ -37,7 +38,7 @@ export function TareLearningDecisions() {
         draftsAtom: tareLearningEnvironment.drafts,
         canDecideAtom: (environmentId) =>
           tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
-        labels: { acceptLesson, acceptDraft, review },
+        labels: { acceptLesson, acceptDraft, reject, review },
         acceptLesson: async (environmentId, lesson) =>
           settled(
             await runAtomCommand(
@@ -56,10 +57,28 @@ export function TareLearningDecisions() {
               { reportFailure: false },
             ),
           ),
+        rejectLesson: async (environmentId, lesson) =>
+          settled(
+            await runAtomCommand(
+              appAtomRegistry,
+              tareLearningEnvironment.settleLesson,
+              { environmentId, input: { number: lesson.number, accept: false } },
+              { reportFailure: false },
+            ),
+          ),
+        rejectDraft: async (environmentId, draft) =>
+          settled(
+            await runAtomCommand(
+              appAtomRegistry,
+              tareLearningEnvironment.rejectDraft,
+              { environmentId, input: { name: draft.name } },
+              { reportFailure: false },
+            ),
+          ),
         review: (environmentId, item) =>
           router.navigate({ to: "/library/learning", search: { env: environmentId, item } }),
       }),
     );
-  }, [acceptLesson, acceptDraft, review, failedLabel, m, router]);
+  }, [acceptLesson, acceptDraft, reject, review, failedLabel, m, router]);
   return null;
 }

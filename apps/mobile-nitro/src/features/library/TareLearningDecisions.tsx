@@ -46,6 +46,7 @@ export function TareLearningDecisions() {
           acceptDraft: m(
             msg({ context: "verb, make a drafted skill usable by Claude" })`Install skill`,
           ),
+          reject: m(msg({ context: "verb, decline a learned rule or a drafted skill" })`Reject`),
           review: m(msg({ context: "verb, open a lesson or skill draft in the Library" })`Review`),
         },
         acceptLesson: async (environmentId, lesson) =>
@@ -62,6 +63,24 @@ export function TareLearningDecisions() {
             await runAtomCommand(
               appAtomRegistry,
               tareLearningEnvironment.acceptDraft,
+              { environmentId, input: { name: draft.name } },
+              { reportFailure: false },
+            ),
+          ),
+        rejectLesson: async (environmentId, lesson) =>
+          settled(
+            await runAtomCommand(
+              appAtomRegistry,
+              tareLearningEnvironment.settleLesson,
+              { environmentId, input: { number: lesson.number, accept: false } },
+              { reportFailure: false },
+            ),
+          ),
+        rejectDraft: async (environmentId, draft) =>
+          settled(
+            await runAtomCommand(
+              appAtomRegistry,
+              tareLearningEnvironment.rejectDraft,
               { environmentId, input: { name: draft.name } },
               { reportFailure: false },
             ),

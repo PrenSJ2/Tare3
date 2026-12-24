@@ -1,6 +1,9 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { createTareProposalDecisionSource } from "@t3tools/client-runtime/state/tare-library";
+import {
+  createTareProposalDecisionSource,
+  TARE_QUICK_REJECT_REASON,
+} from "@t3tools/client-runtime/state/tare-library";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
@@ -31,6 +34,7 @@ export function TareProposalDecisions() {
             tareLibraryEnvironment.keep.permissionAtom(environmentId),
           labels: {
             keep: m(msg({ context: "verb, accept a proposal" })`Keep`),
+            reject: m(msg({ context: "verb, decline a memory proposal" })`Reject`),
             review: m(msg({ context: "verb, open a memory proposal in the Library" })`Review`),
           },
           keep: async (environmentId, proposal) => {
@@ -38,6 +42,21 @@ export function TareProposalDecisions() {
               appAtomRegistry,
               tareLibraryEnvironment.keep,
               { environmentId, input: { id: proposal.id } },
+              { reportFailure: false },
+            );
+            if (result._tag === "Failure") {
+              const error = squashAtomCommandFailure(result);
+              throw new Error(
+                (error instanceof Error ? errorDisplayMessage(error, m) : null) ??
+                  m(msg("That did not go through.")),
+              );
+            }
+          },
+          reject: async (environmentId, proposal) => {
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              tareLibraryEnvironment.reject,
+              { environmentId, input: { id: proposal.id, reason: TARE_QUICK_REJECT_REASON } },
               { reportFailure: false },
             );
             if (result._tag === "Failure") {

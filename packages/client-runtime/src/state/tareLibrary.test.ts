@@ -198,8 +198,9 @@ describe("createTareProposalDecisionSource", () => {
           }),
         ),
       canDecideAtom: () => Atom.make(canDecide),
-      labels: { keep: "Keep", review: "Review" },
+      labels: { keep: "Keep", reject: "Reject", review: "Review" },
       keep: async (_, p) => void decided.push(`keep ${p.id}`),
+      reject: async (_, p) => void decided.push(`reject ${p.id}`),
       review: async (_, p) => void decided.push(`review ${p.id}`),
     });
     return { decisions: AtomRegistry.make().get(source.decisionsAtom), decided };
@@ -208,14 +209,15 @@ describe("createTareProposalDecisionSource", () => {
   it("asks about each waiting proposal, kept from Needs you or reviewed in the Library", async () => {
     const { decisions, decided } = make(true);
     expect(decisions.map((d) => [d.where, d.text, d.actions.map((a) => a.id)])).toEqual([
-      ["tare", "proposal a1", ["keep", "review"]],
-      [null, "proposal b2", ["keep", "review"]],
-      ["OpenScreen", "proposal c3", ["keep", "review"]],
+      ["tare", "proposal a1", ["keep", "reject", "review"]],
+      [null, "proposal b2", ["keep", "reject", "review"]],
+      ["OpenScreen", "proposal c3", ["keep", "reject", "review"]],
     ]);
     expect(decisions[0]!.raisedAt).toBe("2027-01-15T08:00:00.000Z");
     await decisions[0]!.actions[0]!.run();
     await decisions[1]!.actions[1]!.run();
-    expect(decided).toEqual(["keep a1", "review b2"]);
+    await decisions[1]!.actions[2]!.run();
+    expect(decided).toEqual(["keep a1", "reject b2", "review b2"]);
   });
 
   it("only offers a review where this client may not decide", () => {
