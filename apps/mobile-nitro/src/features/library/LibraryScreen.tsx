@@ -183,10 +183,11 @@ function MemoryPage(props: {
   const { kind } = view;
   const { counting, onCountingChange: setCounting } = props;
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
-  const coverageLabel = tareCoverageViewLabel(view, m);
   const memory = useLibraryQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
+  const titles = memory.data?.projectTitles;
+  const coverageLabel = tareCoverageViewLabel(view, m, titles);
   const stale = tareMemoryStaleByName(
     useLibraryQuery(tareMemoryEnvironment.stale({ environmentId: props.environmentId, input: {} }))
       .data?.entries ?? null,
@@ -341,11 +342,11 @@ function MemoryPage(props: {
               line={
                 row.kind === "entry"
                   ? withTareMemoryUse(
-                      tareMemoryRowLine(row, m, locale),
+                      tareMemoryRowLine(row, m, locale, titles),
                       uses.get(row.entry.name),
                       m,
                     )
-                  : tareMemoryRowLine(row, m, locale)
+                  : tareMemoryRowLine(row, m, locale, titles)
               }
               onPress={() =>
                 navigation.push("LibraryMemory", {

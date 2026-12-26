@@ -118,6 +118,64 @@ export const rememberedWorktrees = Effect.gen(function* () {
   });
 });
 
+/**
+ * Places a session's folder in its repository, for the passes that read sessions. `refresh` reads
+ * what the app remembers of worktrees, once a pass: every session is placed against one record.
+ */
+export const makeRepositoryOf = Effect.fn("YouPass.makeRepositoryOf")(function* (
+  source?: Effect.Effect<RememberedWorktrees>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const exists = (target: string) => fs.exists(target).pipe(Effect.orElseSucceed(() => false));
+  const repositoryRoot = Effect.fn("YouPass.repositoryRoot")(function* (folder: string) {
+    for (let dir = folder; ; dir = path.dirname(dir)) {
+      if (yield* exists(path.join(dir, ".git"))) return Option.some(dir);
+      if (path.dirname(dir) === dir) return Option.none<string>();
+    }
+  });
+  const remembered = yield* Ref.make(NOTHING_REMEMBERED);
+
+  /**
+   * The repository a session ran in: a worktree's main checkout, a subfolder's root. A removed
+   * worktree is placed by what the app remembers of it, and by nothing else: named after its own
+   * folder it would pass for a second project.
+   */
+  const repositoryOf: You.RepositoryOf = Effect.fn("YouPass.repositoryOf")(function* (cwd) {
+    const { worktrees, checkouts, managedRoots } = yield* Ref.get(remembered);
+    const outer = withoutNestedWorktree(cwd);
+    const known =
+      underWorktree(cwd, worktrees, path) ??
+      underWorktree(cwd, checkouts, path) ??
+      underWorktree(outer, checkouts, path);
+    if (known !== undefined) {
+      return Option.some(Option.getOrElse(yield* repositoryRoot(known), () => known));
+    }
+    const main = yield* Effect.promise(() => mainCheckoutFolder(outer, path));
+    if (main === null) {
+      // The app's own worktrees sit at `<folder>/<repository name>/<branch>`.
+      for (const managed of managedRoots) {
+        const relative = path.relative(managed, cwd);
+        const [repository, branch] = relative.split(path.sep);
+        if (repository && branch && repository !== ".." && !path.isAbsolute(relative)) {
+          return Option.some(path.join(managed, repository));
+        }
+      }
+    }
+    const root = yield* repositoryRoot(main ?? outer);
+    if (Option.isSome(root)) return root;
+    return (yield* exists(cwd)) ? Option.some(outer) : Option.none();
+  });
+
+  return {
+    repositoryOf,
+    refresh:
+      source === undefined
+        ? Effect.void
+        : Effect.flatMap(source, (found) => Ref.set(remembered, found)),
+  };
+});
+
 const Quote = Schema.Struct({ project: Schema.String, quote: Schema.String });
 const TraitsReply = Schema.Struct({
   traits: Schema.Array(
@@ -168,46 +226,7 @@ export const make = Effect.fn("YouPass.make")(function* (options: {
     );
   const lastRun = provided(You.readYouState(claudeHome)).pipe(Effect.map((state) => state.last));
 
-  const exists = (target: string) => fs.exists(target).pipe(Effect.orElseSucceed(() => false));
-  const repositoryRoot = Effect.fn("YouPass.repositoryRoot")(function* (folder: string) {
-    for (let dir = folder; ; dir = path.dirname(dir)) {
-      if (yield* exists(path.join(dir, ".git"))) return Option.some(dir);
-      if (path.dirname(dir) === dir) return Option.none<string>();
-    }
-  });
-  // Read once a pass: every session of the pass is placed against the same record.
-  const remembered = yield* Ref.make(NOTHING_REMEMBERED);
-
-  /**
-   * The repository a session ran in: a worktree's main checkout, a subfolder's root. A removed
-   * worktree is placed by what the app remembers of it, and by nothing else: named after its own
-   * folder it would pass for a second project.
-   */
-  const repositoryOf: You.RepositoryOf = Effect.fn("YouPass.repositoryOf")(function* (cwd) {
-    const { worktrees, checkouts, managedRoots } = yield* Ref.get(remembered);
-    const outer = withoutNestedWorktree(cwd);
-    const known =
-      underWorktree(cwd, worktrees, path) ??
-      underWorktree(cwd, checkouts, path) ??
-      underWorktree(outer, checkouts, path);
-    if (known !== undefined) {
-      return Option.some(Option.getOrElse(yield* repositoryRoot(known), () => known));
-    }
-    const main = yield* Effect.promise(() => mainCheckoutFolder(outer, path));
-    if (main === null) {
-      // The app's own worktrees sit at `<folder>/<repository name>/<branch>`.
-      for (const managed of managedRoots) {
-        const relative = path.relative(managed, cwd);
-        const [repository, branch] = relative.split(path.sep);
-        if (repository && branch && repository !== ".." && !path.isAbsolute(relative)) {
-          return Option.some(path.join(managed, repository));
-        }
-      }
-    }
-    const root = yield* repositoryRoot(main ?? outer);
-    if (Option.isSome(root)) return root;
-    return (yield* exists(cwd)) ? Option.some(outer) : Option.none();
-  });
+  const { repositoryOf, refresh: refreshRemembered } = yield* makeRepositoryOf(options.remembered);
 
   const known: You.KnownTraits = Effect.gen(function* () {
     const { preferences } = yield* memory.entries;
@@ -271,7 +290,7 @@ export const make = Effect.fn("YouPass.make")(function* (options: {
   /** One pass, for whoever `begin` let through. */
   const pass = Effect.gen(function* () {
     yield* Ref.set(lastAttemptMs, yield* Clock.currentTimeMillis);
-    if (options.remembered) yield* Ref.set(remembered, yield* options.remembered);
+    yield* refreshRemembered;
     const last = yield* provided(You.runYouPass(input));
     yield* Effect.logInfo("tare you pass", last);
   }).pipe(

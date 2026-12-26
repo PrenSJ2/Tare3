@@ -190,6 +190,7 @@ function MemoryLibrary({
   const result = useAtomValue(query);
   const list = AsyncResult.getOrElse(result, () => null);
   const rows = list ? tareMemoryRows(list) : [];
+  const titles = list?.projectTitles;
   const view = tareMemoryViewFromKey(search.filter);
   const stale = tareMemoryStaleByName(
     AsyncResult.getOrElse(
@@ -229,7 +230,7 @@ function MemoryLibrary({
     },
     ...projects.slice(0, PROJECT_CHIPS).map((project) => ({
       key: `project:${project}`,
-      label: tareProjectLabel(project).label,
+      label: tareProjectLabel(project, titles).label,
     })),
     {
       key: "everywhere",
@@ -252,7 +253,7 @@ function MemoryLibrary({
     { key: "archived", label: <T context="filter chip, archived entries">Archived</T> },
   ];
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
-  const coverageLabel = tareCoverageViewLabel(view, resolve);
+  const coverageLabel = tareCoverageViewLabel(view, resolve, titles);
   if (coverageLabel !== null && !chips.some((chip) => chip.key === tareMemoryViewKey(view))) {
     chips.push({ key: tareMemoryViewKey(view), label: coverageLabel });
   }
@@ -283,6 +284,7 @@ function MemoryLibrary({
     ) : search.view === "map" ? (
       <MemoryMap
         rows={shown}
+        titles={titles}
         stale={new Set(stale.keys())}
         marks={marks}
         selectedKey={selected?.key ?? null}
@@ -290,6 +292,7 @@ function MemoryLibrary({
       />
     ) : (
       <MemoryTable
+        environmentId={environmentId}
         rows={shown}
         stale={stale}
         uses={uses}
@@ -330,7 +333,7 @@ function MemoryLibrary({
                           : onSearchChange({ filter: `project:${project}` })
                       }
                     >
-                      {tareProjectLabel(project).label}
+                      {tareProjectLabel(project, titles).label}
                       {hint === null ? null : <MenuItemDetail>{hint}</MenuItemDetail>}
                     </MenuItem>
                   );
@@ -428,10 +431,14 @@ function MemoryLibrary({
   );
 }
 
-function useWhere() {
+function useWhere(environmentId: EnvironmentId) {
   const resolve = useMessages();
+  const titles = AsyncResult.getOrElse(
+    useAtomValue(tareLibraryEnvironment.memory({ environmentId, input: {} })),
+    () => null,
+  )?.projectTitles;
   return (scope: string, projects: ReadonlyArray<string>, tools: ReadonlyArray<string>) =>
-    tareWhere(scope, projects, tools, resolve);
+    tareWhere(scope, projects, tools, resolve, titles);
 }
 
 function StateBadge({
@@ -484,12 +491,14 @@ function StateBadge({
 }
 
 function MemoryTable({
+  environmentId,
   rows,
   stale,
   uses,
   selectedKey,
   onSelect,
 }: {
+  readonly environmentId: EnvironmentId;
   readonly rows: ReadonlyArray<TareMemoryRow>;
   readonly stale: ReadonlyMap<string, TareMemoryStaleEntry>;
   readonly uses: ReadonlyMap<string, TareMemoryUse>;
@@ -498,7 +507,7 @@ function MemoryTable({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const where = useWhere();
+  const where = useWhere(environmentId);
   return (
     <Table>
       <TableHeader>
@@ -764,7 +773,7 @@ function EntryDetail({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const where = useWhere();
+  const where = useWhere(environmentId);
   const [archiving, setArchiving] = useState(false);
   const confirm = useAtomCommand(tareMemoryEnvironment.confirm);
   const archive = useAtomCommand(tareMemoryEnvironment.archive);
@@ -957,7 +966,7 @@ function ProposalDetail({
   readonly proposal: TareProposal;
 }) {
   const gt = useGT();
-  const where = useWhere();
+  const where = useWhere(environmentId);
   const heading =
     proposal.kind === "contest"
       ? gt`Disputes ${{ target: proposal.target }}`

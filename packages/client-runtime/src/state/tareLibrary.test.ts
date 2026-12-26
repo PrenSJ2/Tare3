@@ -132,6 +132,10 @@ describe("tare library rows", () => {
     });
     expect(tareProjectLabel("dough.tax")).toEqual({ label: "dough.tax", unlinked: false });
     expect(tareProjectLabel("my__notes")).toEqual({ label: "my__notes", unlinked: false });
+    // The app's title for a repository is what is shown; the name it is filed under is kept.
+    expect(tareWhere("project", ["src", "shop"], [], mSource, { src: "Mutaris" })).toBe(
+      "Mutaris, shop",
+    );
     expect(tareWhere("project", ["shop", "nightshift__dispatch__ed8f73186fce"], [], mSource)).toBe(
       "shop, nightshift / dispatch",
     );

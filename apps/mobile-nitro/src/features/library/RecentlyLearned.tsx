@@ -12,7 +12,13 @@ import {
   tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
-import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
+import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
+import type {
+  EnvironmentId,
+  TareLesson,
+  TareProjectTitles,
+  TareSkillDraftSummary,
+} from "@t3tools/contracts";
 import { useState } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
@@ -31,6 +37,7 @@ const ROW_LAYOUT = { gap: 4, paddingLeft: 20, paddingRight: 20, paddingTop: 8, p
 
 function RecentRow(props: {
   readonly row: TareRecentRow;
+  readonly titles: TareProjectTitles | undefined;
   /** Absent for a lesson or a skill draft, which is decided on this page, further down. */
   readonly onPress?: () => void;
 }) {
@@ -38,7 +45,10 @@ function RecentRow(props: {
   const m = useMessages();
   const locale = useFormattingLocale();
   const { row } = props;
-  const line = [tareRecentKindLabel(row.kind, m), tareRecentRowLine(row, m, undefined, locale)]
+  const line = [
+    tareRecentKindLabel(row.kind, m),
+    tareRecentRowLine(row, m, undefined, locale, props.titles),
+  ]
     .filter((piece) => piece !== "")
     .join(" · ");
   const waiting = tareRecentWaitingLabel(row, m);
@@ -88,6 +98,7 @@ export function RecentlyLearned(props: {
   const [expanded, setExpanded] = useState(false);
   const memory = useLibraryQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
   if (memory.data === null) return null;
+  const titles = memory.data.projectTitles;
   const feed = tareRecentFeed({
     memory: memory.data,
     lessons: props.lessons,
@@ -111,7 +122,10 @@ export function RecentlyLearned(props: {
           <FilterChips
             options={[
               { value: ALL_PROJECTS, label: tareRecentAllProjects(m) },
-              ...feed.projects.map((name) => ({ value: name, label: name })),
+              ...feed.projects.map((name) => ({
+                value: name,
+                label: tareProjectLabel(name, titles).label,
+              })),
             ]}
             selected={feed.project ?? ALL_PROJECTS}
             onSelect={setProject}
@@ -130,6 +144,7 @@ export function RecentlyLearned(props: {
         <RecentRow
           key={row.key}
           row={row}
+          titles={titles}
           {...(row.target.page === "learning"
             ? {}
             : {

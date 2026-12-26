@@ -76,6 +76,7 @@ export function MemoryCoverage({
       </p>
     );
   }
+  const titles = coverage.projectTitles;
   if (coverage.rows.length === 0) {
     return (
       <p className="p-4 text-sm text-muted-foreground">
@@ -84,11 +85,11 @@ export function MemoryCoverage({
     );
   }
   const { held, empty } = splitTareCoverageRows(
-    filterTareCoverageRows(sortTareCoverageRows(coverage.rows), query, resolve),
+    filterTareCoverageRows(sortTareCoverageRows(coverage.rows), query, resolve, titles),
   );
   if (held.length + empty.length === 0) return <LibraryNoMatches onShowAll={onShowAll} />;
   const notReported = tareCoverageNotReported(resolve);
-  const folded = tareCoverageEmptyLine(empty, resolve);
+  const folded = tareCoverageEmptyLine(empty, resolve, titles);
   return (
     <div className="flex flex-col gap-3">
       {held.length === 0 ? null : (
@@ -107,7 +108,7 @@ export function MemoryCoverage({
           </TableHeader>
           <TableBody>
             {held.map((row) => {
-              const label = tareCoverageRowLabel(row, resolve);
+              const label = tareCoverageRowLabel(row, resolve, titles);
               const hint = tareCoverageRowHint(row, resolve);
               const view = tareCoverageRowView(row);
               const neverRead = tareCoverageNeverReadView(row);

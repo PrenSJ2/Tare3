@@ -15,7 +15,15 @@ import { utcIsoSeconds } from "@t3tools/tare-library/format";
 import { harvest } from "./harvest.ts";
 import { repairIndexes } from "./memoryIndex.ts";
 import { buildPersona, profilePath } from "./persona.ts";
-import type { Ask, Known, LearnerProject, Propose, RebuildCapabilities, Recall } from "./ports.ts";
+import type {
+  Ask,
+  Known,
+  LearnerProject,
+  Propose,
+  RebuildCapabilities,
+  Recall,
+  RepositoryOf,
+} from "./ports.ts";
 import { reflect } from "./reflect.ts";
 import { emptyRecord, lastPass, type PassRecord, type ReflectStore } from "./state.ts";
 import { failureText, parseTime } from "./text.ts";
@@ -41,6 +49,8 @@ export interface PassInput {
    * marked as read; profiles and memory indexes are still kept up.
    */
   readonly modelAvailable?: boolean;
+  /** The repository a session's folder belongs to, which names its project. */
+  readonly repositoryOf?: RepositoryOf;
 }
 
 /** Run one part, turning any failure but an interruption into a line of the record. */
@@ -149,6 +159,7 @@ export const runOnce = Effect.fn("TareLearner.runOnce")(function* (
         ask: input.ask,
         propose: input.propose,
         known: input.known,
+        ...(input.repositoryOf === undefined ? {} : { repositoryOf: input.repositoryOf }),
       });
       record.reflected = got.sessions;
       record.memories = got.memories;

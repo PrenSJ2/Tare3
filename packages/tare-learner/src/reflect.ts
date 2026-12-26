@@ -21,7 +21,7 @@ import { writeFeedback } from "./feedbackMemory.ts";
 import { proposeLesson } from "./lessons.ts";
 import { indexLines, repairIndexes } from "./memoryIndex.ts";
 import { observe } from "./outcomes.ts";
-import type { Ask, Known, KnownMemory, Propose } from "./ports.ts";
+import type { Ask, Known, KnownMemory, Propose, RepositoryOf } from "./ports.ts";
 import { listDirectory, objectAt, type ReflectStore } from "./state.ts";
 import {
   failureText,
@@ -109,9 +109,24 @@ export const readSession = (content: string, folderName: string): Session | null
     }
   }
   if (typed.length < MIN_TYPED) return null;
-  const project = cwd.split(/[\\/]+/).findLast(Boolean) ?? folderName;
-  return { project, cwd, typed, final: tail(last, ASSISTANT_CHARS) };
+  return { project: folderOf(cwd) ?? folderName, cwd, typed, final: tail(last, ASSISTANT_CHARS) };
 };
+
+const folderOf = (folder: string) => folder.split(/[\\/]+/).findLast(Boolean);
+
+/**
+ * The session under the name its repository's memory is filed under (`TareReceipts.projectName`):
+ * named after the folder it ran in, a worktree's session would pass for a second project.
+ */
+const filedByRepository = Effect.fn("TareLearner.filedByRepository")(function* (
+  session: Session,
+  repositoryOf: RepositoryOf | undefined,
+) {
+  if (repositoryOf === undefined || !session.cwd) return session;
+  const repository = Option.getOrUndefined(yield* repositoryOf(session.cwd));
+  const project = repository === undefined ? undefined : folderOf(repository);
+  return project === undefined || project === session.project ? session : { ...session, project };
+});
 
 /** The replies with their context. When it is long the end is kept: corrections settle late. */
 export const digest = (session: Session) => {
@@ -258,6 +273,8 @@ export interface ReflectInput {
   readonly ask: Ask;
   readonly propose: Propose;
   readonly known: Known;
+  /** Absent, a session's project is the folder it ran in, as the Python names it. */
+  readonly repositoryOf?: RepositoryOf;
 }
 
 /** Keep what one session's reply taught, in the order the Python does. */
@@ -359,14 +376,15 @@ export const reflect = Effect.fn("TareLearner.reflect")(function* (input: Reflec
   const unanswered: QuietSession[] = [];
   for (const file of quiet) {
     const content = yield* fs.readFileString(file.file).pipe(Effect.option);
-    const session = Option.isSome(content) ? readSession(content.value, file.folderName) : null;
+    const read = Option.isSome(content) ? readSession(content.value, file.folderName) : null;
     // Noise is never read again at this size.
     noted.set(file.stem, file.size);
-    if (!session) continue;
+    if (!read) continue;
     if (out.sessions >= MAX_SESSIONS) {
       noted.set(file.stem, null);
       break;
     }
+    const session = yield* filedByRepository(read, input.repositoryOf);
     const answer = yield* input
       .ask({
         purpose: "reflect",

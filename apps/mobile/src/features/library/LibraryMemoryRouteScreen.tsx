@@ -22,6 +22,7 @@ import {
   EnvironmentId,
   type TareMemoryEntry,
   type TareMemoryStaleEntry,
+  type TareProjectTitles,
   type TareProposal,
 } from "@t3tools/contracts";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
@@ -293,6 +294,7 @@ function EntryDetail(props: {
   readonly entry: TareMemoryEntry;
   /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
   readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly titles: TareProjectTitles | undefined;
   readonly onOpen: (name: string) => void;
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
@@ -305,7 +307,7 @@ function EntryDetail(props: {
   const { environmentId, entry } = props;
   const gt = useGT();
   const m = useMessages();
-  const where = useWhere();
+  const where = useWhere(props.titles);
   const day = useLibraryDay();
   const [archiving, setArchiving] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -600,11 +602,12 @@ export function ProposalActions(props: {
 function ProposalDetail(props: {
   readonly environmentId: EnvironmentId;
   readonly proposal: TareProposal;
+  readonly titles: TareProjectTitles | undefined;
   readonly onDecided: () => void;
 }) {
   const { environmentId, proposal } = props;
   const gt = useGT();
-  const where = useWhere();
+  const where = useWhere(props.titles);
   const heading =
     proposal.kind === "contest"
       ? gt`Disputes ${{ target: proposal.target }}`
@@ -727,6 +730,7 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
               environmentId={environmentId}
               entry={row.entry}
               entries={memory.data.entries}
+              titles={memory.data.projectTitles}
               onOpen={(name) =>
                 navigation.dispatch(
                   StackActions.push("LibraryMemory", {
@@ -746,6 +750,7 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
               key={row.key}
               environmentId={environmentId}
               proposal={row.proposal}
+              titles={memory.data.projectTitles}
               onDecided={goBack}
             />
           )}

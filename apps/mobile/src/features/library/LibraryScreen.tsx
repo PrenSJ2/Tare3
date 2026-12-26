@@ -181,15 +181,16 @@ function MemoryList(props: {
   const navigation = useNavigation();
   const gt = useGT();
   const m = useMessages();
-  const line = useMemoryRowLine();
   const [view, setView] = useState<TareMemoryView>({ kind: "all" });
   const { kind } = view;
   const { counting, onCountingChange: setCounting } = props;
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
-  const coverageLabel = tareCoverageViewLabel(view, m);
   const memory = useEnvironmentQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
+  const titles = memory.data?.projectTitles;
+  const line = useMemoryRowLine(titles);
+  const coverageLabel = tareCoverageViewLabel(view, m, titles);
   const stale = tareMemoryStaleByName(
     useEnvironmentQuery(
       tareMemoryEnvironment.stale({ environmentId: props.environmentId, input: {} }),

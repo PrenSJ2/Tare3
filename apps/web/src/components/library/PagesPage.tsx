@@ -11,7 +11,7 @@ import {
   type TareMemoryPage,
   type TareMemoryPageLine,
 } from "@t3tools/client-runtime/state/tare-pages";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, TareProjectTitles } from "@t3tools/contracts";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { BookOpenIcon } from "lucide-react";
@@ -149,7 +149,7 @@ function Pages({
                 onClick={() => onSearchChange({ item: page.key })}
               >
                 <span className="min-w-0 flex-1 truncate">
-                  {tareMemoryPageTitle(page, resolve)}
+                  {tareMemoryPageTitle(page, resolve, list.projectTitles)}
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {page.count}
@@ -160,13 +160,26 @@ function Pages({
         </ul>
       </nav>
       {open === null ? null : (
-        <PageDocument key={open.key} page={open} {...(search.env ? { env: search.env } : {})} />
+        <PageDocument
+          key={open.key}
+          page={open}
+          titles={list.projectTitles}
+          {...(search.env ? { env: search.env } : {})}
+        />
       )}
     </div>
   );
 }
 
-function PageDocument({ page, env }: { readonly page: TareMemoryPage; readonly env?: string }) {
+function PageDocument({
+  page,
+  titles,
+  env,
+}: {
+  readonly page: TareMemoryPage;
+  readonly titles: TareProjectTitles | undefined;
+  readonly env?: string;
+}) {
   const resolve = useMessages();
   return (
     <article className="flex max-w-prose min-w-0 flex-1 flex-col gap-6 pb-10">
@@ -175,7 +188,7 @@ function PageDocument({ page, env }: { readonly page: TareMemoryPage; readonly e
           {tareMemoryPageKind(page, resolve)} · {tareMemoryPageCount(page, resolve)}
         </p>
         <h2 className="text-xl leading-snug font-medium break-words">
-          {tareMemoryPageTitle(page, resolve)}
+          {tareMemoryPageTitle(page, resolve, titles)}
         </h2>
       </header>
       {page.sections.map((section) => (

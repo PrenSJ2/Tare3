@@ -1,4 +1,5 @@
 import type { TareMemoryRow } from "@t3tools/client-runtime/state/tare-library";
+import type { TareProjectTitles } from "@t3tools/contracts";
 import {
   tareMemoryMap,
   tareMemoryMapAround,
@@ -141,12 +142,14 @@ const ring = (written: boolean) => (
  */
 export function MemoryMap({
   rows,
+  titles,
   stale,
   marks,
   selectedKey,
   onSelect,
 }: {
   readonly rows: ReadonlyArray<TareMemoryRow>;
+  readonly titles: TareProjectTitles | undefined;
   /** The names of entries whose files have changed since they were saved. */
   readonly stale: ReadonlySet<string>;
   readonly marks: ReadonlyMap<string, TareMemoryMark>;
@@ -173,7 +176,7 @@ export function MemoryMap({
     measure();
     return observeResize(canvas, measure);
   }, [canvas]);
-  const whole = pane === null ? NOTHING : tareMemoryMap(rows, stale, marks, pane);
+  const whole = pane === null ? NOTHING : tareMemoryMap(rows, stale, marks, pane, titles);
   const linked = selectedKey === null ? null : tareMemoryMapAround(whole, selectedKey);
   const ringed = around && linked !== null;
   const map = ringed ? linked : whole;

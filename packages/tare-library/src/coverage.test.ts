@@ -83,6 +83,50 @@ describe("coverageRows", () => {
     expect([...aliases]).toEqual([["main", "shop"]]);
   });
 
+  it("names a folder above one known repository as that repository, and above several as none", () => {
+    const code = "/home/dev/code";
+    const above = Coverage.soleRepositoryAbove([
+      {
+        root: `${code}/regulatoryAi/regulatory-ai/src`,
+        project: "src",
+        above: [`${code}/regulatoryAi/regulatory-ai`, `${code}/regulatoryAi`, code],
+      },
+      { root: `${code}/dough.tax/dough`, project: "dough", above: [`${code}/dough.tax`, code] },
+      // A repository inside another has no folders of its own above it.
+      { root: `${code}/dough.tax/dough/vendor/kit`, project: "kit", above: [] },
+    ]);
+    expect([...above]).toEqual([
+      [`${code}/regulatoryAi/regulatory-ai`, "src"],
+      [`${code}/regulatoryAi`, "src"],
+      [`${code}/dough.tax`, "dough"],
+    ]);
+
+    const folder = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+    const aliases = Coverage.projectAliases([
+      ...[...above].map(([path, project]) => ({ folder: folder(path), project })),
+      // The app's own worktree folders, and a project of its own named as a folder above is.
+      { folder: "t3-0abe4b4b-31d4f41f8c6953fd", project: "src" },
+      { folder: "dough.tax", project: "dough.tax" },
+    ]);
+    expect(
+      Coverage.projectsFiledUnder(
+        ["regulatoryAi", "regulatory-ai", "t3-0abe4b4b-31d4f41f8c6953fd", "dough.tax", "code"],
+        aliases,
+      ),
+    ).toEqual(["src", "dough.tax", "code"]);
+  });
+
+  it("shows a filing name as the one app project's title, and not when two share it", () => {
+    expect(
+      Coverage.projectTitles([
+        { project: "src", title: "Mutaris" },
+        { project: "dough", title: "dough" },
+        { project: "shop", title: "Shop web" },
+        { project: "shop", title: "Shop api" },
+      ]),
+    ).toEqual({ src: "Mutaris" });
+  });
+
   it("files a worktree's name under its repository, once, and leaves an unknown name alone", () => {
     const aliases = Coverage.projectAliases([{ folder: "t3-1f2e", project: "shop" }]);
     expect(Coverage.projectsFiledUnder(["T3-1f2e", "shop", "src"], aliases)).toEqual([

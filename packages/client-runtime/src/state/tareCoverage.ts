@@ -2,7 +2,7 @@
  * The Library's coverage table: per project, what the brain holds and how much of it is read.
  * The server counts; this is how a row is ordered, named, worded and opened.
  */
-import type { TareCoverageRow } from "@t3tools/contracts";
+import type { TareCoverageRow, TareProjectTitles } from "@t3tools/contracts";
 import { msg, part, plural, type M } from "gt-i18n";
 
 import { tareProjectHint, tareProjectLabel } from "./tareLibrary.ts";
@@ -58,12 +58,16 @@ export const tareCoverageRowKey = (row: TareCoverageRow) =>
 const EVERYWHERE = msg({ context: "applies in every project" })`Everywhere`;
 const TOOLS = msg({ context: "memory entries that apply wherever a tool is used" })`Tools`;
 
-export const tareCoverageRowLabel = (row: TareCoverageRow, resolve: M) =>
+export const tareCoverageRowLabel = (
+  row: TareCoverageRow,
+  resolve: M,
+  titles?: TareProjectTitles,
+) =>
   row.kind === "everywhere"
     ? resolve(EVERYWHERE)
     : row.kind === "tools"
       ? resolve(TOOLS)
-      : tareProjectLabel(row.name).label;
+      : tareProjectLabel(row.name, titles).label;
 
 /** "unlinked folder" for a row named after a folder no project could be found for, else null. */
 export const tareCoverageRowHint = (row: TareCoverageRow, resolve: M) =>
@@ -83,7 +87,11 @@ export function splitTareCoverageRows(rows: ReadonlyArray<TareCoverageRow>): {
 }
 
 /** The one line the projects holding nothing share, and the names it opens to. */
-export function tareCoverageEmptyLine(rows: ReadonlyArray<TareCoverageRow>, resolve: M) {
+export function tareCoverageEmptyLine(
+  rows: ReadonlyArray<TareCoverageRow>,
+  resolve: M,
+  titles?: TareProjectTitles,
+) {
   const count = rows.length;
   return {
     label: resolve(
@@ -95,7 +103,7 @@ export function tareCoverageEmptyLine(rows: ReadonlyArray<TareCoverageRow>, reso
         },
       )}`,
     ),
-    names: rows.map((row) => tareCoverageRowLabel(row, resolve)).join(", "),
+    names: rows.map((row) => tareCoverageRowLabel(row, resolve, titles)).join(", "),
   };
 }
 
@@ -122,11 +130,14 @@ export function filterTareCoverageRows(
   rows: ReadonlyArray<TareCoverageRow>,
   query: string,
   resolve: M,
+  titles?: TareProjectTitles,
 ): ReadonlyArray<TareCoverageRow> {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return rows;
   return rows.filter((row) => {
-    const text = [tareCoverageRowLabel(row, resolve), ...row.names].join("\n").toLowerCase();
+    const text = [tareCoverageRowLabel(row, resolve, titles), ...row.names]
+      .join("\n")
+      .toLowerCase();
     return words.every((word) => text.includes(word));
   });
 }
@@ -167,26 +178,30 @@ export function tareCoverageRowLine(
   return [...(hint === null ? [] : [hint]), ...counts].join(" · ");
 }
 
-const placeLabel = (place: TareMemoryPlace, resolve: M) =>
+const placeLabel = (place: TareMemoryPlace, resolve: M, titles?: TareProjectTitles) =>
   place.kind === "everywhere"
     ? resolve(EVERYWHERE)
     : place.kind === "tools"
       ? resolve(TOOLS)
       : place.kind === "project"
-        ? tareProjectLabel(tareMemoryProjectNames(place.project)[0] ?? "").label || null
+        ? tareProjectLabel(tareMemoryProjectNames(place.project)[0] ?? "", titles).label || null
         : null;
 
 /**
  * What to call a filter the coverage table can set, for a chip that shows it is on. Null for the
  * filters every Memory page has its own chip for.
  */
-export function tareCoverageViewLabel(view: TareMemoryView, resolve: M): string | null {
+export function tareCoverageViewLabel(
+  view: TareMemoryView,
+  resolve: M,
+  titles?: TareProjectTitles,
+): string | null {
   if (view.kind === "never-read") {
-    return [resolve(TARE_COVERAGE_COLUMNS[3].label), placeLabel(view.within, resolve)]
+    return [resolve(TARE_COVERAGE_COLUMNS[3].label), placeLabel(view.within, resolve, titles)]
       .filter((piece) => piece !== null)
       .join(" · ");
   }
   return view.kind === "out-of-date" || view.kind === "due" || view.kind === "archived"
     ? null
-    : placeLabel(view, resolve);
+    : placeLabel(view, resolve, titles);
 }

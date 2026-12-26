@@ -492,7 +492,9 @@ export const layerProduction = Layer.mergeAll(
     Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
   ),
   TareModel.layer,
-  TareLearner.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
+  TareLearner.layer.pipe(
+    Layer.provide(Layer.mergeAll(TareHomeServices.layer, TareModel.layer, UsageWorktrees.layer)),
+  ),
   TareYou.layer.pipe(
     Layer.provide(
       Layer.merge(

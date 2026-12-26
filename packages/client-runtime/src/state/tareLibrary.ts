@@ -11,6 +11,7 @@ import {
   type TareMemoryAttention,
   type TareMemoryEntry,
   type TareMemoryList,
+  type TareProjectTitles,
   type TareProposal,
   type TareSkill,
 } from "@t3tools/contracts";
@@ -308,14 +309,20 @@ const HASH = /^[0-9a-f]{8,}$/;
 const WORKTREE = /^(t3-[0-9a-f]{6,})-[0-9a-f]{8,}$/;
 
 /**
- * A project's name as it is read. A folder the server could not place in a repository is still
- * filed under its raw name (`nightshift__dispatch__ed8f73186fce`, `t3-0abe4b4b-31d4f41f8c6953fd`):
- * the hash is left out, and `unlinked` says it is a folder and not a project.
+ * A project's name as it is shown: the app project's title when `titles` has one, since memory is
+ * filed under a repository's folder name, which can be `src`. A folder the server could not place
+ * keeps its raw name (`nightshift__dispatch__ed8f73186fce`) less the hash, and is `unlinked`.
+ * Never for a filter or anything sent to the server: those carry `name`.
  */
-export function tareProjectLabel(name: string): {
+export function tareProjectLabel(
+  name: string,
+  titles?: TareProjectTitles,
+): {
   readonly label: string;
   readonly unlinked: boolean;
 } {
+  const title = titles?.[name];
+  if (title !== undefined) return { label: title, unlinked: false };
   const parts = name.split("__");
   if (parts.length > 1 && HASH.test(parts.at(-1) ?? "")) {
     return { label: parts.slice(0, -1).join(" / "), unlinked: true };
@@ -517,20 +524,26 @@ export function tareWhere(
   projects: ReadonlyArray<string>,
   tools: ReadonlyArray<string>,
   resolve: M,
+  titles?: TareProjectTitles,
 ): string {
   return scope === "universal"
     ? resolve(msg({ context: "applies in every project" })`Everywhere`)
     : scope === "tool"
       ? tools.join(", ") || resolve(msg("Wherever its tools are used"))
-      : projects.map((project) => tareProjectLabel(project).label).join(", ") ||
+      : projects.map((project) => tareProjectLabel(project, titles).label).join(", ") ||
         resolve(msg("One project"));
 }
 
 /** The second line of a Memory row: where it applies, why it is listed, and how much it is used. */
-export function tareMemoryRowLine(row: TareMemoryRow, resolve: M, locale?: string): string {
+export function tareMemoryRowLine(
+  row: TareMemoryRow,
+  resolve: M,
+  locale?: string,
+  titles?: TareProjectTitles,
+): string {
   if (row.kind === "proposal") {
     const { proposal } = row;
-    const where = tareWhere(proposal.scope, proposal.projects, proposal.tools, resolve);
+    const where = tareWhere(proposal.scope, proposal.projects, proposal.tools, resolve, titles);
     // tare worked a link out from the two findings; no conversation raised it.
     if (proposal.kind === "link") {
       return [where, resolve(msg`linked from ${{ target: proposal.target }}`)].join(" · ");
@@ -577,7 +590,7 @@ export function tareMemoryRowLine(row: TareMemoryRow, resolve: M, locale?: strin
           )}`,
         )
       : null;
-  return [tareWhere(entry.scope, entry.projects, entry.tools, resolve), status, use]
+  return [tareWhere(entry.scope, entry.projects, entry.tools, resolve, titles), status, use]
     .filter((piece) => piece !== null)
     .join(" · ");
 }
@@ -653,7 +666,10 @@ export function createTareProposalDecisionSource(input: {
       where:
         proposal.scope === "universal"
           ? null
-          : (proposal.scope === "tool" ? proposal.tools : proposal.projects).join(", ") || null,
+          : (proposal.scope === "tool"
+              ? proposal.tools
+              : proposal.projects.map((name) => tareProjectLabel(name, list?.projectTitles).label)
+            ).join(", ") || null,
       text: proposal.text,
       raisedAt: DateTime.formatIso(DateTime.makeUnsafe(proposal.at * 1000)),
       actions: [

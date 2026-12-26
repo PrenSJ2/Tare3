@@ -223,6 +223,50 @@ describe("Learner", () => {
     ),
   );
 
+  it.effect("a session in a worktree is filed under its repository when one is known", () =>
+    run(
+      Effect.gen(function* () {
+        const reply = JSON.stringify({ findings: [{ name: "n", claim: "the deploy needs SST" }] });
+        const filedUnder = Effect.fn("test.filedUnder")(function* (
+          overrides: Partial<Learner.PassInput>,
+        ) {
+          const home = yield* tempHome();
+          yield* TestClock.setTime(PYTHON_NOW_MS);
+          yield* writeSession({
+            home,
+            stem: "worktree",
+            typed: ["deploy it", "no, use SST"],
+            ageSeconds: 3600,
+            cwd: "/Users/x/worktrees/shop/t3-1f2e",
+          });
+          const { input, asked, proposed } = fakePorts(home, () => reply, overrides);
+          yield* (yield* Learner.make({ claudeHome: home })).runPass(input);
+          return [
+            proposed.map((request) => request.projects),
+            asked.map((request) => /session of project (\S+),/.exec(request.prompt)?.[1]),
+          ];
+        });
+
+        expect(
+          yield* filedUnder({
+            repositoryOf: (cwd) =>
+              Effect.succeed(
+                cwd === "/Users/x/worktrees/shop/t3-1f2e"
+                  ? Option.some("/Users/x/code/shop")
+                  : Option.none(),
+              ),
+          }),
+        ).toEqual([[["shop"]], ["shop"]]);
+        // With nothing to ask, and with no answer, the name is the folder's, as the Python has it.
+        expect(yield* filedUnder({})).toEqual([[["t3-1f2e"]], ["t3-1f2e"]]);
+        expect(yield* filedUnder({ repositoryOf: () => Effect.succeedNone })).toEqual([
+          [["t3-1f2e"]],
+          ["t3-1f2e"],
+        ]);
+      }),
+    ),
+  );
+
   it.effect("a session that gets no answer does not hold up the one after it", () =>
     run(
       Effect.gen(function* () {

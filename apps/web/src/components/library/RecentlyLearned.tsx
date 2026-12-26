@@ -13,7 +13,13 @@ import {
   tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
-import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
+import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
+import type {
+  EnvironmentId,
+  TareLesson,
+  TareProjectTitles,
+  TareSkillDraftSummary,
+} from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
@@ -88,13 +94,17 @@ export function RecentlyLearned({
               }}
             >
               <SelectTrigger size="sm" aria-label={gt`Project`}>
-                <SelectValue>{feed.project ?? allProjects}</SelectValue>
+                <SelectValue>
+                  {feed.project === null
+                    ? allProjects
+                    : tareProjectLabel(feed.project, memory.projectTitles).label}
+                </SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 <SelectItem value={ALL_PROJECTS}>{allProjects}</SelectItem>
                 {feed.projects.map((name) => (
                   <SelectItem key={name} value={name}>
-                    {name}
+                    {tareProjectLabel(name, memory.projectTitles).label}
                   </SelectItem>
                 ))}
               </SelectPopup>
@@ -110,7 +120,7 @@ export function RecentlyLearned({
                 {tareRecentUndatedLabel(resolve)}
               </li>
             ) : null}
-            <RecentRow row={row} env={env} />
+            <RecentRow row={row} env={env} titles={memory.projectTitles} />
           </Fragment>
         ))}
       </ul>
@@ -129,9 +139,11 @@ export function RecentlyLearned({
 function RecentRow({
   row,
   env,
+  titles,
 }: {
   readonly row: TareRecentRow;
   readonly env: string | undefined;
+  readonly titles: TareProjectTitles | undefined;
 }) {
   const resolve = useMessages();
   // The You page lists a retired trait only under its Archived filter.
@@ -155,7 +167,9 @@ function RecentRow({
         <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{row.text}</span>
         <span className="flex max-w-[40%] shrink-0 items-center gap-2 text-xs text-muted-foreground">
           {waiting === "" ? null : <Badge variant="info">{waiting}</Badge>}
-          <span className="truncate">{tareRecentRowLine(row, resolve)}</span>
+          <span className="truncate">
+            {tareRecentRowLine(row, resolve, undefined, undefined, titles)}
+          </span>
         </span>
       </Link>
     </li>

@@ -12,7 +12,13 @@ import {
   tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
-import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
+import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
+import type {
+  EnvironmentId,
+  TareLesson,
+  TareProjectTitles,
+  TareSkillDraftSummary,
+} from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { useMessages } from "gt-react-native";
 import { Fragment, useState } from "react";
@@ -27,13 +33,17 @@ import { tareLibraryEnvironment } from "../../state/tareLibrary";
 
 function RecentRow(props: {
   readonly row: TareRecentRow;
+  readonly titles: TareProjectTitles | undefined;
   /** Absent for a lesson or a skill draft, which is decided on this page, further down. */
   readonly onPress?: () => void;
 }) {
   const m = useMessages();
   const locale = useFormattingLocale();
   const { row } = props;
-  const line = [tareRecentKindLabel(row.kind, m), tareRecentRowLine(row, m, undefined, locale)]
+  const line = [
+    tareRecentKindLabel(row.kind, m),
+    tareRecentRowLine(row, m, undefined, locale, props.titles),
+  ]
     .filter((piece) => piece !== "")
     .join(" · ");
   const waiting = tareRecentWaitingLabel(row, m);
@@ -80,6 +90,7 @@ export function RecentlyLearned(props: {
   const [expanded, setExpanded] = useState(false);
   const memory = useEnvironmentQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
   if (memory.data === null) return null;
+  const titles = memory.data.projectTitles;
   const feed = tareRecentFeed({
     memory: memory.data,
     lessons: props.lessons,
@@ -112,7 +123,7 @@ export function RecentlyLearned(props: {
             <Chip
               key={name}
               size="small"
-              label={name}
+              label={tareProjectLabel(name, titles).label}
               selected={name === feed.project}
               onPress={() => setProject(name)}
             />
@@ -128,6 +139,7 @@ export function RecentlyLearned(props: {
           ) : null}
           <RecentRow
             row={row}
+            titles={titles}
             {...(row.target.page === "learning"
               ? {}
               : {

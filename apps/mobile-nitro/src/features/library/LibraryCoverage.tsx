@@ -48,12 +48,13 @@ export function LibraryCoverage(props: {
   );
   const theme = useTheme();
   const [emptyShown, setEmptyShown] = useState(false);
+  const titles = coverage.data?.projectTitles;
   const { held, empty } = splitTareCoverageRows(
     coverage.data === null
       ? []
-      : filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m),
+      : filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m, titles),
   );
-  const folded = tareCoverageEmptyLine(empty, m);
+  const folded = tareCoverageEmptyLine(empty, m, titles);
   return [
     coverage.data === null ? (
       <ListMessage
@@ -91,7 +92,7 @@ export function LibraryCoverage(props: {
       return [
         <LibraryRow
           key={key}
-          title={tareCoverageRowLabel(row, m)}
+          title={tareCoverageRowLabel(row, m, titles)}
           line={tareCoverageRowLine(row, neverRead === null ? ALL_COLUMNS : OTHER_COLUMNS, m)}
           onPress={() => {
             if (view !== null) props.onOpen(view);

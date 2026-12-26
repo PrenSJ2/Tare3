@@ -99,6 +99,51 @@ export function projectAliases(
   return new Map([...found].filter((pair): pair is [string, string] => pair[1] !== null));
 }
 
+/**
+ * The folders above the known repositories that stand for one, each with that repository's
+ * project: a folder holding exactly one of them. `above` is a repository's folders up to the
+ * developer's home, and empty for one inside another repository. A session started in such a
+ * folder is filed under the folder's own name, though it can only be about that repository.
+ */
+export function soleRepositoryAbove(
+  repositories: ReadonlyArray<{
+    readonly root: string;
+    readonly project: string;
+    readonly above: ReadonlyArray<string>;
+  }>,
+): ReadonlyMap<string, string> {
+  const beneath = new Map<string, Map<string, string>>();
+  for (const { root, project, above } of repositories) {
+    for (const folder of above) {
+      const held = beneath.get(folder) ?? new Map<string, string>();
+      held.set(root, project);
+      beneath.set(folder, held);
+    }
+  }
+  return new Map(
+    [...beneath].flatMap(([folder, held]) => {
+      const [project] = held.values();
+      return held.size === 1 && project !== undefined ? [[folder, project] as const] : [];
+    }),
+  );
+}
+
+/**
+ * What to show for each filing name: the title of the one app project filed under it, when that
+ * is not the name itself. Two app projects in one repository leave its name as it is.
+ */
+export function projectTitles(
+  projects: ReadonlyArray<{ readonly project: string; readonly title: string }>,
+): Readonly<Record<string, string>> {
+  const titles = new Map<string, string | null>();
+  for (const { project, title } of projects) {
+    titles.set(project, titles.has(project) ? null : title);
+  }
+  return Object.fromEntries(
+    [...titles].filter((pair): pair is [string, string] => pair[1] !== null && pair[1] !== pair[0]),
+  );
+}
+
 /** The name a spelling is filed under: its repository's when the folder is a known one. */
 const filedUnder = (spelling: string, aliases: ReadonlyMap<string, string>) =>
   aliases.get(spelling.trim().toLowerCase()) ?? spelling;

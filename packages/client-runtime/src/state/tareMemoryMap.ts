@@ -1,3 +1,5 @@
+import type { TareProjectTitles } from "@t3tools/contracts";
+
 import { tareMemoryRowState, tareProjectLabel, type TareMemoryRow } from "./tareLibrary.ts";
 import type { TareMemoryMark } from "./tareMemoryActivity.ts";
 
@@ -215,6 +217,7 @@ export function tareMemoryMap(
   staleNames: ReadonlySet<string> = new Set(),
   marks: ReadonlyMap<string, TareMemoryMark> = new Map(),
   pane: TareMemoryMapPane = DEFAULT_PANE,
+  titles?: TareProjectTitles,
 ): TareMemoryMap {
   const drawn = rows.filter((row) => row.kind === "entry" || row.proposal.kind !== "link");
   const members = new Map<string, TareMemoryRow[]>();
@@ -226,7 +229,7 @@ export function tareMemoryMap(
   const clusters = [...members.entries()]
     .map(([key, held]): Cluster => {
       const name = key.split(":").slice(1).join(":");
-      return { key, held, label: cut(tareProjectLabel(name).label, HUB_LABEL_MAX) };
+      return { key, held, label: cut(tareProjectLabel(name, titles).label, HUB_LABEL_MAX) };
     })
     .sort((left, right) => right.held.length - left.held.length || byText(left.key, right.key));
 

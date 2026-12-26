@@ -7,7 +7,7 @@ import {
   type TareMemoryRow,
 } from "@t3tools/client-runtime/state/tare-library";
 import { tareSkillRowLine, tareSkillRunsLine } from "@t3tools/client-runtime/state/tare-skill-runs";
-import type { TareSkill } from "@t3tools/contracts";
+import type { TareProjectTitles, TareSkill } from "@t3tools/contracts";
 import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";
@@ -44,17 +44,17 @@ export function useLibraryDay() {
 }
 
 /** Where an entry or proposal is put in front of a prompt. */
-export function useWhere() {
+export function useWhere(titles: TareProjectTitles | undefined) {
   const m = useMessages();
   return (scope: string, projects: ReadonlyArray<string>, tools: ReadonlyArray<string>) =>
-    tareWhere(scope, projects, tools, m);
+    tareWhere(scope, projects, tools, m, titles);
 }
 
 /** The second line of a Memory row: where it applies, why it is listed, and how much it is used. */
-export function useMemoryRowLine() {
+export function useMemoryRowLine(titles: TareProjectTitles | undefined) {
   const m = useMessages();
   const locale = useFormattingLocale();
-  return (row: TareMemoryRow) => tareMemoryRowLine(row, m, locale);
+  return (row: TareMemoryRow) => tareMemoryRowLine(row, m, locale, titles);
 }
 
 export function useSkillKind() {

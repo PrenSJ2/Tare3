@@ -3,6 +3,7 @@ import type {
   TareLesson,
   TareMemoryEntry,
   TareMemoryList,
+  TareProjectTitles,
   TareProposal,
   TareSkillDraftSummary,
 } from "@t3tools/contracts";
@@ -300,10 +301,14 @@ export function tareRecentWhenLabel(
 }
 
 /** Where a row applies, e.g. `Everywhere` or `shop, api`; "" when the data does not say. */
-export const tareRecentWhereLabel = (row: TareRecentRow, resolve: M): string =>
+export const tareRecentWhereLabel = (
+  row: TareRecentRow,
+  resolve: M,
+  titles?: TareProjectTitles,
+): string =>
   row.where === null
     ? ""
-    : tareWhere(row.where.scope, row.where.projects, row.where.tools, resolve);
+    : tareWhere(row.where.scope, row.where.projects, row.where.tools, resolve, titles);
 
 /**
  * A row's quiet line: where it applies and when, as known. A state is said only when it is one a
@@ -314,9 +319,10 @@ export function tareRecentRowLine(
   resolve: M,
   nowMs: number = Date.now(),
   locale?: string,
+  titles?: TareProjectTitles,
 ): string {
   return [
-    tareRecentWhereLabel(row, resolve),
+    tareRecentWhereLabel(row, resolve, titles),
     row.state === null || row.state === "kept" || row.state === "waiting"
       ? ""
       : tareRecentStateLabel(row.state, resolve),

@@ -1,4 +1,4 @@
-import type { TareMemoryList } from "@t3tools/contracts";
+import type { TareMemoryList, TareProjectTitles } from "@t3tools/contracts";
 import {
   compileTareMemoryPages,
   type TareMemoryPage,
@@ -48,7 +48,11 @@ export function filterTareMemoryPages(
   });
 }
 
-export function tareMemoryPageTitle(page: TareMemoryPage, resolve: M): string {
+export function tareMemoryPageTitle(
+  page: TareMemoryPage,
+  resolve: M,
+  titles?: TareProjectTitles,
+): string {
   if (page.kind === "everywhere") {
     return resolve(
       msg({ context: "page of what tare knows that holds in every project" })`Everywhere`,
@@ -57,7 +61,7 @@ export function tareMemoryPageTitle(page: TareMemoryPage, resolve: M): string {
   if (page.kind === "you") {
     return resolve(msg({ context: "page of the developer's own standing preferences" })`You`);
   }
-  return page.name;
+  return (page.kind === "project" ? titles?.[page.name] : undefined) ?? page.name;
 }
 
 /** What a page is about, beside its title in the list. */

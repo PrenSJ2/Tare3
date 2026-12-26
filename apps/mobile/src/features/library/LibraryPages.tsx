@@ -46,6 +46,7 @@ export function PagesList(props: {
     );
   }
   const pages = tareMemoryPages(memory.data);
+  const titles = memory.data.projectTitles;
   const shown = filterTareMemoryPages(pages, "all", props.query);
   if (shown.length === 0) {
     return pages.length === 0 ? (
@@ -61,7 +62,7 @@ export function PagesList(props: {
   return (
     <View className="pt-3">
       {shown.map((page) => {
-        const title = tareMemoryPageTitle(page, m);
+        const title = tareMemoryPageTitle(page, m, titles);
         const line = `${tareMemoryPageKind(page, m)} · ${tareMemoryPageCount(page, m)}`;
         return (
           <Pressable
@@ -114,7 +115,7 @@ export function LibraryPageRouteScreen({ route }: StaticScreenProps<LibraryPageP
         title={
           page === null
             ? gt({ context: "page title, one readable page of tare's memory" })`Page`
-            : tareMemoryPageTitle(page, m)
+            : tareMemoryPageTitle(page, m, memory.data?.projectTitles)
         }
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();

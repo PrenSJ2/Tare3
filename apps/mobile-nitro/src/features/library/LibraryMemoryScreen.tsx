@@ -22,6 +22,7 @@ import {
   type EnvironmentId,
   type TareMemoryEntry,
   type TareMemoryStaleEntry,
+  type TareProjectTitles,
   type TareProposal,
 } from "@t3tools/contracts";
 import { msg, part, plural } from "gt-i18n";
@@ -196,6 +197,7 @@ function EntryDetail(props: {
   readonly entry: TareMemoryEntry;
   /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
   readonly entries: ReadonlyArray<TareMemoryEntry>;
+  readonly titles: TareProjectTitles | undefined;
   readonly onOpen: (name: string) => void;
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
@@ -209,7 +211,7 @@ function EntryDetail(props: {
   const m = useMessages();
   const locale = useFormattingLocale();
   const day = (value: string) => formatTareLibraryDay(value, locale);
-  const where = tareWhere(entry.scope, entry.projects, entry.tools, m);
+  const where = tareWhere(entry.scope, entry.projects, entry.tools, m, props.titles);
   const [archiving, setArchiving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const decided = useDecisionOutcome();
@@ -509,6 +511,7 @@ export function ProposalActions(props: {
 function ProposalDetail(props: {
   readonly environmentId: EnvironmentId;
   readonly proposal: TareProposal;
+  readonly titles: TareProjectTitles | undefined;
   readonly onDecided: () => void;
 }) {
   const { environmentId, proposal } = props;
@@ -528,7 +531,7 @@ function ProposalDetail(props: {
       <Heading
         meta={[
           heading,
-          tareWhere(proposal.scope, proposal.projects, proposal.tools, m),
+          tareWhere(proposal.scope, proposal.projects, proposal.tools, m, props.titles),
           ...(proposal.by ? [proposal.by] : []),
         ].join(" · ")}
         title={proposal.text}
@@ -632,6 +635,7 @@ export function LibraryMemoryScreen() {
               environmentId={environmentId}
               entry={row.entry}
               entries={memory.data.entries}
+              titles={memory.data.projectTitles}
               onOpen={(name) =>
                 navigation.push("LibraryMemory", { environmentId, item: `entry:${name}` })
               }
@@ -646,6 +650,7 @@ export function LibraryMemoryScreen() {
               key={row.key}
               environmentId={environmentId}
               proposal={row.proposal}
+              titles={memory.data.projectTitles}
               onDecided={goBack}
             />
           )}

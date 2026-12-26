@@ -4760,7 +4760,10 @@ const layerWsRpc = (
             tareLibrary.listMemory.pipe(Effect.map(tareMemoryAttention)),
           [WS_METHODS.tareLibraryActivity]: () => tareMemory.activity,
           [WS_METHODS.tareLibraryCoverage]: () =>
-            tareMemoryRoots.projectAliases.pipe(Effect.flatMap(tareLibrary.coverage)),
+            tareMemoryRoots.projectAliases.pipe(
+              Effect.flatMap(tareLibrary.coverage),
+              Effect.flatMap(tareMemoryRoots.withProjectTitles),
+            ),
           [WS_METHODS.tareLearningStatus]: () => tareLearner.status,
           [WS_METHODS.tareLearningRunNow]: () => tareLearner.runNow,
           [WS_METHODS.tareLearningLessons]: (input) => tareLearner.lessons(input.status ?? "all"),

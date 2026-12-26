@@ -87,7 +87,7 @@ export function PagesPage(props: {
         shown.map((page) => (
           <LibraryRow
             key={page.key}
-            title={tareMemoryPageTitle(page, m)}
+            title={tareMemoryPageTitle(page, m, memory.data?.projectTitles)}
             line={`${tareMemoryPageKind(page, m)} · ${tareMemoryPageCount(page, m)}`}
             onPress={() =>
               navigation.push("LibraryPage", {
@@ -121,7 +121,7 @@ export function LibraryPageScreen() {
           text:
             page === null
               ? m(msg({ context: "page title, one readable page of tare's memory" })`Page`)
-              : tareMemoryPageTitle(page, m),
+              : tareMemoryPageTitle(page, m, memory.data?.projectTitles),
         }}
       />
       <ScrollPage

@@ -40,6 +40,7 @@ import { withoutParentSpan } from "../serverActivation.ts";
 import * as PassClaim from "./passClaim.ts";
 import * as TareEngine from "./TareEngine.ts";
 import * as TareModel from "./TareModel.ts";
+import { makeRepositoryOf, rememberedWorktrees } from "./YouPass.ts";
 
 const EVERY_MINUTES = 120;
 const EVERY_MS = EVERY_MINUTES * 60_000;
@@ -97,6 +98,8 @@ export interface TareLearnerOptions {
   readonly pythonTimerFiles: ReadonlyArray<string>;
   /** `TARE3_PYTHON_HOOKS=1`: every job stays with the Python. */
   readonly pythonHooksForced: boolean;
+  /** Names a session's project by its repository; without it, by the folder it ran in. */
+  readonly repositories?: Effect.Success<ReturnType<typeof makeRepositoryOf>>;
 }
 
 export class TareLearner extends Context.Service<
@@ -240,6 +243,7 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
   }).pipe(Effect.orDie);
 
   const passInput = Effect.fn("TareLearner.passInput")(function* () {
+    if (options.repositories !== undefined) yield* options.repositories.refresh;
     const nowMs = yield* Clock.currentTimeMillis;
     const since = Math.min((yield* lastStartedMs) ?? nowMs, nowMs - LOOK_BACK_MS);
     let answered = 0;
@@ -289,6 +293,9 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
           ),
         ),
       known,
+      ...(options.repositories === undefined
+        ? {}
+        : { repositoryOf: options.repositories.repositoryOf }),
       recall: (query, limit) => memory.recall(query, { limit }),
       rebuildCapabilities: capabilities
         .rebuild({
@@ -428,6 +435,7 @@ export const layer = Layer.effect(
       claudeHome,
       pythonTimerFiles: yield* pythonTimerFiles(claudeHome),
       pythonHooksForced: yield* TareEngine.pythonHooksForced,
+      repositories: yield* makeRepositoryOf(yield* rememberedWorktrees),
     });
     yield* (yield* Scheduler.Scheduler).register("tare-learner", service.runDuePass);
     return service;

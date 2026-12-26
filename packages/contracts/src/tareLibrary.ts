@@ -107,9 +107,17 @@ export const TareProposal = Schema.Struct({
 });
 export type TareProposal = typeof TareProposal.Type;
 
+/**
+ * What to show for a project's filing name: the title of the one app project in that repository,
+ * where it differs. Display only: entries are filed, filtered and sent back under the filing name.
+ */
+export const TareProjectTitles = Schema.Record(Schema.String, Schema.String);
+export type TareProjectTitles = typeof TareProjectTitles.Type;
+
 export const TareMemoryList = Schema.Struct({
   entries: Schema.Array(TareMemoryEntry),
   proposals: Schema.Array(TareProposal),
+  projectTitles: Schema.optional(TareProjectTitles),
 });
 export type TareMemoryList = typeof TareMemoryList.Type;
 
@@ -172,7 +180,10 @@ export const TareCoverageRow = Schema.Struct({
 });
 export type TareCoverageRow = typeof TareCoverageRow.Type;
 
-export const TareCoverage = Schema.Struct({ rows: Schema.Array(TareCoverageRow) });
+export const TareCoverage = Schema.Struct({
+  rows: Schema.Array(TareCoverageRow),
+  projectTitles: Schema.optional(TareProjectTitles),
+});
 export type TareCoverage = typeof TareCoverage.Type;
 
 export function tareMemoryAttention(list: {
