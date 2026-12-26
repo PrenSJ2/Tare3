@@ -3519,6 +3519,51 @@
   "a338ec1b5745c745": [["count"], " s"],
   "416268289fa2ef0f": [["count"], " Min."],
   "87bf9917a9349f91": [["hours"], " Std. ", ["minutes"], " Min."],
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " braucht dich"],
+        "other": [["count"], " brauchen dich"]
+      }
+    ]
+  ],
+  "981cb47b93cc6bda": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " arbeitet"],
+        "other": [["count"], " arbeiten"]
+      }
+    ]
+  ],
+  "dd4a96706385a620": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " heute fertig"],
+        "other": [["count"], " heute fertig"]
+      }
+    ]
+  ],
+  "ddf895be10aae487": "Arbeitet gerade",
+  "bf142398877d16e4": "Heute fertig",
+  "fd47fc67ada89e9c": "Pull Request gemergt",
+  "bf90ca07081db20c": "Erledigt",
+  "07a1f0953b458b3f": "Fertig",
+  "3d3b1b90920886be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weitere"],
+        "other": [["count"], " weitere"]
+      }
+    ]
+  ],
   "16fdda75ed209332": "Die Umgebung hat keine Sitzung.",
   "73697a9ce78c8797": "Die Quellumgebung ist nicht verbunden.",
   "a4737907fab5726a": "Der Ordner für Threads ohne Projekt ist noch nicht auf diesem Gerät angekommen. Versuche es erneut.",

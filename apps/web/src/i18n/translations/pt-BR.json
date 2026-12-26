@@ -3472,6 +3472,51 @@
   "a338ec1b5745c745": [["count"], "s"],
   "416268289fa2ef0f": [["count"], "min"],
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " precisa de você"],
+        "other": [["count"], " precisam de você"]
+      }
+    ]
+  ],
+  "981cb47b93cc6bda": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " trabalhando"],
+        "other": [["count"], " trabalhando"]
+      }
+    ]
+  ],
+  "dd4a96706385a620": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " concluída hoje"],
+        "other": [["count"], " concluídas hoje"]
+      }
+    ]
+  ],
+  "ddf895be10aae487": "Trabalhando agora",
+  "bf142398877d16e4": "Concluídas hoje",
+  "fd47fc67ada89e9c": "Pull request mesclado",
+  "bf90ca07081db20c": "Concluída",
+  "07a1f0953b458b3f": "Finalizada",
+  "3d3b1b90920886be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " a mais"],
+        "other": [["count"], " a mais"]
+      }
+    ]
+  ],
   "16fdda75ed209332": "O ambiente não tem sessão.",
   "73697a9ce78c8797": "O ambiente de origem não está conectado.",
   "a4737907fab5726a": "A pasta das threads sem projeto ainda não chegou a este dispositivo. Tente novamente.",

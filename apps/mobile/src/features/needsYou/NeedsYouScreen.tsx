@@ -7,6 +7,10 @@ import {
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
+  needsYouShownList,
+  type NeedsYouList,
+} from "@t3tools/client-runtime/state/needs-you-today";
+import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
@@ -29,11 +33,12 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { cn } from "../../lib/cn";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
-import { needsYou } from "../../state/needsYou";
+import { needsYou, needsYouToday } from "../../state/needsYou";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
 
 // More picks than this read better in the conversation itself.
 const MAX_INLINE_OPTIONS = 4;
@@ -339,7 +344,11 @@ export function NeedsYouScreen() {
   const active = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   const entries = useAtomValue(active ? needsYou.entriesAtom : NO_ENTRIES);
   const decisions = useAtomValue(needsYou.decisionsAtom);
-  if (entries.length === 0 && decisions.length === 0) {
+  const today = useAtomValue(needsYouToday.todayAtom);
+  const [picked, setPicked] = useState<NeedsYouList | null>(null);
+  const count = entries.length + decisions.length;
+  const counts = { waiting: count, working: today.working.length, done: today.doneCount };
+  if (count === 0 && counts.working === 0 && counts.done === 0) {
     return (
       <EmptyState
         variant="plain"
@@ -348,7 +357,7 @@ export function NeedsYouScreen() {
       />
     );
   }
-  const count = entries.length + decisions.length;
+  const shown = needsYouShownList(picked, counts);
   const projects = new Set(
     entries.flatMap((entry) => (entry.projectTitle === null ? [] : [entry.projectTitle])),
   ).size;
@@ -357,33 +366,47 @@ export function NeedsYouScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
     >
-      <Text className="px-5 pb-1 pt-3 text-sm text-foreground-muted">
-        {projects > 1
-          ? gt`${plural(
-              { count },
-              {
-                one: part`${{ count }} waiting across ${{ projects }} projects`,
-                other: part`${{ count }} waiting across ${{ projects }} projects`,
-              },
-            )}`
-          : gt`${plural(
-              { count },
-              { one: part`${{ count }} waiting`, other: part`${{ count }} waiting` },
-            )}`}
-      </Text>
-      {entries.map((entry) => (
-        <NeedsYouRow key={entry.key} entry={entry} />
-      ))}
-      <Text className="px-5 pb-1 pt-5 font-t3-medium text-xs uppercase tracking-[1.1px] text-foreground-muted">
-        <T context="section heading, memory and skill decisions">To decide</T>
-      </Text>
-      {decisions.length > 0 ? (
-        decisions.map((decision) => <NeedsYouDecisionRow key={decision.key} decision={decision} />)
-      ) : (
-        <Text className="px-5 py-3 text-sm text-foreground-muted">
-          <T>Memory proposals and skill drafts will show here.</T>
-        </Text>
-      )}
+      <NeedsYouPills counts={counts} shown={shown} onPick={setPicked} />
+      {count === 0 ? (
+        shown === null ? (
+          <Text className="px-5 pb-1 pt-3 text-sm text-foreground-muted">
+            {gt`Nothing needs you`}
+          </Text>
+        ) : null
+      ) : shown === null || shown === "waiting" ? (
+        <>
+          <Text className="px-5 pb-1 pt-3 text-sm text-foreground-muted">
+            {projects > 1
+              ? gt`${plural(
+                  { count },
+                  {
+                    one: part`${{ count }} waiting across ${{ projects }} projects`,
+                    other: part`${{ count }} waiting across ${{ projects }} projects`,
+                  },
+                )}`
+              : gt`${plural(
+                  { count },
+                  { one: part`${{ count }} waiting`, other: part`${{ count }} waiting` },
+                )}`}
+          </Text>
+          {entries.map((entry) => (
+            <NeedsYouRow key={entry.key} entry={entry} />
+          ))}
+          <Text className="px-5 pb-1 pt-5 font-t3-medium text-xs uppercase tracking-[1.1px] text-foreground-muted">
+            <T context="section heading, memory and skill decisions">To decide</T>
+          </Text>
+          {decisions.length > 0 ? (
+            decisions.map((decision) => (
+              <NeedsYouDecisionRow key={decision.key} decision={decision} />
+            ))
+          ) : (
+            <Text className="px-5 py-3 text-sm text-foreground-muted">
+              <T>Memory proposals and skill drafts will show here.</T>
+            </Text>
+          )}
+        </>
+      ) : null}
+      <NeedsYouTodaySections today={today} shown={shown} />
     </ScreenScrollView>
   );
 }

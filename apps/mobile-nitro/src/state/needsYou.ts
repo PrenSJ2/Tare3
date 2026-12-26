@@ -3,6 +3,7 @@ import {
   createNeedsYouDecisions,
   type NeedsYouDecisionSource,
 } from "@t3tools/client-runtime/state/needs-you";
+import { createNeedsYouTodayAtoms } from "@t3tools/client-runtime/state/needs-you-today";
 
 import { appAtomRegistry } from "./registry.ts";
 import {
@@ -23,4 +24,9 @@ export const needsYou = createNeedsYouAtoms({
   pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
   projectAtom: environmentProjects.projectAtom,
   decisionsAtom: decisions.decisionsAtom,
+});
+
+export const needsYouToday = createNeedsYouTodayAtoms({
+  threadShellsAtom: environmentThreadShells.quietThreadShellsAtom,
+  projectAtom: environmentProjects.projectAtom,
 });

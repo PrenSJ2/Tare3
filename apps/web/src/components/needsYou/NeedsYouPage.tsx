@@ -4,20 +4,23 @@ import { InboxIcon } from "lucide-react";
 
 import { isElectron } from "~/env";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
-import { needsYou } from "../../state/needsYou";
+import { needsYou, needsYouToday } from "../../state/needsYou";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { SidebarInset } from "../ui/sidebar";
 import { NeedsYouDecisionRow, NeedsYouRow } from "./NeedsYouRow";
+import { NEEDS_YOU_LIST_IDS, NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
 
 export function NeedsYouPage() {
   const gt = useGT();
   // Mounted only here: it loads the detail of each waiting conversation for its question.
   const entries = useAtomValue(needsYou.entriesAtom);
   const decisions = useAtomValue(needsYou.decisionsAtom);
+  const today = useAtomValue(needsYouToday.todayAtom);
   const empty = entries.length === 0 && decisions.length === 0;
+  const quiet = today.working.length === 0 && today.doneCount === 0;
   return (
     <SidebarInset
       {...workspaceAreaProps("needs-you", 1)}
@@ -35,7 +38,14 @@ export function NeedsYouPage() {
         </WorkspacePageHeader>
         <div className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto">
           <WorkspacePageContainer className="min-h-full gap-6">
-            {empty ? (
+            {empty && quiet ? null : (
+              <NeedsYouPills waiting={entries.length + decisions.length} today={today} />
+            )}
+            {empty && !quiet ? (
+              <p className="text-sm text-muted-foreground">
+                <T>Nothing needs you</T>
+              </p>
+            ) : empty ? (
               <Empty>
                 <EmptyMedia variant="icon">
                   <InboxIcon />
@@ -53,7 +63,10 @@ export function NeedsYouPage() {
               </Empty>
             ) : (
               <>
-                <p className="text-sm text-muted-foreground">
+                <p
+                  id={NEEDS_YOU_LIST_IDS.waiting}
+                  className="scroll-mt-4 text-sm text-muted-foreground"
+                >
                   <T>
                     Conversations waiting on an answer come first; memory and skill decisions after.
                   </T>
@@ -96,6 +109,7 @@ export function NeedsYouPage() {
                 </section>
               </>
             )}
+            <NeedsYouTodaySections today={today} />
           </WorkspacePageContainer>
         </div>
       </div>

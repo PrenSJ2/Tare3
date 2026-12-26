@@ -4153,6 +4153,59 @@
   "a338ec1b5745c745": [["count"], "s"],
   "416268289fa2ef0f": [["count"], "m"],
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " potrzebują Ciebie"],
+        "many": [["count"], " potrzebuje Ciebie"],
+        "one": [["count"], " potrzebuje Ciebie"],
+        "other": [["count"], " potrzebuje Ciebie"]
+      }
+    ]
+  ],
+  "981cb47b93cc6bda": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " pracuje"],
+        "few": [["count"], " pracują"],
+        "many": [["count"], " pracuje"],
+        "other": [["count"], " pracuje"]
+      }
+    ]
+  ],
+  "dd4a96706385a620": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ukończona dzisiaj"],
+        "few": [["count"], " ukończone dzisiaj"],
+        "many": [["count"], " ukończonych dzisiaj"],
+        "other": [["count"], " ukończonej dzisiaj"]
+      }
+    ]
+  ],
+  "ddf895be10aae487": "Pracują teraz",
+  "bf142398877d16e4": "Ukończone dzisiaj",
+  "fd47fc67ada89e9c": "Pull request scalony",
+  "bf90ca07081db20c": "Dokończona",
+  "07a1f0953b458b3f": "Ukończona",
+  "3d3b1b90920886be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " więcej"],
+        "few": [["count"], " więcej"],
+        "many": [["count"], " więcej"],
+        "other": [["count"], " więcej"]
+      }
+    ]
+  ],
   "16fdda75ed209332": "Środowisko nie ma sesji.",
   "73697a9ce78c8797": "Środowisko źródłowe nie jest połączone.",
   "a4737907fab5726a": "Folder wątków bez projektu nie dotarł jeszcze na to urządzenie. Spróbuj ponownie.",
