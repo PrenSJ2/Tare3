@@ -440,6 +440,10 @@
       "types": "./src/state/needsYou.ts",
       "default": "./src/state/needsYou.ts"
     },
+    "./state/needs-you-today": {
+      "types": "./src/state/needsYouToday.ts",
+      "default": "./src/state/needsYouToday.ts"
+    },
     "./state/provider-instance-display": {
       "types": "./src/state/providerInstanceDisplay.ts",
       "default": "./src/state/providerInstanceDisplay.ts"

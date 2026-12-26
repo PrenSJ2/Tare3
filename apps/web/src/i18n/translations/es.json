@@ -41344,5 +41344,90 @@
   ],
   "d7a69b26ed16b332": "hallazgo",
   "5ad4a90ca18dfb03": "preferencia",
-  "b87c7e8fd3c563b1": "rasgo"
+  "b87c7e8fd3c563b1": "rasgo",
+  "eb61a3b5f74c6a29": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " te necesita"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " te necesitan"
+        ]
+      }
+    ]
+  ],
+  "981cb47b93cc6bda": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " trabajando"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " trabajando"
+        ]
+      }
+    ]
+  ],
+  "dd4a96706385a620": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " terminada hoy"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " terminadas hoy"
+        ]
+      }
+    ]
+  ],
+  "ddf895be10aae487": "Trabajando ahora",
+  "bf142398877d16e4": "Terminadas hoy",
+  "fd47fc67ada89e9c": "Pull request fusionada",
+  "bf90ca07081db20c": "Resuelta",
+  "07a1f0953b458b3f": "Terminada",
+  "3d3b1b90920886be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " más"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " más"
+        ]
+      }
+    ]
+  ]
 }

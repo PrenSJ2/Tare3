@@ -10,6 +10,10 @@ import {
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
+  needsYouShownList,
+  type NeedsYouList,
+} from "@t3tools/client-runtime/state/needs-you-today";
+import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
@@ -26,7 +30,7 @@ import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
-import { needsYou } from "../../state/needsYou.ts";
+import { needsYou, needsYouToday } from "../../state/needsYou.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope } from "../../state/server.ts";
 import { threadEnvironment } from "../../state/threads.ts";
@@ -38,6 +42,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
+import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday.tsx";
 
 // More picks than this read better in the conversation itself.
 const MAX_INLINE_OPTIONS = 4;
@@ -422,7 +427,13 @@ export function NeedsYouScreen() {
   const paddingBottom = useListBottomPadding(28);
   const entries = useAtomValue(needsYou.entriesAtom);
   const decisions = useAtomValue(needsYou.decisionsAtom);
+  const today = useAtomValue(needsYouToday.todayAtom);
+  const [picked, setPicked] = useState<NeedsYouList | null>(null);
   const count = entries.length + decisions.length;
+  const counts = { waiting: count, working: today.working.length, done: today.doneCount };
+  const shown = needsYouShownList(picked, counts);
+  if (picked !== null && shown === null) setPicked(null);
+  const waitingShown = count > 0 && (shown === null || shown === "waiting");
   const projects = new Set(
     entries.flatMap((entry) => (entry.projectTitle === null ? [] : [entry.projectTitle])),
   ).size;
@@ -433,7 +444,7 @@ export function NeedsYouScreen() {
           text: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
         }}
       />
-      {count === 0 ? (
+      {count === 0 && counts.working === 0 && counts.done === 0 ? (
         <ListMessage
           icon="bell.badge"
           title={m(msg("Nothing needs you"))}
@@ -443,44 +454,59 @@ export function NeedsYouScreen() {
         />
       ) : (
         <ScrollPage lazy paddingBottom={paddingBottom}>
-          <Text
-            key="summary"
-            fontSize={14}
-            color={theme.muted}
-            layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12, paddingBottom: 4 }}
-          >
-            {projects > 1
-              ? m(
-                  msg`${plural(
-                    { count },
-                    {
-                      one: part`${{ count }} waiting across ${{ projects }} projects`,
-                      other: part`${{ count }} waiting across ${{ projects }} projects`,
-                    },
-                  )}`,
-                )
-              : m(
-                  msg`${plural(
-                    { count },
-                    { one: part`${{ count }} waiting`, other: part`${{ count }} waiting` },
-                  )}`,
-                )}
-          </Text>
-          {entries.map((entry) => (
-            <NeedsYouRow key={entry.key} entry={entry} />
-          ))}
-          <Text
-            key="to-decide"
-            fontSize={12}
-            fontWeight="medium"
-            color={theme.muted}
-            layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 20, paddingBottom: 4 }}
-          >
-            {m(
-              msg({ context: "section heading, memory and skill decisions" })`To decide`,
-            ).toLocaleUpperCase()}
-          </Text>
-          {decisions.length > 0 ? (
+          <NeedsYouPills key="pills" counts={counts} shown={shown} onPick={setPicked} />
+          {count === 0 && shown === null ? (
+            <Text
+              key="nothing"
+              fontSize={14}
+              color={theme.muted}
+              layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12, paddingBottom: 4 }}
+            >
+              {m(msg("Nothing needs you"))}
+            </Text>
+          ) : null}
+          {waitingShown ? (
+            <Text
+              key="summary"
+              fontSize={14}
+              color={theme.muted}
+              layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12, paddingBottom: 4 }}
+            >
+              {projects > 1
+                ? m(
+                    msg`${plural(
+                      { count },
+                      {
+                        one: part`${{ count }} waiting across ${{ projects }} projects`,
+                        other: part`${{ count }} waiting across ${{ projects }} projects`,
+                      },
+                    )}`,
+                  )
+                : m(
+                    msg`${plural(
+                      { count },
+                      { one: part`${{ count }} waiting`, other: part`${{ count }} waiting` },
+                    )}`,
+                  )}
+            </Text>
+          ) : null}
+          {waitingShown
+            ? entries.map((entry) => <NeedsYouRow key={entry.key} entry={entry} />)
+            : null}
+          {waitingShown ? (
+            <Text
+              key="to-decide"
+              fontSize={12}
+              fontWeight="medium"
+              color={theme.muted}
+              layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 20, paddingBottom: 4 }}
+            >
+              {m(
+                msg({ context: "section heading, memory and skill decisions" })`To decide`,
+              ).toLocaleUpperCase()}
+            </Text>
+          ) : null}
+          {!waitingShown ? null : decisions.length > 0 ? (
             decisions.map((decision) => (
               <NeedsYouDecisionRow key={decision.key} decision={decision} />
             ))
@@ -495,6 +521,7 @@ export function NeedsYouScreen() {
               {m(msg("Memory proposals and skill drafts will show here."))}
             </Text>
           )}
+          <NeedsYouTodaySections key="today" today={today} shown={shown} />
         </ScrollPage>
       )}
     </View>

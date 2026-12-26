@@ -3,6 +3,8 @@ import {
   createNeedsYouDecisions,
   type NeedsYouDecisionSource,
 } from "@t3tools/client-runtime/state/needs-you";
+import { createNeedsYouTodayAtoms } from "@t3tools/client-runtime/state/needs-you-today";
+import { AppState } from "react-native";
 
 import { appAtomRegistry } from "./atom-registry";
 import { environmentProjects } from "./projects";
@@ -23,4 +25,15 @@ export const needsYou = createNeedsYouAtoms({
   pendingRequestsAtom: environmentThreadDetails.pendingRequestsAtom,
   projectAtom: environmentProjects.projectAtom,
   decisionsAtom: decisions.decisionsAtom,
+});
+
+export const needsYouToday = createNeedsYouTodayAtoms({
+  threadShellsAtom: environmentThreadShells.quietThreadShellsAtom,
+  projectAtom: environmentProjects.projectAtom,
+  onWake: (wake) => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") wake();
+    });
+    return () => subscription.remove();
+  },
 });

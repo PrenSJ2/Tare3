@@ -27242,5 +27242,70 @@
       "count"
     ],
     " más"
+  ],
+  "981cb47b93cc6bda": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " trabajando"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " trabajando"
+        ]
+      }
+    ]
+  ],
+  "dd4a96706385a620": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " terminada hoy"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " terminadas hoy"
+        ]
+      }
+    ]
+  ],
+  "ddf895be10aae487": "Trabajando ahora",
+  "bf142398877d16e4": "Terminadas hoy",
+  "fd47fc67ada89e9c": "Pull request fusionada",
+  "bf90ca07081db20c": "Resuelta",
+  "07a1f0953b458b3f": "Terminada",
+  "3d3b1b90920886be": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " más"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " más"
+        ]
+      }
+    ]
   ]
 }

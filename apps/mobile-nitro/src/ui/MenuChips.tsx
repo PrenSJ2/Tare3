@@ -131,6 +131,9 @@ export interface ChipButton {
   readonly icon?: string;
   /** Pressing removes what the chip shows, so it carries a cross where a picker has a chevron. */
   readonly dismisses?: boolean;
+  /** A label that switches what the page shows: no chevron, since it opens nothing. */
+  readonly plain?: boolean;
+  readonly disabled?: boolean;
 }
 
 export function ButtonChip(props: { readonly chip: ChipButton }) {
@@ -138,7 +141,16 @@ export function ButtonChip(props: { readonly chip: ChipButton }) {
   const active = props.chip.active === true;
   const hasLeadingIcon = props.chip.icon !== undefined;
   return (
-    <Pressable onPress={props.chip.onPress} layout={CHIP_LAYOUT} style={chipStyle(theme, active)}>
+    <Pressable
+      onPress={props.chip.onPress}
+      disabled={props.chip.disabled === true}
+      layout={CHIP_LAYOUT}
+      style={
+        props.chip.disabled === true
+          ? { ...chipStyle(theme, active), opacity: 0.45 }
+          : chipStyle(theme, active)
+      }
+    >
       {props.chip.icon ? (
         <Icon
           name={props.chip.icon}
@@ -155,7 +167,7 @@ export function ButtonChip(props: { readonly chip: ChipButton }) {
       >
         {props.chip.label}
       </Text>
-      {hasLeadingIcon && !props.chip.dismisses ? null : (
+      {props.chip.plain === true || (hasLeadingIcon && !props.chip.dismisses) ? null : (
         <Icon
           name={props.chip.dismisses === true ? "xmark" : "chevron.down"}
           size={11}
