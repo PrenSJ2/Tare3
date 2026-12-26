@@ -166,13 +166,15 @@ function MemoryPage(props: {
   readonly environmentId: EnvironmentId;
   readonly query: string;
   readonly header: ReactNode;
+  readonly counting: boolean;
+  readonly onCountingChange: (counting: boolean) => void;
 }) {
   const navigation = useNavigation<Navigation>();
   const m = useMessages();
   const locale = useFormattingLocale();
   const [view, setView] = useState<TareMemoryView>({ kind: "all" });
   const { kind } = view;
-  const [counting, setCounting] = useState(false);
+  const { counting, onCountingChange: setCounting } = props;
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
   const coverageLabel = tareCoverageViewLabel(view, m);
   const memory = useLibraryQuery(
@@ -554,6 +556,7 @@ export function LibraryScreen() {
   const [view, setView] = useState<LibraryView>("memory");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
+  const [counting, setCounting] = useState(false);
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
   const title = { text: m(msg({ context: "navigation tab, tare's memory and skills" })`Library`) };
@@ -600,7 +603,9 @@ export function LibraryScreen() {
         search={{
           placeholder:
             view === "memory"
-              ? m(msg("Search facts and preferences"))
+              ? counting
+                ? m(msg("Search projects"))
+                : m(msg("Search facts and preferences"))
               : view === "pages"
                 ? m(msg("Search pages"))
                 : view === "skills"
@@ -617,6 +622,8 @@ export function LibraryScreen() {
           environmentId={environment.environmentId}
           query={query}
           header={header}
+          counting={counting}
+          onCountingChange={setCounting}
         />
       ) : view === "pages" ? (
         <PagesPage

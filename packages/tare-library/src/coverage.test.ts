@@ -27,9 +27,15 @@ describe("coverageRows", () => {
   it("folds a worktree's entries and proposals into its repository's row", () => {
     const rows = Coverage.coverageRows({
       entries: [
-        { name: "a", scope: "project", projects: ["shop"], saved: day(40) },
-        { name: "b", scope: "project", projects: ["t3-1f2e"], saved: day(2) },
-        { name: "c", scope: "project", projects: ["Shop", "t3-1f2e"], saved: day(40) },
+        { name: "a", scope: "project", projects: ["shop"], saved: day(40), modified: day(40) },
+        { name: "b", scope: "project", projects: ["t3-1f2e"], saved: day(2), modified: day(2) },
+        {
+          name: "c",
+          scope: "project",
+          projects: ["Shop", "t3-1f2e"],
+          saved: day(40),
+          modified: day(40),
+        },
       ],
       proposals: [
         { scope: "project", projects: ["src"] },
@@ -80,12 +86,12 @@ describe("coverageRows", () => {
   it("gives universal and tool entries their own rows, and a read project one too", () => {
     const rows = Coverage.coverageRows({
       entries: [
-        { name: "u", scope: "universal", projects: [], saved: day(1) },
-        { name: "t", scope: "tool", projects: [], saved: day(100) },
+        { name: "u", scope: "universal", projects: [], saved: day(1), modified: day(1) },
+        { name: "t", scope: "tool", projects: [], saved: day(100), modified: day(100) },
       ],
       proposals: [{ scope: "universal", projects: [] }],
-      reads: { ...everything(["u"]), projects: ["blog"] },
-      aliases: new Map(),
+      reads: { ...everything(["u"]), projects: ["blog", "t3-9a8b"] },
+      aliases: Coverage.projectAliases([{ folder: "t3-9a8b", project: "blog" }]),
       nowMs: NOW_MS,
     });
     expect(rows.map((row) => [row.kind, row.name, row.held, row.neverRead, row.proposals])).toEqual(
@@ -95,14 +101,16 @@ describe("coverageRows", () => {
         ["project", "blog", 0, 0, 0],
       ],
     );
+    // A worktree a conversation ran in is not a name anything is filed under.
+    expect(rows[2]?.names).toEqual(["blog"]);
   });
 
   it("does not report what the files cannot say", () => {
     const month = day(0).slice(0, 7);
     const [row] = Coverage.coverageRows({
       entries: [
-        { name: "a", scope: "universal", projects: [], saved: month },
-        { name: "b", scope: "universal", projects: [], saved: "2020-01" },
+        { name: "a", scope: "universal", projects: [], saved: month, modified: day(2) },
+        { name: "b", scope: "universal", projects: [], saved: "2020-01", modified: day(2) },
       ],
       proposals: [],
       reads: { ever: null, recent: null, projects: [] },
@@ -111,6 +119,22 @@ describe("coverageRows", () => {
     });
     // A preference learned this month may or may not be seven days old.
     expect(row).toMatchObject({ held: 2, added7d: null, read30d: null, neverRead: null });
+  });
+
+  it("counts an entry with no usable date as old once its file is", () => {
+    const month = day(0).slice(0, 7);
+    const [row] = Coverage.coverageRows({
+      entries: [
+        { name: "a", scope: "universal", projects: [], saved: "", modified: day(8) },
+        { name: "b", scope: "universal", projects: [], saved: month, modified: day(30) },
+        { name: "c", scope: "universal", projects: [], saved: day(1), modified: day(1) },
+      ],
+      proposals: [],
+      reads: everything([]),
+      aliases: new Map(),
+      nowMs: NOW_MS,
+    });
+    expect(row).toMatchObject({ held: 3, added7d: 1 });
   });
 });
 
@@ -196,6 +220,23 @@ describe("TareLibrary.coverage", () => {
           body: "Ask before deploying.",
         }),
       );
+      // Nothing dates this one to a day, but its file has not changed for weeks.
+      const oldPath = path.join(brain, "preferences", "long-held.md");
+      yield* fs.writeFileString(
+        oldPath,
+        Format.renderPreferenceFile({
+          name: "long-held",
+          scope: "universal",
+          appliesWhen: ["deploy"],
+          tools: [],
+          projects: [],
+          learned: day(0).slice(0, 7),
+          source: "s",
+          body: "Deploy from main.",
+        }),
+      );
+      const weeksAgo = (NOW_MS - 20 * DAY_MS) / 1000;
+      yield* fs.utimes(oldPath, weeksAgo, weeksAgo);
       const proposal = (id: string, kind: string, projects: ReadonlyArray<string>) =>
         JSON.stringify({ id, kind, text: `${id} text`, at: 1, scope: "project", projects });
       yield* fs.writeFileString(
@@ -240,10 +281,10 @@ describe("TareLibrary.coverage", () => {
           kind: "everywhere",
           name: "",
           names: [],
-          held: 1,
+          held: 2,
           added7d: 1,
           read30d: 0,
-          neverRead: 1,
+          neverRead: 2,
           proposals: 0,
         },
         {

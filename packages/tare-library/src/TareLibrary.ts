@@ -884,13 +884,17 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
             : Format.parsePreference(stem, text.value);
         if (!item || item.supersededBy) continue;
         if (item.status === "archived" || item.status === "contested") continue;
+        const saved =
+          [item.accepted, keptOn.get(stem) ?? ""].find((day) => day.length === 10) ?? item.learned;
         entries.push({
           name: item.name,
           scope: item.scope,
           projects: item.projects,
-          saved:
-            [item.accepted, keptOn.get(stem) ?? ""].find((day) => day.length === 10) ??
-            item.learned,
+          saved,
+          modified:
+            saved.length === 10
+              ? saved
+              : Format.formatDay(yield* fileDay(path.join(dir, fileName), now)),
         });
       }
     }

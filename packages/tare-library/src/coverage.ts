@@ -17,6 +17,8 @@ export interface CoverageEntry {
   readonly projects: ReadonlyArray<string>;
   /** `YYYY-MM-DD`, or the `YYYY-MM` a preference keeps, or "" when nothing dates it. */
   readonly saved: string;
+  /** The day its file last changed, which bounds when an entry `saved` cannot place was added. */
+  readonly modified: string;
 }
 
 export interface CoverageReads {
@@ -67,13 +69,17 @@ export function readsFromLog(input: {
   };
 }
 
-/** Whether `saved` falls in the last 7 days; null when it is too coarse to say. */
-function addedRecently(saved: string, nowMs: number): boolean | null {
+/**
+ * Whether the entry was added in the last 7 days. A file untouched for longer was not, whatever
+ * its date leaves open; null only when the date is too coarse and the file changed inside them.
+ */
+function addedRecently(entry: CoverageEntry, nowMs: number): boolean | null {
+  const { saved } = entry;
   const cutoff = Format.formatDay(Format.localDay(nowMs - ADDED_WINDOW_MS));
   if (/^\d{4}-\d{2}-\d{2}$/.test(saved)) return saved > cutoff;
-  if (!/^\d{4}-\d{2}$/.test(saved)) return null;
   const month = cutoff.slice(0, 7);
-  return saved === month ? null : saved > month;
+  if (/^\d{4}-\d{2}$/.test(saved) && saved !== month) return saved > month;
+  return entry.modified > cutoff ? null : false;
 }
 
 /**
@@ -134,9 +140,12 @@ export function coverageRows(input: {
     }
     return held;
   };
-  const project = (spelling: string) => {
+  const projectRow = (spelling: string) => {
     const name = input.aliases.get(spelling.toLowerCase()) ?? spelling;
-    const row = tally(`project:${name.toLowerCase()}`, "project", name);
+    return tally(`project:${name.toLowerCase()}`, "project", name);
+  };
+  const project = (spelling: string) => {
+    const row = projectRow(spelling);
     row.names.add(spelling);
     return row;
   };
@@ -155,7 +164,7 @@ export function coverageRows(input: {
           ];
 
   for (const entry of input.entries) {
-    const recent = addedRecently(entry.saved, input.nowMs);
+    const recent = addedRecently(entry, input.nowMs);
     for (const row of places(entry)) {
       row.held += 1;
       if (recent === null) row.undated = true;
@@ -167,7 +176,9 @@ export function coverageRows(input: {
   for (const proposal of input.proposals) {
     for (const row of places(proposal)) row.proposals += 1;
   }
-  for (const spelling of input.reads.projects) project(spelling);
+  // A read gives its project a row but no spelling: every worktree a conversation ran in would
+  // otherwise be listed under its repository.
+  for (const spelling of input.reads.projects) projectRow(spelling);
 
   return [...tallies.values()].map((row) => ({
     kind: row.kind,

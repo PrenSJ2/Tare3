@@ -567,7 +567,9 @@ export function LibraryScreen() {
             clearAccessibilityLabel={gt`Clear search`}
             placeholder={
               view === "memory"
-                ? gt`Search facts and preferences`
+                ? counting
+                  ? gt`Search projects`
+                  : gt`Search facts and preferences`
                 : view === "pages"
                   ? gt`Search pages`
                   : view === "skills"
