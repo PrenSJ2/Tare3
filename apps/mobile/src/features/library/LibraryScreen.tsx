@@ -15,7 +15,7 @@ import {
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
-  sortTareSkills,
+  tareSkillsInOrder,
   TARE_SKILL_SORTS,
   tareSkillSortLabel,
   type TareSkillSort,
@@ -51,7 +51,7 @@ import { YouList } from "./LibraryYou";
 import {
   useMemoryRowLine,
   useSkillKind,
-  useSkillRunsLine,
+  useSkillRowLine,
   type LibraryView,
 } from "./libraryPresentation";
 
@@ -300,7 +300,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const gt = useGT();
   const m = useMessages();
   const kindLabel = useSkillKind();
-  const describeRuns = useSkillRunsLine();
+  const describeRuns = useSkillRowLine();
   const [sort, setSort] = useState<TareSkillSort>("attention");
   const [showShelved, setShowShelved] = useState(false);
   const [sweeping, setSweeping] = useState(false);
@@ -372,6 +372,10 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
     ]
       .filter((piece) => piece !== null && piece !== "")
       .join(" · ");
+  const sorted =
+    sort === "attention"
+      ? { skills: [], shelved: 0 }
+      : tareSkillsInOrder(found, sort, searching || showShelved);
   const openSkill = (skill: TareSkill) =>
     navigation.dispatch(
       StackActions.push("LibrarySkill", {
@@ -438,17 +442,22 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
           />
         ))}
       </ScrollView>
-      {sort === "attention"
-        ? null
-        : sortTareSkills(found, sort).map((skill) => (
-            <LibraryRow
-              key={skill.id}
-              title={skill.name}
-              line={rowLine(skill)}
-              {...(skill.needsFix ? { tone: "warning" as const } : {})}
-              onPress={() => openSkill(skill)}
-            />
-          ))}
+      {sorted.skills.map((skill) => (
+        <LibraryRow
+          key={skill.id}
+          title={skill.name}
+          line={rowLine(skill)}
+          {...(skill.needsFix ? { tone: "warning" as const } : {})}
+          onPress={() => openSkill(skill)}
+        />
+      ))}
+      {sorted.shelved > 0 ? (
+        <LibraryRow
+          title={gt`Show shelved skills and agents`}
+          line={gt`tare finds shelved skills when they are needed.`}
+          onPress={() => setShowShelved(true)}
+        />
+      ) : null}
       {(sort === "attention" ? groups : []).map((group) => {
         // Shelved skills are many and rarely wanted; a search still finds them.
         const folded = group.key === "shelved" && !searching && !showShelved;

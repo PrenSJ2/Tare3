@@ -6,7 +6,7 @@ import {
   tareWhere,
   type TareMemoryRow,
 } from "@t3tools/client-runtime/state/tare-library";
-import { tareSkillRunsLine } from "@t3tools/client-runtime/state/tare-skill-runs";
+import { tareSkillRowLine, tareSkillRunsLine } from "@t3tools/client-runtime/state/tare-skill-runs";
 import type { TareSkill } from "@t3tools/contracts";
 import { useMessages } from "gt-react-native";
 
@@ -73,4 +73,11 @@ export function useSkillRunsLine() {
   const m = useMessages();
   const locale = useFormattingLocale();
   return (skill: TareSkill, indexed: boolean) => tareSkillRunsLine(skill, indexed, m, locale);
+}
+
+/** A skill row's use: its runs, then how often it was offered and used. */
+export function useSkillRowLine() {
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  return (skill: TareSkill, indexed: boolean) => tareSkillRowLine(skill, indexed, m, locale);
 }

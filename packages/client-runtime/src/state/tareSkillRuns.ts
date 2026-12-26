@@ -1,7 +1,7 @@
 import type { TareSkill, TareSkillRun } from "@t3tools/contracts";
 import { msg, part, plural, type M } from "gt-i18n";
 
-import { formatTareLibraryDay } from "./tareLibrary.ts";
+import { formatTareLibraryDay, tareSkillUse } from "./tareLibrary.ts";
 
 /** The Skills list's order: what needs the developer first, or by how much each was run. */
 export type TareSkillSort = "attention" | "most-used" | "last-used";
@@ -45,6 +45,19 @@ export function sortTareSkills(
 }
 
 /**
+ * A sorted list as a phone shows it: shelved skills are many and rarely wanted, so they are held
+ * back until asked for, and `shelved` says how many were.
+ */
+export function tareSkillsInOrder(
+  skills: ReadonlyArray<TareSkill>,
+  sort: TareSkillSort,
+  withShelved: boolean,
+): { readonly skills: ReadonlyArray<TareSkill>; readonly shelved: number } {
+  const shown = withShelved ? skills : skills.filter((skill) => skill.state !== "shelved");
+  return { skills: sortTareSkills(shown, sort), shelved: skills.length - shown.length };
+}
+
+/**
  * How often a skill ran and when it last did, for a list row and the head of its detail; empty
  * when tare has no index. tare counts runs from the Claude Code transcripts still on the machine,
  * so a skill with none is one with no run on record, which is not the same as never run.
@@ -69,6 +82,18 @@ export function tareSkillRunsLine(
   if (!skill.lastUsed) return count;
   const day = formatTareLibraryDay(skill.lastUsed.slice(0, 10), locale);
   return `${count} · ${resolve(msg`last run ${{ day }}`)}`;
+}
+
+/** A list row's use: its runs, then how often it was offered and used, which is what a flag rests on. */
+export function tareSkillRowLine(
+  skill: TareSkill,
+  indexed: boolean,
+  resolve: M,
+  locale?: string,
+): string {
+  return [tareSkillRunsLine(skill, indexed, resolve, locale), tareSkillUse(skill, indexed, resolve)]
+    .filter((piece) => piece !== "")
+    .join(" · ");
 }
 
 /** How many of a skill's runs its detail lists. */

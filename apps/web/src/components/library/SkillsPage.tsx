@@ -21,6 +21,7 @@ import {
 import {
   sortTareSkills,
   TARE_SKILL_SORTS,
+  tareSkillRowLine,
   tareSkillRunRows,
   tareSkillRunsLine,
   tareSkillRunsNote,
@@ -687,7 +688,7 @@ function SkillsTable({
               <span className="text-muted-foreground">{kindLabel(skill)}</span>
             </TableCell>
             <TableCell>
-              <span className="text-muted-foreground">{tareSkillRunsLine(skill, indexed, m)}</span>
+              <span className="text-muted-foreground">{tareSkillRowLine(skill, indexed, m)}</span>
             </TableCell>
             <TableCell>
               <SkillStateBadge skill={skill} />

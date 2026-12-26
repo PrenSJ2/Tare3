@@ -4,8 +4,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   sortTareSkills,
+  tareSkillRowLine,
   tareSkillRunRows,
   tareSkillRunsLine,
+  tareSkillsInOrder,
   tareSkillSortFromKey,
 } from "./tareSkillRuns.ts";
 
@@ -55,6 +57,23 @@ describe("tare skill runs", () => {
     ]);
     expect(tareSkillSortFromKey("last-used")).toBe("last-used");
     expect(tareSkillSortFromKey("anything")).toBe("attention");
+  });
+
+  it("holds shelved skills back from a sorted list until they are asked for", () => {
+    const mixed = [...skills, skill("put-away", { state: "shelved", invocations: 90 })];
+    const held = tareSkillsInOrder(mixed, "most-used", false);
+    expect(names(held.skills)).not.toContain("put-away");
+    expect(held.shelved).toBe(1);
+    const all = tareSkillsInOrder(mixed, "most-used", true);
+    expect(names(all.skills)[0]).toBe("put-away");
+    expect(all.shelved).toBe(0);
+  });
+
+  it("keeps the offer figure on a row beside its runs", () => {
+    const broad = skill("broad", { invocations: 3, offered: 12, usedAfterOffer: 1 });
+    expect(tareSkillRowLine(broad, true, mSource)).toBe("3 runs · offered 12 · used 1");
+    expect(tareSkillRowLine(skills[0]!, true, mSource)).toBe("No runs recorded");
+    expect(tareSkillRowLine(broad, false, mSource)).toBe("");
   });
 
   it("says no run is on record rather than a count of none, and nothing without an index", () => {

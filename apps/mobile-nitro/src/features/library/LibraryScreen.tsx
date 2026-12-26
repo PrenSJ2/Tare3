@@ -17,9 +17,9 @@ import {
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
-  sortTareSkills,
+  tareSkillRowLine,
   TARE_SKILL_SORTS,
-  tareSkillRunsLine,
+  tareSkillsInOrder,
   tareSkillSortLabel,
   type TareSkillSort,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
@@ -358,6 +358,10 @@ function SkillsPage(props: {
   const found =
     skills.data === null ? [] : filterTareSkills(skills.data.skills, "all", props.query);
   const groups = groupTareSkills(found);
+  const sorted =
+    sort === "attention"
+      ? { skills: [], shelved: 0 }
+      : tareSkillsInOrder(found, sort, searching || showShelved);
   const openSkill = (skill: TareSkill) =>
     navigation.push("LibrarySkill", { environmentId: props.environmentId, skillId: skill.id });
   const searchByIntent = (
@@ -371,7 +375,7 @@ function SkillsPage(props: {
   const rowLine = (skill: TareSkill) =>
     [
       tareSkillKind(skill, m),
-      tareSkillRunsLine(skill, indexed, m, locale),
+      tareSkillRowLine(skill, indexed, m, locale),
       skill.needsFix ? m(msg("description too broad")) : null,
     ]
       .filter((piece) => piece !== null && piece !== "")
@@ -460,17 +464,23 @@ function SkillsPage(props: {
               onSelect={setSort}
             />
           </View>,
-          ...(sort === "attention"
-            ? []
-            : sortTareSkills(found, sort).map((skill) => (
-                <LibraryRow
-                  key={`sorted:${skill.id}`}
-                  title={skill.name}
-                  line={rowLine(skill)}
-                  {...(skill.needsFix ? { tone: "warning" as const } : {})}
-                  onPress={() => openSkill(skill)}
-                />
-              ))),
+          ...sorted.skills.map((skill) => (
+            <LibraryRow
+              key={`sorted:${skill.id}`}
+              title={skill.name}
+              line={rowLine(skill)}
+              {...(skill.needsFix ? { tone: "warning" as const } : {})}
+              onPress={() => openSkill(skill)}
+            />
+          )),
+          sorted.shelved > 0 ? (
+            <LibraryRow
+              key="show-shelved-sorted"
+              title={m(msg("Show shelved skills and agents"))}
+              line={m(msg("tare finds shelved skills when they are needed."))}
+              onPress={() => setShowShelved(true)}
+            />
+          ) : null,
           ...(sort === "attention" ? groups : []).flatMap((group) => [
             <LibraryGroupHeader
               key={`group:${group.key}`}
