@@ -256,6 +256,45 @@ describe("TareMemory traits", () => {
   );
 });
 
+describe("TareMemory keeps traits and everything else apart", () => {
+  it.effect("folds a trait only into a trait, and nothing else into a trait", () =>
+    run(
+      Effect.gen(function* () {
+        const { home } = yield* pythonHome;
+        const memory = yield* memoryAt(home);
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        const text = "Always run the nearby test file before committing anything.";
+        const finding = yield* memory.propose({ kind: "finding", text, scope: "universal" });
+        const trait = yield* memory.propose({ kind: "preference", text, trait: "preference" });
+        expect(trait.duplicateOf).toBe("");
+        // A repeat of each rides on its own kind: the finding's on the finding, the trait's on the trait.
+        yield* memory.propose({ kind: "finding", text, scope: "universal" });
+        yield* memory.propose({ kind: "preference", text, trait: "preference" });
+        const cards = (yield* library.listMemory).proposals;
+        expect(cards.map((card) => [card.id, card.trait, card.also.length])).toEqual(
+          expect.arrayContaining([
+            [finding.id, undefined, 1],
+            [trait.id, "preference", 1],
+          ]),
+        );
+        expect(cards.filter((card) => card.text === text)).toHaveLength(2);
+
+        // A rejected trait is remembered against the next trait, not against a finding.
+        yield* library.reject(trait.id, "not how I work");
+        const afterTrait = yield* memory.propose({
+          kind: "preference",
+          text,
+          trait: "preference",
+        });
+        expect(afterTrait.duplicateOf).toMatch(/^rejected .*not how I work$/);
+        yield* library.reject(finding.id, "wrong");
+        const afterFinding = yield* memory.propose({ kind: "finding", text, scope: "universal" });
+        expect(afterFinding.duplicateOf).toMatch(/^rejected .*wrong$/);
+      }),
+    ),
+  );
+});
+
 describe("TareMemory notices entries whose files moved", () => {
   it.effect("pins an entry at first sight, then reports what changed at HEAD", () =>
     run(

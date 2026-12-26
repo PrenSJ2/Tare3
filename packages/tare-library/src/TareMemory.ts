@@ -205,6 +205,9 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     projects: loaded.item.projects,
   });
 
+  const isTraitProposal = (proposal: TareLibrary.Proposal) =>
+    Format.traitOfTags(proposal.tags) !== null;
+
   const everyEntry = cache.load.pipe(
     Effect.map(({ findings, preferences }) => [
       ...findings.map((loaded) => ({ loaded, ref: refOf("finding", loaded) })),
@@ -214,11 +217,14 @@ export const make = Effect.fn("TareMemory.make")(function* () {
 
   /**
    * `proposals.duplicate_of`: the live finding or preference, or the waiting card, that already
-   * says this. Archived entries still count; superseded ones do not.
+   * says this. Archived entries still count; superseded ones do not. A trait is one only of
+   * another trait, and no waiting trait card is one of anything else: a repeat rides on the card
+   * it repeats, and a trait kept as a finding (or the reverse) is lost.
    */
   const duplicateOf = Effect.fn("TareMemory.duplicateOf")(function* (
     text: string,
     cards: ReadonlyArray<TareLibrary.Proposal>,
+    trait: boolean,
   ) {
     let best = 0;
     let name = "";
@@ -230,9 +236,13 @@ export const make = Effect.fn("TareMemory.make")(function* () {
       }
     };
     for (const { loaded } of yield* everyEntry) {
+      const isTrait = "trait" in loaded.item && loaded.item.trait !== null;
+      if (trait && !isTrait) continue;
       if (!loaded.item.supersededBy) consider(firstLine(loaded.item.body), loaded.item.name);
     }
-    for (const card of cards) consider(card.text, `proposal ${card.id.slice(0, 8)}`);
+    for (const card of cards) {
+      if (isTraitProposal(card) === trait) consider(card.text, `proposal ${card.id.slice(0, 8)}`);
+    }
     return best >= SAME ? name : "";
   });
 
@@ -282,9 +292,15 @@ export const make = Effect.fn("TareMemory.make")(function* () {
           : yield* receipts.blobs(root, yield* receipts.mentionedFiles(claim, root));
       const all = yield* store.allProposals;
       const cards = store.pendingCards(all);
-      let duplicate = about ? "" : yield* duplicateOf(text, cards);
+      const isTrait = trait !== undefined;
+      let duplicate = about ? "" : yield* duplicateOf(text, cards, isTrait);
       if (kind !== "contest" && !duplicate) {
-        const before = all.find((p) => p.status === "rejected" && similar(text, p.text) >= SAME);
+        const before = all.find(
+          (p) =>
+            p.status === "rejected" &&
+            isTraitProposal(p) === isTrait &&
+            similar(text, p.text) >= SAME,
+        );
         if (before) duplicate = `rejected ${before.id.slice(0, 8)}: ${before.reason}`;
       }
       // One card per subject: a repeat, or a second dispute of the same entry, rides on the first.
@@ -493,7 +509,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         const promotion = Memlint.promotion(group);
         const cards = store.pendingCards(yield* store.allProposals);
         // Already saved, or already waiting for a decision.
-        if (yield* duplicateOf(promotion.text, cards)) continue;
+        if (yield* duplicateOf(promotion.text, cards, false)) continue;
         const proposed = yield* propose({
           kind: "preference",
           scope: "universal",
