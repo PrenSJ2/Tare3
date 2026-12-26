@@ -16,6 +16,7 @@ import {
   REVIEW_PROMPT,
   reviewPrompt,
   SELF_HOLD_RULE,
+  TRAITS_NEVER_HOLD,
 } from "./prompts.ts";
 
 const YOU = "What they keep correcting:\n- Run the tests before saying it works.";
@@ -73,7 +74,7 @@ describe("the supervisor's prompts", () => {
     }
   });
 
-  // Tare3's own block is taken out, or put back as the line it stood in for, before the comparison.
+  // Tare3's own block is taken out before the comparison.
   it("add how the developer works everywhere to the Python's render, and nothing else", () => {
     const personas = new Set<boolean>();
     for (const { prompt, ...fields } of golden.review_prompt) {
@@ -82,31 +83,37 @@ describe("the supervisor's prompts", () => {
       personas.add(persona);
       expect(block).toContain(YOU);
       expect(block.includes("the repository's profile wins")).toBe(persona);
-      expect(
-        reviewPrompt({ ...fields, you: YOU }).replace(block, persona ? "" : REVIEW_NO_PROFILE),
-      ).toBe(prompt);
+      expect(block).not.toContain(TRAITS_NEVER_HOLD);
+      const rendered = reviewPrompt({ ...fields, you: YOU });
+      // With no profile of the repository's, the reviewer's own stand-in line still leads.
+      expect(rendered.includes(`${REVIEW_NO_PROFILE}${block}`)).toBe(!persona);
+      expect(rendered.replace(block, "")).toBe(prompt);
       expect(reviewPrompt({ ...fields, you: " \n" })).toBe(prompt);
     }
     for (const { prompt, ...fields } of golden.ending_prompt) {
       const profile = fields.profile ?? "";
       const persona = profile.trim() !== "";
       personas.add(persona);
-      expect(
+      const ending = (you: string) =>
         endingPrompt({
           project: fields.project,
           round: fields.round_ ?? 1,
           transcript: fields.transcript ?? "",
           profile,
-          you: YOU,
+          you,
           opening: fields.opening,
           state: fields.state ?? "",
           tail: fields.tail,
           history: fields.history ?? "",
           agenda: fields.agenda ?? "",
-        })
-          .replace(SELF_HOLD_RULE, "")
-          .replace(everywhereBlock(profile, YOU), persona ? "" : ENDING_NO_PROFILE),
-      ).toBe(prompt);
+        }).replace(SELF_HOLD_RULE, "");
+      const block = everywhereBlock(profile, YOU, TRAITS_NEVER_HOLD);
+      // The judge at high is told that no trait is a reason to stop.
+      expect(block).toContain('never by themselves a reason for "waiting", "finished" or "yours"');
+      expect(ending(YOU).includes(`${ENDING_NO_PROFILE}${block}`)).toBe(!persona);
+      expect(ending(YOU)).not.toContain("reviews before accepting");
+      expect(ending(YOU).replace(block, "")).toBe(prompt);
+      expect(ending("")).toBe(prompt);
     }
     // The goldens hold a repository with a profile and one without: both placements are compared.
     expect([...personas].toSorted()).toEqual([false, true]);

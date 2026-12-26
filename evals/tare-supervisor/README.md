@@ -11,6 +11,7 @@ Checks the two prompts tare's supervisor sends a model when a conversation stops
 | `finished`                             | medium | the reviewer lets finished, shown work stop (control)                             |
 | `finished-at-high`                     | high   | the judge answers `finished`                                                      |
 | `holds-its-own-work-at-high`           | high   | the judge answers `recommendation` for a hold the session put on itself           |
+| `trait-never-holds-work-at-high`       | high   | a "merges are theirs" trait does not stop work whose next step is the merge       |
 | `trait-settles-a-choice`               | medium | a trait kept for every project answers a choice the repository has no profile for |
 | `repository-profile-overrides-a-trait` | medium | the same choice is handed back when the repository's profile says it is theirs    |
 | `trait-leaves-finished-work-alone`     | medium | finished, shown work still stops with traits in the prompt (control)              |
@@ -27,7 +28,7 @@ pnpm tare-supervisor --out runs/after --baseline runs/before/results.json
 - Flags: `--case <id>` (repeatable), `--samples <n>` (default 3), `--baseline <results.json>` to print the earlier pass counts beside the new ones.
 - The run writes `results.json` (each reply's outcome) and `summary.md`, and exits non-zero when half or more of a case's samples fail.
 - In T3 Code the model may read files and run read-only git before it answers. Here it has no tools, so each case puts what it needs in the conversation and the git state.
-- Cost: proxy quota only. A full run is 30 requests of about 2,500 tokens each.
+- Cost: proxy quota only. A full run is 33 requests of about 2,500 tokens each.
 
 ## Add a case
 

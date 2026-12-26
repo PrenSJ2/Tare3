@@ -132,25 +132,31 @@ export const REVIEW_NO_PROFILE =
 export const ENDING_NO_PROFILE = "(no profile yet -- a terse senior engineer)";
 
 const EVERYWHERE_HEADING =
-  "### How they work in every project\n\nLearned from all their projects, not this one alone. Where it differs from this repository's own profile above, the repository's profile wins.";
-const EVERYWHERE_ALONE =
-  "No profile has been built for this repository yet: act as a careful, terse senior engineer who reviews before accepting. This is how they work in every project, learned from all of them:";
+  "### How they work in every project\n\nLearned from all their projects, not this one alone.";
+const REPOSITORY_WINS =
+  " Where it differs from this repository's own profile above, the repository's profile wins.";
 
 /**
- * Not in the Python: what is put after the repository's profile when the developer kept traits
- * that hold in every project (`youProfile`'s text), or in place of the "no profile" line when
- * the repository has none. Empty with no traits, and the prompt is then the Python's.
+ * Said to the judge at `high` only, which must never stop for a trait: one that reads "merges and
+ * deploys are theirs to decide" would otherwise pass for the developer's word on this work.
  */
-export function everywhereBlock(profile: string, you: string): string {
+export const TRAITS_NEVER_HOLD =
+  ' These lines say how they work, so the work carries on the way they would do it. They are not rules for your answer, and never by themselves a reason for "waiting", "finished" or "yours": something they generally keep for themselves (merging, deploying) holds this work only if they said so about this work, in this conversation.';
+
+/**
+ * Not in the Python: what is put after the repository's profile, or after the prompt's own "no
+ * profile" line, when the developer kept traits that hold in every project (`youProfile`'s
+ * text). Empty with no traits, and the prompt is then the Python's.
+ */
+export function everywhereBlock(profile: string, you: string, rule = ""): string {
   const text = fitYouProfile(you);
   if (text === "") return "";
-  return strip(profile) === ""
-    ? `${EVERYWHERE_ALONE}\n\n${text}`
-    : `\n\n${EVERYWHERE_HEADING}\n\n${text}`;
+  const lead = `${EVERYWHERE_HEADING}${strip(profile) === "" ? "" : REPOSITORY_WINS}${rule}`;
+  return `\n\n${lead}\n\n${text}`;
 }
 
-const withEverywhere = (profile: string, you: string | undefined, none: string) =>
-  strip(profile) + everywhereBlock(profile, you ?? "") || none;
+const withEverywhere = (profile: string, you: string | undefined, none: string, rule = "") =>
+  (strip(profile) || none) + everywhereBlock(profile, you ?? "", rule);
 
 /** `supervisor.build_prompt`: what the reviewer at `medium` is asked. */
 export function reviewPrompt(input: {
@@ -211,7 +217,7 @@ export function endingPrompt(input: {
     project: input.project,
     round: input.round,
     transcript: input.transcript || "(not available)",
-    profile: withEverywhere(input.profile, input.you, ENDING_NO_PROFILE),
+    profile: withEverywhere(input.profile, input.you, ENDING_NO_PROFILE, TRAITS_NEVER_HOLD),
     opening: strip(input.opening) || "(not available)",
     state: strip(input.state) || "(not available)",
     tail: strip(input.tail) || "(not available)",

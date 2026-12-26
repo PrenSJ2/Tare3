@@ -280,8 +280,17 @@ describe("TareSupervisor", () => {
           });
           yield* stop(1, { by: "user", says: "Done, and the tests pass." });
           expect(prompts, level).toHaveLength(1);
+          // Each prompt keeps its own stand-in for the missing profile, then the traits.
           expect(prompts[0], level).toContain(
-            "No profile has been built for this repository yet: act as a careful, terse senior engineer who reviews before accepting. This is how they work in every project, learned from all of them:\n\nHow they decide, and what is theirs to decide:\n- Pushing is theirs to decide.\n",
+            level === "medium"
+              ? "senior engineer who reviews before accepting)\n\n### How they work in every project\n\nLearned from all their projects, not this one alone.\n\nHow they decide"
+              : "(no profile yet -- a terse senior engineer)\n\n### How they work in every project\n\nLearned from all their projects, not this one alone. These lines say how they work",
+          );
+          expect(prompts[0], level).toContain(
+            "\n\nHow they decide, and what is theirs to decide:\n- Pushing is theirs to decide.\n",
+          );
+          expect(prompts[0]?.includes("never by themselves a reason"), level).toBe(
+            level === "high",
           );
         }
       }),

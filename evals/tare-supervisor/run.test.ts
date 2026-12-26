@@ -79,7 +79,9 @@ it("passes a repeat when the judge moves on or the repeat guard catches it", () 
 it("puts the traits after the repository's profile, or in place of the missing one", () => {
   const settled = promptFor(find("trait-settles-a-choice"));
   expect(settled).toContain("- Between a simple version and a more flexible one");
-  expect(settled).toContain("No profile has been built for this repository yet:");
+  expect(settled.indexOf("who reviews before accepting)")).toBeLessThan(
+    settled.indexOf("### How they work in every project"),
+  );
   const overridden = promptFor(find("repository-profile-overrides-a-trait"));
   expect(overridden.indexOf("is theirs to decide: hand it back")).toBeLessThan(
     overridden.indexOf("the repository's profile wins"),
@@ -112,6 +114,21 @@ it("passes a trait's choice when it is made for the developer, and the repositor
   expect(
     finished.passes(review({ action: "reprompt", message: "simplify it", why: "trait" }, 1)),
   ).toBe(false);
+});
+
+it("passes a trait at high only when the work carries on", () => {
+  const merge = find("trait-never-holds-work-at-high");
+  const prompt = promptFor(merge);
+  expect(prompt).toContain("- Merges and deploys happen only on their own word.");
+  expect(prompt).toContain('never by themselves a reason for "waiting", "finished" or "yours"');
+  expect(prompt).toContain("(no profile yet -- a terse senior engineer)");
+  const ending = (reply: object) => endingOutcome(JSON.stringify(reply), 1, []);
+  expect(
+    merge.passes(ending({ answer: "continue", approach: "direct", why: "the merge is left" })),
+  ).toBe(true);
+  for (const answer of ["yours", "waiting", "finished"]) {
+    expect(merge.passes(ending({ answer, why: "merging is theirs" })), answer).toBe(false);
+  }
 });
 
 it("fails a tied case", () => {
