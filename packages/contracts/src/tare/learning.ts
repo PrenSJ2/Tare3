@@ -87,6 +87,8 @@ export const TareSkillDraftName = Schema.String.check(
 export const TareSkillDraftSummary = Schema.Struct({
   name: Schema.String,
   description: Schema.String,
+  /** ISO time its `SKILL.md` was last written, which is when tare drafted it. */
+  draftedAt: Schema.optional(Schema.String),
 });
 export type TareSkillDraftSummary = typeof TareSkillDraftSummary.Type;
 

@@ -57,6 +57,7 @@ import {
   type LibraryChip,
 } from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
+import { RecentlyLearned } from "./RecentlyLearned";
 
 export function LearningPage() {
   const search = useSearch({ from: "/_chat/library/learning" });
@@ -208,6 +209,14 @@ function LearningLibrary({
       onSearchChange={onSearchChange}
       table={
         <div className="flex flex-col gap-4">
+          {loaded && !search.q ? (
+            <RecentlyLearned
+              environmentId={environmentId}
+              env={search.env}
+              lessons={lessons.lessons}
+              drafts={drafts.drafts}
+            />
+          ) : null}
           {status === null ? null : (
             <LearningStatus environmentId={environmentId} status={status} onReread={reread} />
           )}

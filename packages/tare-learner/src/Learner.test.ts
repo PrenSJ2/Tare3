@@ -122,6 +122,9 @@ describe("Learner", () => {
           "db-import",
           "ios-release",
         ]);
+        expect(
+          (yield* learner.drafts).map((draft) => Number.isNaN(Date.parse(draft.draftedAt ?? ""))),
+        ).toEqual([false, false]);
         yield* learner.rejectDraft("db-import");
         expect((yield* learner.draft("../escape").pipe(Effect.flip)).reason).toBe("invalid");
         expect(yield* learner.acceptDraft("ios-release")).toBe(

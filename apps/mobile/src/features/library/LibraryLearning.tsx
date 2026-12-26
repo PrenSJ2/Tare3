@@ -37,6 +37,7 @@ import { useEnvironmentQuery } from "../../state/query";
 import { tareLearningEnvironment } from "../../state/tareLearning";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { LibraryLearningParams } from "./libraryPresentation";
+import { RecentlyLearned } from "./RecentlyLearned";
 
 /** A refused or failed decision says why; the server's reasons (a conflict, a missing draft) matter. */
 function useLearningOutcome() {
@@ -292,6 +293,13 @@ export function LearningList(props: {
   );
   return (
     <>
+      {props.query.trim() === "" ? (
+        <RecentlyLearned
+          environmentId={environmentId}
+          lessons={lessons.data.lessons}
+          drafts={drafts.data.drafts}
+        />
+      ) : null}
       <LearningStatusCard environmentId={environmentId} />
       {groups.length === 0 ? (
         props.query.trim() === "" ? (

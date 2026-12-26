@@ -468,6 +468,10 @@
       "types": "./src/state/tareLearning.ts",
       "default": "./src/state/tareLearning.ts"
     },
+    "./state/tare-recent": {
+      "types": "./src/state/tareRecent.ts",
+      "default": "./src/state/tareRecent.ts"
+    },
     "./state/tare-you": {
       "types": "./src/state/tareYou.ts",
       "default": "./src/state/tareYou.ts"
