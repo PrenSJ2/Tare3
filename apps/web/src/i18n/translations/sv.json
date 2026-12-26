@@ -6852,6 +6852,7 @@
   "2cefaf4cee64a1a7": "Öppna minnessidor",
   "f271d72b56575a79": "Öppna minneskartan",
   "d5d4ed152620e5f5": "Öppna inlärning",
+  "f2506900002bcd5f": "Öppna ”Du”",
   "cb786d50180baabf": "Öppna användning",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
   "b67bb846c01caafa": "Fokusera föregående område i arbetsytan",
@@ -19825,6 +19826,57 @@
   "970e1d950aadc928": "Behåll",
   "657935d7529b4d89": "Avvisa",
   "e525238d97a31d35": "Granska",
+  "1ba6bf47d8af13c1": "Rättelse",
+  "cc38cd43d43a00d9": "Beslut",
+  "7c49190a87ff7ad4": "Preferens",
+  "2fe3689b20079c71": ["skapad ", ["day"]],
+  "e0afa6fdf56d68ea": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["utifrån ", ["count"], " av dina svar"],
+        "other": ["utifrån ", ["count"], " av dina svar"]
+      }
+    ]
+  ],
+  "43a4168e78db491f": "föreslaget",
+  "d9c9a14ee0977aba": "Inget inlärt om dig ännu",
+  "c66b87fb5f01d65f": "tare läser det du skriver i alla dina projekt och föreslår ett drag när samma vana syns i fler än ett. Varje drag väntar här, med dina egna ord, tills du behåller eller avvisar det.",
+  "373d118cef3a097e": "Alla",
+  "8932c14761f44f49": [
+    "Väntar ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1631c19e1ad1972": "Läser vad tare vet om dig…",
+  "cff4a0201d645503": "Inget drag väntar på dig.",
+  "3f2b77dd08ccef2c": "Inget drag är arkiverat.",
+  "93a2efb149bb7281": "Du har inte behållit något drag ännu, så tares modeller får inte veta något om dig.",
+  "d55519e9be434b7a": "Väntar på dig",
+  "dcfc7ca0d7d73aa2": "Arkiverade",
+  "717fddeb0f699340": "Du har inte behörighet att starta en körning på den här datorn.",
+  "783ce6cd3e52b000": "Ingen modell är tillgänglig på den här datorn, så en körning kan inte göras.",
+  "224d239af168e0d2": "Vad orkestreraren och övervakaren får veta",
+  "50556f70cb3a9059": "Inget ännu. Det du behåller ovan får de veta från och med då.",
+  "ceb99404485d928b": "Exakt den här texten läggs i varje projektorkestrerares underlag och i autonomiövervakarens promptar.",
+  "6339b9f15bee1d80": "Projekt med egen profil",
+  "ecf4a6a059388cf7": "Inget projekt har en egen profil ännu, så övervakaren går bara efter den här.",
+  "ac3c640b43063c50": "I de här projekten följer övervakaren projektets egen profil överallt där den skiljer sig från den ovan.",
+  "07b82ab5c720fd77": "Vad du sa",
+  "f14403901ec7eebe": "Om du behåller det får orkestreraren och övervakaren i varje projekt veta det. Om du avvisar det föreslår tare det inte igen.",
+  "e96e2d4cf4572c78": "Hela texten",
+  "0ae132c160553def": "Inlärt",
+  "bbd42610cb4ab1a4": [
+    "Sett i ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6d5dd9e80ff21e2d": "tare sparade inte vilka projekt det sågs i.",
   "dc217497eddcf77c": "Installera skill",
   "efd9875d922120f9": "Avvisa",
   "73351c5ac08cf8fc": "När du installerar den flyttas den till dina skills, där Claude kan använda den. Om du avvisar den raderas utkastet, och tare utkastar inte den här proceduren igen.",
@@ -23003,6 +23055,7 @@
   "fde44a615caab59b": "Sidor",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Inlärning",
+  "96d28a0dc310b488": "Du",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

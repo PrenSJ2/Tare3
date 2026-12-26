@@ -1,7 +1,7 @@
 import type { TareMemoryEntry, TareProposal, TareTraitKind } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { tareYouSections } from "./tareYou.ts";
+import { searchTareYouSections, tareYouSections } from "./tareYou.ts";
 
 const entry = (
   name: string,
@@ -80,5 +80,28 @@ describe("tareYouSections", () => {
       ["preference", ["pref-new", "pref-old"]],
     ]);
     expect(sections.retired.map((t) => t.name)).toEqual(["archived", "replaced"]);
+  });
+});
+
+describe("searchTareYouSections", () => {
+  it("keeps what holds every word, in its text or its quotes, and drops emptied groups", () => {
+    const sections = tareYouSections({
+      entries: [
+        entry("ask-first", "decision", { body: "Ask before deleting data." }),
+        entry("small-diffs", "preference", { evidence: '[dough] "keep the diff small please"' }),
+        entry("gone", "preference", { status: "archived", body: "Small commits." }),
+      ],
+      proposals: [
+        { ...proposal("a", 1, "correction"), text: "Run the checks", excerpt: '[x] "small PRs"' },
+        proposal("b", 2, "correction"),
+      ],
+    });
+    const found = searchTareYouSections(sections, "  SMALL ");
+    expect(found.waiting.map((card) => card.id)).toEqual(["a"]);
+    expect(found.kept.map((group) => [group.kind, group.traits.map((t) => t.name)])).toEqual([
+      ["preference", ["small-diffs"]],
+    ]);
+    expect(found.retired.map((t) => t.name)).toEqual(["gone"]);
+    expect(searchTareYouSections(sections, " ")).toBe(sections);
   });
 });

@@ -6982,6 +6982,7 @@
   "2cefaf4cee64a1a7": "Gedächtnisseiten öffnen",
   "f271d72b56575a79": "Gedächtniskarte öffnen",
   "d5d4ed152620e5f5": "Lernen öffnen",
+  "f2506900002bcd5f": "„Du“ öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
   "b67bb846c01caafa": "Vorherigen Arbeitsbereich fokussieren",
@@ -20000,6 +20001,57 @@
   "970e1d950aadc928": "Behalten",
   "657935d7529b4d89": "Ablehnen",
   "e525238d97a31d35": "Prüfen",
+  "1ba6bf47d8af13c1": "Korrektur",
+  "cc38cd43d43a00d9": "Entscheidung",
+  "7c49190a87ff7ad4": "Vorliebe",
+  "2fe3689b20079c71": ["erstellt am ", ["day"]],
+  "e0afa6fdf56d68ea": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["aus ", ["count"], " deiner Antworten"],
+        "other": ["aus ", ["count"], " deiner Antworten"]
+      }
+    ]
+  ],
+  "43a4168e78db491f": "vorgeschlagen",
+  "d9c9a14ee0977aba": "Noch nichts über dich gelernt",
+  "c66b87fb5f01d65f": "tare liest, was du in all deinen Projekten schreibst, und schlägt eine Eigenheit vor, wenn dieselbe Gewohnheit in mehr als einem Projekt auftaucht. Jede wartet hier mit deinen eigenen Worten, bis du sie behältst oder ablehnst.",
+  "373d118cef3a097e": "Alle",
+  "8932c14761f44f49": [
+    "Wartend ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1631c19e1ad1972": "Lese, was tare über dich weiß…",
+  "cff4a0201d645503": "Keine Eigenheit wartet auf dich.",
+  "3f2b77dd08ccef2c": "Keine Eigenheit ist archiviert.",
+  "93a2efb149bb7281": "Du hast noch keine Eigenheit behalten, daher erfahren die Modelle von tare nichts über dich.",
+  "d55519e9be434b7a": "Wartet auf dich",
+  "dcfc7ca0d7d73aa2": "Archiviert",
+  "717fddeb0f699340": "Du darfst auf diesem Rechner keinen Durchlauf starten.",
+  "783ce6cd3e52b000": "Auf diesem Rechner ist kein Modell verfügbar, daher kann kein Durchlauf laufen.",
+  "224d239af168e0d2": "Was der Orchestrator und der Supervisor erfahren",
+  "50556f70cb3a9059": "Noch nichts. Was du oben behältst, erfahren sie von da an.",
+  "ceb99404485d928b": "Genau dieser Text steht im Briefing jedes Projekt-Orchestrators und in den Prompts des Autonomie-Supervisors.",
+  "6339b9f15bee1d80": "Projekte mit eigenem Profil",
+  "ecf4a6a059388cf7": "Noch hat kein Projekt ein eigenes Profil, daher richtet sich der Supervisor allein nach diesem.",
+  "ac3c640b43063c50": "In diesen Projekten folgt der Supervisor dem eigenen Profil des Projekts, wo immer es vom obigen abweicht.",
+  "07b82ab5c720fd77": "Was du gesagt hast",
+  "f14403901ec7eebe": "Behältst du sie, erfahren es der Orchestrator und der Supervisor jedes Projekts. Lehnst du sie ab, schlägt tare sie nicht noch einmal vor.",
+  "e96e2d4cf4572c78": "Im Wortlaut",
+  "0ae132c160553def": "Gelernt",
+  "bbd42610cb4ab1a4": [
+    "Gesehen in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6d5dd9e80ff21e2d": "tare hat nicht festgehalten, in welchen Projekten sie gesehen wurde.",
   "dc217497eddcf77c": "Skill installieren",
   "efd9875d922120f9": "Ablehnen",
   "73351c5ac08cf8fc": "Beim Installieren wird er in deine Skills verschoben, wo Claude ihn nutzen kann. Beim Ablehnen wird der Entwurf gelöscht, und tare entwirft dieses Vorgehen nicht noch einmal.",
@@ -23235,6 +23287,7 @@
   "fde44a615caab59b": "Seiten",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Lernen",
+  "96d28a0dc310b488": "Du",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

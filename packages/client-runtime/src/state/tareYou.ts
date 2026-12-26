@@ -144,6 +144,24 @@ export function tareYouSections(
   };
 }
 
+/** The sections with only the traits and proposals that hold every word of a search. */
+export function searchTareYouSections(sections: TareYouSections, query: string): TareYouSections {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return sections;
+  const holds = (...texts: ReadonlyArray<string | null>) => {
+    const text = texts.join("\n").toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const trait = (entry: TareTrait) => holds(entry.name, entry.body, entry.evidence);
+  return {
+    waiting: sections.waiting.filter((proposal) => holds(proposal.text, proposal.excerpt)),
+    kept: sections.kept
+      .map((group) => ({ kind: group.kind, traits: group.traits.filter(trait) }))
+      .filter((group) => group.traits.length > 0),
+    retired: sections.retired.filter(trait),
+  };
+}
+
 /** A group's heading on the You page. */
 export function tareTraitGroupTitle(kind: TareTraitKind, resolve: M): string {
   switch (kind) {

@@ -48,7 +48,8 @@ import { formatEnvironmentQueryError } from "~/state/query";
 import { tareLearningEnvironment } from "~/state/tareLearning";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-import { SkillDraftActions, useLearningOutcome } from "./learningActions";
+import { SkillDraftActions } from "./learningActions";
+import { DetailHeading, DetailSection, useDecisionOutcome } from "./libraryDetail";
 import {
   LibraryNoMatches,
   LibraryShell,
@@ -241,7 +242,7 @@ function LearningStatus({
 }) {
   const resolve = useMessages();
   const runNow = useAtomCommand(tareLearningEnvironment.runNow);
-  const settled = useLearningOutcome();
+  const settled = useDecisionOutcome();
   const canRun = useAtomValue(tareLearningEnvironment.runNow.permissionAtom(environmentId));
   const errors = status.lastPass?.errors ?? [];
   const passLine = tareLearningPassLine(status, resolve);
@@ -383,30 +384,6 @@ function LearningTable({
   );
 }
 
-function DetailHeading({ kind, title }: { readonly kind: ReactNode; readonly title: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">{kind}</p>
-      <h2 className="text-base leading-snug font-medium break-words">{title}</h2>
-    </div>
-  );
-}
-
-function DetailSection({
-  title,
-  children,
-}: {
-  readonly title: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-1 text-sm">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
 function LessonDetail({
   environmentId,
   lesson,
@@ -416,7 +393,7 @@ function LessonDetail({
 }) {
   const resolve = useMessages();
   const settle = useAtomCommand(tareLearningEnvironment.settleLesson);
-  const settled = useLearningOutcome();
+  const settled = useDecisionOutcome();
   const canDecide = useAtomValue(
     tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
   );

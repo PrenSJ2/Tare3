@@ -6956,6 +6956,7 @@
   "2cefaf4cee64a1a7": "Ouvrir les pages de mémoire",
   "f271d72b56575a79": "Ouvrir la carte de la mémoire",
   "d5d4ed152620e5f5": "Ouvrir l'apprentissage",
+  "f2506900002bcd5f": "Ouvrir « Vous »",
   "cb786d50180baabf": "Ouvrir l’utilisation",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
@@ -20039,6 +20040,57 @@
   "970e1d950aadc928": "Conserver",
   "657935d7529b4d89": "Refuser",
   "e525238d97a31d35": "Examiner",
+  "1ba6bf47d8af13c1": "Correction",
+  "cc38cd43d43a00d9": "Décision",
+  "7c49190a87ff7ad4": "Préférence",
+  "2fe3689b20079c71": ["créé le ", ["day"]],
+  "e0afa6fdf56d68ea": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["à partir de ", ["count"], " de vos réponses"],
+        "other": ["à partir de ", ["count"], " de vos réponses"]
+      }
+    ]
+  ],
+  "43a4168e78db491f": "proposé",
+  "d9c9a14ee0977aba": "Rien d’appris sur vous pour l’instant",
+  "c66b87fb5f01d65f": "tare lit ce que vous écrivez dans tous vos projets et propose un trait quand la même habitude apparaît dans plus d’un projet. Chacun attend ici, avec vos propres mots, que vous le gardiez ou le rejetiez.",
+  "373d118cef3a097e": "Tous",
+  "8932c14761f44f49": [
+    "En attente ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1631c19e1ad1972": "Lecture de ce que tare sait de vous…",
+  "cff4a0201d645503": "Aucun trait ne vous attend.",
+  "3f2b77dd08ccef2c": "Aucun trait n’est archivé.",
+  "93a2efb149bb7281": "Vous n’avez encore gardé aucun trait, donc rien n’est dit à votre sujet aux modèles de tare.",
+  "d55519e9be434b7a": "En attente de vous",
+  "dcfc7ca0d7d73aa2": "Archivés",
+  "717fddeb0f699340": "Vous n’êtes pas autorisé à lancer une passe sur cette machine.",
+  "783ce6cd3e52b000": "Aucun modèle n’est disponible sur cette machine, donc aucune passe ne peut s’exécuter.",
+  "224d239af168e0d2": "Ce qui est dit à l’orchestrateur et au superviseur",
+  "50556f70cb3a9059": "Rien pour l’instant. Ce que vous gardez ci-dessus leur sera dit à partir de là.",
+  "ceb99404485d928b": "Ce texte exact est placé dans le brief de l’orchestrateur de chaque projet et dans les prompts du superviseur d’autonomie.",
+  "6339b9f15bee1d80": "Projets ayant leur propre profil",
+  "ecf4a6a059388cf7": "Aucun projet n’a encore son propre profil, le superviseur ne se fie donc qu’à celui-ci.",
+  "ac3c640b43063c50": "Dans ces projets, le superviseur suit le profil propre au projet partout où il diffère de celui ci-dessus.",
+  "07b82ab5c720fd77": "Ce que vous avez dit",
+  "f14403901ec7eebe": "Le garder en informe l’orchestrateur et le superviseur de chaque projet. Le rejeter empêche tare de le proposer à nouveau.",
+  "e96e2d4cf4572c78": "Texte complet",
+  "0ae132c160553def": "Appris",
+  "bbd42610cb4ab1a4": [
+    "Vu dans ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6d5dd9e80ff21e2d": "tare n’a pas gardé trace des projets où il a été vu.",
   "dc217497eddcf77c": "Installer le skill",
   "efd9875d922120f9": "Rejeter",
   "73351c5ac08cf8fc": "L'installer le déplace dans vos skills, où Claude peut l'utiliser. Le rejeter supprime le brouillon, et tare ne rédigera plus cette procédure.",
@@ -23275,6 +23327,7 @@
   "fde44a615caab59b": "Pages",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Apprentissage",
+  "96d28a0dc310b488": "Vous",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

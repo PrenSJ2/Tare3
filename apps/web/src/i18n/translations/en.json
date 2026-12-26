@@ -6785,6 +6785,7 @@
   "2cefaf4cee64a1a7": "Open memory pages",
   "f271d72b56575a79": "Open memory map",
   "d5d4ed152620e5f5": "Open learning",
+  "f2506900002bcd5f": "Open You",
   "cb786d50180baabf": "Open usage",
   "43bf8f748f083289": "Focus Next Workspace Area",
   "b67bb846c01caafa": "Focus Previous Workspace Area",
@@ -19717,6 +19718,57 @@
   "970e1d950aadc928": "Keep",
   "657935d7529b4d89": "Reject",
   "e525238d97a31d35": "Review",
+  "1ba6bf47d8af13c1": "Correction",
+  "cc38cd43d43a00d9": "Decision",
+  "7c49190a87ff7ad4": "Preference",
+  "2fe3689b20079c71": ["built ", ["day"]],
+  "e0afa6fdf56d68ea": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["from ", ["count"], " reply of yours"],
+        "other": ["from ", ["count"], " replies of yours"]
+      }
+    ]
+  ],
+  "43a4168e78db491f": "proposed",
+  "d9c9a14ee0977aba": "Nothing learned about you yet",
+  "c66b87fb5f01d65f": "tare reads what you type across all your projects and proposes a trait when the same habit shows up in more than one. Each waits here, with your own words, for you to keep or reject.",
+  "373d118cef3a097e": "All",
+  "8932c14761f44f49": [
+    "Waiting ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1631c19e1ad1972": "Reading what tare knows about you…",
+  "cff4a0201d645503": "No trait is waiting for you.",
+  "3f2b77dd08ccef2c": "No trait is archived.",
+  "93a2efb149bb7281": "You have kept no trait yet, so nothing about you is told to tare's models.",
+  "d55519e9be434b7a": "Waiting for you",
+  "dcfc7ca0d7d73aa2": "Archived",
+  "717fddeb0f699340": "You are not allowed to start a pass on this machine.",
+  "783ce6cd3e52b000": "No model is available on this machine, so a pass cannot run.",
+  "224d239af168e0d2": "What the orchestrator and the supervisor are told",
+  "50556f70cb3a9059": "Nothing yet. What you keep above is told to them from then on.",
+  "ceb99404485d928b": "Exactly this text goes into each project orchestrator's brief and into the autonomy supervisor's prompts.",
+  "6339b9f15bee1d80": "Projects with their own profile",
+  "ecf4a6a059388cf7": "No project has its own profile yet, so this one is all the supervisor goes by.",
+  "ac3c640b43063c50": "In these projects the supervisor follows the project's own profile wherever it differs from the one above.",
+  "07b82ab5c720fd77": "What you said",
+  "f14403901ec7eebe": "Keeping it tells the orchestrator and the supervisor of every project. Rejecting it keeps tare from proposing it again.",
+  "e96e2d4cf4572c78": "In full",
+  "0ae132c160553def": "Learned",
+  "bbd42610cb4ab1a4": [
+    "Seen in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6d5dd9e80ff21e2d": "tare kept no record of the projects it was seen in.",
   "dc217497eddcf77c": "Install skill",
   "efd9875d922120f9": "Reject",
   "73351c5ac08cf8fc": "Installing moves it into your skills, where Claude can use it. Rejecting deletes the draft, and tare will not draft this procedure again.",
@@ -22873,6 +22925,7 @@
   "fde44a615caab59b": "Pages",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Learning",
+  "96d28a0dc310b488": "You",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

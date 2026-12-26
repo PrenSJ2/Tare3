@@ -19,11 +19,7 @@ import {
   tareMemoryViewKey,
 } from "@t3tools/client-runtime/state/tare-memory";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import {
-  isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-  type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type {
   EditorId,
   EnvironmentId,
@@ -56,7 +52,6 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { Input } from "~/components/ui/input";
-import { Textarea } from "~/components/ui/textarea";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
@@ -67,6 +62,14 @@ import { tareLibraryEnvironment } from "~/state/tareLibrary";
 import { tareMemoryEnvironment } from "~/state/tareMemory";
 import { useAtomCommand } from "~/state/use-atom-command";
 
+import {
+  DetailHeading,
+  DetailSection,
+  ProposalDecisionButtons,
+  Quote,
+  ReasonForm,
+  useDecisionOutcome,
+} from "./libraryDetail";
 import { formatLibraryDay } from "./libraryFormat";
 import {
   LibraryNoMatches,
@@ -355,25 +358,6 @@ function useWhere() {
         : projects.join(", ") || gt`One project`;
 }
 
-/** A refused or failed decision says why; the server's reasons (a conflict, already decided) matter. */
-function useDecisionOutcome() {
-  const gt = useGT();
-  const m = useMessages();
-  return (result: AtomCommandResult<unknown, unknown>) => {
-    if (result._tag === "Success") return true;
-    if (!isAtomCommandInterrupted(result)) {
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: gt`Action failed`,
-          description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
-        }),
-      );
-    }
-    return false;
-  };
-}
-
 function StateBadge({
   state,
   reviewBy,
@@ -535,95 +519,6 @@ function MemoryTable({
         })}
       </TableBody>
     </Table>
-  );
-}
-
-function Quote({ text }: { readonly text: string | null }) {
-  return text ? (
-    <blockquote className="border-l-2 border-border py-0.5 pl-3 text-sm leading-relaxed text-foreground">
-      “{text}”
-    </blockquote>
-  ) : (
-    <p className="text-sm text-muted-foreground">
-      <T>tare kept no quote for this one.</T>
-    </p>
-  );
-}
-
-function DetailSection({
-  title,
-  children,
-}: {
-  readonly title: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-1">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-      <div className="text-sm">{children}</div>
-    </section>
-  );
-}
-
-function ReasonForm({
-  label,
-  placeholder,
-  confirmLabel,
-  initial = "",
-  multiline,
-  notesLabel,
-  onCancel,
-  onSubmit,
-}: {
-  readonly label: string;
-  readonly placeholder: string;
-  readonly confirmLabel: string;
-  readonly initial?: string;
-  readonly multiline?: boolean;
-  readonly notesLabel?: string;
-  readonly onCancel: () => void;
-  readonly onSubmit: (text: string, notes: string) => Promise<boolean>;
-}) {
-  const [text, setText] = useState(initial);
-  const [notes, setNotes] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (!text.trim() || busy) return;
-        setBusy(true);
-        const done = await onSubmit(text, notes);
-        setBusy(false);
-        if (done) onCancel();
-      }}
-    >
-      <Textarea
-        aria-label={label}
-        placeholder={placeholder}
-        value={text}
-        rows={multiline ? 4 : 2}
-        onChange={(event) => setText(event.target.value)}
-      />
-      {notesLabel ? (
-        <Textarea
-          aria-label={notesLabel}
-          placeholder={notesLabel}
-          value={notes}
-          rows={2}
-          onChange={(event) => setNotes(event.target.value)}
-        />
-      ) : null}
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!text.trim() || busy}>
-          {confirmLabel}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          <T>Cancel</T>
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -802,12 +697,14 @@ function EntryDetail({
   ].filter(Boolean);
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs text-muted-foreground">
-          {kind} · {where(entry.scope, entry.projects, entry.tools)}
-        </p>
-        <h2 className="text-base leading-snug font-medium">{entry.summary}</h2>
-      </div>
+      <DetailHeading
+        kind={
+          <>
+            {kind} · {where(entry.scope, entry.projects, entry.tools)}
+          </>
+        }
+        title={entry.summary}
+      />
       <DetailSection title={<T>Why tare believes it</T>}>
         <Quote text={entry.evidence} />
         {meta.length > 0 ? (
@@ -970,13 +867,6 @@ function ProposalDetail({
 }) {
   const gt = useGT();
   const where = useWhere();
-  const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
-  const keep = useAtomCommand(tareLibraryEnvironment.keep);
-  const keepRevised = useAtomCommand(tareLibraryEnvironment.keepRevised);
-  const reject = useAtomCommand(tareLibraryEnvironment.reject);
-  const decided = useDecisionOutcome();
-  const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
-  const editable = proposal.kind === "finding" || proposal.kind === "preference";
   const heading =
     proposal.kind === "contest"
       ? gt`Disputes ${{ target: proposal.target }}`
@@ -989,13 +879,15 @@ function ProposalDetail({
             : gt`Proposed finding`;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs text-muted-foreground">
-          {heading} · {where(proposal.scope, proposal.projects, proposal.tools)}
-          {proposal.by ? ` · ${proposal.by}` : ""}
-        </p>
-        <h2 className="text-base leading-snug font-medium">{proposal.text}</h2>
-      </div>
+      <DetailHeading
+        kind={
+          <>
+            {heading} · {where(proposal.scope, proposal.projects, proposal.tools)}
+            {proposal.by ? ` · ${proposal.by}` : ""}
+          </>
+        }
+        title={proposal.text}
+      />
       <DetailSection title={<T>Why tare believes it</T>}>
         <Quote text={proposal.excerpt || null} />
         {proposal.source ? (
@@ -1034,60 +926,7 @@ function ProposalDetail({
           </ul>
         </DetailSection>
       ) : null}
-      {mode === "edit" ? (
-        <ReasonForm
-          label={gt`What to keep`}
-          placeholder={gt`Say it in your own words`}
-          confirmLabel={gt`Keep`}
-          initial={proposal.text}
-          multiline
-          notesLabel={gt`Notes (optional)`}
-          onCancel={() => setMode("idle")}
-          onSubmit={async (text, notes) =>
-            decided(await keepRevised({ environmentId, input: { id: proposal.id, text, notes } }))
-          }
-        />
-      ) : mode === "reject" ? (
-        <ReasonForm
-          label={gt`Why reject it`}
-          placeholder={gt`Why, so it is not proposed again`}
-          confirmLabel={gt`Reject`}
-          onCancel={() => setMode("idle")}
-          onSubmit={async (reason) =>
-            decided(await reject({ environmentId, input: { id: proposal.id, reason } }))
-          }
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            disabled={!canDecide}
-            onClick={async () => {
-              decided(await keep({ environmentId, input: { id: proposal.id } }));
-            }}
-          >
-            <T context="verb, accept a proposal">Keep</T>
-          </Button>
-          {editable ? (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canDecide}
-              onClick={() => setMode("edit")}
-            >
-              <T context="verb, change the words before keeping">Edit</T>
-            </Button>
-          ) : null}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!canDecide}
-            onClick={() => setMode("reject")}
-          >
-            <T context="verb, decline a proposal">Reject</T>
-          </Button>
-        </div>
-      )}
+      <ProposalDecisionButtons environmentId={environmentId} proposal={proposal} />
     </div>
   );
 }
