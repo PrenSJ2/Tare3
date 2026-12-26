@@ -58,6 +58,13 @@ export function createTareMemoryEnvironmentAtoms<R, E>(
     staleTimeMs: 60_000,
     idleTtlMs: 60_000,
   });
+  // The server keeps its own answer for ten seconds, so asking sooner changes nothing.
+  const coverage = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:coverage",
+    tag: WS_METHODS.tareLibraryCoverage,
+    staleTimeMs: 10_000,
+    idleTtlMs: 60_000,
+  });
   const reread =
     (...also: ReadonlyArray<EnvironmentQuery>) =>
     (
@@ -78,6 +85,7 @@ export function createTareMemoryEnvironmentAtoms<R, E>(
       input === null ? NOT_ASKED : recalledResults(recall({ environmentId, input })),
     stale,
     lint,
+    coverage,
     remember: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-memory:remember",
       tag: WS_METHODS.tareMemoryRemember,
@@ -128,26 +136,53 @@ const recalledResults = Atom.family(
   ) => Atom.make((get) => AsyncResult.getOrElse(get(query), () => null)?.results ?? null),
 );
 
-/** The Memory page's filter: the Library's own, and the three that ask what has aged. */
+/**
+ * Where entries apply, as the coverage table's rows have it. A project filter may name several
+ * projects, comma-separated: one repository's entries can be filed under its worktrees' names
+ * too, and an entry's `projects: [a, b]` line leaves no room for a comma in a name.
+ */
+export type TareMemoryPlace = TareMemoryFilter | { readonly kind: "tools" };
+
+/**
+ * The Memory page's filter: the Library's own, the three that ask what has aged, and the two the
+ * coverage table opens.
+ */
 export type TareMemoryView =
-  | TareMemoryFilter
+  | TareMemoryPlace
   | { readonly kind: "out-of-date" }
   | { readonly kind: "due" }
-  | { readonly kind: "archived" };
+  | { readonly kind: "archived" }
+  | { readonly kind: "never-read"; readonly within: TareMemoryPlace };
 
-export const tareMemoryViewKey = (view: TareMemoryView) =>
-  view.kind === "out-of-date" || view.kind === "due" || view.kind === "archived"
-    ? view.kind
-    : tareMemoryFilterKey(view);
+const NEVER_READ_KEY = "never-read:";
+
+export const tareMemoryViewKey = (view: TareMemoryView): string =>
+  view.kind === "never-read"
+    ? `${NEVER_READ_KEY}${tareMemoryViewKey(view.within)}`
+    : view.kind === "out-of-date" ||
+        view.kind === "due" ||
+        view.kind === "archived" ||
+        view.kind === "tools"
+      ? view.kind
+      : tareMemoryFilterKey(view);
+
+const placeFromKey = (key: string | undefined): TareMemoryPlace =>
+  key === "tools" ? { kind: "tools" } : tareMemoryFilterFromKey(key);
 
 export function tareMemoryViewFromKey(key: string | undefined): TareMemoryView {
   if (key === "out-of-date" || key === "due" || key === "archived") return { kind: key };
-  return tareMemoryFilterFromKey(key);
+  if (key?.startsWith(NEVER_READ_KEY)) {
+    return { kind: "never-read", within: placeFromKey(key.slice(NEVER_READ_KEY.length)) };
+  }
+  return placeFromKey(key);
 }
+
+/** The projects a project filter names, its repository's own name first. */
+export const tareMemoryProjectNames = (project: string) => project.split(",");
 
 /** The project a search is made from: the one the page is filtered to, else none. */
 const tareMemoryViewProject = (view: TareMemoryView) =>
-  view.kind === "project" ? view.project : null;
+  view.kind === "project" ? (tareMemoryProjectNames(view.project)[0] ?? null) : null;
 
 /** Too short to tell from noise: the server is not asked, the page's own filter is enough. */
 const RECALL_MIN_LENGTH = 3;
@@ -169,7 +204,7 @@ function inView(
   row: TareMemoryRow,
   view: TareMemoryView,
   stale: ReadonlyMap<string, TareMemoryStaleEntry>,
-) {
+): boolean {
   switch (view.kind) {
     case "out-of-date":
       return row.kind === "entry" && stale.has(row.entry.name);
@@ -177,6 +212,22 @@ function inView(
       return tareMemoryRowState(row) === "review-due";
     case "archived":
       return tareMemoryRowState(row) === "archived";
+    case "tools":
+      return (row.kind === "entry" ? row.entry : row.proposal).scope === "tool";
+    case "project": {
+      const item = row.kind === "entry" ? row.entry : row.proposal;
+      const names = tareMemoryProjectNames(view.project);
+      return item.scope === "project" && item.projects.some((name) => names.includes(name));
+    }
+    case "never-read": {
+      const state = tareMemoryRowState(row);
+      return (
+        row.kind === "entry" &&
+        row.entry.injected === 0 &&
+        (state === "active" || state === "review-due") &&
+        inView(row, view.within, stale)
+      );
+    }
     default:
       return filterTareMemoryRows([row], view, "").length > 0;
   }

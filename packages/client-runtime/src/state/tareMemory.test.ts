@@ -145,6 +145,39 @@ describe("searchTareMemoryRows", () => {
     expect(show("due")).toEqual(["uv-not-pip"]);
     expect(show("project:billing")).toEqual(["billing-ttl"]);
   });
+
+  it("shows what a coverage row opens: every name of a repository, and what was never read", () => {
+    const covered = tareMemoryRows({
+      entries: [
+        entry("read", { injected: 3 }),
+        entry("unread"),
+        entry("unread-in-worktree", { projects: ["t3-1f2e"] }),
+        entry("unread-archived", { status: "archived" }),
+        entry("unread-tool", { scope: "tool", projects: [], tools: ["uv"] }),
+      ],
+      proposals: [proposal],
+    });
+    const show = (key: string) =>
+      names(
+        searchTareMemoryRows({
+          rows: covered,
+          view: tareMemoryViewFromKey(key),
+          query: "",
+          stale: none,
+          recalled: null,
+        }),
+      );
+    expect(show("project:shop,t3-1f2e")).toEqual([
+      "proposal:abcd1234",
+      "read",
+      "unread",
+      "unread-in-worktree",
+      "unread-archived",
+    ]);
+    expect(show("never-read:project:shop,t3-1f2e")).toEqual(["unread", "unread-in-worktree"]);
+    expect(show("never-read:tools")).toEqual(["unread-tool"]);
+    expect(show("tools")).toEqual(["unread-tool"]);
+  });
 });
 
 describe("tareMemoryLinkChoices", () => {

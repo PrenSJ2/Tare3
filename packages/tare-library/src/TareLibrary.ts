@@ -6,6 +6,7 @@
 import type {
   TareAutonomyLevel,
   TareAutonomyState,
+  TareCoverage,
   TareMemoryEntry,
   TareMemoryList,
   TareProposal,
@@ -22,8 +23,10 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Semaphore from "effect/Semaphore";
+import * as Stream from "effect/Stream";
 
 import * as Autonomy from "./autonomy.ts";
+import * as Coverage from "./coverage.ts";
 import * as Format from "./format.ts";
 import * as Links from "./links.ts";
 import { readSkillUse, type SkillUse } from "./tareIndex.ts";
@@ -31,6 +34,9 @@ import { readSkillUse, type SkillUse } from "./tareIndex.ts";
 const KINDS = ["finding", "preference", "supersede", "contest"] as const;
 const RECENT_MS = 30 * 24 * 60 * 60_000;
 const MIN_OFFERS = 3;
+// The injection log only grows. Its tail is read: past this, "never read" is not reported.
+const COVERAGE_LOG_BYTES = 8 * 1024 * 1024;
+const COVERAGE_FRESH_MS = 10_000;
 
 export interface TareLibraryOptions {
   /** The Claude Code config directory: `TARE_HOME`, else `~/.claude`, as `paths.claude_home`. */
@@ -168,6 +174,13 @@ export class TareLibrary extends Context.Service<
     readonly listMemory: Effect.Effect<TareMemoryList, TareLibraryError>;
     readonly listProposals: Effect.Effect<ReadonlyArray<TareProposal>, TareLibraryError>;
     readonly listSkills: Effect.Effect<TareSkillList, TareLibraryError>;
+    /**
+     * Per project, what is held and how much of it is read. `aliases` is
+     * `Coverage.projectAliases`: it folds a worktree's entries into its repository's row.
+     */
+    readonly coverage: (
+      aliases: ReadonlyMap<string, string>,
+    ) => Effect.Effect<TareCoverage, TareLibraryError>;
     /** Still true: active again, dated, review pushed on, pin dropped (`lifecycle.confirm`). */
     readonly confirm: (name: string) => Effect.Effect<void, TareLibraryError>;
     readonly archive: (name: string, reason: string) => Effect.Effect<void, TareLibraryError>;
@@ -817,6 +830,89 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     };
   }).pipe(Effect.mapError(io("listMemory")), Effect.withSpan("TareLibrary.listMemory"));
 
+  const readLogTail = Effect.fn("TareLibrary.readLogTail")(function* (file: string) {
+    const info = yield* fs.stat(file).pipe(Effect.option);
+    if (Option.isNone(info)) return { text: null, truncated: false };
+    const size = Number(info.value.size);
+    const truncated = size > COVERAGE_LOG_BYTES;
+    const chunks = yield* Stream.runCollect(
+      fs.stream(file, { offset: Math.max(0, size - COVERAGE_LOG_BYTES) }),
+    );
+    return { text: Buffer.concat(chunks).toString("utf8"), truncated };
+  });
+
+  let coverageMemo: {
+    readonly at: number;
+    readonly facts: Omit<Parameters<typeof Coverage.coverageRows>[0], "aliases" | "nowMs">;
+  } | null = null;
+
+  /** Everything `coverage` reads from disk, kept for a moment: the page asks again on each visit. */
+  const coverageFacts = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    if (coverageMemo !== null && now - coverageMemo.at < COVERAGE_FRESH_MS) {
+      return coverageMemo.facts;
+    }
+    const all = yield* allProposals;
+    const decidedAt = new Map<string, number>();
+    for (const d of readJsonLines(
+      Option.getOrElse(yield* readIfPresent(decisionsPath), () => ""),
+    )) {
+      if (typeof d.id === "string" && typeof d.at === "number") decidedAt.set(d.id, d.at);
+    }
+    // A preference's file keeps only the month it was learned; its kept proposal has the day.
+    const keptOn = new Map<string, string>();
+    for (const p of all) {
+      const at = decidedAt.get(p.id);
+      if (p.status !== "accepted" || !p.written || at === undefined) continue;
+      if (p.kind !== "finding" && p.kind !== "preference") continue;
+      const stem = path.basename(p.written, ".md");
+      const day = Format.formatDay(Format.localDay(at * 1000));
+      if ((keptOn.get(stem) ?? day) >= day) keptOn.set(stem, day);
+    }
+    const entries: Coverage.CoverageEntry[] = [];
+    for (const [dir, kind] of [
+      [findingsDir, "finding"],
+      [prefsDir, "preference"],
+    ] as const) {
+      for (const fileName of yield* listMarkdown(dir)) {
+        const text = yield* fs.readFileString(path.join(dir, fileName)).pipe(Effect.option);
+        if (Option.isNone(text)) continue;
+        const stem = fileName.slice(0, -3);
+        const item =
+          kind === "finding"
+            ? Format.parseFinding(stem, text.value)
+            : Format.parsePreference(stem, text.value);
+        if (!item || item.supersededBy) continue;
+        if (item.status === "archived" || item.status === "contested") continue;
+        entries.push({
+          name: item.name,
+          scope: item.scope,
+          projects: item.projects,
+          saved:
+            [item.accepted, keptOn.get(stem) ?? ""].find((day) => day.length === 10) ??
+            item.learned,
+        });
+      }
+    }
+    const log = yield* readLogTail(path.join(tareDir, "injections.jsonl"));
+    const facts = {
+      entries,
+      proposals: pendingCards(all).map(({ scope, projects }) => ({ scope, projects })),
+      reads: Coverage.readsFromLog({ ...log, nowMs: now }),
+    };
+    coverageMemo = { at: now, facts };
+    return facts;
+  });
+
+  const coverage = Effect.fn("TareLibrary.coverage")(
+    function* (aliases: ReadonlyMap<string, string>) {
+      const facts = yield* coverageFacts;
+      const nowMs = yield* Clock.currentTimeMillis;
+      return { rows: Coverage.coverageRows({ ...facts, aliases, nowMs }) };
+    },
+    Effect.mapError(io("coverage")),
+  );
+
   const readCapability = (file: string) =>
     fs.readFileString(file).pipe(
       Effect.map((text) => ({
@@ -1176,6 +1272,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       listMemory,
       listProposals,
       listSkills,
+      coverage,
       confirm,
       archive,
       link,

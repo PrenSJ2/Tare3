@@ -4,22 +4,27 @@
  * conversation in one of its worktrees, has to be turned into a root and a name first.
  */
 import type { ProjectId, TareMemoryList, TareMemoryStaleEntry } from "@t3tools/contracts";
+import * as Coverage from "@t3tools/tare-library/coverage";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
+import { rememberedWorktrees } from "./YouPass.ts";
 
 // How stale the repositories' copies may be: when the Library is opened, and when nobody asks.
 // The second is what first fills a project's folder, and what picks up a pull or the Python's
 // writes, without any prompt waiting on it.
 const REPO_SYNC_ON_READ_MS = 15_000;
 const REPO_SYNC_IDLE_MS = 10 * 60_000;
+// Naming a folder's repository asks git, once per project: long enough for a page's visits.
+const ALIASES_FRESH_MS = 60_000;
 
 export interface TareMemoryRoot {
   /** The repository's top folder; null when the project is not in one. */
@@ -45,6 +50,11 @@ export class TareMemoryRoots extends Context.Service<
     readonly syncRepos: (maxAgeMs?: number) => Effect.Effect<void>;
     /** The memory list, each entry saying which repository folder also holds it. */
     readonly withRepoFolders: (list: TareMemoryList) => Effect.Effect<TareMemoryList>;
+    /**
+     * The name memory is filed under for each folder name that stands for a known repository: a
+     * project's own folder, and every worktree of it the app remembers, removed ones included.
+     */
+    readonly projectAliases: Effect.Effect<ReadonlyMap<string, string>>;
   }
 >()("t3/tare/TareMemoryRoots") {}
 
@@ -52,6 +62,8 @@ const make = Effect.gen(function* () {
   const memory = yield* TareMemory.TareMemory;
   const projects = yield* ProjectStore.ProjectStoreV2;
   const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem;
+  const remembered = yield* rememberedWorktrees;
 
   const forProject = Effect.fn("TareMemoryRoots.forProject")(function* (
     projectId: ProjectId,
@@ -120,7 +132,48 @@ const make = Effect.gen(function* () {
     };
   });
 
-  return TareMemoryRoots.of({ forProject, stale, syncRepos, withRepoFolders });
+  let aliasesMemo: { readonly at: number; readonly found: ReadonlyMap<string, string> } | null =
+    null;
+  const projectAliases = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    if (aliasesMemo !== null && now - aliasesMemo.at < ALIASES_FRESH_MS) return aliasesMemo.found;
+    const shells = yield* projects.listShells().pipe(Effect.orElseSucceed(() => []));
+    const { worktrees, checkouts } = yield* remembered;
+    // Each folder with the folder that stands for its repository.
+    const placed = new Map<string, string>([...checkouts, ...worktrees]);
+    for (const shell of shells) placed.set(shell.workspaceRoot, shell.workspaceRoot);
+    const names = new Map(
+      yield* Effect.forEach(
+        [...new Set(placed.values())],
+        Effect.fnUntraced(function* (folder) {
+          const root = yield* memory.repoRoot(folder);
+          const name = root === null ? path.basename(folder) : yield* memory.projectName(root);
+          // Claude Code keeps its worktrees inside the checkout (`withoutNestedWorktree`).
+          const nested = yield* fs
+            .readDirectory(path.join(root ?? folder, ".claude", "worktrees"))
+            .pipe(Effect.orElseSucceed(() => [] as string[]));
+          return [folder, { name, nested }] as const;
+        }),
+        { concurrency: 4 },
+      ),
+    );
+    const found = Coverage.projectAliases(
+      [...placed].flatMap(([folder, home]) => {
+        const project = names.get(home);
+        return project === undefined
+          ? []
+          : [
+              { folder: path.basename(folder), project: project.name },
+              { folder: project.name, project: project.name },
+              ...project.nested.map((worktree) => ({ folder: worktree, project: project.name })),
+            ];
+      }),
+    );
+    aliasesMemo = { at: now, found };
+    return found;
+  }).pipe(Effect.withSpan("TareMemoryRoots.projectAliases"));
+
+  return TareMemoryRoots.of({ forProject, stale, syncRepos, withRepoFolders, projectAliases });
 });
 
 export const layer = Layer.effect(TareMemoryRoots, make);

@@ -2206,6 +2206,16 @@ function OpenCommandPaletteDialog(props: {
     },
     {
       kind: "action",
+      value: "action:library-memory-coverage",
+      searchTerms: ["library", "memory", "coverage", "projects", "unused", "never read", "tare"],
+      title: gt`Open memory coverage`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/memory", search: { view: "coverage" } });
+      },
+    },
+    {
+      kind: "action",
       value: "action:library-learning",
       searchTerms: ["library", "learning", "learner", "lessons", "drafts", "tare", "learn pass"],
       title: gt`Open learning`,

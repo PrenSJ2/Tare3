@@ -476,6 +476,10 @@
       "types": "./src/state/tareCapabilities.ts",
       "default": "./src/state/tareCapabilities.ts"
     },
+    "./state/tare-coverage": {
+      "types": "./src/state/tareCoverage.ts",
+      "default": "./src/state/tareCoverage.ts"
+    },
     "./state/tare-memory": {
       "types": "./src/state/tareMemory.ts",
       "default": "./src/state/tareMemory.ts"
