@@ -176,6 +176,8 @@ export interface TareRecentFeed {
   readonly more: number;
   /** Every project something was learned for, most first: the filter's choices. */
   readonly projects: ReadonlyArray<string>;
+  /** The project the rows are narrowed to: the one asked for while it is still a choice. */
+  readonly project: string | null;
 }
 
 /**
@@ -201,7 +203,8 @@ export function tareRecentFeed(input: {
   for (const row of all) {
     for (const project of rowProjects(row)) counts.set(project, (counts.get(project) ?? 0) + 1);
   }
-  const project = input.project ?? null;
+  const asked = input.project ?? null;
+  const project = asked !== null && counts.has(asked) ? asked : null;
   const shown = (project === null ? all : all.filter((row) => rowProjects(row).includes(project)))
     .map((row, index) => ({ row, index }))
     .sort(
@@ -217,6 +220,7 @@ export function tareRecentFeed(input: {
     projects: [...counts]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([name]) => name),
+    project,
   };
 }
 
@@ -352,9 +356,6 @@ export const tareRecentTitle = (resolve: M): string =>
 
 export const tareRecentAllProjects = (resolve: M): string =>
   resolve(msg({ context: "filter choice, no project filter" })`All projects`);
-
-export const tareRecentNoneForProject = (resolve: M): string =>
-  resolve(msg("Nothing learned for this project yet."));
 
 /** The button under a feed longer than `TARE_RECENT_COLLAPSED`; "" when there is nothing to fold. */
 export function tareRecentToggleLabel(feed: TareRecentFeed, expanded: boolean, resolve: M): string {

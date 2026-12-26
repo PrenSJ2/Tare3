@@ -176,6 +176,11 @@ describe("tareRecentFeed", () => {
     expect(shop.projects).toEqual(["shop", "api"]);
     expect(tareRecentMoreLine(shop, mSource)).toBe("Showing the newest 1 of 2.");
     expect(tareRecentMoreLine(tareRecentFeed(input), mSource)).toBe("");
+    // A project that stopped being a choice is no filter: the control to clear it is gone too.
+    const gone = tareRecentFeed({ ...input, project: "site" });
+    expect(gone.project).toBeNull();
+    expect(gone.rows).toHaveLength(5);
+    expect(shop.project).toBe("shop");
   });
 });
 

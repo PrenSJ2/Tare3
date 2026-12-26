@@ -196,6 +196,7 @@ describe("TareLibrary reads what the Python tare wrote", () => {
         );
         expect(kept?.evidence).toBe("I always want SST on AWS for sites");
         expect(kept?.appliesWhen).toEqual(["website", "landing page"]);
+        expect(kept?.savedOn).toMatch(/^2026-12-\d{2}$/);
         expect(memory.proposals.map((p) => p.id)).not.toContain(ID.pref);
       }),
     ),

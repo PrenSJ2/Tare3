@@ -4,7 +4,6 @@ import {
   tareRecentFeed,
   tareRecentKindLabel,
   tareRecentMoreLine,
-  tareRecentNoneForProject,
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
@@ -80,7 +79,7 @@ export function RecentlyLearned(props: {
     drafts: props.drafts,
     project,
   });
-  if (feed.rows.length === 0 && project === null) return null;
+  if (feed.rows.length === 0) return null;
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, m);
   const moreLine = expanded ? tareRecentMoreLine(feed, m) : "";
@@ -98,7 +97,7 @@ export function RecentlyLearned(props: {
           <Chip
             size="small"
             label={tareRecentAllProjects(m)}
-            selected={project === null}
+            selected={feed.project === null}
             onPress={() => setProject(null)}
           />
           {feed.projects.map((name) => (
@@ -106,35 +105,29 @@ export function RecentlyLearned(props: {
               key={name}
               size="small"
               label={name}
-              selected={name === project}
+              selected={name === feed.project}
               onPress={() => setProject(name)}
             />
           ))}
         </ScrollView>
       )}
-      {rows.length === 0 ? (
-        <Text className="px-5 py-2 text-sm text-foreground-muted">
-          {tareRecentNoneForProject(m)}
-        </Text>
-      ) : (
-        rows.map((row) => (
-          <RecentRow
-            key={row.key}
-            row={row}
-            {...(row.target.page === "learning"
-              ? {}
-              : {
-                  onPress: () =>
-                    navigation.dispatch(
-                      StackActions.push(
-                        row.target.page === "you" ? "LibraryTrait" : "LibraryMemory",
-                        { environmentId, item: row.target.item },
-                      ),
+      {rows.map((row) => (
+        <RecentRow
+          key={row.key}
+          row={row}
+          {...(row.target.page === "learning"
+            ? {}
+            : {
+                onPress: () =>
+                  navigation.dispatch(
+                    StackActions.push(
+                      row.target.page === "you" ? "LibraryTrait" : "LibraryMemory",
+                      { environmentId, item: row.target.item },
                     ),
-                })}
-          />
-        ))
-      )}
+                  ),
+              })}
+        />
+      ))}
       {moreLine === "" ? null : (
         <Text className="px-5 pt-2 text-xs text-foreground-muted">{moreLine}</Text>
       )}

@@ -5,7 +5,6 @@ import {
   tareRecentFeed,
   tareRecentKindLabel,
   tareRecentMoreLine,
-  tareRecentNoneForProject,
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
@@ -66,7 +65,8 @@ export function RecentlyLearned({
     drafts,
     project: project === ALL_PROJECTS ? null : project,
   });
-  if (feed.rows.length === 0 && project === ALL_PROJECTS) return null;
+  if (feed.rows.length === 0) return null;
+  const shownProject = feed.project ?? ALL_PROJECTS;
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, resolve);
   const allProjects = tareRecentAllProjects(resolve);
@@ -76,13 +76,13 @@ export function RecentlyLearned({
         <h2 className="text-sm font-medium">{tareRecentTitle(resolve)}</h2>
         {feed.projects.length === 0 ? null : (
           <Select
-            value={project}
+            value={shownProject}
             onValueChange={(next) => {
               if (typeof next === "string") setProject(next);
             }}
           >
             <SelectTrigger size="sm" aria-label={gt`Project`}>
-              <SelectValue>{project === ALL_PROJECTS ? allProjects : project}</SelectValue>
+              <SelectValue>{feed.project ?? allProjects}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
               <SelectItem value={ALL_PROJECTS}>{allProjects}</SelectItem>
@@ -95,15 +95,11 @@ export function RecentlyLearned({
           </Select>
         )}
       </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{tareRecentNoneForProject(resolve)}</p>
-      ) : (
-        <ul className="flex flex-col">
-          {rows.map((row) => (
-            <RecentRow key={row.key} row={row} env={env} />
-          ))}
-        </ul>
-      )}
+      <ul className="flex flex-col">
+        {rows.map((row) => (
+          <RecentRow key={row.key} row={row} env={env} />
+        ))}
+      </ul>
       {toggleLabel === "" ? null : (
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <Button variant="outline" size="compact" onClick={() => setExpanded(!expanded)}>

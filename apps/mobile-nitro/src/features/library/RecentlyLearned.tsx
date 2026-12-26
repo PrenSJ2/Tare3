@@ -4,7 +4,6 @@ import {
   tareRecentFeed,
   tareRecentKindLabel,
   tareRecentMoreLine,
-  tareRecentNoneForProject,
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
@@ -84,7 +83,7 @@ export function RecentlyLearned(props: {
     drafts: props.drafts,
     project: project === ALL_PROJECTS ? null : project,
   });
-  if (feed.rows.length === 0 && project === ALL_PROJECTS) return null;
+  if (feed.rows.length === 0) return null;
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, m);
   const moreLine = expanded ? tareRecentMoreLine(feed, m) : "";
@@ -102,32 +101,26 @@ export function RecentlyLearned(props: {
               { value: ALL_PROJECTS, label: tareRecentAllProjects(m) },
               ...feed.projects.map((name) => ({ value: name, label: name })),
             ]}
-            selected={project}
+            selected={feed.project ?? ALL_PROJECTS}
             onSelect={setProject}
           />
         </View>
       )}
-      {rows.length === 0 ? (
-        <View layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 8, paddingBottom: 8 }}>
-          <DetailText tone="muted" text={tareRecentNoneForProject(m)} />
-        </View>
-      ) : (
-        rows.map((row) => (
-          <RecentRow
-            key={row.key}
-            row={row}
-            {...(row.target.page === "learning"
-              ? {}
-              : {
-                  onPress: () =>
-                    navigation.push(row.target.page === "you" ? "LibraryTrait" : "LibraryMemory", {
-                      environmentId,
-                      item: row.target.item,
-                    }),
-                })}
-          />
-        ))
-      )}
+      {rows.map((row) => (
+        <RecentRow
+          key={row.key}
+          row={row}
+          {...(row.target.page === "learning"
+            ? {}
+            : {
+                onPress: () =>
+                  navigation.push(row.target.page === "you" ? "LibraryTrait" : "LibraryMemory", {
+                    environmentId,
+                    item: row.target.item,
+                  }),
+              })}
+        />
+      ))}
       {moreLine === "" && toggleLabel === "" ? null : (
         <View layout={{ gap: 8, paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
           {moreLine === "" ? null : <DetailText tone="muted" text={moreLine} />}
