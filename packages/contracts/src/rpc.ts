@@ -165,6 +165,7 @@ import {
   TareAutonomySetDialInput,
   TareAutonomyState,
   TareAutonomyThreadInput,
+  TareCoverage,
   TareLibraryError,
   TareLibraryListInput,
   TareMemoryArchiveInput,
@@ -628,6 +629,7 @@ export const WS_METHODS = {
   tareCapabilitiesApplyShelvePlan: "tareCapabilities.applyShelvePlan",
   tareLibraryAttention: "tareLibrary.attention",
   tareLibraryActivity: "tareLibrary.activity",
+  tareLibraryCoverage: "tareLibrary.coverage",
   tareLearningStatus: "tareLearning.status",
   tareLearningRunNow: "tareLearning.runNow",
   tareLearningLessons: "tareLearning.lessons",
@@ -2068,6 +2070,13 @@ const WsTareLibraryActivityRpc = Rpc.make(WS_METHODS.tareLibraryActivity, {
   error: TareLibraryRpcError,
 });
 
+/** Per project, what the brain holds and how much of it conversations read. */
+const WsTareLibraryCoverageRpc = Rpc.make(WS_METHODS.tareLibraryCoverage, {
+  payload: TareLibraryListInput,
+  success: TareCoverage,
+  error: TareLibraryRpcError,
+});
+
 /** tare's learner: its last pass, and whether Tare3 or the Python tare runs it. */
 const WsTareLearningStatusRpc = Rpc.make(WS_METHODS.tareLearningStatus, {
   payload: TareLearningInput,
@@ -3312,6 +3321,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareCapabilitiesApplyShelvePlanRpc,
   WsTareLibraryAttentionRpc,
   WsTareLibraryActivityRpc,
+  WsTareLibraryCoverageRpc,
   WsTareLearningStatusRpc,
   WsTareLearningRunNowRpc,
   WsTareLearningLessonsRpc,

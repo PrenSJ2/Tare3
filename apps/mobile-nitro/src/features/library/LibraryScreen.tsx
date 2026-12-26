@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
+import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
 import {
   filterTareSkills,
   groupTareMemoryRows,
@@ -14,6 +15,7 @@ import {
   searchTareMemoryRows,
   tareMemoryRecallInput,
   tareMemoryStaleByName,
+  tareMemoryViewKey,
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
@@ -45,6 +47,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { FilterChips, ListMessage } from "../forge/ForgeUI.tsx";
+import { LibraryCoverage } from "./LibraryCoverage.tsx";
 import { LearningPage } from "./LibraryLearning.tsx";
 import { PagesPage } from "./LibraryPages.tsx";
 import { LibraryShelveUnused } from "./LibraryShelveUnused.tsx";
@@ -139,16 +142,48 @@ function Page(props: {
   );
 }
 
+function CoveragePage(props: {
+  readonly environmentId: EnvironmentId;
+  readonly query: string;
+  readonly header: ReactNode;
+  readonly onOpen: (view: TareMemoryView) => void;
+  readonly onClose: () => void;
+}) {
+  const coverage = useLibraryQuery(
+    tareMemoryEnvironment.coverage({ environmentId: props.environmentId, input: {} }),
+  );
+  return (
+    <Page
+      header={props.header}
+      refreshing={coverage.isPending && coverage.data !== null}
+      onRefresh={coverage.refresh}
+    >
+      <LibraryCoverage
+        key="coverage"
+        environmentId={props.environmentId}
+        query={props.query}
+        onOpen={props.onOpen}
+        onClose={props.onClose}
+      />
+    </Page>
+  );
+}
+
 function MemoryPage(props: {
   readonly environmentId: EnvironmentId;
   readonly query: string;
   readonly header: ReactNode;
+  readonly counting: boolean;
+  readonly onCountingChange: (counting: boolean) => void;
 }) {
   const navigation = useNavigation<Navigation>();
   const m = useMessages();
   const locale = useFormattingLocale();
-  const [kind, setKind] = useState<(typeof MEMORY_VIEWS)[number]["value"]>("all");
-  const view: TareMemoryView = { kind };
+  const [view, setView] = useState<TareMemoryView>({ kind: "all" });
+  const { kind } = view;
+  const { counting, onCountingChange: setCounting } = props;
+  // A filter the coverage table set has no chip of its own, so it is given one while it is on.
+  const coverageLabel = tareCoverageViewLabel(view, m);
   const memory = useLibraryQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
@@ -157,7 +192,8 @@ function MemoryPage(props: {
       .data?.entries ?? null,
   );
   const uses = useAtomValue(tareLibraryEnvironment.memoryUses(props.environmentId));
-  const settledQuery = useDebounced(props.query, RECALL_DEBOUNCE_MS);
+  // The coverage table's search narrows its rows by name; memory itself is not searched.
+  const settledQuery = useDebounced(counting ? "" : props.query, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(props.environmentId, tareMemoryRecallInput(settledQuery, view)),
   );
@@ -179,16 +215,24 @@ function MemoryPage(props: {
   const header = [
     props.header,
     <View key="memory-views" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
-      <FilterChips
-        options={MEMORY_VIEWS.map((option) => ({
-          value: option.value,
-          label:
-            option.value === "out-of-date" && stale.size > 0
-              ? `${m(option.label)} ${stale.size}`
-              : m(option.label),
-        }))}
-        selected={kind}
-        onSelect={setKind}
+      <FilterChips<string>
+        options={[
+          ...MEMORY_VIEWS.map((option) => ({
+            value: option.value,
+            label:
+              option.value === "out-of-date" && stale.size > 0
+                ? `${m(option.label)} ${stale.size}`
+                : m(option.label),
+          })),
+          ...(coverageLabel === null
+            ? []
+            : [{ value: tareMemoryViewKey(view), label: coverageLabel }]),
+        ]}
+        selected={coverageLabel === null ? kind : tareMemoryViewKey(view)}
+        onSelect={(value) => {
+          const chosen = MEMORY_VIEWS.find((option) => option.value === value);
+          if (chosen !== undefined) setView({ kind: chosen.value });
+        }}
       />
     </View>,
     <View
@@ -215,12 +259,32 @@ function MemoryPage(props: {
       </View>
     </View>,
   ];
+  if (counting) {
+    return (
+      <CoveragePage
+        environmentId={props.environmentId}
+        query={props.query}
+        header={props.header}
+        onOpen={(next) => {
+          setView(next);
+          setCounting(false);
+        }}
+        onClose={() => setCounting(false)}
+      />
+    );
+  }
   return (
     <Page
       header={header}
       refreshing={memory.isPending && memory.data !== null}
       onRefresh={memory.refresh}
     >
+      <LibraryRow
+        key="coverage"
+        title={m(msg({ context: "opens a table of what is held and read per project" })`Coverage`)}
+        line={m(msg("What is held for each project, and how much of it is read."))}
+        onPress={() => setCounting(true)}
+      />
       {memory.data === null ? (
         <ListMessage
           key="state"
@@ -540,6 +604,7 @@ export function LibraryScreen() {
   const [view, setView] = useState<LibraryView>("memory");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
+  const [counting, setCounting] = useState(false);
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
   const title = { text: m(msg({ context: "navigation tab, tare's memory and skills" })`Library`) };
@@ -586,7 +651,9 @@ export function LibraryScreen() {
         search={{
           placeholder:
             view === "memory"
-              ? m(msg("Search facts and preferences"))
+              ? counting
+                ? m(msg("Search projects"))
+                : m(msg("Search facts and preferences"))
               : view === "pages"
                 ? m(msg("Search pages"))
                 : view === "skills"
@@ -603,6 +670,8 @@ export function LibraryScreen() {
           environmentId={environment.environmentId}
           query={query}
           header={header}
+          counting={counting}
+          onCountingChange={setCounting}
         />
       ) : view === "pages" ? (
         <PagesPage

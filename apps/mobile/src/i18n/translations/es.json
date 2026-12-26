@@ -27307,5 +27307,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Guardadas",
+  "93d6f8d4e0e24c37": "Añadidas en 7 días",
+  "c6583bc24dcfb214": "Leídas en 30 días",
+  "5e670409df159091": "Nunca leídas",
+  "bc0be0bfa6fcce9c": "En espera",
+  "d6f1fde1c183581c": "Sin datos",
+  "70812b65320ff6c7": "Herramientas",
+  "ea83f8e42e6f5a3a": [
+    "Mostrar lo que nunca se leyó en ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Cobertura",
+  "e3cdabe322b14e71": "Qué se guarda de cada proyecto y cuánto de ello se lee.",
+  "849ba5e74c90523f": "Aún no se guarda nada de ningún proyecto.",
+  "a0d869fd06d4b9a9": "Ningún proyecto se llama así.",
+  "6b57dac3c730fb7c": "Volver a la memoria"
 }

@@ -27241,5 +27241,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Held",
+  "93d6f8d4e0e24c37": "Added in 7 days",
+  "c6583bc24dcfb214": "Read in 30 days",
+  "5e670409df159091": "Never read",
+  "bc0be0bfa6fcce9c": "Waiting",
+  "d6f1fde1c183581c": "Not reported",
+  "70812b65320ff6c7": "Tools",
+  "ea83f8e42e6f5a3a": [
+    "Show what was never read in ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Coverage",
+  "e3cdabe322b14e71": "What is held for each project, and how much of it is read.",
+  "849ba5e74c90523f": "Nothing is held for any project yet.",
+  "a0d869fd06d4b9a9": "No project is called that.",
+  "6b57dac3c730fb7c": "Back to memory"
 }

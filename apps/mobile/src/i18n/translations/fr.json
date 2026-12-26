@@ -27172,5 +27172,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Conservées",
+  "93d6f8d4e0e24c37": "Ajoutées en 7 jours",
+  "c6583bc24dcfb214": "Lues en 30 jours",
+  "5e670409df159091": "Jamais lues",
+  "bc0be0bfa6fcce9c": "En attente",
+  "d6f1fde1c183581c": "Non renseigné",
+  "70812b65320ff6c7": "Outils",
+  "ea83f8e42e6f5a3a": [
+    "Afficher ce qui n'a jamais été lu dans ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Couverture",
+  "e3cdabe322b14e71": "Ce qui est conservé pour chaque projet, et la part qui en est lue.",
+  "849ba5e74c90523f": "Rien n'est encore conservé pour aucun projet.",
+  "a0d869fd06d4b9a9": "Aucun projet ne porte ce nom.",
+  "6b57dac3c730fb7c": "Retour à la mémoire"
 }

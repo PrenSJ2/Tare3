@@ -316,6 +316,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.tareMemoryProposePromotions]: "tareMemory",
   [WS_METHODS.tareLibraryAttention]: "tareLibrary",
   [WS_METHODS.tareLibraryActivity]: "tareLibrary",
+  [WS_METHODS.tareLibraryCoverage]: "tareLibrary",
   [WS_METHODS.tareLearningStatus]: "tareLearning",
   [WS_METHODS.tareLearningRunNow]: "tareLearning",
   [WS_METHODS.tareLearningLessons]: "tareLearning",

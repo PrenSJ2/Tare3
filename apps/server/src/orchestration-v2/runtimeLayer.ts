@@ -484,7 +484,10 @@ export const layerProduction = Layer.mergeAll(
   layerAgentSessionImporterProvided,
   TareCapabilities.layer.pipe(Layer.provide(TareHomeServices.layer)),
   TareHomeServices.layer,
-  TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer)),
+  // The worktrees the app made are what places a removed worktree's entries for the coverage table.
+  TareMemoryRoots.layer.pipe(
+    Layer.provide(Layer.merge(TareHomeServices.layer, UsageWorktrees.layer)),
+  ),
   TareMemoryRoots.layerRepoSync.pipe(
     Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
   ),

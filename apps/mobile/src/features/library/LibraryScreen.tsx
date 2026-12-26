@@ -1,5 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
+import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
 import {
   filterTareSkills,
   groupTareMemoryRows,
@@ -45,6 +46,7 @@ import { tareLearningEnvironment } from "../../state/tareLearning";
 import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { tareYouEnvironment } from "../../state/tareYou";
+import { LibraryCoverage } from "./LibraryCoverage";
 import { LearningList } from "./LibraryLearning";
 import { PagesList } from "./LibraryPages";
 import { LibraryShelveUnused } from "./LibraryShelveUnused";
@@ -169,13 +171,22 @@ function Group(props: {
   );
 }
 
-function MemoryList(props: { readonly environmentId: EnvironmentId; readonly query: string }) {
+function MemoryList(props: {
+  readonly environmentId: EnvironmentId;
+  readonly query: string;
+  /** The coverage table is shown in the list's place; the screen's pull to refresh follows it. */
+  readonly counting: boolean;
+  readonly onCountingChange: (counting: boolean) => void;
+}) {
   const navigation = useNavigation();
   const gt = useGT();
   const m = useMessages();
   const line = useMemoryRowLine();
-  const [kind, setKind] = useState<(typeof MEMORY_VIEWS)[number]["kind"]>("all");
-  const view: TareMemoryView = { kind };
+  const [view, setView] = useState<TareMemoryView>({ kind: "all" });
+  const { kind } = view;
+  const { counting, onCountingChange: setCounting } = props;
+  // A filter the coverage table set has no chip of its own, so it is given one while it is on.
+  const coverageLabel = tareCoverageViewLabel(view, m);
   const memory = useEnvironmentQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
@@ -185,13 +196,27 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
     ).data?.entries ?? null,
   );
   const uses = useAtomValue(tareLibraryEnvironment.memoryUses(props.environmentId));
-  const settledQuery = useDebouncedValue(props.query, RECALL_DEBOUNCE_MS);
+  // The coverage table's search narrows its rows by name; memory itself is not searched.
+  const settledQuery = useDebouncedValue(counting ? "" : props.query, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(props.environmentId, tareMemoryRecallInput(settledQuery, view)),
   );
   const canRemember = useAtomValue(
     tareMemoryEnvironment.remember.permissionAtom(props.environmentId),
   );
+  if (counting) {
+    return (
+      <LibraryCoverage
+        environmentId={props.environmentId}
+        query={props.query}
+        onOpen={(next) => {
+          setView(next);
+          setCounting(false);
+        }}
+        onClose={() => setCounting(false)}
+      />
+    );
+  }
   if (memory.data === null) {
     return (
       <EmptyState
@@ -232,9 +257,12 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
                 : m(option.label)
             }
             selected={option.kind === kind}
-            onPress={() => setKind(option.kind)}
+            onPress={() => setView({ kind: option.kind })}
           />
         ))}
+        {coverageLabel === null ? null : (
+          <Chip size="small" label={coverageLabel} selected onPress={() => {}} />
+        )}
       </ScrollView>
       <View className="flex-row gap-2 px-5 pt-3">
         {canRemember ? (
@@ -250,6 +278,11 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
           <Button fullWidth label={gt`Check for repeats`} onPress={() => open("LibraryRepeats")} />
         </View>
       </View>
+      <LibraryRow
+        title={gt({ context: "opens a table of what is held and read per project" })`Coverage`}
+        line={gt`What is held for each project, and how much of it is read.`}
+        onPress={() => setCounting(true)}
+      />
       {groups.length > 0 ? null : props.query.trim() !== "" ? (
         <EmptyState
           variant="plain"
@@ -520,6 +553,7 @@ export function LibraryScreen() {
     you: "",
   });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
+  const [counting, setCounting] = useState(false);
   const searchRef = useRef<TextInputInstance>(null);
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
@@ -532,7 +566,11 @@ export function LibraryScreen() {
           ? tareYouEnvironment.status(environment.environmentId)
           : tareLearningEnvironment.status({ environmentId: environment.environmentId, input: {} })
     : null;
-  const refreshing = useEnvironmentQuery(refreshTarget);
+  const refreshing = useEnvironmentQuery(
+    environment && view === "memory" && counting
+      ? tareMemoryEnvironment.coverage({ environmentId: environment.environmentId, input: {} })
+      : refreshTarget,
+  );
   const registry = useContext(RegistryContext);
   if (environment === undefined) {
     return isReady ? (
@@ -578,7 +616,9 @@ export function LibraryScreen() {
             clearAccessibilityLabel={gt`Clear search`}
             placeholder={
               view === "memory"
-                ? gt`Search facts and preferences`
+                ? counting
+                  ? gt`Search projects`
+                  : gt`Search facts and preferences`
                 : view === "pages"
                   ? gt`Search pages`
                   : view === "skills"
@@ -610,7 +650,12 @@ export function LibraryScreen() {
         </ScrollView>
       ) : null}
       {view === "memory" ? (
-        <MemoryList environmentId={environment.environmentId} query={query} />
+        <MemoryList
+          environmentId={environment.environmentId}
+          query={query}
+          counting={counting}
+          onCountingChange={setCounting}
+        />
       ) : view === "pages" ? (
         <PagesList environmentId={environment.environmentId} query={query} />
       ) : view === "skills" ? (

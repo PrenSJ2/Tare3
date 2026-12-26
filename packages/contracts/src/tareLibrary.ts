@@ -149,6 +149,32 @@ export const TareMemoryAttention = Schema.Struct({
 });
 export type TareMemoryAttention = typeof TareMemoryAttention.Type;
 
+/**
+ * What the brain holds for one place and how much of it is read. A count the brain's files cannot
+ * give is null, which is not the same as none.
+ */
+export const TareCoverageRow = Schema.Struct({
+  kind: Schema.Literals(["project", "everywhere", "tools"]),
+  /** A project's name: its repository's, or its own when no repository could be found for it. */
+  name: Schema.String,
+  /** Every name its entries and proposals are filed under, `name` first. Empty unless a project. */
+  names: Schema.Array(Schema.String),
+  /** Findings and preferences in force. */
+  held: Schema.Number,
+  /** Of those, the ones saved in the last 7 days; null when one of them carries no usable date. */
+  added7d: Schema.NullOr(Schema.Number),
+  /** Of those, the ones put in front of a prompt in the last 30 days. */
+  read30d: Schema.NullOr(Schema.Number),
+  /** Of those, the ones never put in front of a prompt; null when the record does not go back far enough. */
+  neverRead: Schema.NullOr(Schema.Number),
+  /** Proposals waiting on the developer. */
+  proposals: Schema.Number,
+});
+export type TareCoverageRow = typeof TareCoverageRow.Type;
+
+export const TareCoverage = Schema.Struct({ rows: Schema.Array(TareCoverageRow) });
+export type TareCoverage = typeof TareCoverage.Type;
+
 export function tareMemoryAttention(list: {
   readonly entries: ReadonlyArray<
     Pick<TareMemoryEntry, "status" | "supersededBy" | "due" | "reviewBy">

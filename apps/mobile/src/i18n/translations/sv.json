@@ -27247,5 +27247,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Sparade",
+  "93d6f8d4e0e24c37": "Tillagda på 7 dagar",
+  "c6583bc24dcfb214": "Lästa på 30 dagar",
+  "5e670409df159091": "Aldrig lästa",
+  "bc0be0bfa6fcce9c": "Väntar",
+  "d6f1fde1c183581c": "Inte registrerat",
+  "70812b65320ff6c7": "Verktyg",
+  "ea83f8e42e6f5a3a": [
+    "Visa det som aldrig lästs i ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Täckning",
+  "e3cdabe322b14e71": "Vad som är sparat för varje projekt och hur mycket av det som läses.",
+  "849ba5e74c90523f": "Inget är sparat för något projekt än.",
+  "a0d869fd06d4b9a9": "Inget projekt heter så.",
+  "6b57dac3c730fb7c": "Tillbaka till minnet"
 }

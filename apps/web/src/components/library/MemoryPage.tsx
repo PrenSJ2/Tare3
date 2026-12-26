@@ -7,6 +7,7 @@ import {
   type TareMemoryRow,
   type TareMemoryState,
 } from "@t3tools/client-runtime/state/tare-library";
+import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
 import { tareMemoryMap } from "@t3tools/client-runtime/state/tare-memory-map";
 import {
   tareMemoryUseDetail,
@@ -83,6 +84,7 @@ import {
   type LibraryChip,
 } from "./LibraryShell";
 import type { LibrarySearch } from "./librarySearch";
+import { MemoryCoverage } from "./MemoryCoverage";
 import { MemoryMap } from "./MemoryMap";
 import { MemoryRepeatsDialog } from "./MemoryRepeatsDialog";
 import { RememberDialog } from "./RememberDialog";
@@ -99,6 +101,11 @@ export function MemoryPage() {
   // Pushed, not replaced, so Back returns from the map to the list.
   const onViewChange = (view: LibrarySearch["view"]) =>
     void navigate({ search: { ...search, view } });
+  // Pushed as well: Back returns from a coverage row's entries to the table.
+  const onCoverageOpen = (filter: string | undefined) =>
+    void navigate({
+      search: { ...search, view: undefined, filter, q: undefined, item: undefined },
+    });
   if (environmentId === null) {
     return (
       <LibraryShell
@@ -125,6 +132,7 @@ export function MemoryPage() {
       search={search}
       onSearchChange={onSearchChange}
       onViewChange={onViewChange}
+      onCoverageOpen={onCoverageOpen}
     />
   );
 }
@@ -158,6 +166,7 @@ function MemoryLibrary({
   search,
   onSearchChange,
   onViewChange,
+  onCoverageOpen,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environments: ReturnType<typeof useLibraryEnvironment>["environments"];
@@ -165,6 +174,8 @@ function MemoryLibrary({
   readonly search: LibrarySearch;
   readonly onSearchChange: (patch: Partial<LibrarySearch>) => void;
   readonly onViewChange: (view: LibrarySearch["view"]) => void;
+  /** Leave the coverage table for the list, on a filter key. */
+  readonly onCoverageOpen: (filter: string | undefined) => void;
 }) {
   const gt = useGT();
   const resolve = useMessages();
@@ -182,7 +193,9 @@ function MemoryLibrary({
   );
   const uses = useAtomValue(tareLibraryEnvironment.memoryUses(environmentId));
   const marks = useAtomValue(tareLibraryEnvironment.memoryMarks(environmentId));
-  const settledQuery = useDebouncedValue(search.q, RECALL_DEBOUNCE_MS);
+  const counting = search.view === "coverage";
+  // The coverage table's search narrows its rows by name; memory itself is not searched.
+  const settledQuery = useDebouncedValue(counting ? undefined : search.q, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(environmentId, tareMemoryRecallInput(settledQuery, view)),
   );
@@ -229,6 +242,11 @@ function MemoryLibrary({
     { key: "due", label: <T context="filter chip, entries due for review">Due</T> },
     { key: "archived", label: <T context="filter chip, archived entries">Archived</T> },
   ];
+  // A filter the coverage table set has no chip of its own, so it is given one while it is on.
+  const coverageLabel = tareCoverageViewLabel(view, resolve);
+  if (coverageLabel !== null && !chips.some((chip) => chip.key === tareMemoryViewKey(view))) {
+    chips.push({ key: tareMemoryViewKey(view), label: coverageLabel });
+  }
   const table =
     list === null ? (
       result._tag === "Failure" ? (
@@ -275,8 +293,10 @@ function MemoryLibrary({
       environmentId={environmentId}
       environments={environments}
       chips={chips}
-      filter={tareMemoryViewKey(view)}
-      onSearchChange={onSearchChange}
+      filter={counting ? "" : tareMemoryViewKey(view)}
+      onSearchChange={(patch) =>
+        counting && "filter" in patch ? onCoverageOpen(patch.filter) : onSearchChange(patch)
+      }
       actions={
         <>
           <ToggleGroup
@@ -285,7 +305,7 @@ function MemoryLibrary({
             onValueChange={(next) => {
               const value = next[0];
               if (typeof value === "string") {
-                onViewChange(value === "map" ? "map" : undefined);
+                onViewChange(value === "map" || value === "coverage" ? value : undefined);
               }
             }}
           >
@@ -294,6 +314,9 @@ function MemoryLibrary({
             </Toggle>
             <Toggle value="map">
               <T context="view switch, memory drawn as hubs and links">Map</T>
+            </Toggle>
+            <Toggle value="coverage">
+              <T context="view switch, a table of what is held and read per project">Coverage</T>
             </Toggle>
           </ToggleGroup>
           <Button size="sm" variant="outline" onClick={() => onSearchChange({ open: "repeats" })}>
@@ -308,7 +331,16 @@ function MemoryLibrary({
       }
       table={
         <>
-          {table}
+          {counting ? (
+            <MemoryCoverage
+              environmentId={environmentId}
+              query={search.q ?? ""}
+              onOpen={onCoverageOpen}
+              onShowAll={() => onSearchChange({ q: undefined })}
+            />
+          ) : (
+            table
+          )}
           {search.open === "remember" && canRemember ? (
             <RememberDialog
               environmentId={environmentId}
@@ -332,7 +364,7 @@ function MemoryLibrary({
         </>
       }
       detail={
-        selected === null ? null : selected.kind === "entry" ? (
+        counting || selected === null ? null : selected.kind === "entry" ? (
           <EntryDetail
             key={selected.key}
             environmentId={environmentId}

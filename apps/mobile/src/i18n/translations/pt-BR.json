@@ -27288,5 +27288,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Mantidas",
+  "93d6f8d4e0e24c37": "Adicionadas em 7 dias",
+  "c6583bc24dcfb214": "Lidas em 30 dias",
+  "5e670409df159091": "Nunca lidas",
+  "bc0be0bfa6fcce9c": "Aguardando",
+  "d6f1fde1c183581c": "Sem registro",
+  "70812b65320ff6c7": "Ferramentas",
+  "ea83f8e42e6f5a3a": [
+    "Mostrar o que nunca foi lido em ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Cobertura",
+  "e3cdabe322b14e71": "O que é mantido para cada projeto e quanto disso é lido.",
+  "849ba5e74c90523f": "Ainda não há nada mantido para nenhum projeto.",
+  "a0d869fd06d4b9a9": "Nenhum projeto tem esse nome.",
+  "6b57dac3c730fb7c": "Voltar para a memória"
 }

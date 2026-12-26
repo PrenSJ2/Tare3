@@ -33452,5 +33452,23 @@
         ]
       }
     ]
-  ]
+  ],
+  "ce8cfce1b2ee9e0c": "Przechowywane",
+  "93d6f8d4e0e24c37": "Dodane w 7 dni",
+  "c6583bc24dcfb214": "Odczytane w 30 dni",
+  "5e670409df159091": "Nigdy nieodczytane",
+  "bc0be0bfa6fcce9c": "Oczekujące",
+  "d6f1fde1c183581c": "Brak danych",
+  "70812b65320ff6c7": "Narzędzia",
+  "ea83f8e42e6f5a3a": [
+    "Pokaż, czego nigdy nie odczytano w ",
+    [
+      "label"
+    ]
+  ],
+  "6178fa58315a727e": "Pokrycie",
+  "e3cdabe322b14e71": "Co jest przechowywane dla każdego projektu i ile z tego jest odczytywane.",
+  "849ba5e74c90523f": "Dla żadnego projektu nic jeszcze nie jest przechowywane.",
+  "a0d869fd06d4b9a9": "Żaden projekt tak się nie nazywa.",
+  "6b57dac3c730fb7c": "Wróć do pamięci"
 }

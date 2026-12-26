@@ -226,6 +226,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.tareCapabilitiesApplyShelvePlan]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryAttention]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLibraryActivity]: AuthOrchestrationReadScope,
+  [WS_METHODS.tareLibraryCoverage]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLearningStatus]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLearningRunNow]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningLessons]: AuthOrchestrationReadScope,
