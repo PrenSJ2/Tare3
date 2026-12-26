@@ -82,3 +82,15 @@ it("offers distinct source choices within a block and maps recursive folds witho
     }
   }
 });
+
+it("cites a quote selected in one outline section at its place in the whole reply", () => {
+  const sections = ["## One\n\nfirst quote here", "## Two\n\n- item\n\nsecond quote here"];
+  const markdown = sections.join("\n\n");
+  const inSection = collectMobileAssistantTextSelectors(markdown, "0:0", "quote", undefined, {
+    markdown: sections[1]!,
+    before: sections[0]!,
+  });
+  const [, inWhole] = collectMobileAssistantTextSelectors(markdown, "0:0", "quote");
+  expect(inSection).toEqual([inWhole]);
+  expect(inSection[0]?.index).toBe(1);
+});

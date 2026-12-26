@@ -1,4 +1,5 @@
 import { htmlRenderCitation } from "@t3tools/client-runtime/html-render-citation";
+import { outlineReply } from "@t3tools/client-runtime/reply-outline";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
   clearReadAloudHover,
@@ -29,6 +30,7 @@ import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
+import { AssistantReplyOutline } from "./AssistantReplyOutline";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
 import { formatChatTimestampTooltip, formatDayAwareTimestamp } from "../../timestampFormat";
@@ -50,6 +52,54 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
   const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
+
+  const outline = row.message.streaming || emptyResponse ? null : outlineReply(messageText);
+  const markdown = (shown: string, inline: boolean) => (
+    <ChatMarkdown
+      text={shown}
+      inline={inline}
+      // Adding offsets only at completion replaces static list HTML and clears selections.
+      // Offsets address the entire reply, so a section on its own cannot carry them.
+      speechOffsets={shown === messageText && ctx.readAloudEnabled && !emptyResponse}
+      renderInsights
+      previewMarkdownFences
+      cwd={ctx.markdownCwd}
+      agentDirectories={() => {
+        const { threadRef, markdownCwd } = ctx;
+        const reply = row.projectedItem;
+        if (!threadRef || !reply || !markdownCwd) return { worked: [] };
+        const items = readThreadTurnItems(threadRef);
+        const visited = agentWorkingDirectories(items, reply, markdownCwd);
+        return {
+          git: () => agentGitDirectories(items, reply, markdownCwd, [markdownCwd, ...visited]),
+          worked: [
+            () => visited,
+            async () =>
+              agentDelegateWorktrees(
+                items,
+                reply,
+                [markdownCwd, ...visited],
+                await readEnvironmentThreadsWithFamily(
+                  threadRef.environmentId,
+                  reply.sourceThreadId,
+                ),
+              ),
+          ],
+        };
+      }}
+      threadRef={ctx.threadRef ?? undefined}
+      isStreaming={Boolean(row.message.streaming)}
+      streamingId={shown === messageText ? row.message.id : undefined}
+      lineBreaks={!inline && shouldPreserveAssistantLineBreaks(messageText)}
+      skills={ctx.skills}
+      headingLevelOffset={MESSAGE_HEADING_LEVEL}
+      onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+      onRunShellCommand={ctx.onRunShellCommand}
+      onImageExpand={ctx.onImageExpand}
+      mediaSizes={row.message.mediaSizes}
+    />
+  );
+  const whole = markdown(messageText, false);
 
   return (
     <>
@@ -73,48 +123,16 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             request={ctx.citationRequest}
             listRef={ctx.listRef}
           >
-            <ChatMarkdown
-              text={messageText}
-              // Adding offsets only at completion replaces static list HTML and clears selections.
-              speechOffsets={ctx.readAloudEnabled && !emptyResponse}
-              renderInsights
-              previewMarkdownFences
-              cwd={ctx.markdownCwd}
-              agentDirectories={() => {
-                const { threadRef, markdownCwd } = ctx;
-                const reply = row.projectedItem;
-                if (!threadRef || !reply || !markdownCwd) return { worked: [] };
-                const items = readThreadTurnItems(threadRef);
-                const visited = agentWorkingDirectories(items, reply, markdownCwd);
-                return {
-                  git: () =>
-                    agentGitDirectories(items, reply, markdownCwd, [markdownCwd, ...visited]),
-                  worked: [
-                    () => visited,
-                    async () =>
-                      agentDelegateWorktrees(
-                        items,
-                        reply,
-                        [markdownCwd, ...visited],
-                        await readEnvironmentThreadsWithFamily(
-                          threadRef.environmentId,
-                          reply.sourceThreadId,
-                        ),
-                      ),
-                  ],
-                };
-              }}
-              threadRef={ctx.threadRef ?? undefined}
-              isStreaming={Boolean(row.message.streaming)}
-              streamingId={row.message.id}
-              lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
-              skills={ctx.skills}
-              headingLevelOffset={MESSAGE_HEADING_LEVEL}
-              onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-              onRunShellCommand={ctx.onRunShellCommand}
-              onImageExpand={ctx.onImageExpand}
-              mediaSizes={row.message.mediaSizes}
-            />
+            {outline === null ? (
+              whole
+            ) : (
+              <AssistantReplyOutline
+                messageId={row.message.id}
+                sections={outline}
+                whole={whole}
+                render={markdown}
+              />
+            )}
           </AssistantCitationSource>
         </div>
         {!row.showAssistantMeta &&

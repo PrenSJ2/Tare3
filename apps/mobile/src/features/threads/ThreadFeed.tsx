@@ -7,6 +7,7 @@ import {
 } from "@t3tools/client-runtime/secret-request";
 import * as Atom from "effect/reactivity/Atom";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
+import { ReplyOutline } from "./ReplyOutline";
 import { msg, part, plural, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { toServerClock } from "@t3tools/client-runtime/clock";
@@ -148,6 +149,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { classifyMarkdownImageSource } from "@t3tools/client-runtime/markdown-images";
+import { outlineReply } from "@t3tools/client-runtime/reply-outline";
 import { markdownImageSizeKey, viewedImageMarkdownSource } from "@t3tools/shared/markdownLinks";
 import {
   contextCompactionTokenCounts,
@@ -1519,6 +1521,10 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   readonly readAloudId?: string | undefined;
   /** The reply is finished, so a selection in it can be read from. */
   readonly readAloudReadable?: boolean;
+  /** Folds a long reply into an outline, remembered under this id. */
+  readonly outlineId?: string | undefined;
+  readonly iconSubtleColor?: ColorValue | undefined;
+  readonly onOutlineResize?: ((fromEnd: boolean) => void) | undefined;
 }) {
   const m = useMessages();
   const gt = useGT();
@@ -1537,6 +1543,11 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   } | null>(null);
   if (quoteSelection !== null && quoteSelection.markdown !== liveMarkdown) setQuoteSelection(null);
   const quoteChoices = quoteSelection?.selectors ?? [];
+  const { outlineId } = props;
+  const outline = useMemo(
+    () => (outlineId === undefined ? null : outlineReply(liveMarkdown)),
+    [outlineId, liveMarkdown],
+  );
   const cite = ({ selector }: (typeof quoteChoices)[number]) => {
     if (!props.citationSource || !props.onCiteAssistantText) return;
     setQuoteSelection(null);
@@ -1563,51 +1574,91 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
       withChipIcon(props.linkHandlers.linkCustomization?.(href), threadIcons.get(href)),
   };
 
+  const citeText =
+    props.onCiteAssistantText && props.citationSource
+      ? (text: string, path: string, sectionIndex?: number) => {
+          if (!text.trim()) return;
+          if (text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) {
+            Dialog.alert(
+              gt`Quote is too long`,
+              gt`Select up to ${{ max: ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(locale) }} characters to cite.`,
+            );
+            return;
+          }
+          const section = sectionIndex === undefined ? undefined : outline?.[sectionIndex];
+          const selectors = collectMobileAssistantTextSelectors(
+            liveMarkdown,
+            path,
+            text,
+            m,
+            section && {
+              markdown: section.markdown,
+              before: (outline ?? [])
+                .slice(0, sectionIndex)
+                .map((entry) => entry.markdown)
+                .join("\n\n"),
+            },
+          );
+          if (selectors.length === 0) {
+            Dialog.alert(
+              gt`Unable to locate quote`,
+              gt`Select more surrounding text to cite its source accurately.`,
+            );
+            return;
+          }
+          if (selectors.length === 1) cite(selectors[0]!);
+          else setQuoteSelection({ markdown: liveMarkdown, selectors });
+        }
+      : undefined;
+  const blocksProps = {
+    markdownStyles: props.markdownStyles,
+    linkHandlers,
+    renderImage: props.renderImage,
+    skills: props.skills,
+    models,
+  };
+  // The whole reply, or one section of its outline.
+  const renderBlocks = (markdown: string, sectionIndex?: number) => (
+    <AssistantMarkdownBlocks
+      {...blocksProps}
+      markdown={markdown}
+      onCopyThought={props.onCopyThought}
+      onCiteText={citeText ? (text, path) => citeText(text, path, sectionIndex) : undefined}
+      onUseArtifactTemplate={props.onUseArtifactTemplate}
+      readAloud={
+        props.readAloudId
+          ? {
+              id: props.readAloudId,
+              markdown: props.markdown,
+              readable: props.readAloudReadable ?? false,
+            }
+          : undefined
+      }
+    />
+  );
+
   return (
     <>
-      <AssistantMarkdownBlocks
-        markdown={liveMarkdown}
-        onCopyThought={props.onCopyThought}
-        onCiteText={
-          props.onCiteAssistantText && props.citationSource
-            ? (text, path) => {
-                if (!text.trim()) return;
-                if (text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) {
-                  Dialog.alert(
-                    gt`Quote is too long`,
-                    gt`Select up to ${{ max: ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(locale) }} characters to cite.`,
-                  );
-                  return;
-                }
-                const selectors = collectMobileAssistantTextSelectors(liveMarkdown, path, text, m);
-                if (selectors.length === 0) {
-                  Dialog.alert(
-                    gt`Unable to locate quote`,
-                    gt`Select more surrounding text to cite its source accurately.`,
-                  );
-                  return;
-                }
-                if (selectors.length === 1) cite(selectors[0]!);
-                else setQuoteSelection({ markdown: liveMarkdown, selectors });
-              }
-            : undefined
-        }
-        markdownStyles={props.markdownStyles}
-        linkHandlers={linkHandlers}
-        onUseArtifactTemplate={props.onUseArtifactTemplate}
-        renderImage={props.renderImage}
-        skills={props.skills}
-        models={models}
-        readAloud={
-          props.readAloudId
-            ? {
-                id: props.readAloudId,
-                markdown: props.markdown,
-                readable: props.readAloudReadable ?? false,
-              }
-            : undefined
-        }
-      />
+      {outline === null || outlineId === undefined ? (
+        renderBlocks(liveMarkdown)
+      ) : (
+        <ReplyOutline
+          key={outlineId}
+          messageId={outlineId}
+          sections={outline}
+          lineHeight={props.markdownStyles.nativeTextStyle.lineHeight}
+          iconColor={props.iconSubtleColor ?? props.markdownStyles.nativeTextStyle.color}
+          renderSection={(index) =>
+            index === null
+              ? renderBlocks(liveMarkdown)
+              : renderBlocks(outline[index]?.markdown ?? "", index)
+          }
+          renderSummary={(summary) => (
+            <AssistantMarkdownBlocks {...blocksProps} markdown={summary} />
+          )}
+          onResize={props.onOutlineResize}
+        />
+      )}
       {quoteChoices.length > 0 && props.onCiteAssistantText ? (
         <Sheet title={gt`Choose quote source`} onClose={() => setQuoteSelection(null)}>
           <ScrollView
@@ -2208,6 +2259,10 @@ const EMPTY_ASSISTANT_MESSAGE_TEXT_ATOM = Atom.make<string | null>(null).pipe(
 
 type AssistantMessageRowProps = {
   readonly message: Extract<ThreadFeedRow, { type: "message" }>["message"];
+  /** This row's key in the list. */
+  readonly rowKey: string;
+  /** Called before the reply's outline changes its height; `fromEnd` when it shrinks from its end. */
+  readonly onResizeReply: (rowKey: string, fromEnd: boolean) => void;
   readonly detailRef: ScopedThreadRef | null;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
@@ -2279,6 +2334,9 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
             skills={props.skills}
             readAloudId={readAloudId}
             readAloudReadable={showAssistantMeta}
+            outlineId={message.streaming ? undefined : message.id}
+            iconSubtleColor={iconSubtleColor}
+            onOutlineResize={(fromEnd) => props.onResizeReply(props.rowKey, fromEnd)}
           />
         </MarkdownImageAvailableWidthContext>
       ) : null}
@@ -2383,6 +2441,7 @@ function renderFeedEntry(
     readonly onToggleWorkRow: (rowId: string, anchorKey: string) => void;
     readonly onToggleToolRow: (rowId: string, anchorKey: string, groupId?: string) => void;
     readonly onToggleUserMessage: (rowId: string, anchorKey: string) => void;
+    readonly onResizeReply: (rowKey: string, fromEnd: boolean) => void;
     readonly onToggleTurnFold: (runId: RunId) => void;
     readonly onPressPreview: (source: FilePreviewSource) => void;
     readonly onPlaybackStart: () => void;
@@ -3198,6 +3257,8 @@ function renderFeedEntry(
     return (
       <AssistantMessageRow
         message={message}
+        rowKey={entry.id}
+        onResizeReply={props.onResizeReply}
         detailRef={props.detailRef}
         environmentId={props.environmentId}
         threadId={props.threadId}
@@ -5286,18 +5347,19 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     toggleWorkRow(rowId, groupId);
   };
 
+  // Once the message top is scrolled away, collapse toward it like the web: what follows stays put.
+  const collapseAnchorKey = (rowKey: string) => {
+    const anchor = listRef.current?.anchorVisibleContent({ key: rowKey, hold: false });
+    const nextKey = groupedFeed[groupedFeed.findIndex((item) => item.id === rowKey) + 1]?.id;
+    return anchor && anchor.offset > 0 && nextKey ? nextKey : rowKey;
+  };
+
   const onToggleUserMessage = useStableCallback((rowId: string, anchorKey: string) => {
-    const list = listRef.current;
-    if (expandedWorkRows[rowId] && list) {
-      const anchor = list.anchorVisibleContent({ key: anchorKey, hold: false });
-      const nextKey = groupedFeed[groupedFeed.findIndex((item) => item.id === anchorKey) + 1]?.id;
-      // Once the message top is scrolled away, collapse toward it like the web: what follows stays put.
-      if (anchor && anchor.offset > 0 && nextKey) {
-        onToggleWorkRow(rowId, nextKey);
-        return;
-      }
-    }
-    onToggleWorkRow(rowId, anchorKey);
+    onToggleWorkRow(rowId, expandedWorkRows[rowId] ? collapseAnchorKey(anchorKey) : anchorKey);
+  });
+
+  const onResizeReply = useStableCallback((rowKey: string, fromEnd: boolean) => {
+    preserveDisclosurePosition(fromEnd ? collapseAnchorKey(rowKey) : rowKey);
   });
 
   const onToggleTurnFold = (runId: RunId) => {
@@ -5505,6 +5567,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             onToggleWorkRow,
             onToggleToolRow,
             onToggleUserMessage,
+            onResizeReply,
             onToggleTurnFold,
             onPressPreview,
             onPlaybackStart: onInlinePlaybackStart,

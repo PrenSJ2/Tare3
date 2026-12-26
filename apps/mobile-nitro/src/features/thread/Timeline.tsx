@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { outlineReply } from "@t3tools/client-runtime/reply-outline";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -103,6 +104,7 @@ import {
 import { ForkButton } from "./ForkButton.tsx";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle.tsx";
 import { MessageMarkdown, useThreadLinkPress } from "./MessageMarkdown.tsx";
+import { ReplyOutline } from "./ReplyOutline.tsx";
 import { useLinkedThreadReach } from "./ThreadAgentsScreen.tsx";
 import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
 import {
@@ -982,21 +984,35 @@ const AssistantMessage = memo(function AssistantMessage(props: {
   const onCite = useCiteSelection(message.id);
   const text = liveText ?? message.text;
   const shownText = useMemo(() => blankCodexQuestionFences(text), [text]);
+  const outline = useMemo(
+    () => (message.streaming ? null : outlineReply(shownText)),
+    [message.streaming, shownText],
+  );
   const attachments = message.attachments ?? [];
   const hasText = text.trim().length > 0;
   if (!hasText && attachments.length === 0) return null;
+  const markdown = {
+    threadRef,
+    workspaceRoot,
+    streaming: message.streaming,
+    mediaSizes: message.mediaSizes,
+    onCite,
+    reply: message.projectedItem,
+  };
   return (
     <View layout={props.showMeta ? ASSISTANT_OUTER_META : ASSISTANT_OUTER_COMPACT}>
       {hasText ? (
-        <MessageMarkdown
-          threadRef={threadRef}
-          workspaceRoot={workspaceRoot}
-          text={shownText}
-          streaming={message.streaming}
-          mediaSizes={message.mediaSizes}
-          onCite={onCite}
-          reply={message.projectedItem}
-        />
+        outline === null ? (
+          <MessageMarkdown {...markdown} text={shownText} />
+        ) : (
+          <ReplyOutline
+            key={message.id}
+            messageId={message.id}
+            text={shownText}
+            sections={outline}
+            markdown={markdown}
+          />
+        )
       ) : null}
       {attachments.map((attachment) =>
         isImageAttachment(attachment) ? (
