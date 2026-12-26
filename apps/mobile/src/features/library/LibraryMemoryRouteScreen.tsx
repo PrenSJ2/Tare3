@@ -58,7 +58,7 @@ function Quote(props: { readonly text: string | null }) {
 }
 
 /** A reason or a revision typed before a decision is sent; empty text cannot be sent. */
-function DecisionForm(props: {
+export function DecisionForm(props: {
   readonly label: string;
   readonly placeholder: string;
   readonly confirmLabel: string;
@@ -131,7 +131,7 @@ function DecisionForm(props: {
 }
 
 /** A refused or failed decision says why; the server's reasons (a conflict, already decided) matter. */
-function useDecisionOutcome() {
+export function useDecisionOutcome() {
   const gt = useGT();
   const m = useMessages();
   return (title: string, result: AtomCommandResult<unknown, unknown>) => {
@@ -147,7 +147,7 @@ function useDecisionOutcome() {
   };
 }
 
-function ReadOnlyNote() {
+export function ReadOnlyNote() {
   return (
     <Text className="text-xs text-foreground-muted">
       <T>This connection can read tare's memory but not decide on it.</T>
@@ -493,14 +493,15 @@ function EntryDetail(props: {
   );
 }
 
-function ProposalDetail(props: {
+/** Keep a proposal as it is or in other words, or reject it with a reason. */
+export function ProposalActions(props: {
   readonly environmentId: EnvironmentId;
   readonly proposal: TareProposal;
-  readonly onDecided: () => void;
+  readonly size?: "compact";
+  readonly onDecided?: () => void;
 }) {
   const { environmentId, proposal } = props;
   const gt = useGT();
-  const where = useWhere();
   const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
   const [keeping, setKeeping] = useState(false);
   const keep = useAtomCommand(tareLibraryEnvironment.keep);
@@ -509,6 +510,93 @@ function ProposalDetail(props: {
   const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
   const editable = proposal.kind === "finding" || proposal.kind === "preference";
+  const size = props.size === undefined ? {} : { size: props.size };
+  const keepIt = async () => {
+    if (keeping) return;
+    setKeeping(true);
+    const result = await keep({ environmentId, input: { id: proposal.id } });
+    setKeeping(false);
+    if (decided(gt({ context: "verb, accept a proposal" })`Keep`, result)) props.onDecided?.();
+  };
+  return (
+    <>
+      {mode === "edit" ? (
+        <DecisionForm
+          label={gt`What to keep`}
+          placeholder={gt`Say it in your own words`}
+          confirmLabel={gt`Keep`}
+          initial={proposal.text}
+          multiline
+          notesLabel={gt`Notes (optional)`}
+          onCancel={() => setMode("idle")}
+          onSubmit={async (text, notes) => {
+            const result = await keepRevised({
+              environmentId,
+              input: { id: proposal.id, text, notes },
+            });
+            if (decided(gt`Keep`, result)) props.onDecided?.();
+          }}
+        />
+      ) : mode === "reject" ? (
+        <DecisionForm
+          label={gt`Why reject it`}
+          placeholder={gt`Why, so it is not proposed again`}
+          confirmLabel={gt`Reject`}
+          confirmTone="danger"
+          onCancel={() => setMode("idle")}
+          onSubmit={async (reason) => {
+            const result = await reject({ environmentId, input: { id: proposal.id, reason } });
+            if (decided(gt`Reject`, result)) props.onDecided?.();
+          }}
+        />
+      ) : (
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Button
+              fullWidth
+              {...size}
+              tone="primary"
+              label={gt({ context: "verb, accept a proposal" })`Keep`}
+              disabled={!canDecide}
+              loading={keeping}
+              onPress={() => void keepIt()}
+            />
+          </View>
+          {editable ? (
+            <View className="flex-1">
+              <Button
+                fullWidth
+                {...size}
+                label={gt({ context: "verb, change the words before keeping" })`Edit`}
+                disabled={!canDecide || keeping}
+                onPress={() => setMode("edit")}
+              />
+            </View>
+          ) : null}
+          <View className="flex-1">
+            <Button
+              fullWidth
+              {...size}
+              label={gt({ context: "verb, decline a proposal" })`Reject`}
+              disabled={!canDecide || keeping}
+              onPress={() => setMode("reject")}
+            />
+          </View>
+        </View>
+      )}
+      {canDecide ? null : <ReadOnlyNote />}
+    </>
+  );
+}
+
+function ProposalDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly proposal: TareProposal;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, proposal } = props;
+  const gt = useGT();
+  const where = useWhere();
   const heading =
     proposal.kind === "contest"
       ? gt`Disputes ${{ target: proposal.target }}`
@@ -519,13 +607,6 @@ function ProposalDetail(props: {
           : proposal.kind === "preference"
             ? gt`Proposed preference`
             : gt`Proposed finding`;
-  const keepIt = async () => {
-    if (keeping) return;
-    setKeeping(true);
-    const result = await keep({ environmentId, input: { id: proposal.id } });
-    setKeeping(false);
-    if (decided(gt({ context: "verb, accept a proposal" })`Keep`, result)) props.onDecided();
-  };
   return (
     <>
       <View className="gap-1">
@@ -577,68 +658,11 @@ function ProposalDetail(props: {
           ))}
         </DetailSection>
       ) : null}
-      {mode === "edit" ? (
-        <DecisionForm
-          label={gt`What to keep`}
-          placeholder={gt`Say it in your own words`}
-          confirmLabel={gt`Keep`}
-          initial={proposal.text}
-          multiline
-          notesLabel={gt`Notes (optional)`}
-          onCancel={() => setMode("idle")}
-          onSubmit={async (text, notes) => {
-            const result = await keepRevised({
-              environmentId,
-              input: { id: proposal.id, text, notes },
-            });
-            if (decided(gt`Keep`, result)) props.onDecided();
-          }}
-        />
-      ) : mode === "reject" ? (
-        <DecisionForm
-          label={gt`Why reject it`}
-          placeholder={gt`Why, so it is not proposed again`}
-          confirmLabel={gt`Reject`}
-          confirmTone="danger"
-          onCancel={() => setMode("idle")}
-          onSubmit={async (reason) => {
-            const result = await reject({ environmentId, input: { id: proposal.id, reason } });
-            if (decided(gt`Reject`, result)) props.onDecided();
-          }}
-        />
-      ) : (
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <Button
-              fullWidth
-              tone="primary"
-              label={gt({ context: "verb, accept a proposal" })`Keep`}
-              disabled={!canDecide}
-              loading={keeping}
-              onPress={() => void keepIt()}
-            />
-          </View>
-          {editable ? (
-            <View className="flex-1">
-              <Button
-                fullWidth
-                label={gt({ context: "verb, change the words before keeping" })`Edit`}
-                disabled={!canDecide || keeping}
-                onPress={() => setMode("edit")}
-              />
-            </View>
-          ) : null}
-          <View className="flex-1">
-            <Button
-              fullWidth
-              label={gt({ context: "verb, decline a proposal" })`Reject`}
-              disabled={!canDecide || keeping}
-              onPress={() => setMode("reject")}
-            />
-          </View>
-        </View>
-      )}
-      {canDecide ? null : <ReadOnlyNote />}
+      <ProposalActions
+        environmentId={environmentId}
+        proposal={proposal}
+        onDecided={props.onDecided}
+      />
     </>
   );
 }

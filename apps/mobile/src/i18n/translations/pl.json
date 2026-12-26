@@ -4220,6 +4220,25 @@
   "53aa3165c34a2082": "Kopiuj polecenie",
   "e528ac628be9aef0": "tare nie zachował do tego cytatu.",
   "09c79ba146a2d1b9": "To połączenie może czytać pamięć tare, ale nie może o niej decydować.",
+  "c6f841350f8d9731": "Orkiestrator każdego projektu i nadzorca, który Cię zastępuje, czytają dokładnie to.",
+  "dbf0ede62ba0ab89": "Jeszcze nic. Dowiedzą się o Tobie, gdy zachowasz jakąś cechę.",
+  "ee00e710e544d8d7": ["Zastąpione przez ", ["name"]],
+  "3afaf091683ac776": "Zarchiwizowane",
+  "dfd123382314c05e": "Jeszcze niczego się o Tobie nie nauczono",
+  "e81bc910dc067afb": "tare czyta to, co piszesz w każdym projekcie, i proponuje to, co pojawia się w więcej niż jednym. To, co zachowasz, trafia do orkiestratora i nadzorcy wszędzie.",
+  "bf240f6debf316ab": "Nic z tego, czego tare nauczył się o Tobie, o tym nie wspomina.",
+  "8ae154387734297a": "Co tare mówi swoim agentom",
+  "13d000aa27bc2eeb": "Projekty z własnym profilem",
+  "36fb858929c2e02b": "Żaden projekt nie ma jeszcze własnego profilu, więc to wszystko, co nadzorca o Tobie wie.",
+  "d4d78b64cb5d6b96": "W tych projektach nadzorca kieruje się własnym profilem projektu tam, gdzie oba się różnią.",
+  "0a4a1f4275580d7d": "Co napisałeś",
+  "71b25b553b5fc6dc": "Trafia do",
+  "c19163f4372b7475": "Orkiestrator i nadzorca, w każdym projekcie",
+  "550b787f4df41f27": "Nikt, dopóki jest odłożona",
+  "df02464fc453f85d": "Nauczono w",
+  "c0a5383db16a62fc": "Zachowano",
+  "bfe21b05a76f7670": "Źródło",
+  "fcd40156dbf15540": "Zachowanie jej przekazuje ją orkiestratorowi i nadzorcy w każdym projekcie. Odrzucenie z podaniem powodu sprawi, że tare nie zaproponuje jej ponownie.",
   "6e01e12de3f3f856": "Ta maszyna nie może uruchamiać wątków bez projektu.",
   "94a98eaedcb11fe4": "Serwer nie mógł tego przygotować.",
   "00820760aab71c06": "Zastosowano reset. Twoje okna zostały wyczyszczone.",
@@ -12859,6 +12878,7 @@
   "fce679c6487f1cf4": "Najpierw projekty i zgłoszenia",
   "f15f47075f96886d": "Biblioteka",
   "926cd2a9f18c0e54": "Szukaj w pamięci",
+  "5e1f10da8b791261": "Ty",
   "9e86ff8d356e2eaf": "Zapamiętaj…",
   "f101ed3586e8039c": "Zamknij paletę poleceń",
   "fc080539514cc277": "Szukaj poleceń, projektów i wątków",
@@ -13020,6 +13040,7 @@
   "421928b60a88556b": "Szukaj ustaleń i preferencji",
   "fc9aca127093999d": "Szukaj stron",
   "a5acd11d6090b010": "Szukaj skilli i agentów",
+  "fbeeb78970211ead": "Szukaj w tym, czego tare nauczył się o Tobie",
   "47145aab11eed8a6": "Szukaj lekcji i szkiców skilli",
   "9b5a1817d9f88b5f": "Nie udało się odłożyć skilli",
   "0115bdcddd1cb03b": [
@@ -14943,6 +14964,7 @@
   "a4965ed221dd6403": "Skill",
   "c5b6a7d2f95500dd": "Strona",
   "a22452935c8ff41e": "Nauka",
+  "ac6a15fcbae15c35": "Ty",
   "bfb2fb0ca04d57f1": "Tego skilla już nie ma",
   "7a401b09dd6abc2c": "Od odczytania listy został przeniesiony lub usunięty.",
   "20d49aa2edfbeecd": "Brak opisu.",
@@ -15042,6 +15064,9 @@
   "0a683cdb8ccea734": "Poprawki",
   "636eb88f2f4341d5": "Decyzje",
   "f3047c2fe1ac7729": "Preferencje",
+  "606c5fdac3644510": "Poprawka",
+  "c93787f067892886": "Decyzja",
+  "2e2fbdba2a501d59": "Preferencja",
   "cc0b6814a0323cd7": [["chars"], " z ", ["budget"], " znaków"],
   "b180a00df49d207e": [
     [
@@ -15080,6 +15105,20 @@
         "other": ["zaproponowano ", ["count"], " cechy"],
         "few": ["zaproponowano ", ["count"], " cechy"],
         "many": ["zaproponowano ", ["count"], " cech"]
+      }
+    ]
+  ],
+  "77d6f811bd9a90fb": ["Widziane w: ", ["projects"]],
+  "16f5fcd908454a7e": ["Utworzono ", ["day"]],
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " odpowiedź"],
+        "other": [["count"], " odpowiedzi"],
+        "few": [["count"], " odpowiedzi"],
+        "many": [["count"], " odpowiedzi"]
       }
     ]
   ],

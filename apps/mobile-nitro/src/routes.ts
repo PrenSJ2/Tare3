@@ -300,6 +300,10 @@ export type DetailRoutes = AddProjectRoutes & {
   LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
   LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
   LibraryLearning: { readonly environmentId: EnvironmentId };
+  /** What tare learned about the developer across every project. */
+  LibraryYou: { readonly environmentId: EnvironmentId };
+  /** One trait or trait proposal; `item` is its `tareMemoryRows` key, as for LibraryMemory. */
+  LibraryTrait: { readonly environmentId: EnvironmentId; readonly item: string };
   /** `page` is a page key from `tareMemoryPages`: `project:<name>`, `tool:<name>`, `everywhere` or `you`. */
   LibraryPage: { readonly environmentId: EnvironmentId; readonly page: string };
   /** The form that saves a preference to one environment's memory. */

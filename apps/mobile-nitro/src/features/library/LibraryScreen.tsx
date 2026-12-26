@@ -42,8 +42,9 @@ import { LearningPage } from "./LibraryLearning.tsx";
 import { PagesPage } from "./LibraryPages.tsx";
 import { LibraryShelveUnused } from "./LibraryShelveUnused.tsx";
 import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
+import { YouPage } from "./LibraryYou.tsx";
 
-type LibraryView = "memory" | "pages" | "skills" | "learning";
+type LibraryView = "memory" | "pages" | "skills" | "learning" | "you";
 
 const VIEWS = [
   { value: "memory", label: msg({ context: "page title, what tare has learned" })`Memory` },
@@ -57,6 +58,10 @@ const VIEWS = [
   {
     value: "learning",
     label: msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
+  },
+  {
+    value: "you",
+    label: msg({ context: "page title, what tare learned about the developer" })`You`,
   },
 ] as const satisfies ReadonlyArray<{ readonly value: LibraryView; readonly label: string | Msg }>;
 
@@ -538,7 +543,9 @@ export function LibraryScreen() {
                 ? m(msg("Search pages"))
                 : view === "skills"
                   ? m(msg("Search skills and agents"))
-                  : m(msg("Search lessons and skill drafts")),
+                  : view === "you"
+                    ? m(msg("Search what tare learned about you"))
+                    : m(msg("Search lessons and skill drafts")),
           onChange: setQuery,
         }}
       />
@@ -558,6 +565,13 @@ export function LibraryScreen() {
         />
       ) : view === "skills" ? (
         <SkillsPage
+          key={environment.environmentId}
+          environmentId={environment.environmentId}
+          query={query}
+          header={header}
+        />
+      ) : view === "you" ? (
+        <YouPage
           key={environment.environmentId}
           environmentId={environment.environmentId}
           query={query}

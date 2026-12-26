@@ -1,5 +1,6 @@
 import {
   TARE_TRAIT_ORDER,
+  tareTraitQuotes,
   WS_METHODS,
   type EnvironmentId,
   type TareMemoryEntry,
@@ -7,6 +8,7 @@ import {
   type TareProposal,
   type TareTraitKind,
   type TareYouProfile,
+  type TareYouProject,
   type TareYouStatus,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -17,6 +19,7 @@ import { msg, part, plural, type M } from "gt-i18n";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
 import { formatTareLearningTime, tareLearningPassSignal } from "./tareLearning.ts";
+import { formatTareLibraryDay } from "./tareLibrary.ts";
 
 type Target = { readonly environmentId: EnvironmentId };
 type Refresher = { readonly refresh: (atom: Atom.Atom<unknown>) => void };
@@ -156,6 +159,18 @@ export function tareTraitGroupTitle(kind: TareTraitKind, resolve: M): string {
   }
 }
 
+/** What one trait is, beside its words. */
+export function tareTraitKindLabel(kind: TareTraitKind, resolve: M): string {
+  switch (kind) {
+    case "correction":
+      return resolve(msg({ context: "one thing the developer keeps correcting" })`Correction`);
+    case "decision":
+      return resolve(msg({ context: "one way the developer decides" })`Decision`);
+    case "preference":
+      return resolve(msg({ context: "one way the developer wants work done" })`Preference`);
+  }
+}
+
 /** The profile's size against its budget, and how many traits did not fit. */
 export function tareYouProfileSizeLine(
   profile: Pick<TareYouProfile, "chars" | "budget" | "omitted">,
@@ -216,4 +231,92 @@ export function tareYouStatusLine(status: TareYouStatus, resolve: M, locale?: st
     ),
   ].join(" · ");
   return `${resolve(msg`Last pass ${{ when }}.`)} ${did}`;
+}
+
+/** One row of the You page: a kept trait or a proposal for one. */
+export type TareYouItem =
+  | { readonly kind: "entry"; readonly key: string; readonly entry: TareTrait }
+  | { readonly kind: "proposal"; readonly key: string; readonly proposal: TareTraitProposal };
+
+/** The keys `tareMemoryRows` gives the same entry and proposal, so a link to one opens either page. */
+export const tareTraitKey = (trait: Pick<TareTrait, "name">) => `entry:${trait.name}`;
+export const tareTraitProposalKey = (proposal: Pick<TareTraitProposal, "id">) =>
+  `proposal:${proposal.id}`;
+
+/** The trait or trait proposal a row key names; null once it was decided, removed, or is no trait. */
+export function tareYouItem(
+  list: Pick<TareMemoryList, "entries" | "proposals">,
+  key: string,
+): TareYouItem | null {
+  const entry = list.entries.filter(isTrait).find((candidate) => tareTraitKey(candidate) === key);
+  if (entry !== undefined) return { kind: "entry", key, entry };
+  const proposal = list.proposals
+    .filter(isTraitProposal)
+    .find((candidate) => tareTraitProposalKey(candidate) === key);
+  return proposal === undefined ? null : { kind: "proposal", key, proposal };
+}
+
+/** The sections with only the traits whose words, quotes or projects hold every word of `query`. */
+export function searchTareYouSections(sections: TareYouSections, query: string): TareYouSections {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return sections;
+  const matches = (...texts: ReadonlyArray<string | null>) => {
+    const text = texts.join("\n").toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const entryMatches = (entry: TareTrait) => matches(entry.summary, entry.body, entry.evidence);
+  return {
+    waiting: sections.waiting.filter((proposal) => matches(proposal.text, proposal.excerpt)),
+    kept: sections.kept
+      .map((group) => ({ ...group, traits: group.traits.filter(entryMatches) }))
+      .filter((group) => group.traits.length > 0),
+    retired: sections.retired.filter(entryMatches),
+  };
+}
+
+export const tareYouSectionsEmpty = (sections: TareYouSections) =>
+  sections.waiting.length === 0 && sections.kept.length === 0 && sections.retired.length === 0;
+
+/** The projects a trait's quotes were typed in, each once, in the order they are quoted. */
+export function tareTraitProjects(excerpt: string | null | undefined): ReadonlyArray<string> {
+  return [
+    ...new Set(
+      tareTraitQuotes(excerpt)
+        .map((quote) => quote.project)
+        .filter((project) => project !== ""),
+    ),
+  ];
+}
+
+/** A trait row's second line: the projects it was seen in; empty when its quotes name none. */
+export function tareTraitSeenLine(excerpt: string | null | undefined, resolve: M): string {
+  const projects = tareTraitProjects(excerpt);
+  return projects.length === 0 ? "" : resolve(msg`Seen in ${{ projects: projects.join(", ") }}`);
+}
+
+/** What is known of a repository's own profile: when it was built and from how many replies. */
+export function tareYouProjectLine(
+  project: Pick<TareYouProject, "builtOn" | "replies">,
+  resolve: M,
+  locale?: string,
+): string {
+  const { replies } = project;
+  return [
+    project.builtOn === null
+      ? null
+      : resolve(msg`Built ${{ day: formatTareLibraryDay(project.builtOn, locale) }}`),
+    replies === null
+      ? null
+      : resolve(
+          msg`${plural(
+            { count: replies },
+            {
+              one: part`${{ count: replies }} reply`,
+              other: part`${{ count: replies }} replies`,
+            },
+          )}`,
+        ),
+  ]
+    .filter((piece) => piece !== null)
+    .join(" · ");
 }

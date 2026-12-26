@@ -22,6 +22,7 @@ import { LibraryRememberScreen } from "../features/library/LibraryRememberScreen
 import { LibraryRepeatsScreen } from "../features/library/LibraryRepeatsScreen.tsx";
 import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
 import { LibrarySkillScreen } from "../features/library/LibrarySkillScreen.tsx";
+import { LibraryTraitScreen, LibraryYouScreen } from "../features/library/LibraryYou.tsx";
 import { NeedsYouScreen } from "../features/needsYou/NeedsYouScreen.tsx";
 import { NewChatBranchScreen } from "../features/newChat/NewChatBranchScreen.tsx";
 import { NewChatEnvironmentScreen } from "../features/newChat/NewChatEnvironmentScreen.tsx";
@@ -341,6 +342,22 @@ export function detailScreens(m: MessageResolver) {
           title: m(
             msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
           ),
+        }}
+      />
+      <DetailStack.Screen
+        name="LibraryYou"
+        component={LibraryYouScreen}
+        getId={({ params }) => `you:${params.environmentId}`}
+        options={{
+          title: m(msg({ context: "page title, what tare learned about the developer" })`You`),
+        }}
+      />
+      <DetailStack.Screen
+        name="LibraryTrait"
+        component={LibraryTraitScreen}
+        getId={({ params }) => `trait:${params.environmentId}:${params.item}`}
+        options={{
+          title: m(msg({ context: "page title, what tare learned about the developer" })`You`),
         }}
       />
       <DetailStack.Screen

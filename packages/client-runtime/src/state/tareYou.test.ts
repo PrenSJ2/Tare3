@@ -1,7 +1,12 @@
 import type { TareMemoryEntry, TareProposal, TareTraitKind } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { tareYouSections } from "./tareYou.ts";
+import {
+  searchTareYouSections,
+  tareTraitProjects,
+  tareYouItem,
+  tareYouSections,
+} from "./tareYou.ts";
 
 const entry = (
   name: string,
@@ -80,5 +85,46 @@ describe("tareYouSections", () => {
       ["preference", ["pref-new", "pref-old"]],
     ]);
     expect(sections.retired.map((t) => t.name)).toEqual(["archived", "replaced"]);
+  });
+});
+
+describe("tareYouItem", () => {
+  const list = {
+    entries: [entry("plain", undefined), entry("corrects", "correction")],
+    proposals: [proposal("p1", 1, "decision"), proposal("p2", 2)],
+  };
+
+  it("finds a trait or a trait proposal by the key the Memory page uses for it", () => {
+    expect(tareYouItem(list, "entry:corrects")).toMatchObject({ kind: "entry" });
+    expect(tareYouItem(list, "proposal:p1")).toMatchObject({ kind: "proposal" });
+  });
+
+  it("is null for what is no trait, or is gone", () => {
+    expect(tareYouItem(list, "entry:plain")).toBeNull();
+    expect(tareYouItem(list, "proposal:p2")).toBeNull();
+    expect(tareYouItem(list, "proposal:decided")).toBeNull();
+  });
+});
+
+describe("searchTareYouSections", () => {
+  it("keeps the traits whose words or quotes hold every word, and drops emptied groups", () => {
+    const sections = tareYouSections({
+      entries: [
+        entry("tests-first", "correction", { evidence: '[alpha] "run the tests first"' }),
+        entry("short-replies", "preference"),
+      ],
+      proposals: [{ ...proposal("p1", 1, "decision"), excerpt: '[beta] "ask before deleting"' }],
+    });
+    const found = searchTareYouSections(sections, "ALPHA tests");
+    expect(found.kept.map((group) => group.kind)).toEqual(["correction"]);
+    expect(found.waiting).toEqual([]);
+    expect(searchTareYouSections(sections, "beta").waiting.map((card) => card.id)).toEqual(["p1"]);
+    expect(searchTareYouSections(sections, "  ")).toBe(sections);
+  });
+});
+
+describe("tareTraitProjects", () => {
+  it("names each quoted project once, in order", () => {
+    expect(tareTraitProjects('[b] "one"\n[a] "two"\n[b] "three"\nno project')).toEqual(["b", "a"]);
   });
 });

@@ -4101,6 +4101,25 @@
   "53aa3165c34a2082": "Copiar comando",
   "e528ac628be9aef0": "tare no guardó ninguna cita para esto.",
   "09c79ba146a2d1b9": "Esta conexión puede leer la memoria de tare, pero no decidir sobre ella.",
+  "c6f841350f8d9731": "El orquestador de cada proyecto y el supervisor que te sustituye leen exactamente esto.",
+  "dbf0ede62ba0ab89": "Nada todavía. Sabrán de ti cuando conserves un rasgo.",
+  "ee00e710e544d8d7": ["Reemplazado por ", ["name"]],
+  "3afaf091683ac776": "Archivado",
+  "dfd123382314c05e": "Todavía no se ha aprendido nada sobre ti",
+  "e81bc910dc067afb": "tare lee lo que escribes en cada proyecto y propone lo que aparece en más de uno. Lo que conservas se comunica al orquestador y al supervisor en todas partes.",
+  "bf240f6debf316ab": "Nada de lo que tare aprendió sobre ti menciona eso.",
+  "8ae154387734297a": "Lo que tare dice a sus agentes",
+  "13d000aa27bc2eeb": "Proyectos con perfil propio",
+  "36fb858929c2e02b": "Ningún proyecto tiene todavía un perfil propio, así que esto es todo lo que el supervisor sabe de ti.",
+  "d4d78b64cb5d6b96": "En estos proyectos el supervisor sigue el perfil propio del proyecto cuando ambos difieren.",
+  "0a4a1f4275580d7d": "Lo que dijiste",
+  "71b25b553b5fc6dc": "Se comunica a",
+  "c19163f4372b7475": "El orquestador y el supervisor, en todos los proyectos",
+  "550b787f4df41f27": "Nadie mientras esté apartado",
+  "df02464fc453f85d": "Aprendido en",
+  "c0a5383db16a62fc": "Conservado",
+  "bfe21b05a76f7670": "Origen",
+  "fcd40156dbf15540": "Conservarlo se lo comunica al orquestador y al supervisor en todos los proyectos. Rechazarlo con un motivo evita que tare vuelva a proponerlo.",
   "6e01e12de3f3f856": "Esta máquina no puede iniciar hilos sin un proyecto.",
   "94a98eaedcb11fe4": "El servidor no pudo prepararlo.",
   "00820760aab71c06": "Restablecimiento aplicado. Tus ventanas se han vaciado.",
@@ -11842,6 +11861,7 @@
   "fce679c6487f1cf4": "Proyectos y tickets primero",
   "f15f47075f96886d": "Biblioteca",
   "926cd2a9f18c0e54": "Buscar en la memoria",
+  "5e1f10da8b791261": "Tú",
   "9e86ff8d356e2eaf": "Recordar…",
   "f101ed3586e8039c": "Cerrar paleta de comandos",
   "fc080539514cc277": "Buscar comandos, proyectos e hilos",
@@ -12001,6 +12021,7 @@
   "421928b60a88556b": "Buscar hallazgos y preferencias",
   "fc9aca127093999d": "Buscar páginas",
   "a5acd11d6090b010": "Buscar skills y agentes",
+  "fbeeb78970211ead": "Buscar en lo que tare aprendió sobre ti",
   "47145aab11eed8a6": "Buscar lecciones y borradores de skills",
   "9b5a1817d9f88b5f": "No se pudieron archivar las skills",
   "0115bdcddd1cb03b": [
@@ -13833,6 +13854,7 @@
   "a4965ed221dd6403": "Skill",
   "c5b6a7d2f95500dd": "Página",
   "a22452935c8ff41e": "Aprendizaje",
+  "ac6a15fcbae15c35": "Tú",
   "bfb2fb0ca04d57f1": "Esta skill ya no está",
   "7a401b09dd6abc2c": "Se movió o se eliminó desde que se leyó la lista.",
   "20d49aa2edfbeecd": "Sin descripción.",
@@ -13924,6 +13946,9 @@
   "0a683cdb8ccea734": "Correcciones",
   "636eb88f2f4341d5": "Decisiones",
   "f3047c2fe1ac7729": "Preferencias",
+  "606c5fdac3644510": "Corrección",
+  "c93787f067892886": "Decisión",
+  "2e2fbdba2a501d59": "Preferencia",
   "cc0b6814a0323cd7": [["chars"], " de ", ["budget"], " caracteres"],
   "b180a00df49d207e": [
     [
@@ -13956,6 +13981,18 @@
       {
         "one": [["count"], " rasgo propuesto"],
         "other": [["count"], " rasgos propuestos"]
+      }
+    ]
+  ],
+  "77d6f811bd9a90fb": ["Visto en ", ["projects"]],
+  "16f5fcd908454a7e": ["Creado el ", ["day"]],
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " respuesta"],
+        "other": [["count"], " respuestas"]
       }
     ]
   ],

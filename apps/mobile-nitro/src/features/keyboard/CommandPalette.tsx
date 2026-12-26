@@ -506,6 +506,22 @@ function OpenCommandPaletteContent() {
         searchTerms: ["recall", "tare", "findings", "find"],
         run: () => openSettingsPage("Library"),
       },
+      ...(memoryEnvironmentId === null
+        ? []
+        : [
+            {
+              key: "library-you",
+              kind: "action" as const,
+              title: m(
+                msg({ context: "command, opens what tare learned about the developer" })`You`,
+              ),
+              searchTerms: ["traits", "profile", "persona", "tare", "library", "about me"],
+              run: () => {
+                openSettingsPage("Library");
+                openTabDetail("SettingsTab", "LibraryYou", { environmentId: memoryEnvironmentId });
+              },
+            },
+          ]),
       ...(memoryEnvironmentId === null || !canRememberMemory
         ? []
         : [

@@ -11,7 +11,7 @@ import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 
-export type LibraryView = "memory" | "pages" | "skills" | "learning";
+export type LibraryView = "memory" | "pages" | "skills" | "learning" | "you";
 
 export type LibraryPageParams = {
   readonly environmentId: string;
@@ -23,7 +23,7 @@ export type LibraryLearningParams = { readonly environmentId: string };
 
 export type LibraryMemoryParams = {
   readonly environmentId: string;
-  /** A row key from `tareMemoryRows`: `entry:<name>` or `proposal:<id>`. */
+  /** A row key from `tareMemoryRows`: `entry:<name>` or `proposal:<id>`. A trait's page takes the same. */
   readonly item: string;
 };
 
