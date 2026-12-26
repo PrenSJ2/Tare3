@@ -14115,6 +14115,9 @@
   "0a683cdb8ccea734": "Rättelser",
   "636eb88f2f4341d5": "Beslut",
   "f3047c2fe1ac7729": "Preferenser",
+  "606c5fdac3644510": "Rättelse",
+  "c93787f067892886": "Beslut",
+  "2e2fbdba2a501d59": "Preferens",
   "cc0b6814a0323cd7": [["chars"], " av ", ["budget"], " tecken"],
   "b180a00df49d207e": [
     [
@@ -14150,6 +14153,8 @@
       }
     ]
   ],
+  "77d6f811bd9a90fb": ["Sett i ", ["projects"]],
+  "16f5fcd908454a7e": ["Skapad ", ["day"]],
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [

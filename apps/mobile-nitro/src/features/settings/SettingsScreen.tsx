@@ -132,6 +132,8 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
     case "LibrarySkill":
     case "LibraryRemember":
     case "LibraryRepeats":
+    case "LibraryYou":
+    case "LibraryTrait":
       return "library";
     case "OverflowChats":
       return "overflow-threads";

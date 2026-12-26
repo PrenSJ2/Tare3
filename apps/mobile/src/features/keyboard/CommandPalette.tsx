@@ -426,6 +426,17 @@ export function CommandPalette(props: {
         searchTerms: ["recall", "tare", "findings", "find"],
         run: () => selectTab("library"),
       },
+      ...(memoryEnvironmentId === undefined
+        ? []
+        : [
+            {
+              key: "library-you",
+              kind: "action" as const,
+              title: gt({ context: "command, opens what tare learned about the developer" })`You`,
+              searchTerms: ["traits", "profile", "persona", "tare", "library", "about me"],
+              run: () => navigation.navigate("LibraryYou", { environmentId: memoryEnvironmentId }),
+            },
+          ]),
       ...(memoryEnvironmentId === undefined || !canRememberMemory
         ? []
         : [

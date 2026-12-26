@@ -4095,6 +4095,25 @@
   "53aa3165c34a2082": "Copiar comando",
   "e528ac628be9aef0": "O tare não guardou nenhuma citação para isto.",
   "09c79ba146a2d1b9": "Esta conexão pode ler a memória do tare, mas não decidir sobre ela.",
+  "c6f841350f8d9731": "O orquestrador de cada projeto e o supervisor que substitui você leem exatamente isto.",
+  "dbf0ede62ba0ab89": "Nada ainda. Eles ficam sabendo sobre você quando você mantém um traço.",
+  "ee00e710e544d8d7": ["Substituído por ", ["name"]],
+  "3afaf091683ac776": "Arquivado",
+  "dfd123382314c05e": "Nada foi aprendido sobre você ainda",
+  "e81bc910dc067afb": "O tare lê o que você digita em cada projeto e propõe o que aparece em mais de um. O que você mantém é informado ao orquestrador e ao supervisor em todos os lugares.",
+  "bf240f6debf316ab": "Nada do que o tare aprendeu sobre você menciona isso.",
+  "8ae154387734297a": "O que o tare diz aos seus agentes",
+  "13d000aa27bc2eeb": "Projetos com perfil próprio",
+  "36fb858929c2e02b": "Nenhum projeto tem perfil próprio ainda, então isto é tudo o que o supervisor sabe sobre você.",
+  "d4d78b64cb5d6b96": "Nesses projetos, o supervisor segue o perfil próprio do projeto onde os dois diferem.",
+  "0a4a1f4275580d7d": "O que você disse",
+  "71b25b553b5fc6dc": "Informado a",
+  "c19163f4372b7475": "O orquestrador e o supervisor, em todos os projetos",
+  "550b787f4df41f27": "Ninguém enquanto estiver deixado de lado",
+  "df02464fc453f85d": "Aprendido em",
+  "c0a5383db16a62fc": "Mantido",
+  "bfe21b05a76f7670": "Origem",
+  "fcd40156dbf15540": "Manter informa o orquestrador e o supervisor em todos os projetos. Rejeitar com um motivo impede o tare de propor de novo.",
   "6e01e12de3f3f856": "Esta máquina não pode iniciar threads sem projeto.",
   "94a98eaedcb11fe4": "O servidor não conseguiu prepará-la.",
   "00820760aab71c06": "Redefinição aplicada. Suas janelas foram zeradas.",
@@ -11829,6 +11848,7 @@
   "fce679c6487f1cf4": "Projetos e tickets primeiro",
   "f15f47075f96886d": "Biblioteca",
   "926cd2a9f18c0e54": "Buscar na memória",
+  "5e1f10da8b791261": "Você",
   "9e86ff8d356e2eaf": "Lembrar…",
   "f101ed3586e8039c": "Fechar paleta de comandos",
   "fc080539514cc277": "Pesquisar comandos, projetos e threads",
@@ -11988,6 +12008,7 @@
   "421928b60a88556b": "Pesquisar descobertas e preferências",
   "fc9aca127093999d": "Pesquisar páginas",
   "a5acd11d6090b010": "Pesquisar skills e agentes",
+  "fbeeb78970211ead": "Pesquisar o que o tare aprendeu sobre você",
   "47145aab11eed8a6": "Pesquisar lições e rascunhos de skills",
   "9b5a1817d9f88b5f": "Não foi possível guardar as skills",
   "0115bdcddd1cb03b": [
@@ -13826,6 +13847,7 @@
   "a4965ed221dd6403": "Skill",
   "c5b6a7d2f95500dd": "Página",
   "a22452935c8ff41e": "Aprendizado",
+  "ac6a15fcbae15c35": "Você",
   "bfb2fb0ca04d57f1": "Esta skill não existe mais",
   "7a401b09dd6abc2c": "Foi movida ou removida desde que a lista foi lida.",
   "20d49aa2edfbeecd": "Sem descrição.",
@@ -13917,6 +13939,9 @@
   "0a683cdb8ccea734": "Correções",
   "636eb88f2f4341d5": "Decisões",
   "f3047c2fe1ac7729": "Preferências",
+  "606c5fdac3644510": "Correção",
+  "c93787f067892886": "Decisão",
+  "2e2fbdba2a501d59": "Preferência",
   "cc0b6814a0323cd7": [["chars"], " de ", ["budget"], " caracteres"],
   "b180a00df49d207e": [
     [
@@ -13949,6 +13974,18 @@
       {
         "one": [["count"], " traço proposto"],
         "other": [["count"], " traços propostos"]
+      }
+    ]
+  ],
+  "77d6f811bd9a90fb": ["Visto em ", ["projects"]],
+  "16f5fcd908454a7e": ["Criado em ", ["day"]],
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " resposta"],
+        "other": [["count"], " respostas"]
       }
     ]
   ],

@@ -4119,6 +4119,25 @@
   "53aa3165c34a2082": "Copier la commande",
   "e528ac628be9aef0": "tare n'a gardé aucune citation pour celui-ci.",
   "09c79ba146a2d1b9": "Cette connexion peut lire la mémoire de tare, mais pas décider.",
+  "c6f841350f8d9731": "L'orchestrateur de chaque projet et le superviseur qui vous remplace lisent exactement ceci.",
+  "dbf0ede62ba0ab89": "Rien pour l'instant. Ils sont informés à votre sujet dès que vous gardez un trait.",
+  "ee00e710e544d8d7": ["Remplacé par ", ["name"]],
+  "3afaf091683ac776": "Archivé",
+  "dfd123382314c05e": "Rien d'appris à votre sujet pour l'instant",
+  "e81bc910dc067afb": "tare lit ce que vous tapez dans chaque projet et propose ce qui revient dans plus d'un. Ce que vous gardez est transmis à l'orchestrateur et au superviseur partout.",
+  "bf240f6debf316ab": "Rien de ce que tare a appris à votre sujet ne mentionne cela.",
+  "8ae154387734297a": "Ce que tare dit à ses agents",
+  "13d000aa27bc2eeb": "Projets ayant leur propre profil",
+  "36fb858929c2e02b": "Aucun projet n'a encore son propre profil, c'est donc tout ce que le superviseur sait de vous.",
+  "d4d78b64cb5d6b96": "Dans ces projets, le superviseur suit le profil propre au projet là où les deux diffèrent.",
+  "0a4a1f4275580d7d": "Ce que vous avez dit",
+  "71b25b553b5fc6dc": "Transmis à",
+  "c19163f4372b7475": "L'orchestrateur et le superviseur, dans chaque projet",
+  "550b787f4df41f27": "Personne tant qu'il est mis de côté",
+  "df02464fc453f85d": "Appris dans",
+  "c0a5383db16a62fc": "Gardé",
+  "bfe21b05a76f7670": "Source",
+  "fcd40156dbf15540": "Le garder en informe l'orchestrateur et le superviseur dans chaque projet. Le rejeter avec un motif empêche tare de le proposer à nouveau.",
   "6e01e12de3f3f856": "Cette machine ne peut pas démarrer de fils sans projet.",
   "94a98eaedcb11fe4": "Le serveur n’a pas pu le préparer.",
   "00820760aab71c06": "Réinitialisation appliquée. Vos fenêtres ont été remises à zéro.",
@@ -11892,6 +11911,7 @@
   "fce679c6487f1cf4": "Projets et tickets d’abord",
   "f15f47075f96886d": "Bibliothèque",
   "926cd2a9f18c0e54": "Rechercher dans la mémoire",
+  "5e1f10da8b791261": "Vous",
   "9e86ff8d356e2eaf": "Mémoriser…",
   "f101ed3586e8039c": "Fermer la palette de commandes",
   "fc080539514cc277": "Rechercher des commandes, des projets et des fils",
@@ -12051,6 +12071,7 @@
   "421928b60a88556b": "Rechercher constats et préférences",
   "fc9aca127093999d": "Rechercher des pages",
   "a5acd11d6090b010": "Rechercher skills et agents",
+  "fbeeb78970211ead": "Rechercher dans ce que tare a appris à votre sujet",
   "47145aab11eed8a6": "Rechercher leçons et brouillons de skills",
   "9b5a1817d9f88b5f": "Impossible de ranger les skills",
   "0115bdcddd1cb03b": [
@@ -13887,6 +13908,7 @@
   "a4965ed221dd6403": "Skill",
   "c5b6a7d2f95500dd": "Page",
   "a22452935c8ff41e": "Apprentissage",
+  "ac6a15fcbae15c35": "Vous",
   "bfb2fb0ca04d57f1": "Ce skill a disparu",
   "7a401b09dd6abc2c": "Il a été déplacé ou supprimé depuis la lecture de la liste.",
   "20d49aa2edfbeecd": "Aucune description.",
@@ -13978,6 +14000,9 @@
   "0a683cdb8ccea734": "Corrections",
   "636eb88f2f4341d5": "Décisions",
   "f3047c2fe1ac7729": "Préférences",
+  "606c5fdac3644510": "Correction",
+  "c93787f067892886": "Décision",
+  "2e2fbdba2a501d59": "Préférence",
   "cc0b6814a0323cd7": [["chars"], " sur ", ["budget"], " caractères"],
   "b180a00df49d207e": [
     [
@@ -14010,6 +14035,18 @@
       {
         "one": [["count"], " trait proposé"],
         "other": [["count"], " traits proposés"]
+      }
+    ]
+  ],
+  "77d6f811bd9a90fb": ["Vu dans ", ["projects"]],
+  "16f5fcd908454a7e": ["Créé le ", ["day"]],
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " réponse"],
+        "other": [["count"], " réponses"]
       }
     ]
   ],

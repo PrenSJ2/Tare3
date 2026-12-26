@@ -4071,6 +4071,25 @@
   "53aa3165c34a2082": "Kopiera kommando",
   "e528ac628be9aef0": "tare sparade inget citat för den här.",
   "09c79ba146a2d1b9": "Den här anslutningen kan läsa tares minne men inte besluta om det.",
+  "c6f841350f8d9731": "Orkestreraren i varje projekt och övervakaren som går in i ditt ställe läser exakt detta.",
+  "dbf0ede62ba0ab89": "Inget än. De får veta något om dig när du behåller ett drag.",
+  "ee00e710e544d8d7": ["Ersatt av ", ["name"]],
+  "3afaf091683ac776": "Arkiverat",
+  "dfd123382314c05e": "Inget har lärts om dig än",
+  "e81bc910dc067afb": "tare läser det du skriver i varje projekt och föreslår det som dyker upp i fler än ett. Det du behåller berättas för orkestreraren och övervakaren överallt.",
+  "bf240f6debf316ab": "Inget som tare har lärt sig om dig nämner det.",
+  "8ae154387734297a": "Vad tare berättar för sina agenter",
+  "13d000aa27bc2eeb": "Projekt med egen profil",
+  "36fb858929c2e02b": "Inget projekt har en egen profil än, så detta är allt övervakaren vet om dig.",
+  "d4d78b64cb5d6b96": "I de här projekten följer övervakaren projektets egen profil där de två skiljer sig åt.",
+  "0a4a1f4275580d7d": "Vad du sa",
+  "71b25b553b5fc6dc": "Berättas för",
+  "c19163f4372b7475": "Orkestreraren och övervakaren, i varje projekt",
+  "550b787f4df41f27": "Ingen så länge det är undanlagt",
+  "df02464fc453f85d": "Lärt i",
+  "c0a5383db16a62fc": "Behållet",
+  "bfe21b05a76f7670": "Källa",
+  "fcd40156dbf15540": "Om du behåller det får orkestreraren och övervakaren i varje projekt veta det. Om du avvisar det med en anledning föreslår tare det inte igen.",
   "6e01e12de3f3f856": "Den här datorn kan inte starta trådar utan ett projekt.",
   "94a98eaedcb11fe4": "Servern kunde inte förbereda det.",
   "00820760aab71c06": "Återställningen tillämpades. Dina fönster har nollställts.",
@@ -11747,6 +11766,7 @@
   "fce679c6487f1cf4": "Projekt och ärenden först",
   "f15f47075f96886d": "Bibliotek",
   "926cd2a9f18c0e54": "Sök i minnet",
+  "5e1f10da8b791261": "Du",
   "9e86ff8d356e2eaf": "Kom ihåg…",
   "f101ed3586e8039c": "Stäng kommandopaletten",
   "fc080539514cc277": "Sök kommandon, projekt och trådar",
@@ -11906,6 +11926,7 @@
   "421928b60a88556b": "Sök lärdomar och preferenser",
   "fc9aca127093999d": "Sök sidor",
   "a5acd11d6090b010": "Sök skills och agenter",
+  "fbeeb78970211ead": "Sök i det tare har lärt sig om dig",
   "47145aab11eed8a6": "Sök lektioner och skillutkast",
   "9b5a1817d9f88b5f": "Kunde inte lägga undan skills",
   "0115bdcddd1cb03b": [
@@ -13709,6 +13730,7 @@
   "a4965ed221dd6403": "Skill",
   "c5b6a7d2f95500dd": "Sida",
   "a22452935c8ff41e": "Inlärning",
+  "ac6a15fcbae15c35": "Du",
   "bfb2fb0ca04d57f1": "Den här skillen finns inte längre",
   "7a401b09dd6abc2c": "Den har flyttats eller tagits bort sedan listan lästes.",
   "20d49aa2edfbeecd": "Ingen beskrivning.",
@@ -13800,6 +13822,9 @@
   "0a683cdb8ccea734": "Rättelser",
   "636eb88f2f4341d5": "Beslut",
   "f3047c2fe1ac7729": "Preferenser",
+  "606c5fdac3644510": "Rättelse",
+  "c93787f067892886": "Beslut",
+  "2e2fbdba2a501d59": "Preferens",
   "cc0b6814a0323cd7": [["chars"], " av ", ["budget"], " tecken"],
   "b180a00df49d207e": [
     [
@@ -13832,6 +13857,18 @@
       {
         "one": [["count"], " drag föreslaget"],
         "other": [["count"], " drag föreslagna"]
+      }
+    ]
+  ],
+  "77d6f811bd9a90fb": ["Sett i ", ["projects"]],
+  "16f5fcd908454a7e": ["Skapad ", ["day"]],
+  "bc8ccbc339c3b31e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " svar"],
+        "other": [["count"], " svar"]
       }
     ]
   ],

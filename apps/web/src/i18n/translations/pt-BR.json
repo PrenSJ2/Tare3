@@ -14216,6 +14216,9 @@
   "0a683cdb8ccea734": "Correções",
   "636eb88f2f4341d5": "Decisões",
   "f3047c2fe1ac7729": "Preferências",
+  "606c5fdac3644510": "Correção",
+  "c93787f067892886": "Decisão",
+  "2e2fbdba2a501d59": "Preferência",
   "cc0b6814a0323cd7": [["chars"], " de ", ["budget"], " caracteres"],
   "b180a00df49d207e": [
     [
@@ -14251,6 +14254,8 @@
       }
     ]
   ],
+  "77d6f811bd9a90fb": ["Visto em ", ["projects"]],
+  "16f5fcd908454a7e": ["Criado em ", ["day"]],
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [

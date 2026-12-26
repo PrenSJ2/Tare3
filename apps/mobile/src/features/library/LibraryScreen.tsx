@@ -37,9 +37,11 @@ import { useEnvironmentQuery } from "../../state/query";
 import { tareLearningEnvironment } from "../../state/tareLearning";
 import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
+import { tareYouEnvironment } from "../../state/tareYou";
 import { LearningList } from "./LibraryLearning";
 import { PagesList } from "./LibraryPages";
 import { LibraryShelveUnused } from "./LibraryShelveUnused";
+import { YouList } from "./LibraryYou";
 import {
   useMemoryRowLine,
   useSkillKind,
@@ -59,6 +61,10 @@ const VIEWS = [
   {
     value: "learning",
     label: msg({ context: "page title, what tare's learner did and left to decide" })`Learning`,
+  },
+  {
+    value: "you",
+    label: msg({ context: "page title, what tare learned about the developer" })`You`,
   },
 ] as const satisfies ReadonlyArray<{ readonly value: LibraryView; readonly label: string | Msg }>;
 
@@ -462,6 +468,7 @@ export function LibraryScreen() {
     pages: "",
     skills: "",
     learning: "",
+    you: "",
   });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
   const searchRef = useRef<TextInputInstance>(null);
@@ -472,7 +479,9 @@ export function LibraryScreen() {
       ? tareLibraryEnvironment.memory({ environmentId: environment.environmentId, input: {} })
       : view === "skills"
         ? tareLibraryEnvironment.skills({ environmentId: environment.environmentId, input: {} })
-        : tareLearningEnvironment.status({ environmentId: environment.environmentId, input: {} })
+        : view === "you"
+          ? tareYouEnvironment.status(environment.environmentId)
+          : tareLearningEnvironment.status({ environmentId: environment.environmentId, input: {} })
     : null;
   const refreshing = useEnvironmentQuery(refreshTarget);
   const registry = useContext(RegistryContext);
@@ -498,7 +507,9 @@ export function LibraryScreen() {
           onRefresh={
             view === "learning"
               ? () => tareLearningEnvironment.reread(environment.environmentId, registry)
-              : refreshing.refresh
+              : view === "you"
+                ? () => tareYouEnvironment.reread(environment.environmentId, registry)
+                : refreshing.refresh
           }
         />
       }
@@ -523,7 +534,9 @@ export function LibraryScreen() {
                   ? gt`Search pages`
                   : view === "skills"
                     ? gt`Search skills and agents`
-                    : gt`Search lessons and skill drafts`
+                    : view === "you"
+                      ? gt`Search what tare learned about you`
+                      : gt`Search lessons and skill drafts`
             }
             value={query}
             onChangeText={(text) => setQueries((current) => ({ ...current, [view]: text }))}
@@ -553,6 +566,8 @@ export function LibraryScreen() {
         <PagesList environmentId={environment.environmentId} query={query} />
       ) : view === "skills" ? (
         <SkillsList environmentId={environment.environmentId} query={query} />
+      ) : view === "you" ? (
+        <YouList environmentId={environment.environmentId} query={query} />
       ) : (
         <LearningList environmentId={environment.environmentId} query={query} />
       )}

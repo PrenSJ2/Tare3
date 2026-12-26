@@ -399,28 +399,21 @@ function EntryDetail(props: {
   );
 }
 
-function ProposalDetail(props: {
+/** Keep a proposal as it is or in other words, or reject it with a reason. */
+export function ProposalActions(props: {
   readonly environmentId: EnvironmentId;
   readonly proposal: TareProposal;
-  readonly onDecided: () => void;
+  readonly compact?: boolean;
+  readonly onDecided?: () => void;
 }) {
   const { environmentId, proposal } = props;
   const m = useMessages();
+  const compact = props.compact === true ? { compact: true } : {};
   const [mode, setMode] = useState<"idle" | "edit" | "reject">("idle");
   const [keeping, setKeeping] = useState(false);
   const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.keep.permissionAtom(environmentId));
   const editable = proposal.kind === "finding" || proposal.kind === "preference";
-  const heading =
-    proposal.kind === "contest"
-      ? m(msg`Disputes ${{ target: proposal.target }}`)
-      : proposal.kind === "supersede"
-        ? m(msg`Replaces ${{ target: proposal.target }}`)
-        : proposal.kind === "link"
-          ? m(msg`Suggested link from ${{ target: proposal.target }}`)
-          : proposal.kind === "preference"
-            ? m(msg("Proposed preference"))
-            : m(msg("Proposed finding"));
   const keepLabel = m(msg({ context: "verb, accept a proposal" })`Keep`);
   const keepIt = async () => {
     if (keeping) return;
@@ -432,8 +425,97 @@ function ProposalDetail(props: {
       { reportFailure: false },
     );
     setKeeping(false);
-    if (decided(keepLabel, result)) props.onDecided();
+    if (decided(keepLabel, result)) props.onDecided?.();
   };
+  return !canDecide ? (
+    <ReadOnlyNote />
+  ) : mode === "edit" ? (
+    <DecisionForm
+      placeholder={m(msg("Say it in your own words"))}
+      confirmLabel={m(msg("Keep"))}
+      initial={proposal.text}
+      tall
+      notesLabel={m(msg("Notes (optional)"))}
+      onCancel={() => setMode("idle")}
+      onSubmit={async (text, notes) => {
+        const result = await runAtomCommand(
+          appAtomRegistry,
+          tareLibraryEnvironment.keepRevised,
+          { environmentId, input: { id: proposal.id, text, notes } },
+          { reportFailure: false },
+        );
+        if (decided(m(msg("Keep")), result)) props.onDecided?.();
+      }}
+    />
+  ) : mode === "reject" ? (
+    <DecisionForm
+      placeholder={m(msg("Why, so it is not proposed again"))}
+      confirmLabel={m(msg("Reject"))}
+      confirmTone="danger"
+      onCancel={() => setMode("idle")}
+      onSubmit={async (reason) => {
+        const result = await runAtomCommand(
+          appAtomRegistry,
+          tareLibraryEnvironment.reject,
+          { environmentId, input: { id: proposal.id, reason } },
+          { reportFailure: false },
+        );
+        if (decided(m(msg("Reject")), result)) props.onDecided?.();
+      }}
+    />
+  ) : (
+    <View layout={{ gap: 8 }}>
+      <Button
+        fullWidth
+        {...compact}
+        tone="primary"
+        label={keepLabel}
+        disabled={keeping}
+        onPress={() => void keepIt()}
+      />
+      <View layout={{ flexDirection: "row", gap: 8 }}>
+        {editable ? (
+          <View layout={{ flex: 1 }}>
+            <Button
+              fullWidth
+              {...compact}
+              label={m(msg({ context: "verb, change the words before keeping" })`Edit`)}
+              disabled={keeping}
+              onPress={() => setMode("edit")}
+            />
+          </View>
+        ) : null}
+        <View layout={{ flex: 1 }}>
+          <Button
+            fullWidth
+            {...compact}
+            label={m(msg({ context: "verb, decline a proposal" })`Reject`)}
+            disabled={keeping}
+            onPress={() => setMode("reject")}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function ProposalDetail(props: {
+  readonly environmentId: EnvironmentId;
+  readonly proposal: TareProposal;
+  readonly onDecided: () => void;
+}) {
+  const { environmentId, proposal } = props;
+  const m = useMessages();
+  const heading =
+    proposal.kind === "contest"
+      ? m(msg`Disputes ${{ target: proposal.target }}`)
+      : proposal.kind === "supersede"
+        ? m(msg`Replaces ${{ target: proposal.target }}`)
+        : proposal.kind === "link"
+          ? m(msg`Suggested link from ${{ target: proposal.target }}`)
+          : proposal.kind === "preference"
+            ? m(msg("Proposed preference"))
+            : m(msg("Proposed finding"));
   return (
     <View layout={{ gap: 20 }}>
       <Heading
@@ -486,73 +568,11 @@ function ProposalDetail(props: {
           ))}
         </DetailSection>
       ) : null}
-      {!canDecide ? (
-        <ReadOnlyNote />
-      ) : mode === "edit" ? (
-        <DecisionForm
-          placeholder={m(msg("Say it in your own words"))}
-          confirmLabel={m(msg("Keep"))}
-          initial={proposal.text}
-          tall
-          notesLabel={m(msg("Notes (optional)"))}
-          onCancel={() => setMode("idle")}
-          onSubmit={async (text, notes) => {
-            const result = await runAtomCommand(
-              appAtomRegistry,
-              tareLibraryEnvironment.keepRevised,
-              { environmentId, input: { id: proposal.id, text, notes } },
-              { reportFailure: false },
-            );
-            if (decided(m(msg("Keep")), result)) props.onDecided();
-          }}
-        />
-      ) : mode === "reject" ? (
-        <DecisionForm
-          placeholder={m(msg("Why, so it is not proposed again"))}
-          confirmLabel={m(msg("Reject"))}
-          confirmTone="danger"
-          onCancel={() => setMode("idle")}
-          onSubmit={async (reason) => {
-            const result = await runAtomCommand(
-              appAtomRegistry,
-              tareLibraryEnvironment.reject,
-              { environmentId, input: { id: proposal.id, reason } },
-              { reportFailure: false },
-            );
-            if (decided(m(msg("Reject")), result)) props.onDecided();
-          }}
-        />
-      ) : (
-        <View layout={{ gap: 8 }}>
-          <Button
-            fullWidth
-            tone="primary"
-            label={keepLabel}
-            disabled={keeping}
-            onPress={() => void keepIt()}
-          />
-          <View layout={{ flexDirection: "row", gap: 8 }}>
-            {editable ? (
-              <View layout={{ flex: 1 }}>
-                <Button
-                  fullWidth
-                  label={m(msg({ context: "verb, change the words before keeping" })`Edit`)}
-                  disabled={keeping}
-                  onPress={() => setMode("edit")}
-                />
-              </View>
-            ) : null}
-            <View layout={{ flex: 1 }}>
-              <Button
-                fullWidth
-                label={m(msg({ context: "verb, decline a proposal" })`Reject`)}
-                disabled={keeping}
-                onPress={() => setMode("reject")}
-              />
-            </View>
-          </View>
-        </View>
-      )}
+      <ProposalActions
+        environmentId={environmentId}
+        proposal={proposal}
+        onDecided={props.onDecided}
+      />
     </View>
   );
 }
