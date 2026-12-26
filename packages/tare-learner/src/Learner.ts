@@ -24,6 +24,7 @@ import {
   type Lesson,
   lessonsIn,
   type LessonStatus,
+  reproposeLessonIn,
   settleLessonIn,
 } from "./lessons.ts";
 import { type Outcome, readOutcomes } from "./outcomes.ts";
@@ -83,6 +84,8 @@ export class Learner extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<Lesson>, LearnerError>;
     /** Accepting adds the rule to the global `CLAUDE.md`; rejecting keeps it from coming back. */
     readonly settleLesson: (number: number, accept: boolean) => Effect.Effect<Lesson, LearnerError>;
+    /** Undo a rejection: the lesson waits for the developer again. */
+    readonly reproposeLesson: (number: number) => Effect.Effect<Lesson, LearnerError>;
     readonly drafts: Effect.Effect<ReadonlyArray<SkillDraft>, LearnerError>;
     readonly draft: (name: string) => Effect.Effect<SkillDraft, LearnerError>;
     /** Install the draft under `skills/`, returning where. */
@@ -207,6 +210,25 @@ export const make = Effect.fn("TareLearner.make")(function* (options: LearnerOpt
         );
       },
       (effect) => files("settleLesson", effect),
+    ),
+
+    reproposeLesson: Effect.fn("TareLearner.reproposeLesson")(
+      function* (number: number) {
+        return yield* store.modify(
+          Effect.fnUntraced(function* (state) {
+            const lesson = reproposeLessonIn(state, number);
+            if (!lesson) {
+              return yield* new LearnerError({
+                operation: "reproposeLesson",
+                reason: "not-found",
+                detail: `no rejected lesson #${number}`,
+              });
+            }
+            return lesson;
+          }),
+        );
+      },
+      (effect) => files("reproposeLesson", effect),
     ),
 
     drafts: files("drafts", listDrafts(claudeHome)),

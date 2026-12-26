@@ -48,6 +48,15 @@ export function TareLearningDecisions() {
           ),
           reject: m(msg({ context: "verb, decline a learned rule or a drafted skill" })`Reject`),
           review: m(msg({ context: "verb, open a lesson or skill draft in the Library" })`Review`),
+          rejectReason: m(
+            msg({ context: "names the field for why a memory proposal is rejected" })`Why not?`,
+          ),
+          rejectReasonHint: m(
+            msg({
+              context:
+                "placeholder of the field for why a memory proposal is rejected; it may stay empty",
+            })`Why not? (optional)`,
+          ),
         },
         acceptLesson: async (environmentId, lesson) =>
           settled(

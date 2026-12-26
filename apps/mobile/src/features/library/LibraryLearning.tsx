@@ -9,7 +9,6 @@ import {
   filterTareLearningRows,
   groupTareLearningRows,
   tareLearningGroupTitle,
-  tareLearningNeedsDeciding,
   tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
@@ -17,7 +16,7 @@ import {
   tareLearningStatusLine,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId, type TareLesson } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useContext, useState } from "react";
@@ -25,7 +24,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
-import { AppText as Text } from "../../components/ui/AppText";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -56,6 +55,10 @@ function useLearningOutcome() {
   };
 }
 
+/**
+ * Accept and Reject. Reject opens the "Why not?" line Needs you asks with, so one press never
+ * rejects; neither a lesson nor a draft keeps what is typed.
+ */
 function DecisionButtons(props: {
   readonly acceptLabel: string;
   readonly disabled: boolean;
@@ -63,11 +66,49 @@ function DecisionButtons(props: {
 }) {
   const gt = useGT();
   const [busy, setBusy] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const decide = async (accept: boolean) => {
+    if (busy) return;
     setBusy(true);
     await props.onDecide(accept);
     setBusy(false);
+    setRejecting(false);
   };
+  const rejectLabel = gt({ context: "verb, decline a lesson or a drafted skill" })`Reject`;
+  const reason = gt({
+    context: "placeholder of the field for why a memory proposal is rejected; it may stay empty",
+  })`Why not? (optional)`;
+  if (rejecting) {
+    return (
+      <View className="gap-2">
+        <TextInput
+          autoFocus
+          accessibilityLabel={reason}
+          placeholder={reason}
+          editable={!busy}
+          returnKeyType="done"
+          onSubmitEditing={() => void decide(false)}
+        />
+        <View className="flex-row gap-2">
+          <Button
+            size="compact"
+            tone="contrast"
+            label={rejectLabel}
+            loading={busy}
+            disabled={props.disabled}
+            onPress={() => void decide(false)}
+          />
+          <Button
+            size="compact"
+            tone="text"
+            label={gt({ context: "verb, closes the answer field" })`Cancel`}
+            disabled={busy}
+            onPress={() => setRejecting(false)}
+          />
+        </View>
+      </View>
+    );
+  }
   return (
     <View className="flex-row gap-2">
       <View className="flex-1">
@@ -84,9 +125,9 @@ function DecisionButtons(props: {
         <Button
           fullWidth
           size="compact"
-          label={gt({ context: "verb, decline a lesson or a drafted skill" })`Reject`}
+          label={rejectLabel}
           disabled={props.disabled || busy}
-          onPress={() => void decide(false)}
+          onPress={() => setRejecting(true)}
         />
       </View>
     </View>
@@ -129,15 +170,45 @@ export function SkillDraftActions(props: {
   );
 }
 
-function LessonActions(props: { readonly environmentId: EnvironmentId; readonly number: number }) {
-  const { environmentId, number } = props;
+/** Add a waiting lesson to CLAUDE.md or reject it; a rejected one can be proposed again. */
+function LessonActions(props: {
+  readonly environmentId: EnvironmentId;
+  readonly lesson: Pick<TareLesson, "number" | "status">;
+}) {
+  const { environmentId, lesson } = props;
+  const { number } = lesson;
   const gt = useGT();
   const settle = useAtomCommand(tareLearningEnvironment.settleLesson);
+  const repropose = useAtomCommand(tareLearningEnvironment.reproposeLesson);
   const settled = useLearningOutcome();
   const canDecide = useAtomValue(
     tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
   );
+  const [busy, setBusy] = useState(false);
   const addLabel = gt({ context: "verb, add a learned rule to CLAUDE.md" })`Add rule`;
+  if (lesson.status === "rejected") {
+    const again = gt({
+      context: "verb, put a rejected lesson back to waiting for a decision",
+    })`Propose again`;
+    return (
+      <View className="flex-row">
+        <Button
+          size="compact"
+          label={again}
+          loading={busy}
+          disabled={!canDecide}
+          onPress={() => {
+            setBusy(true);
+            void repropose({ environmentId, input: { number } }).then((result) => {
+              settled(again, result);
+              setBusy(false);
+            });
+          }}
+        />
+      </View>
+    );
+  }
+  if (lesson.status !== "proposed") return null;
   return (
     <DecisionButtons
       acceptLabel={addLabel}
@@ -196,8 +267,8 @@ function LearningRow(props: {
           <DraftContent environmentId={environmentId} name={row.draft.name} />
         ) : null}
       </View>
-      {!tareLearningNeedsDeciding(row) ? null : row.kind === "lesson" ? (
-        <LessonActions environmentId={environmentId} number={row.lesson.number} />
+      {row.kind === "lesson" ? (
+        <LessonActions environmentId={environmentId} lesson={row.lesson} />
       ) : row.kind === "draft" ? (
         <SkillDraftActions environmentId={environmentId} name={row.draft.name} />
       ) : null}
@@ -293,6 +364,7 @@ export function LearningList(props: {
   );
   return (
     <>
+      <LearningStatusCard environmentId={environmentId} />
       {props.query.trim() === "" ? (
         <RecentlyLearned
           environmentId={environmentId}
@@ -300,7 +372,6 @@ export function LearningList(props: {
           drafts={drafts.data.drafts}
         />
       ) : null}
-      <LearningStatusCard environmentId={environmentId} />
       {groups.length === 0 ? (
         props.query.trim() === "" ? (
           <EmptyState

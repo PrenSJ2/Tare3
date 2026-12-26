@@ -11,6 +11,7 @@ import {
   tareTraitProjects,
   tareTraitProposalKey,
   tareYouProfileSizeLine,
+  tareYouProjectsLine,
   tareYouSections,
   tareYouSectionsEmpty,
   tareYouStatusLine,
@@ -40,7 +41,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "~/components/ui/empty";
-import { Table, TableBody, TableCell, TableRow } from "~/components/ui/table";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
 import { formatEnvironmentQueryError } from "~/state/query";
@@ -200,14 +200,13 @@ function YouLibrary({
         <LibraryNoMatches
           onShowAll={() => onSearchChange({ filter: undefined, q: undefined, item: undefined })}
         />
-      ) : (
+      ) : filter === "all" ? null : (
+        // With no filter, the profile below already says that nothing is kept.
         <p className="p-4 text-sm text-muted-foreground">
           {filter === "waiting" ? (
             <T>No trait is waiting for you.</T>
-          ) : filter === "archived" ? (
-            <T>No trait is archived.</T>
           ) : (
-            <T>You have kept no trait yet, so nothing about you is told to tare's models.</T>
+            <T>No trait is archived.</T>
           )}
         </p>
       )
@@ -215,83 +214,70 @@ function YouLibrary({
       <>
         {waiting.length > 0 ? (
           <PageSection title={<T context="heading, trait proposals to decide">Waiting for you</T>}>
-            <Table>
-              <TableBody>
-                {waiting.map((proposal) => (
-                  <TraitRow
-                    key={proposal.id}
-                    rowKey={tareTraitProposalKey(proposal)}
-                    selected={tareTraitProposalKey(proposal) === selectedKey}
-                    text={proposal.text}
-                    kind={proposal.trait}
-                    excerpt={proposal.excerpt}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="flex flex-col">
+              {waiting.map((proposal) => (
+                <TraitRow
+                  key={proposal.id}
+                  rowKey={tareTraitProposalKey(proposal)}
+                  selected={tareTraitProposalKey(proposal) === selectedKey}
+                  text={proposal.text}
+                  kind={proposal.trait}
+                  excerpt={proposal.excerpt}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ul>
           </PageSection>
         ) : null}
         {kept.map((group) => (
           <PageSection key={group.kind} title={tareTraitGroupTitle(group.kind, resolve)}>
-            <Table>
-              <TableBody>
-                {group.traits.map((trait) => (
-                  <TraitRow
-                    key={trait.name}
-                    rowKey={tareTraitKey(trait)}
-                    selected={tareTraitKey(trait) === selectedKey}
-                    text={trait.summary}
-                    excerpt={trait.evidence}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="flex flex-col">
+              {group.traits.map((trait) => (
+                <TraitRow
+                  key={trait.name}
+                  rowKey={tareTraitKey(trait)}
+                  selected={tareTraitKey(trait) === selectedKey}
+                  text={trait.summary}
+                  excerpt={trait.evidence}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ul>
           </PageSection>
         ))}
-        {filter === "all" && kept.length === 0 && !search.q ? (
-          <p className="text-sm text-muted-foreground">
-            <T>You have kept no trait yet, so nothing about you is told to tare's models.</T>
-          </p>
-        ) : null}
         {contested.length > 0 ? (
           <PageSection title={tareContestedTraitsTitle(resolve)}>
             <p className="text-xs text-muted-foreground">{tareContestedTraitsNote(resolve)}</p>
-            <Table>
-              <TableBody>
-                {contested.map((trait) => (
-                  <TraitRow
-                    key={trait.name}
-                    rowKey={tareTraitKey(trait)}
-                    selected={tareTraitKey(trait) === selectedKey}
-                    text={trait.summary}
-                    kind={trait.trait}
-                    excerpt={trait.evidence}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="flex flex-col">
+              {contested.map((trait) => (
+                <TraitRow
+                  key={trait.name}
+                  rowKey={tareTraitKey(trait)}
+                  selected={tareTraitKey(trait) === selectedKey}
+                  text={trait.summary}
+                  kind={trait.trait}
+                  excerpt={trait.evidence}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ul>
           </PageSection>
         ) : null}
         {retired.length > 0 ? (
           <PageSection title={<T context="heading, archived or replaced traits">Archived</T>}>
-            <Table>
-              <TableBody>
-                {retired.map((trait) => (
-                  <TraitRow
-                    key={trait.name}
-                    rowKey={tareTraitKey(trait)}
-                    selected={tareTraitKey(trait) === selectedKey}
-                    text={trait.summary}
-                    kind={trait.trait}
-                    excerpt={trait.evidence}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="flex flex-col">
+              {retired.map((trait) => (
+                <TraitRow
+                  key={trait.name}
+                  rowKey={tareTraitKey(trait)}
+                  selected={tareTraitKey(trait) === selectedKey}
+                  text={trait.summary}
+                  kind={trait.trait}
+                  excerpt={trait.evidence}
+                  onSelect={onSelect}
+                />
+              ))}
+            </ul>
           </PageSection>
         ) : null}
       </>
@@ -367,35 +353,25 @@ function TraitRow({
   const first = tareTraitQuotes(excerpt)[0];
   const projects = tareTraitProjects(excerpt);
   return (
-    <TableRow
-      data-state={selected ? "selected" : undefined}
-      className="cursor-pointer"
-      onClick={() => onSelect(rowKey)}
-    >
-      <TableCell className="whitespace-normal">
-        <button
-          type="button"
-          className="text-left leading-snug outline-none focus-visible:underline"
-          onClick={(event) => {
-            event.stopPropagation();
-            onSelect(rowKey);
-          }}
-        >
-          {text}
-        </button>
+    <li className="border-b border-border/60 last:border-b-0">
+      <button
+        type="button"
+        aria-current={selected ? "true" : undefined}
+        className="flex w-full flex-col gap-1 rounded-md px-2 py-2.5 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/50 aria-[current=true]:bg-muted"
+        onClick={() => onSelect(rowKey)}
+      >
+        <span className="text-sm leading-snug">{text}</span>
         {first ? (
-          <p className="line-clamp-1 text-xs text-muted-foreground">“{first.quote}”</p>
+          <span className="line-clamp-2 text-sm text-muted-foreground">“{first.quote}”</span>
         ) : null}
-      </TableCell>
-      <TableCell className="w-48 whitespace-normal">
-        <span className="text-xs text-muted-foreground">{projects.join(", ")}</span>
-      </TableCell>
-      {kind ? (
-        <TableCell className="w-28">
-          <Badge variant="outline">{tareTraitKindLabel(kind, resolve)}</Badge>
-        </TableCell>
-      ) : null}
-    </TableRow>
+        {projects.length > 0 || kind ? (
+          <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {projects.join(", ")}
+            {kind ? <Badge variant="outline">{tareTraitKindLabel(kind, resolve)}</Badge> : null}
+          </span>
+        ) : null}
+      </button>
+    </li>
   );
 }
 
@@ -481,49 +457,54 @@ function ProfileBlocks({ environmentId }: { readonly environmentId: EnvironmentI
 
 function ProjectProfiles({ projects }: { readonly projects: TareYouProfile["projects"] }) {
   const gt = useGT();
+  const m = useMessages();
+  if (projects.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        <T>No project has its own profile yet, so this one is all the supervisor goes by.</T>
+      </p>
+    );
+  }
   return (
-    <PageSection title={<T>Projects with their own profile</T>}>
-      {projects.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          <T>No project has its own profile yet, so this one is all the supervisor goes by.</T>
+    <details className="text-sm">
+      <summary className="cursor-pointer font-medium">
+        {tareYouProjectsLine(projects.length, m)}
+      </summary>
+      <div className="flex flex-col gap-2 pt-2">
+        <p className="text-xs text-muted-foreground">
+          <T>
+            In these projects the supervisor follows the project's own profile wherever it differs
+            from the one above.
+          </T>
         </p>
-      ) : (
-        <>
-          <p className="text-xs text-muted-foreground">
-            <T>
-              In these projects the supervisor follows the project's own profile wherever it differs
-              from the one above.
-            </T>
-          </p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {projects.map((project) => {
-              const built = [
-                project.builtOn
-                  ? gt({
-                      context: "when a project's profile was built",
-                    })`built ${{ day: formatLibraryDay(project.builtOn) }}`
-                  : null,
-                project.replies === null
-                  ? null
-                  : gt`${plural(
-                      { count: project.replies },
-                      {
-                        one: part`from ${{ count: project.replies }} reply of yours`,
-                        other: part`from ${{ count: project.replies }} replies of yours`,
-                      },
-                    )}`,
-              ].filter(Boolean);
-              return (
-                <li key={project.name} className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="break-all">{project.name}</span>
-                  <span className="text-xs text-muted-foreground">{built.join(" · ")}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-    </PageSection>
+        <ul className="flex flex-col gap-1">
+          {projects.map((project) => {
+            const built = [
+              project.builtOn
+                ? gt({
+                    context: "when a project's profile was built",
+                  })`built ${{ day: formatLibraryDay(project.builtOn) }}`
+                : null,
+              project.replies === null
+                ? null
+                : gt`${plural(
+                    { count: project.replies },
+                    {
+                      one: part`from ${{ count: project.replies }} reply of yours`,
+                      other: part`from ${{ count: project.replies }} replies of yours`,
+                    },
+                  )}`,
+            ].filter(Boolean);
+            return (
+              <li key={project.name} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="break-all">{project.name}</span>
+                <span className="text-xs text-muted-foreground">{built.join(" · ")}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </details>
   );
 }
 

@@ -114,6 +114,7 @@ export class TareLearner extends Context.Service<
       number: number,
       accept: boolean,
     ) => Effect.Effect<void, TareLibraryError>;
+    readonly reproposeLesson: (number: number) => Effect.Effect<void, TareLibraryError>;
     readonly drafts: Effect.Effect<
       { readonly drafts: ReadonlyArray<Learner.SkillDraft> },
       TareLibraryError
@@ -384,6 +385,9 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
     }),
     settleLesson: Effect.fn("TareLearner.settleLesson")(function* (number, accept) {
       yield* learner.settleLesson(number, accept).pipe(Effect.mapError(toWire));
+    }),
+    reproposeLesson: Effect.fn("TareLearner.reproposeLesson")(function* (number) {
+      yield* learner.reproposeLesson(number).pipe(Effect.mapError(toWire));
     }),
     drafts: learner.drafts.pipe(
       Effect.map((drafts) => ({ drafts })),

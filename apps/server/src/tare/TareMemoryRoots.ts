@@ -48,7 +48,11 @@ export class TareMemoryRoots extends Context.Service<
      * than `maxAgeMs` ago. Never on a prompt's path.
      */
     readonly syncRepos: (maxAgeMs?: number) => Effect.Effect<void>;
-    /** The memory list, each entry saying which repository folder also holds it. */
+    /**
+     * The memory list as the Library shows it: each entry saying which repository folder also
+     * holds it, and every project named as its repository (`projectAliases`), not as the worktree
+     * a conversation happened to run in.
+     */
     readonly withRepoFolders: (list: TareMemoryList) => Effect.Effect<TareMemoryList>;
     /**
      * The name memory is filed under for each folder name that stands for a known repository: a
@@ -117,21 +121,6 @@ const make = Effect.gen(function* () {
     yield* memory.syncRepos(shells.map((shell) => shell.workspaceRoot));
   });
 
-  const withRepoFolders = Effect.fn("TareMemoryRoots.withRepoFolders")(function* (
-    list: TareMemoryList,
-  ) {
-    yield* syncRepos(REPO_SYNC_ON_READ_MS);
-    const kept = yield* memory.keptInRepos;
-    if (kept.size === 0) return list;
-    return {
-      ...list,
-      entries: list.entries.map((entry) => {
-        const repoFolder = entry.kind === "finding" ? kept.get(entry.name) : undefined;
-        return repoFolder === undefined ? entry : { ...entry, repoFolder };
-      }),
-    };
-  });
-
   let aliasesMemo: { readonly at: number; readonly found: ReadonlyMap<string, string> } | null =
     null;
   const projectAliases = Effect.gen(function* () {
@@ -172,6 +161,28 @@ const make = Effect.gen(function* () {
     aliasesMemo = { at: now, found };
     return found;
   }).pipe(Effect.withSpan("TareMemoryRoots.projectAliases"));
+
+  const withRepoFolders = Effect.fn("TareMemoryRoots.withRepoFolders")(function* (
+    list: TareMemoryList,
+  ) {
+    yield* syncRepos(REPO_SYNC_ON_READ_MS);
+    const kept = yield* memory.keptInRepos;
+    // Only names are asked about, so a list that names no project costs no git call.
+    const named = [...list.entries, ...list.proposals].some((item) => item.projects.length > 0);
+    const aliases = named ? yield* projectAliases : new Map<string, string>();
+    if (kept.size === 0 && aliases.size === 0) return list;
+    const filed = <T extends { readonly projects: ReadonlyArray<string> }>(item: T): T => {
+      const projects = Coverage.projectsFiledUnder(item.projects, aliases);
+      return projects === item.projects ? item : { ...item, projects };
+    };
+    return {
+      entries: list.entries.map((entry) => {
+        const repoFolder = entry.kind === "finding" ? kept.get(entry.name) : undefined;
+        return filed(repoFolder === undefined ? entry : { ...entry, repoFolder });
+      }),
+      proposals: list.proposals.map(filed),
+    };
+  });
 
   return TareMemoryRoots.of({ forProject, stale, syncRepos, withRepoFolders, projectAliases });
 });

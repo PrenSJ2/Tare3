@@ -72,8 +72,7 @@ export interface WatchSnapshotLabels {
   readonly openOnPhone: string;
   readonly cannotRespond: string;
   readonly pushHooksQuestion: string;
-  readonly memory: string;
-  readonly skillDraft: string;
+  readonly decisionKind: (kind: NeedsYouDecision["kind"]) => string;
 }
 
 export interface WatchSnapshotInput {
@@ -183,7 +182,7 @@ function decisionItem(decision: NeedsYouDecision, labels: WatchSnapshotLabels) {
     id: decision.key,
     kind: "decision" as const,
     project: decision.where,
-    title: decision.kind === "memory" ? labels.memory : labels.skillDraft,
+    title: labels.decisionKind(decision.kind),
     text: clip(decision.text, WATCH_MAX_TEXT),
     since: decision.raisedAt,
     urgent: false,

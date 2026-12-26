@@ -118,6 +118,10 @@ describe("Learner", () => {
         yield* learner.settleLesson(1, true);
         yield* learner.settleLesson(2, false);
         expect((yield* learner.settleLesson(2, true).pipe(Effect.flip)).reason).toBe("not-found");
+        yield* learner.reproposeLesson(2);
+        expect((yield* learner.reproposeLesson(1).pipe(Effect.flip)).reason).toBe("not-found");
+        expect((yield* learner.lessons("proposed")).map((lesson) => lesson.number)).toEqual([2]);
+        yield* learner.settleLesson(2, false);
         expect((yield* learner.drafts).map((draft) => draft.name)).toEqual([
           "db-import",
           "ios-release",

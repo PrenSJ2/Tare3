@@ -77,6 +77,8 @@ describe("createTareLearningDecisionSource", () => {
         acceptDraft: "Install skill",
         reject: "Reject",
         review: "Review",
+        rejectReason: "Why not?",
+        rejectReasonHint: "Why not? (optional)",
       },
       acceptLesson: async (_, accepted) => void decided.push(`lesson ${accepted.number}`),
       acceptDraft: async (_, accepted) => void decided.push(`draft ${accepted.name}`),
@@ -90,9 +92,11 @@ describe("createTareLearningDecisionSource", () => {
   it("asks about each waiting lesson and skill draft, and never about a settled lesson", async () => {
     const { decisions, decided } = make(true);
     expect(decisions.map((d) => [d.kind, d.where, d.text, d.actions.map((a) => a.label)])).toEqual([
-      ["memory", "acme", "rule 2", ["Add rule", "Reject", "Review"]],
+      ["lesson", "acme", "rule 2", ["Add rule", "Reject", "Review"]],
       ["skill", null, "release-app: cut a release", ["Install skill", "Reject", "Review"]],
     ]);
+    // Reject opens a field first on every surface, so one press never rejects.
+    expect(decisions.map((d) => d.actions[1]!.prompt?.optional)).toEqual([true, true]);
     await decisions[0]!.actions[0]!.run();
     await decisions[1]!.actions[0]!.run();
     await decisions[0]!.actions[1]!.run();

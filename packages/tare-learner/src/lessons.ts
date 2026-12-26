@@ -57,6 +57,14 @@ export const settleLessonIn = (state: Json, number: number, accept: boolean) => 
   return lessonAt(raw, number - 1);
 };
 
+/** Put rejected lesson `number` back to waiting; null when it is not a rejected one. */
+export const reproposeLessonIn = (state: Json, number: number) => {
+  const raw = Array.isArray(state.lessons) ? state.lessons[number - 1] : undefined;
+  if (!isObject(raw) || raw.status !== "rejected") return null;
+  raw.status = "proposed";
+  return lessonAt(raw, number - 1);
+};
+
 /** The rule as a bullet at the end of the global `CLAUDE.md`, under tare's heading. */
 export const appendLesson = Effect.fn("TareLearner.appendLesson")(function* (
   claudeHome: string,

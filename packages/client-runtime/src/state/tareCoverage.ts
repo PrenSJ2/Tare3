@@ -3,8 +3,9 @@
  * The server counts; this is how a row is ordered, named, worded and opened.
  */
 import type { TareCoverageRow } from "@t3tools/contracts";
-import { msg, type M } from "gt-i18n";
+import { msg, part, plural, type M } from "gt-i18n";
 
+import { tareProjectHint, tareProjectLabel } from "./tareLibrary.ts";
 import type { TareMemoryPlace, TareMemoryView } from "./tareMemory.ts";
 import { tareMemoryProjectNames } from "./tareMemory.ts";
 
@@ -39,11 +40,17 @@ export const TARE_COVERAGE_COLUMNS = [
 
 export type TareCoverageColumn = (typeof TARE_COVERAGE_COLUMNS)[number]["key"];
 
-/** A count as the table writes it. One the brain's files cannot give is said to be so, never 0. */
-export const tareCoverageCount = (value: number | null, resolve: M) =>
-  value === null
-    ? resolve(msg({ context: "a count that was not recorded, so it is unknown" })`Not reported`)
-    : String(value);
+/** A count as the table writes it. One the brain's files cannot give is a dash, never 0. */
+export const tareCoverageCount = (value: number | null) => (value === null ? "–" : String(value));
+
+/** What the dash stands for, for a tooltip and for a screen reader. */
+export const tareCoverageNotReported = (resolve: M) =>
+  resolve(
+    msg({
+      context:
+        "explains a dash in a table of counts: this count was not recorded, so it is unknown",
+    })`Not reported`,
+  );
 
 export const tareCoverageRowKey = (row: TareCoverageRow) =>
   row.kind === "project" ? `project:${row.name}` : row.kind;
@@ -56,7 +63,45 @@ export const tareCoverageRowLabel = (row: TareCoverageRow, resolve: M) =>
     ? resolve(EVERYWHERE)
     : row.kind === "tools"
       ? resolve(TOOLS)
-      : row.name;
+      : tareProjectLabel(row.name).label;
+
+/** "unlinked folder" for a row named after a folder no project could be found for, else null. */
+export const tareCoverageRowHint = (row: TareCoverageRow, resolve: M) =>
+  row.kind === "project" ? tareProjectHint(row.name, resolve) : null;
+
+/**
+ * The rows worth a line each, and the projects that hold nothing, added nothing and have nothing
+ * waiting: those were only read in, and are counted together at the end of the table.
+ */
+export function splitTareCoverageRows(rows: ReadonlyArray<TareCoverageRow>): {
+  readonly held: ReadonlyArray<TareCoverageRow>;
+  readonly empty: ReadonlyArray<TareCoverageRow>;
+} {
+  const isEmpty = (row: TareCoverageRow) =>
+    row.kind === "project" && row.held === 0 && !row.added7d && row.proposals === 0;
+  return { held: rows.filter((row) => !isEmpty(row)), empty: rows.filter(isEmpty) };
+}
+
+/** The one line the projects holding nothing share, and the names it opens to. */
+export function tareCoverageEmptyLine(rows: ReadonlyArray<TareCoverageRow>, resolve: M) {
+  const count = rows.length;
+  return {
+    label: resolve(
+      msg`${plural(
+        { count },
+        {
+          one: part`${{ count }} project holds no memory yet`,
+          other: part`${{ count }} projects hold no memory yet`,
+        },
+      )}`,
+    ),
+    names: rows.map((row) => tareCoverageRowLabel(row, resolve)).join(", "),
+  };
+}
+
+/** How much of what a row holds no conversation was ever given, 0 to 1; null when unknown. */
+export const tareCoverageNeverReadShare = (row: TareCoverageRow) =>
+  row.neverRead === null || row.held === 0 ? null : Math.min(1, row.neverRead / row.held);
 
 const KIND_ORDER: ReadonlyArray<TareCoverageRow["kind"]> = ["everywhere", "tools", "project"];
 
@@ -99,15 +144,27 @@ export const tareCoverageNeverReadView = (row: TareCoverageRow): TareMemoryView 
     ? { kind: "never-read", within: rowPlace(row) }
     : null;
 
-/** A row's counts on one line, for a client with no room for columns. */
+/**
+ * A row on one line, for a client with no room for columns: that it is an unlinked folder, then
+ * its counts. A count of none is left out, so the line is what the row has; `spoken` says an
+ * unknown count in words, for a screen reader.
+ */
 export function tareCoverageRowLine(
   row: TareCoverageRow,
   columns: ReadonlyArray<TareCoverageColumn>,
   resolve: M,
+  spoken = false,
 ): string {
-  return TARE_COVERAGE_COLUMNS.filter((column) => columns.includes(column.key))
-    .map((column) => `${resolve(column.label)} ${tareCoverageCount(row[column.key], resolve)}`)
-    .join(" · ");
+  const counts = TARE_COVERAGE_COLUMNS.filter(
+    (column) => columns.includes(column.key) && row[column.key] !== 0,
+  ).map((column) => {
+    const value = row[column.key];
+    const count =
+      value === null && spoken ? tareCoverageNotReported(resolve) : tareCoverageCount(value);
+    return `${resolve(column.label)} ${count}`;
+  });
+  const hint = tareCoverageRowHint(row, resolve);
+  return [...(hint === null ? [] : [hint]), ...counts].join(" · ");
 }
 
 const placeLabel = (place: TareMemoryPlace, resolve: M) =>
@@ -116,7 +173,7 @@ const placeLabel = (place: TareMemoryPlace, resolve: M) =>
     : place.kind === "tools"
       ? resolve(TOOLS)
       : place.kind === "project"
-        ? (tareMemoryProjectNames(place.project)[0] ?? null)
+        ? tareProjectLabel(tareMemoryProjectNames(place.project)[0] ?? "").label || null
         : null;
 
 /**

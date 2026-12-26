@@ -11,6 +11,8 @@ import {
   tareRecentFeed,
   tareRecentMoreLine,
   tareRecentRowLine,
+  tareRecentUndatedFrom,
+  tareRecentWaitingLabel,
   tareRecentWhenLabel,
 } from "./tareRecent.ts";
 
@@ -132,6 +134,9 @@ describe("tareRecentFeed", () => {
       "lesson:1",
     ]);
     expect(feed.more).toBe(0);
+    expect(tareRecentUndatedFrom(feed.rows)).toBe(7);
+    expect(tareRecentUndatedFrom(feed.rows.slice(7))).toBe(-1);
+    expect(tareRecentUndatedFrom(feed.rows.slice(0, 7))).toBe(-1);
   });
 
   it("says what each row is, its state and where it came from only as far as the data does", () => {
@@ -202,8 +207,7 @@ describe("tareRecentWhenLabel", () => {
       lessons: [lesson(4, "proposed")],
       drafts: [],
     }).rows;
-    expect(row && tareRecentRowLine(row, mSource, NOW, "en-US")).toBe(
-      "Everywhere · waiting for you · from the learner",
-    );
+    expect(row && tareRecentRowLine(row, mSource, NOW, "en-US")).toBe("Everywhere");
+    expect(row && tareRecentWaitingLabel(row, mSource)).toBe("waiting for you");
   });
 });

@@ -75,7 +75,7 @@ export function useSkillRunsLine() {
   return (skill: TareSkill, indexed: boolean) => tareSkillRunsLine(skill, indexed, m, locale);
 }
 
-/** A skill row's use: its runs, then how often it was offered and used. */
+/** A skill row's use: its runs and the last one; empty for a skill with no run on record. */
 export function useSkillRowLine() {
   const m = useMessages();
   const locale = useFormattingLocale();

@@ -1,8 +1,10 @@
 import {
   filterTareCoverageRows,
   sortTareCoverageRows,
+  splitTareCoverageRows,
   TARE_COVERAGE_COLUMNS,
   tareCoverageCount,
+  tareCoverageEmptyLine,
   tareCoverageNeverReadView,
   tareCoverageRowKey,
   tareCoverageRowLabel,
@@ -12,11 +14,14 @@ import {
 import type { TareMemoryView } from "@t3tools/client-runtime/state/tare-memory";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
-import { View } from "nitro-ui-renderer";
+import { useState } from "react";
+import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { tareMemoryEnvironment } from "../../state/tareLibrary.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
+import { useTheme } from "../../ui/theme.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 import { LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
 
@@ -41,10 +46,14 @@ export function LibraryCoverage(props: {
   const coverage = useLibraryQuery(
     tareMemoryEnvironment.coverage({ environmentId: props.environmentId, input: {} }),
   );
-  const rows =
+  const theme = useTheme();
+  const [emptyShown, setEmptyShown] = useState(false);
+  const { held, empty } = splitTareCoverageRows(
     coverage.data === null
       ? []
-      : filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m);
+      : filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m),
+  );
+  const folded = tareCoverageEmptyLine(empty, m);
   return [
     coverage.data === null ? (
       <ListMessage
@@ -60,7 +69,7 @@ export function LibraryCoverage(props: {
           ? {}
           : { actionLabel: m(msg("Retry")), onAction: coverage.refresh })}
       />
-    ) : rows.length > 0 ? null : coverage.data.rows.length === 0 ? (
+    ) : held.length + empty.length > 0 ? null : coverage.data.rows.length === 0 ? (
       <ListMessage
         key="state"
         icon="brain"
@@ -75,7 +84,7 @@ export function LibraryCoverage(props: {
         detail={m(msg("No project is called that."))}
       />
     ),
-    ...rows.flatMap((row) => {
+    ...held.flatMap((row) => {
       const key = tareCoverageRowKey(row);
       const view = tareCoverageRowView(row);
       const neverRead = tareCoverageNeverReadView(row);
@@ -93,13 +102,29 @@ export function LibraryCoverage(props: {
             <Button
               tone="text"
               compact
-              label={`${m(NEVER_READ.label)} ${tareCoverageCount(row.neverRead, m)}`}
+              label={`${m(NEVER_READ.label)} ${tareCoverageCount(row.neverRead)}`}
               onPress={() => props.onOpen(neverRead)}
             />
           </View>
         ),
       ];
     }),
+    empty.length === 0 ? null : (
+      <Pressable
+        key="empty"
+        onPress={() => setEmptyShown((shown) => !shown)}
+        layout={{ gap: 4, paddingLeft: 20, paddingRight: 20, paddingTop: 12, paddingBottom: 12 }}
+      >
+        <Text fontSize={14} color={theme.muted}>
+          {folded.label}
+        </Text>
+        {emptyShown ? (
+          <Text fontSize={12} color={theme.muted}>
+            {folded.names}
+          </Text>
+        ) : null}
+      </Pressable>
+    ),
     <View key="actions" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 20 }}>
       <Button fullWidth tone="text" label={m(msg("Back to memory"))} onPress={props.onClose} />
     </View>,

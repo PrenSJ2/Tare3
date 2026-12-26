@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   sortTareSkills,
+  tareSkillLastRun,
   tareSkillRowLine,
   tareSkillRunRows,
   tareSkillRunsLine,
@@ -69,11 +70,18 @@ describe("tare skill runs", () => {
     expect(all.shelved).toBe(0);
   });
 
-  it("keeps the offer figure on a row beside its runs", () => {
+  it("says nothing on a row for a skill with no run, and leaves offers to the detail", () => {
     const broad = skill("broad", { invocations: 3, offered: 12, usedAfterOffer: 1 });
-    expect(tareSkillRowLine(broad, true, mSource)).toBe("3 runs · offered 12 · used 1");
-    expect(tareSkillRowLine(skills[0]!, true, mSource)).toBe("No runs recorded");
+    expect(tareSkillRowLine(broad, true, mSource)).toBe("3 runs");
+    expect(tareSkillRowLine(skills[0]!, true, mSource)).toBe("");
     expect(tareSkillRowLine(broad, false, mSource)).toBe("");
+  });
+
+  it("writes the last run as an age within a month and as the day after that", () => {
+    const now = Date.parse("2026-12-26T12:00:00.000Z");
+    expect(tareSkillLastRun(skills[3]!, mSource, now)).toBe("6d ago");
+    expect(tareSkillLastRun(skills[1]!, mSource, now, "en-GB")).toBe("1 Oct 2026");
+    expect(tareSkillLastRun(skills[0]!, mSource, now)).toBe("");
   });
 
   it("says no run is on record rather than a count of none, and nothing without an index", () => {

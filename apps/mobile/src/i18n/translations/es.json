@@ -8045,6 +8045,8 @@
   "a338ec1b5745c745": [["count"], " s"],
   "416268289fa2ef0f": [["count"], " min"],
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
+  "491b355df1d26b3d": "Rasgo",
+  "b7fa9e708a5c3540": "Lección",
   "16fdda75ed209332": "El entorno no tiene sesión.",
   "73697a9ce78c8797": "El entorno de origen no está conectado.",
   "a4737907fab5726a": "La carpeta de hilos sin proyecto aún no ha llegado a este dispositivo. Inténtalo de nuevo.",
@@ -8284,6 +8286,7 @@
   "3ceaf8511a8e689e": ["Próxima pasada: ", ["when"], "."],
   "28cfd2b34db2b4ff": "tare aún no ha leído tus conversaciones en esta máquina.",
   "48610e7a527fe755": ["Última pasada: ", ["when"], "."],
+  "92982c9ceaafc5fe": "carpeta sin vincular",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -13861,6 +13864,7 @@
   "20d49aa2edfbeecd": "Sin descripción.",
   "65b3b5331b9add0f": "A Claude se le ofrece a menudo y casi nunca la abre. Su descripción probablemente encaja con los prompts equivocados; acótala a cuando de verdad ayuda.",
   "ed1edc0969d12a95": "Ubicación",
+  "27ee2be6d3270dbc": "Ofertas",
   "4a40e17cbed4aacf": "Ejecuciones",
   "e525238d97a31d35": "Revisar",
   "c09eea239c7f97ab": "¿Por qué no?",
@@ -13960,6 +13964,7 @@
     ]
   ],
   "49559015745f84e8": ["última ejecución ", ["day"]],
+  "ab7c5466f4af94ad": "«Ofrecida» es cuántas veces tare se la sugirió a Claude para una tarea. «Usada» es cuántas veces Claude la abrió después.",
   "f6e2fbbd3740ce9f": "Sin fecha",
   "cefec20b185ce6e9": "Contado a partir de las transcripciones de Claude Code que siguen en este equipo. tare registra que se ejecutó, no cómo fue la sesión.",
   "0a683cdb8ccea734": "Correcciones",
@@ -14006,6 +14011,18 @@
     ]
   ],
   "77d6f811bd9a90fb": ["Visto en ", ["projects"]],
+  "24846a70ea431359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " proyecto tiene su propio perfil"],
+        "other": [["count"], " proyectos tienen su propio perfil"]
+      }
+    ]
+  ],
+  "f303f6571ca82aac": "Ocultar proyectos",
+  "afe6d3c68f56c4b7": "Mostrar proyectos",
   "16f5fcd908454a7e": ["Creado el ", ["day"]],
   "bc8ccbc339c3b31e": [
     [
@@ -14417,6 +14434,7 @@
   "2849d32ca541964c": "Al instalarla pasa a tus skills, donde Claude puede usarla. Al rechazarla se elimina el borrador, y tare no volverá a redactar este procedimiento.",
   "a13ae429f7cceedb": "Esta conexión puede leer lo que aprendió tare, pero no decidir sobre ello.",
   "cd5f1b9248f436b6": "Añadir regla",
+  "4b6747ffb1806795": "Proponer de nuevo",
   "a32250d8e74de2ed": "Aprender ahora",
   "fdc5066e317b36b8": "Desliza hacia abajo para comprobar de nuevo.",
   "6731dc000468ae6b": "Leyendo lo que aprendió tare…",
@@ -15471,6 +15489,10 @@
   "1394b425eeb0f345": "Cancel",
   "58a8f1eeecdd2209": "Te está esperando. Abre la conversación para ver qué necesita.",
   "9fcc9bbde4f3d71a": "Memory",
+  "045a25c8567f34e4": "Rasgos · En todas partes",
+  "6adcfcc28e1f3d1d": "Lecciones",
+  "d00d54c04a4c009b": "Borradores de skills",
+  "639257d8f22b8ce1": "Memoria",
   "3e5b30a3cac2e455": "Skill draft",
   "6e9747a7752d1e92": "That did not go through.",
   "17c1650220b40fdc": "Rechazar",
@@ -15546,12 +15568,9 @@
   "21286ec372f1caba": "lección",
   "482ef61a8c0a1aa7": "borrador de skill",
   "d0036609027d1ce6": "guardado",
-  "cd8b8959f8bfcdf3": "del aprendiz",
-  "3a340dbdd1b4859a": "de una conversación",
-  "f6f3e746a78d0eea": "del orquestador",
-  "fb1274c222fada15": "de ti",
   "3809e5934d3e1654": "este mes",
   "d6a3b7869d8b483a": "hoy",
+  "25d3eb43ad9a9070": "Sin fecha",
   "bc94a85fe3299769": ["Se muestran los ", ["shown"], " más recientes de ", ["total"], "."],
   "997c26d21fcaac85": "Aprendido recientemente",
   "025bac455f333a6b": "Todos los proyectos",
@@ -15597,8 +15616,18 @@
   "c6583bc24dcfb214": "Leídas en 30 días",
   "5e670409df159091": "Nunca leídas",
   "bc0be0bfa6fcce9c": "En espera",
-  "d6f1fde1c183581c": "Sin datos",
+  "3faa28a1a69be76a": "No informado",
   "70812b65320ff6c7": "Herramientas",
+  "1a0c71cf8603910c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " proyecto aún no tiene memoria"],
+        "other": [["count"], " proyectos aún no tienen memoria"]
+      }
+    ]
+  ],
   "ea83f8e42e6f5a3a": ["Mostrar lo que nunca se leyó en ", ["label"]],
   "6178fa58315a727e": "Cobertura",
   "e3cdabe322b14e71": "Qué se guarda de cada proyecto y cuánto de ello se lee.",

@@ -304,15 +304,56 @@ const rowText = (row: TareMemoryRow) =>
     ? [row.entry.summary, row.entry.body, row.entry.name, ...row.entry.appliesWhen].join("\n")
     : [row.proposal.text, row.proposal.why, row.proposal.how, ...row.proposal.when].join("\n");
 
-/** The projects named anywhere in the library, for one chip each, most-used first. */
+const HASH = /^[0-9a-f]{8,}$/;
+const WORKTREE = /^(t3-[0-9a-f]{6,})-[0-9a-f]{8,}$/;
+
+/**
+ * A project's name as it is read. A folder the server could not place in a repository is still
+ * filed under its raw name (`nightshift__dispatch__ed8f73186fce`, `t3-0abe4b4b-31d4f41f8c6953fd`):
+ * the hash is left out, and `unlinked` says it is a folder and not a project.
+ */
+export function tareProjectLabel(name: string): {
+  readonly label: string;
+  readonly unlinked: boolean;
+} {
+  const parts = name.split("__");
+  if (parts.length > 1 && HASH.test(parts.at(-1) ?? "")) {
+    return { label: parts.slice(0, -1).join(" / "), unlinked: true };
+  }
+  const worktree = WORKTREE.exec(name)?.[1];
+  return worktree === undefined
+    ? { label: name, unlinked: false }
+    : { label: worktree, unlinked: true };
+}
+
+/** What to say beside a name `tareProjectLabel` calls unlinked, or null for a real project. */
+export const tareProjectHint = (name: string, resolve: M) =>
+  tareProjectLabel(name).unlinked
+    ? resolve(
+        msg({
+          context: "beside a folder name that could not be matched to a project",
+        })`unlinked folder`,
+      )
+    : null;
+
+/**
+ * The projects named anywhere in the library, for one chip each: the one holding the most entries
+ * first, then the one with the most waiting.
+ */
 export function tareMemoryProjects(rows: ReadonlyArray<TareMemoryRow>): ReadonlyArray<string> {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { held: number; all: number }>();
   for (const row of rows) {
     if (rowScope(row) !== "project") continue;
-    for (const project of rowProjects(row)) counts.set(project, (counts.get(project) ?? 0) + 1);
+    for (const project of rowProjects(row)) {
+      const count = counts.get(project) ?? { held: 0, all: 0 };
+      counts.set(project, {
+        held: count.held + (row.kind === "entry" ? 1 : 0),
+        all: count.all + 1,
+      });
+    }
   }
   return [...counts]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1].held - a[1].held || b[1].all - a[1].all || a[0].localeCompare(b[0]))
     .map(([project]) => project);
 }
 
@@ -481,7 +522,8 @@ export function tareWhere(
     ? resolve(msg({ context: "applies in every project" })`Everywhere`)
     : scope === "tool"
       ? tools.join(", ") || resolve(msg("Wherever its tools are used"))
-      : projects.join(", ") || resolve(msg("One project"));
+      : projects.map((project) => tareProjectLabel(project).label).join(", ") ||
+        resolve(msg("One project"));
 }
 
 /** The second line of a Memory row: where it applies, why it is listed, and how much it is used. */
@@ -607,7 +649,7 @@ export function createTareProposalDecisionSource(input: {
     const canDecide = get(input.canDecideAtom(environmentId));
     return waiting.map((proposal) => ({
       key: `tare-proposal:${environmentId}:${proposal.id}`,
-      kind: "memory",
+      kind: proposal.trait === undefined ? "memory" : "trait",
       where:
         proposal.scope === "universal"
           ? null

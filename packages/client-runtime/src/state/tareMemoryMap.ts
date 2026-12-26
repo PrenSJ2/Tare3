@@ -1,4 +1,4 @@
-import { tareMemoryRowState, type TareMemoryRow } from "./tareLibrary.ts";
+import { tareMemoryRowState, tareProjectLabel, type TareMemoryRow } from "./tareLibrary.ts";
 import type { TareMemoryMark } from "./tareMemoryActivity.ts";
 
 /** What a node's colour says; the list's states, folded to the four a legend can hold. */
@@ -9,6 +9,8 @@ export interface TareMemoryMapHub {
   readonly kind: "project" | "tool" | "everywhere";
   /** The project or tool; empty for what holds everywhere. */
   readonly name: string;
+  /** The name as it is written over the hub: readable, and cut to what its place has room for. */
+  readonly label: string;
   readonly count: number;
   readonly x: number;
   readonly y: number;
@@ -55,13 +57,27 @@ export interface TareMemoryMap {
   readonly edges: ReadonlyArray<TareMemoryMapEdge>;
 }
 
+/** The room the map is drawn in, in screen pixels. */
+export interface TareMemoryMapPane {
+  readonly width: number;
+  readonly height: number;
+}
+
 const EVERYWHERE = "everywhere";
+const DEFAULT_PANE: TareMemoryMapPane = { width: 960, height: 600 };
+// Distances inside a cluster at scale 1; the scale is what makes the whole fit its pane.
 const HUB_CORE = 10;
-const HUB_LABEL_ROOM = 20;
 const SPACING = 21;
-const CLUSTER_PAD = 18;
-const CLUSTER_GAP = 44;
-const MARGIN = 40;
+const SCALE_MIN = 0.35;
+const SCALE_MAX = 1.6;
+// Screen pixels at any scale: a dot stays big enough to click and a name big enough to read.
+const DOT_MIN = 4;
+const CLUSTER_PAD = 14;
+const CLUSTER_GAP = 20;
+const HUB_LABEL_ROOM = 22;
+const HUB_LABEL_MAX = 22;
+const HUB_LABEL_CHAR = 7;
+const MARGIN = 16;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const LABEL_MAX = 24;
 
@@ -110,18 +126,95 @@ function markOf(row: TareMemoryRow, stale: ReadonlySet<string>): TareMemoryMapMa
   return row.kind === "entry" && stale.has(row.entry.name) ? "due" : "active";
 }
 
-const cut = (text: string) => (text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text);
+const cut = (text: string, max = LABEL_MAX) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+interface Cluster {
+  readonly key: string;
+  readonly held: ReadonlyArray<TareMemoryRow>;
+  readonly label: string;
+}
+
+interface Shelf {
+  readonly clusters: ReadonlyArray<Cluster>;
+  readonly width: number;
+  readonly height: number;
+}
+
+const clusterRadius = (cluster: Cluster, scale: number) =>
+  (HUB_CORE + SPACING * Math.sqrt(cluster.held.length)) * scale + CLUSTER_PAD;
+
+/** The width a cluster takes on its shelf: its circle, or its name where that is wider. */
+const clusterWidth = (cluster: Cluster, scale: number) =>
+  Math.max(2 * clusterRadius(cluster, scale), (cluster.label.length || 10) * HUB_LABEL_CHAR);
 
 /**
- * tare's memory as a picture: a hub for each project and tool (and one for what holds everywhere),
- * each row drawn around the first hub it applies to, and lines for what links to what. The layout
- * is worked out once from the rows alone, with no simulation and no randomness, so the same
- * memory always draws the same picture.
+ * Shelf packing: rows of circles, the biggest first, each row as wide as the pane allows and as
+ * tall as its first circle with room above for the hubs' names. Null when a circle is wider than
+ * the pane or the rows are taller than it.
+ */
+function shelve(
+  clusters: ReadonlyArray<Cluster>,
+  scale: number,
+  pane: TareMemoryMapPane,
+): ReadonlyArray<Shelf> | null {
+  const room = pane.width - 2 * MARGIN;
+  const shelves: Array<{ clusters: Cluster[]; width: number; height: number }> = [];
+  for (const cluster of clusters) {
+    const width = clusterWidth(cluster, scale);
+    if (width > room) return null;
+    const shelf = shelves.at(-1);
+    if (shelf !== undefined && shelf.width + CLUSTER_GAP + width <= room) {
+      shelf.clusters.push(cluster);
+      shelf.width += CLUSTER_GAP + width;
+    } else {
+      shelves.push({
+        clusters: [cluster],
+        width,
+        height: HUB_LABEL_ROOM + 2 * clusterRadius(cluster, scale),
+      });
+    }
+  }
+  const height = shelves.reduce((sum, shelf) => sum + shelf.height + CLUSTER_GAP, -CLUSTER_GAP);
+  return height <= pane.height - 2 * MARGIN ? shelves : null;
+}
+
+/**
+ * The biggest scale at which every cluster fits the pane, so the map fills it at first sight.
+ * Memory too big for the pane at the smallest scale is laid out in a larger room of the same
+ * shape, which the picture then shrinks to fit; zooming in brings it back to size.
+ */
+function fit(clusters: ReadonlyArray<Cluster>, pane: TareMemoryMapPane) {
+  let room = pane;
+  let shelves = shelve(clusters, SCALE_MIN, room);
+  while (shelves === null) {
+    room = { width: room.width * 1.2, height: room.height * 1.2 };
+    shelves = shelve(clusters, SCALE_MIN, room);
+  }
+  let scale = SCALE_MIN;
+  if (room === pane) {
+    let over = SCALE_MAX;
+    for (let step = 0; step < 12; step++) {
+      const tried = step === 0 ? SCALE_MAX : (scale + over) / 2;
+      const packed = shelve(clusters, tried, room);
+      if (packed === null) over = tried;
+      else [scale, shelves] = [tried, packed];
+      if (scale === SCALE_MAX) break;
+    }
+  }
+  return { room, scale, shelves };
+}
+
+/**
+ * tare's memory as a picture: a hub for each place that holds something, each row drawn around the
+ * first hub it applies to, and lines for what links to what. Laid out from the rows and the pane's
+ * size alone, so the same memory always draws the same picture; a unit is a screen pixel when it fits.
  */
 export function tareMemoryMap(
   rows: ReadonlyArray<TareMemoryRow>,
   staleNames: ReadonlySet<string> = new Set(),
   marks: ReadonlyMap<string, TareMemoryMark> = new Map(),
+  pane: TareMemoryMapPane = DEFAULT_PANE,
 ): TareMemoryMap {
   const drawn = rows.filter((row) => row.kind === "entry" || row.proposal.kind !== "link");
   const members = new Map<string, TareMemoryRow[]>();
@@ -129,79 +222,74 @@ export function tareMemoryMap(
     const home = hubsOf(row)[0] ?? EVERYWHERE;
     members.set(home, [...(members.get(home) ?? []), row]);
   }
-  // A hub with nothing drawn around it still stands where a row elsewhere applies to it too.
-  for (const row of drawn) {
-    for (const key of hubsOf(row)) if (!members.has(key)) members.set(key, []);
-  }
 
   const clusters = [...members.entries()]
-    .map(([key, held]) => ({
-      key,
-      held,
-      r: HUB_CORE + SPACING * Math.sqrt(held.length) + CLUSTER_PAD,
-    }))
+    .map(([key, held]): Cluster => {
+      const name = key.split(":").slice(1).join(":");
+      return { key, held, label: cut(tareProjectLabel(name).label, HUB_LABEL_MAX) };
+    })
     .sort((left, right) => right.held.length - left.held.length || byText(left.key, right.key));
 
-  // Shelf packing: rows of circles, the widest first, to a width that keeps the whole wider than tall,
-  // the shape of the pane it is drawn in. Each shelf leaves room above for the hubs' names.
-  const area = clusters.reduce((sum, cluster) => sum + (2 * cluster.r + CLUSTER_GAP) ** 2, 0);
-  const widest = clusters[0] ? 2 * clusters[0].r : 0;
-  const rowWidth = Math.max(widest, Math.sqrt(area) * 1.8);
+  const { room, scale, shelves } = fit(clusters, {
+    width: Math.max(pane.width, 2 * MARGIN + 1),
+    height: Math.max(pane.height, 2 * MARGIN + 1),
+  });
   const hubs: TareMemoryMapHub[] = [];
   const nodes: TareMemoryMapNode[] = [];
-  let x = MARGIN;
-  let y = MARGIN;
-  let shelf = 0;
-  let width = 0;
-  for (const cluster of clusters) {
-    const size = 2 * cluster.r;
-    if (x > MARGIN && x + size > MARGIN + rowWidth) {
-      x = MARGIN;
-      y += HUB_LABEL_ROOM + shelf + CLUSTER_GAP;
-      shelf = 0;
-    }
-    if (shelf === 0) shelf = size;
-    const cx = x + cluster.r;
-    const cy = y + HUB_LABEL_ROOM + shelf / 2;
-    const [kind, ...rest] = cluster.key.split(":");
-    hubs.push({
-      key: cluster.key,
-      kind: kind === "project" || kind === "tool" ? kind : "everywhere",
-      name: rest.join(":"),
-      count: cluster.held.length,
-      x: round(cx),
-      y: round(cy),
-      r: round(cluster.r),
-    });
-    cluster.held.forEach((row, index) => {
-      // A sunflower spiral: even spacing at any count, and one more row never moves the others.
-      const distance = HUB_CORE + SPACING * Math.sqrt(index + 0.5);
-      const angle = index * GOLDEN_ANGLE;
-      const used = row.kind === "entry" ? row.entry.injected + 2 * row.entry.injectedRecently : 0;
-      nodes.push({
-        key: row.key,
-        label: cut(row.kind === "entry" ? row.entry.name : row.proposal.text),
-        name: row.kind === "entry" ? row.entry.name : row.proposal.text,
-        used: row.kind === "entry" ? row.entry.injected : 0,
-        links: row.kind === "entry" ? row.entry.links.length + row.entry.backlinks.length : 0,
-        summary: row.kind === "entry" ? row.entry.summary : row.proposal.text,
-        mark: markOf(row, staleNames),
-        activity: row.kind === "entry" ? (marks.get(row.entry.name) ?? null) : null,
-        hub: cluster.key,
-        x: round(cx + distance * Math.cos(angle)),
-        y: round(cy + distance * Math.sin(angle)),
-        r: round(4 + Math.min(5, Math.sqrt(used))),
+  const packed = shelves.reduce((sum, shelf) => sum + shelf.height, 0);
+  // What height is left over is shared out around the rows, so they spread down the pane.
+  const between = (room.height - packed) / (shelves.length + 1);
+  let top = between;
+  for (const shelf of shelves) {
+    let left = (room.width - shelf.width) / 2;
+    for (const cluster of shelf.clusters) {
+      const r = clusterRadius(cluster, scale);
+      const width = clusterWidth(cluster, scale);
+      const cx = left + width / 2;
+      const cy = top + HUB_LABEL_ROOM + (shelf.height - HUB_LABEL_ROOM) / 2;
+      const [kind, ...rest] = cluster.key.split(":");
+      hubs.push({
+        key: cluster.key,
+        kind: kind === "project" || kind === "tool" ? kind : "everywhere",
+        name: rest.join(":"),
+        label: cluster.label,
+        count: cluster.held.length,
+        x: round(cx),
+        y: round(cy),
+        r: round(r),
       });
-    });
-    x += size + CLUSTER_GAP;
-    width = Math.max(width, x - CLUSTER_GAP + MARGIN);
+      cluster.held.forEach((row, index) => {
+        // A sunflower spiral: even spacing at any count, and one more row never moves the others.
+        const distance = (HUB_CORE + SPACING * Math.sqrt(index + 0.5)) * scale;
+        const angle = index * GOLDEN_ANGLE;
+        const used = row.kind === "entry" ? row.entry.injected + 2 * row.entry.injectedRecently : 0;
+        nodes.push({
+          key: row.key,
+          label: cut(row.kind === "entry" ? row.entry.name : row.proposal.text),
+          name: row.kind === "entry" ? row.entry.name : row.proposal.text,
+          used: row.kind === "entry" ? row.entry.injected : 0,
+          links: row.kind === "entry" ? row.entry.links.length + row.entry.backlinks.length : 0,
+          summary: row.kind === "entry" ? row.entry.summary : row.proposal.text,
+          mark: markOf(row, staleNames),
+          activity: row.kind === "entry" ? (marks.get(row.entry.name) ?? null) : null,
+          hub: cluster.key,
+          x: round(cx + distance * Math.cos(angle)),
+          y: round(cy + distance * Math.sin(angle)),
+          // Use adds less where the dots sit closer, so neighbours never touch.
+          r: round(DOT_MIN + Math.min(5, Math.sqrt(used)) * Math.min(1, scale)),
+        });
+      });
+      left += width + CLUSTER_GAP;
+    }
+    top += shelf.height + between;
   }
 
   const placed = new Set(nodes.map((node) => node.key));
   const edges = new Map<string, TareMemoryMapEdge>();
   const join = (edge: Omit<TareMemoryMapEdge, "key">) => {
     if (edge.from === edge.to || !placed.has(edge.from)) return;
-    if (edge.kind !== "also-in" && !placed.has(edge.to)) return;
+    // A second place an entry applies to is only drawn when something is held there.
+    if (!(edge.kind === "also-in" ? members : placed).has(edge.to)) return;
     const [low, high] = [edge.from, edge.to].sort(byText);
     const key = edge.kind === "also-in" ? `also:${edge.from}>${edge.to}` : `${low}~${high}`;
     // A link both ways is one line, and what is already linked is not also a suggestion.
@@ -228,8 +316,8 @@ export function tareMemoryMap(
   }
 
   return {
-    width: round(Math.max(width, 2 * MARGIN)),
-    height: round(y + HUB_LABEL_ROOM + shelf + MARGIN),
+    width: round(room.width),
+    height: round(room.height),
     hubs,
     nodes,
     edges: [...edges.values()],
@@ -239,6 +327,7 @@ export function tareMemoryMap(
 const RING_GAP = 90;
 const RING_SPACING = 46;
 const RING_REACH = 2;
+const RING_MARGIN = 60;
 
 /**
  * The same memory drawn around one entry: what it links to on the first ring, what those link to
@@ -271,7 +360,7 @@ export function tareMemoryMapAround(map: TareMemoryMap, centre: string): TareMem
     radii.push(Math.max((radii.at(-1) ?? 0) + RING_GAP, fits));
   }
   const reach = radii[rings.findLastIndex((ring) => ring.length > 0)] ?? RING_GAP;
-  const height = 2 * (reach + MARGIN + HUB_LABEL_ROOM);
+  const height = 2 * (reach + RING_MARGIN);
   // Names are written to the right of each dot, so the picture is wider than it is tall.
   const width = height * 1.8;
   const place = (key: string, x: number, y: number) => {

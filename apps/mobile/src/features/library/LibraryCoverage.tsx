@@ -1,8 +1,10 @@
 import {
   filterTareCoverageRows,
   sortTareCoverageRows,
+  splitTareCoverageRows,
   TARE_COVERAGE_COLUMNS,
   tareCoverageCount,
+  tareCoverageEmptyLine,
   tareCoverageNeverReadView,
   tareCoverageRowKey,
   tareCoverageRowLabel,
@@ -12,6 +14,7 @@ import {
 import type { TareMemoryView } from "@t3tools/client-runtime/state/tare-memory";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -36,6 +39,7 @@ export function LibraryCoverage(props: {
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [emptyShown, setEmptyShown] = useState(false);
   const coverage = useEnvironmentQuery(
     tareMemoryEnvironment.coverage({ environmentId: props.environmentId, input: {} }),
   );
@@ -61,10 +65,13 @@ export function LibraryCoverage(props: {
       </View>
     );
   }
-  const rows = filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m);
+  const { held, empty } = splitTareCoverageRows(
+    filterTareCoverageRows(sortTareCoverageRows(coverage.data.rows), props.query, m),
+  );
+  const folded = tareCoverageEmptyLine(empty, m);
   return (
     <View>
-      {rows.length > 0 ? null : coverage.data.rows.length === 0 ? (
+      {held.length + empty.length > 0 ? null : coverage.data.rows.length === 0 ? (
         <EmptyState
           variant="plain"
           title={gt`Nothing in memory yet`}
@@ -77,16 +84,17 @@ export function LibraryCoverage(props: {
           detail={gt`No project is called that.`}
         />
       )}
-      {rows.map((row) => {
+      {held.map((row) => {
         const label = tareCoverageRowLabel(row, m);
         const view = tareCoverageRowView(row);
         const neverRead = tareCoverageNeverReadView(row);
-        const line = tareCoverageRowLine(row, neverRead === null ? ALL_COLUMNS : OTHER_COLUMNS, m);
+        const columns = neverRead === null ? ALL_COLUMNS : OTHER_COLUMNS;
+        const line = tareCoverageRowLine(row, columns, m);
         return (
           <View key={tareCoverageRowKey(row)} className="border-b border-border-subtle">
             <Pressable
               accessibilityRole={view === null ? "text" : "button"}
-              accessibilityLabel={`${label}, ${line}`}
+              accessibilityLabel={`${label}, ${tareCoverageRowLine(row, columns, m, true)}`}
               disabled={view === null}
               className="gap-1 px-5 py-3 active:bg-subtle"
               onPress={() => {
@@ -105,7 +113,7 @@ export function LibraryCoverage(props: {
                 <Button
                   tone="text"
                   size="compact"
-                  label={`${m(NEVER_READ.label)} ${tareCoverageCount(row.neverRead, m)}`}
+                  label={`${m(NEVER_READ.label)} ${tareCoverageCount(row.neverRead)}`}
                   accessibilityLabel={gt`Show what was never read in ${{ label }}`}
                   onPress={() => props.onOpen(neverRead)}
                 />
@@ -114,6 +122,19 @@ export function LibraryCoverage(props: {
           </View>
         );
       })}
+      {empty.length === 0 ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: emptyShown }}
+          className="gap-1 px-5 py-3 active:bg-subtle"
+          onPress={() => setEmptyShown((shown) => !shown)}
+        >
+          <Text className="text-sm text-foreground-muted">{folded.label}</Text>
+          {emptyShown ? (
+            <Text className="text-xs text-foreground-muted">{folded.names}</Text>
+          ) : null}
+        </Pressable>
+      )}
       {back}
     </View>
   );

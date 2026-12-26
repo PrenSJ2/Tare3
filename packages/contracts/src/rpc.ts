@@ -152,6 +152,7 @@ import {
   TareLearningInput,
   TareLearningStatus,
   TareLessonList,
+  TareLessonRef,
   TareLessonSettleInput,
   TareLessonsInput,
   TareMemoryOutcomeList,
@@ -634,6 +635,7 @@ export const WS_METHODS = {
   tareLearningRunNow: "tareLearning.runNow",
   tareLearningLessons: "tareLearning.lessons",
   tareLearningSettleLesson: "tareLearning.settleLesson",
+  tareLearningReproposeLesson: "tareLearning.reproposeLesson",
   tareLearningDrafts: "tareLearning.drafts",
   tareLearningDraft: "tareLearning.draft",
   tareLearningAcceptDraft: "tareLearning.acceptDraft",
@@ -2103,6 +2105,13 @@ const WsTareLearningSettleLessonRpc = Rpc.make(WS_METHODS.tareLearningSettleLess
   error: TareLibraryRpcError,
 });
 
+/** Puts a rejected lesson back to waiting. */
+const WsTareLearningReproposeLessonRpc = Rpc.make(WS_METHODS.tareLearningReproposeLesson, {
+  payload: TareLessonRef,
+  success: Schema.Void,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLearningDraftsRpc = Rpc.make(WS_METHODS.tareLearningDrafts, {
   payload: TareLearningInput,
   success: TareSkillDraftList,
@@ -3326,6 +3335,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLearningRunNowRpc,
   WsTareLearningLessonsRpc,
   WsTareLearningSettleLessonRpc,
+  WsTareLearningReproposeLessonRpc,
   WsTareLearningDraftsRpc,
   WsTareLearningDraftRpc,
   WsTareLearningAcceptDraftRpc,

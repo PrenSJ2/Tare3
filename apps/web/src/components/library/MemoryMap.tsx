@@ -1,17 +1,32 @@
+import type { TareMemoryRow } from "@t3tools/client-runtime/state/tare-library";
 import {
+  tareMemoryMap,
   tareMemoryMapAround,
   tareMemoryMapDetail,
   type TareMemoryMap,
   type TareMemoryMapDetail,
   type TareMemoryMapEdge,
   type TareMemoryMapMark,
+  type TareMemoryMapPane,
 } from "@t3tools/client-runtime/state/tare-memory-map";
-import type { TareMemoryRecency } from "@t3tools/client-runtime/state/tare-memory-activity";
+import type {
+  TareMemoryMark,
+  TareMemoryRecency,
+} from "@t3tools/client-runtime/state/tare-memory-activity";
 import { MinusIcon, OrbitIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 
 import { Button } from "~/components/ui/button";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
 const ZOOM_MIN = 0.5;
@@ -20,6 +35,9 @@ const ZOOM_MAX = 12;
 const LABEL_FEW = 24;
 /** Past this zoom a dot stops growing on screen, which leaves the room for what is written. */
 const DOT_ZOOM = 2;
+/** On screen, whatever the zoom: a dot big enough to click and a hub's name big enough to read. */
+const DOT_MIN_PX = 4;
+const HUB_LABEL_PX = 12;
 const SUMMARY_MAX = 64;
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 96;
@@ -54,22 +72,30 @@ interface View {
 }
 
 const HOME: View = { x: 0, y: 0, k: 1, detail: 0 };
+const NOTHING: TareMemoryMap = { width: 1, height: 1, hubs: [], nodes: [], edges: [] };
 
 const cut = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 function LegendItem({
   swatch,
+  title,
   children,
 }: {
   readonly swatch: ReactNode;
+  /** The longer account of a short legend word, shown on hover. */
+  readonly title?: string;
   readonly children: ReactNode;
 }) {
+  const item = <span className="flex items-center gap-1.5 whitespace-nowrap" />;
   return (
-    <span className="flex items-center gap-1.5">
-      {swatch}
-      {children}
-    </span>
+    <Tooltip disabled={title === undefined}>
+      <TooltipTrigger render={item}>
+        {swatch}
+        {children}
+      </TooltipTrigger>
+      <TooltipPopup>{title}</TooltipPopup>
+    </Tooltip>
   );
 }
 
@@ -108,25 +134,53 @@ const ring = (written: boolean) => (
 );
 
 /**
- * tare's memory drawn as hubs and what sits around them. The picture is laid out once by
- * `tareMemoryMap`; nothing here animates but a ring fading in once when it first appears, and
- * panning or zooming only moves one transform.
+ * tare's memory drawn as hubs and what sits around them. The picture is laid out by
+ * `tareMemoryMap` for the room it is drawn in, so it fills that room at first sight; nothing here
+ * animates but a ring fading in once when it first appears, and panning or zooming only moves one
+ * transform.
  */
 export function MemoryMap({
-  map: whole,
+  rows,
+  stale,
+  marks,
   selectedKey,
   onSelect,
 }: {
-  readonly map: TareMemoryMap;
+  readonly rows: ReadonlyArray<TareMemoryRow>;
+  /** The names of entries whose files have changed since they were saved. */
+  readonly stale: ReadonlySet<string>;
+  readonly marks: ReadonlyMap<string, TareMemoryMark>;
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
 }) {
   const gt = useGT();
   const [view, setView] = useState<View>(HOME);
   const [around, setAround] = useState(false);
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  const [pane, setPane] = useState<TareMemoryMapPane | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the canvas before paint and through a ResizeObserver: the map is laid out for its size
+  useLayoutEffect(() => {
+    if (canvas === null) return;
+    const measure = () => {
+      const box = canvas.getBoundingClientRect();
+      const width = Math.round(box.width);
+      const height = Math.round(box.height);
+      if (width === 0 || height === 0) return;
+      setPane((held) =>
+        held?.width === width && held.height === height ? held : { width, height },
+      );
+    };
+    measure();
+    return observeResize(canvas, measure);
+  }, [canvas]);
+  const whole = pane === null ? NOTHING : tareMemoryMap(rows, stale, marks, pane);
   const linked = selectedKey === null ? null : tareMemoryMapAround(whole, selectedKey);
   const ringed = around && linked !== null;
   const map = ringed ? linked : whole;
+  /** The drawing's own units to a screen pixel: 1 when the map fits the room it was laid out for. */
+  const fit = pane === null ? 1 : Math.max(map.width / pane.width, map.height / pane.height);
+  /** A screen pixel in the units drawn inside the zoomed group. */
+  const px = fit / view.k;
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const at = new Map<string, { x: number; y: number }>([
@@ -142,12 +196,6 @@ export function MemoryMap({
     return Math.abs(x) < pad && Math.abs(y) < pad;
   };
 
-  /** Screen pixels to the drawing's own units, which `preserveAspectRatio` scales to fit. */
-  const unitsPerPixel = () => {
-    const box = svg.current?.getBoundingClientRect();
-    if (!box || box.width === 0 || box.height === 0) return 1;
-    return Math.max(map.width / box.width, map.height / box.height);
-  };
   const zoomBy = (factor: number, origin?: { x: number; y: number }) =>
     setView((current) => {
       const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.k * factor));
@@ -166,10 +214,9 @@ export function MemoryMap({
   const pointIn = (clientX: number, clientY: number) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return undefined;
-    const scale = unitsPerPixel();
     return {
-      x: (clientX - box.left - box.width / 2) * scale + map.width / 2,
-      y: (clientY - box.top - box.height / 2) * scale + map.height / 2,
+      x: (clientX - box.left - box.width / 2) * fit + map.width / 2,
+      y: (clientY - box.top - box.height / 2) * fit + map.height / 2,
     };
   };
 
@@ -184,9 +231,8 @@ export function MemoryMap({
     const dy = event.clientY - held.y;
     if (!held.moved && Math.hypot(dx, dy) < 4) return;
     if (!held.moved) event.currentTarget.setPointerCapture(event.pointerId);
-    const scale = unitsPerPixel();
     drag.current = { x: event.clientX, y: event.clientY, moved: true };
-    setView((current) => ({ ...current, x: current.x + dx * scale, y: current.y + dy * scale }));
+    setView((current) => ({ ...current, x: current.x + dx * fit, y: current.y + dy * fit }));
   };
   const onPointerUp = () => {
     drag.current = null;
@@ -215,43 +261,41 @@ export function MemoryMap({
 
   return (
     <div className="flex h-full min-h-80 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <LegendItem swatch={dot("active")}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <LegendItem swatch={dot("active")} title={gt`In force. A bigger dot is used more.`}>
           <T context="map legend, a memory entry in force">In force</T>
         </LegendItem>
-        <LegendItem swatch={dot("needs-a-look")}>
-          <T context="map legend, proposed or disputed">Waiting on you</T>
+        <LegendItem swatch={dot("needs-a-look")} title={gt`Proposed or disputed: waiting on you`}>
+          <T context="map legend, short: proposed or disputed, waiting on the developer">Waiting</T>
         </LegendItem>
-        <LegendItem swatch={dot("due")}>
-          <T context="map legend, due for review or its files changed">Due or out of date</T>
+        <LegendItem swatch={dot("due")} title={gt`Due for review, or its files have changed`}>
+          <T context="map legend, short: due for review or out of date">Due</T>
         </LegendItem>
-        <LegendItem swatch={dot("archived")}>
-          <T context="map legend, archived or replaced">Archived or replaced</T>
+        <LegendItem swatch={dot("archived")} title={gt`Archived or replaced`}>
+          <T context="map legend, short: archived or replaced">Archived</T>
         </LegendItem>
         <LegendItem swatch={line("link")}>
           <T context="map legend, one entry links to another">Linked</T>
         </LegendItem>
-        <LegendItem swatch={line("suggested")}>
-          <T context="map legend, a link tare suggests">Suggested link</T>
+        <LegendItem swatch={line("suggested")} title={gt`A link tare suggests`}>
+          <T context="map legend, short: a link tare suggests">Suggested</T>
         </LegendItem>
-        <LegendItem swatch={ring(false)}>
+        <LegendItem
+          swatch={ring(false)}
+          title={gt`A conversation was given it lately. A fainter ring is older.`}
+        >
           <T context="map legend, a ring round an entry a conversation was given lately">
-            Used lately
+            Read lately
           </T>
         </LegendItem>
-        <LegendItem swatch={ring(true)}>
+        <LegendItem
+          swatch={ring(true)}
+          title={gt`Saved or edited lately. A fainter ring is older.`}
+        >
           <T context="map legend, a ring round an entry that was saved or edited lately">
             Saved lately
           </T>
         </LegendItem>
-        <span>
-          <T>Bigger means used more.</T>
-        </span>
-        <span>
-          <T context="map legend, about the rings round entries used or saved lately">
-            A fainter ring is older.
-          </T>
-        </span>
         <div className="ml-auto flex items-center gap-1">
           <Button
             size="icon-xs"
@@ -294,6 +338,7 @@ export function MemoryMap({
         </div>
       </div>
       <div
+        ref={setCanvas}
         role="listbox"
         tabIndex={0}
         aria-label={gt`Memory map. Arrow keys move between entries.`}
@@ -321,13 +366,13 @@ export function MemoryMap({
                   cy={hub.y}
                   r={hub.r}
                   className="fill-background/60 stroke-border"
-                  strokeWidth={1 / view.k}
+                  strokeWidth={px}
                 />
                 <text
                   x={hub.x}
-                  y={hub.y - hub.r - 6 / view.k ** 0.8}
+                  y={hub.y - hub.r - (6 * fit) / view.k ** 0.8}
                   textAnchor="middle"
-                  fontSize={(hub.kind === "tool" ? 11 : 13) / view.k ** 0.8}
+                  fontSize={(HUB_LABEL_PX * fit) / view.k ** 0.8}
                   className={cn(
                     "pointer-events-none font-medium",
                     hub.kind === "tool" ? "fill-muted-foreground" : "fill-foreground",
@@ -335,7 +380,7 @@ export function MemoryMap({
                 >
                   {hub.kind === "everywhere"
                     ? gt({ context: "applies in every project" })`Everywhere`
-                    : hub.name}
+                    : hub.label}
                 </text>
               </g>
             ))}
@@ -351,9 +396,13 @@ export function MemoryMap({
                   y1={from.y}
                   x2={to.x}
                   y2={to.y}
-                  strokeWidth={(edge.kind === "also-in" ? 0.75 : 1.5) / view.k ** 0.8}
+                  strokeWidth={((edge.kind === "also-in" ? 0.75 : 1.5) * fit) / view.k ** 0.8}
                   strokeDasharray={
-                    edge.kind === "suggested" ? "4 4" : edge.kind === "also-in" ? "1 4" : undefined
+                    edge.kind === "suggested"
+                      ? `${4 * fit} ${4 * fit}`
+                      : edge.kind === "also-in"
+                        ? `${fit} ${4 * fit}`
+                        : undefined
                   }
                   className={cn(
                     EDGE_STROKE[edge.kind],
@@ -365,7 +414,8 @@ export function MemoryMap({
             })}
             {map.nodes.map((node) => {
               const selected = node.key === selectedKey;
-              const shrink = Math.min(1, DOT_ZOOM / view.k);
+              // Never under a clickable size, whatever the picture was shrunk by to fit.
+              const shrink = Math.max(Math.min(1, DOT_ZOOM / view.k), (DOT_MIN_PX * px) / node.r);
               const r = node.r * shrink;
               const read = node.activity?.read ?? null;
               const saved = node.activity?.written ?? null;
@@ -374,11 +424,7 @@ export function MemoryMap({
               // Around one entry, names are written away from the middle so they do not cross it.
               const above = ringed && selected;
               const leftward = ringed && !selected && node.x < map.width / 2 - 1;
-              const textX = above
-                ? node.x
-                : leftward
-                  ? node.x - r - 3 / view.k
-                  : node.x + r + 3 / view.k;
+              const textX = above ? node.x : leftward ? node.x - r - 3 * px : node.x + r + 3 * px;
               return (
                 <g
                   key={node.key}
@@ -423,12 +469,12 @@ export function MemoryMap({
                     cx={node.x}
                     cy={node.y}
                     r={r}
-                    strokeWidth={selected ? 2.5 / view.k : 0}
+                    strokeWidth={selected ? 2.5 * px : 0}
                     className={cn(MARK_FILL[node.mark], "stroke-foreground")}
                   />
                   {card ? (
                     <g
-                      transform={`translate(${node.x + r + 4 / view.k} ${node.y - CARD_HEIGHT / 2 / view.k}) scale(${1 / view.k})`}
+                      transform={`translate(${node.x + r + 4 * px} ${node.y - (CARD_HEIGHT / 2) * px}) scale(${px})`}
                     >
                       <foreignObject width={CARD_WIDTH} height={CARD_HEIGHT}>
                         <div
@@ -448,10 +494,10 @@ export function MemoryMap({
                   ) : written ? (
                     <text
                       x={textX}
-                      y={above ? node.y - r - (detail === 2 ? 20 : 6) / view.k : node.y}
+                      y={above ? node.y - r - (detail === 2 ? 20 : 6) * px : node.y}
                       textAnchor={above ? "middle" : leftward ? "end" : "start"}
                       dominantBaseline={above || detail === 2 ? "auto" : "central"}
-                      fontSize={(selected ? 13 : 12) / view.k}
+                      fontSize={(selected ? 13 : 12) * px}
                       className={cn(
                         "pointer-events-none",
                         selected ? "fill-foreground font-medium" : "fill-muted-foreground",
@@ -461,8 +507,8 @@ export function MemoryMap({
                       {detail === 2 ? (
                         <tspan
                           x={textX}
-                          dy={14 / view.k}
-                          fontSize={11 / view.k}
+                          dy={14 * px}
+                          fontSize={11 * px}
                           className="fill-muted-foreground/80 font-normal"
                         >
                           {cut(node.summary, SUMMARY_MAX)}

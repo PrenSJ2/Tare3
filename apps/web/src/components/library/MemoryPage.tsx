@@ -4,11 +4,13 @@ import {
   tareMemoryProjects,
   tareMemoryRowState,
   tareMemoryRows,
+  tareProjectHint,
+  tareProjectLabel,
+  tareWhere,
   type TareMemoryRow,
   type TareMemoryState,
 } from "@t3tools/client-runtime/state/tare-library";
 import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
-import { tareMemoryMap } from "@t3tools/client-runtime/state/tare-memory-map";
 import {
   tareMemoryUseDetail,
   tareMemoryUseLabel,
@@ -34,7 +36,7 @@ import type {
   TareProposal,
 } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { BrainIcon, XIcon } from "lucide-react";
+import { BrainIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { AsyncResult } from "effect/reactivity";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useState, type ReactNode } from "react";
@@ -58,6 +60,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { Input } from "~/components/ui/input";
+import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuTrigger } from "~/components/ui/menu";
 import { Toggle, ToggleGroup } from "~/components/ui/toggle-group";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { useOpenInPreferredEditor } from "~/editorPreferences";
@@ -88,6 +91,9 @@ import { MemoryCoverage } from "./MemoryCoverage";
 import { MemoryMap } from "./MemoryMap";
 import { MemoryRepeatsDialog } from "./MemoryRepeatsDialog";
 import { RememberDialog } from "./RememberDialog";
+
+/** How many projects get a chip of their own; the rest are in the More menu. */
+const PROJECT_CHIPS = 5;
 
 /** Long enough that a search is sent for a word, not for each letter of it. */
 const RECALL_DEBOUNCE_MS = 250;
@@ -221,7 +227,10 @@ function MemoryLibrary({
         </T>
       ),
     },
-    ...projects.slice(0, 6).map((project) => ({ key: `project:${project}`, label: project })),
+    ...projects.slice(0, PROJECT_CHIPS).map((project) => ({
+      key: `project:${project}`,
+      label: tareProjectLabel(project).label,
+    })),
     {
       key: "everywhere",
       label: <T context="filter chip, entries for every project">Everywhere</T>,
@@ -273,7 +282,9 @@ function MemoryLibrary({
       )
     ) : search.view === "map" ? (
       <MemoryMap
-        map={tareMemoryMap(shown, new Set(stale.keys()), marks)}
+        rows={shown}
+        stale={new Set(stale.keys())}
+        marks={marks}
         selectedKey={selected?.key ?? null}
         onSelect={(key) => onSearchChange({ item: key })}
       />
@@ -299,6 +310,34 @@ function MemoryLibrary({
       }
       actions={
         <>
+          {projects.length > PROJECT_CHIPS ? (
+            <Menu>
+              <MenuTrigger render={<Button size="sm" variant="ghost" />}>
+                <T context="button, opens a menu of the projects that have no filter chip">
+                  More projects
+                </T>
+                <ChevronDownIcon />
+              </MenuTrigger>
+              <MenuPopup align="end">
+                {projects.slice(PROJECT_CHIPS).map((project) => {
+                  const hint = tareProjectHint(project, resolve);
+                  return (
+                    <MenuItem
+                      key={project}
+                      onClick={() =>
+                        counting
+                          ? onCoverageOpen(`project:${project}`)
+                          : onSearchChange({ filter: `project:${project}` })
+                      }
+                    >
+                      {tareProjectLabel(project).label}
+                      {hint === null ? null : <MenuItemDetail>{hint}</MenuItemDetail>}
+                    </MenuItem>
+                  );
+                })}
+              </MenuPopup>
+            </Menu>
+          ) : null}
           <ToggleGroup
             aria-label={gt`Show memory as`}
             value={[search.view ?? "list"]}
@@ -390,13 +429,9 @@ function MemoryLibrary({
 }
 
 function useWhere() {
-  const gt = useGT();
+  const resolve = useMessages();
   return (scope: string, projects: ReadonlyArray<string>, tools: ReadonlyArray<string>) =>
-    scope === "universal"
-      ? gt({ context: "applies in every project" })`Everywhere`
-      : scope === "tool"
-        ? tools.join(", ") || gt`Wherever its tools are used`
-        : projects.join(", ") || gt`One project`;
+    tareWhere(scope, projects, tools, resolve);
 }
 
 function StateBadge({

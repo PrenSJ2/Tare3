@@ -5,8 +5,13 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   filterTareCoverageRows,
   sortTareCoverageRows,
+  splitTareCoverageRows,
   tareCoverageCount,
+  tareCoverageEmptyLine,
+  tareCoverageNeverReadShare,
   tareCoverageNeverReadView,
+  tareCoverageRowHint,
+  tareCoverageRowLabel,
   tareCoverageRowLine,
   tareCoverageRowView,
   tareCoverageViewLabel,
@@ -45,12 +50,47 @@ describe("the coverage table", () => {
     ]);
   });
 
-  it("says a count is not reported rather than writing 0", () => {
-    expect(tareCoverageCount(0, resolve)).toBe("0");
-    expect(tareCoverageCount(null, resolve)).toBe("Not reported");
-    expect(tareCoverageRowLine(row({ held: 4, read30d: null }), ["held", "read30d"], resolve)).toBe(
+  it("writes a count it was not given as a dash, never 0, and leaves a count of none out", () => {
+    expect(tareCoverageCount(0)).toBe("0");
+    expect(tareCoverageCount(null)).toBe("–");
+    const unread = row({ held: 4, read30d: null });
+    expect(tareCoverageRowLine(unread, ["held", "read30d", "proposals"], resolve)).toBe(
+      "Held 4 · Read in 30 days –",
+    );
+    expect(tareCoverageRowLine(unread, ["held", "read30d"], resolve, true)).toBe(
       "Held 4 · Read in 30 days Not reported",
     );
+  });
+
+  it("counts together the projects that were only read in", () => {
+    const rows = [
+      row({ name: "shop", held: 2, neverRead: 1 }),
+      row({ name: "api", read30d: 3 }),
+      row({ name: "blog", proposals: 1 }),
+      row({ kind: "everywhere", name: "" }),
+    ];
+    const { held, empty } = splitTareCoverageRows(rows);
+    expect(held.map((each) => each.name || each.kind)).toEqual(["shop", "blog", "everywhere"]);
+    expect(empty.map((each) => each.name)).toEqual(["api"]);
+    expect(tareCoverageEmptyLine(empty, resolve)).toEqual({
+      label: "1 project holds no memory yet",
+      names: "api",
+    });
+    expect(tareCoverageNeverReadShare(rows[0]!)).toBe(0.5);
+    expect(tareCoverageNeverReadShare(rows[1]!)).toBeNull();
+  });
+
+  it("names a folder that is no project readably, and says so", () => {
+    const name = "nightshift__dispatch__ed8f73186fce";
+    const folder = row({ name, names: [name], held: 3 });
+    expect(tareCoverageRowLabel(folder, resolve)).toBe("nightshift / dispatch");
+    expect(tareCoverageRowHint(folder, resolve)).toBe("unlinked folder");
+    expect(tareCoverageRowHint(row({}), resolve)).toBeNull();
+    expect(tareCoverageRowLine(folder, ["held", "proposals"], resolve)).toBe(
+      "unlinked folder · Held 3",
+    );
+    // Still found by the name it is filed under.
+    expect(filterTareCoverageRows([folder], "ed8f", resolve)).toEqual([folder]);
   });
 
   it("finds a row by a worktree's name folded into it", () => {

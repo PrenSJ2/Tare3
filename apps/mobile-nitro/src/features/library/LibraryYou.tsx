@@ -15,6 +15,7 @@ import {
   tareYouItem,
   tareYouProfileSizeLine,
   tareYouProjectLine,
+  tareYouProjectsToggleLabel,
   tareYouSections,
   tareYouSectionsEmpty,
   tareYouStatusLine,
@@ -243,6 +244,7 @@ export function YouPage(props: {
   const memory = useLibraryQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
   const profile = useLibraryQuery(tareYouEnvironment.profile(environmentId));
   const reread = () => tareYouEnvironment.reread(environmentId, registry);
+  const [showProjects, setShowProjects] = useState(false);
   const all = memory.data === null ? null : tareYouSections(memory.data);
   const sections = all === null ? null : searchTareYouSections(all, props.query);
   const open = (item: string) => navigation.push("LibraryTrait", { environmentId, item });
@@ -395,7 +397,20 @@ export function YouPage(props: {
                           }
                         />
                       </View>,
-                      ...projects.map((project) => (
+                      projects.length === 0 ? null : (
+                        <View
+                          key="projects-toggle"
+                          layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 8 }}
+                        >
+                          <Button
+                            fullWidth
+                            compact
+                            label={tareYouProjectsToggleLabel(showProjects, m)}
+                            onPress={() => setShowProjects(!showProjects)}
+                          />
+                        </View>
+                      ),
+                      ...(showProjects ? projects : []).map((project) => (
                         <ProjectRow
                           key={`project:${project.name}`}
                           name={project.name}

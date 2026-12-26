@@ -256,25 +256,6 @@ export function tareRecentStateLabel(state: TareRecentState, resolve: M): string
   }
 }
 
-export function tareRecentOriginLabel(origin: TareRecentOrigin, resolve: M): string {
-  switch (origin) {
-    case "learner":
-      return resolve(
-        msg({ context: "where a memory came from, tare's background learner" })`from the learner`,
-      );
-    case "conversation":
-      return resolve(msg({ context: "where a memory came from" })`from a conversation`);
-    case "orchestrator":
-      return resolve(
-        msg({
-          context: "where a memory came from, a project's general conversation",
-        })`from the orchestrator`,
-      );
-    case "you":
-      return resolve(msg({ context: "where a memory came from, the developer" })`from you`);
-  }
-}
-
 const monthFormatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatMonth(atMs: number, locale: string | undefined): string {
@@ -324,7 +305,10 @@ export const tareRecentWhereLabel = (row: TareRecentRow, resolve: M): string =>
     ? ""
     : tareWhere(row.where.scope, row.where.projects, row.where.tools, resolve);
 
-/** A row's second line: where it applies, its state, where it came from and when, as known. */
+/**
+ * A row's quiet line: where it applies and when, as known. A state is said only when it is one a
+ * reader would not assume; waiting is `tareRecentWaitingLabel`'s, to be drawn as a marker.
+ */
 export function tareRecentRowLine(
   row: TareRecentRow,
   resolve: M,
@@ -333,13 +317,30 @@ export function tareRecentRowLine(
 ): string {
   return [
     tareRecentWhereLabel(row, resolve),
-    row.state === null ? "" : tareRecentStateLabel(row.state, resolve),
-    row.origin === null ? "" : tareRecentOriginLabel(row.origin, resolve),
+    row.state === null || row.state === "kept" || row.state === "waiting"
+      ? ""
+      : tareRecentStateLabel(row.state, resolve),
     row.when === null ? "" : tareRecentWhenLabel(row.when, resolve, nowMs, locale),
   ]
     .filter((piece) => piece !== "")
     .join(" · ");
 }
+
+/** The marker on a row that waits on the developer; "" on every other row. */
+export const tareRecentWaitingLabel = (row: TareRecentRow, resolve: M): string =>
+  row.state === "waiting" ? tareRecentStateLabel("waiting", resolve) : "";
+
+/**
+ * Where the rows with no time begin, for a divider over them: they sort last, and without one
+ * they read as the oldest. -1 when none has a time or all do.
+ */
+export function tareRecentUndatedFrom(rows: ReadonlyArray<TareRecentRow>): number {
+  const index = rows.findIndex((row) => row.when === null);
+  return index > 0 ? index : -1;
+}
+
+export const tareRecentUndatedLabel = (resolve: M): string =>
+  resolve(msg({ context: "divider over learned items that carry no date" })`Undated`);
 
 /** What the feed says under its rows when it was cut; "" when nothing was. */
 export const tareRecentMoreLine = (feed: TareRecentFeed, resolve: M): string =>

@@ -21,7 +21,8 @@ import {
 import {
   sortTareSkills,
   TARE_SKILL_SORTS,
-  tareSkillRowLine,
+  tareSkillLastRun,
+  tareSkillOffersNote,
   tareSkillRunRows,
   tareSkillRunsLine,
   tareSkillRunsNote,
@@ -629,7 +630,7 @@ function SkillStateBadge({ skill }: { readonly skill: TareSkill }) {
     );
   }
   return skill.state === "shelved" ? null : (
-    <span className="text-xs text-muted-foreground">
+    <span className="text-muted-foreground/60">
       <T context="skill state, nothing wrong">healthy</T>
     </span>
   );
@@ -649,17 +650,21 @@ function SkillsTable({
   const kindLabel = useSkillKind();
   const m = useMessages();
   return (
-    <Table>
+    // Fixed layout keeps Kind, Runs, Last run and State whole; the name takes what is left.
+    <Table className="table-fixed">
       <TableHeader>
         <TableRow>
           <TableHead>
             <T context="table column">Skill</T>
           </TableHead>
-          <TableHead className="w-32">
+          <TableHead className="w-28">
             <T context="table column, live, plugin, shelved or draft">Kind</T>
           </TableHead>
-          <TableHead className="w-60">
-            <T context="table column, how often a skill ran and when it last did">Runs</T>
+          <TableHead className="w-14 text-right">
+            <T context="table column, how many times a skill ran">Runs</T>
+          </TableHead>
+          <TableHead className="w-28">
+            <T context="table column, when a skill last ran">Last run</T>
           </TableHead>
           <TableHead className="w-40">
             <T context="table column">State</T>
@@ -677,7 +682,7 @@ function SkillsTable({
             <TableCell>
               <button
                 type="button"
-                className="text-left outline-none focus-visible:underline"
+                className="block max-w-full truncate text-left outline-none focus-visible:underline"
                 onClick={(event) => {
                   event.stopPropagation();
                   onSelect(skill.id);
@@ -689,8 +694,15 @@ function SkillsTable({
             <TableCell>
               <span className="text-muted-foreground">{kindLabel(skill)}</span>
             </TableCell>
+            <TableCell className="text-right">
+              <span className="tabular-nums">
+                {indexed && skill.invocations > 0 ? skill.invocations.toLocaleString() : null}
+              </span>
+            </TableCell>
             <TableCell>
-              <span className="text-muted-foreground">{tareSkillRowLine(skill, indexed, m)}</span>
+              <span className="text-muted-foreground">
+                {indexed ? tareSkillLastRun(skill, m) : null}
+              </span>
             </TableCell>
             <TableCell>
               <SkillStateBadge skill={skill} />
@@ -832,6 +844,7 @@ function SkillDetail({
                 <T context="heading, how often a skill was offered to Claude">Offers</T>
               </h3>
               <p>{offers}</p>
+              <p className="text-xs text-muted-foreground">{tareSkillOffersNote(m)}</p>
             </section>
           )}
           <section className="flex flex-col gap-1 text-sm">

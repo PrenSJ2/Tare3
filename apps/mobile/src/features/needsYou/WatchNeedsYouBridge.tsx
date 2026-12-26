@@ -5,7 +5,10 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { PUSH_HOOKS_APPROVAL_QUESTION } from "@t3tools/client-runtime/state/thread-requests";
-import type { NeedsYouEntry } from "@t3tools/client-runtime/state/needs-you";
+import {
+  needsYouDecisionKindLabel,
+  type NeedsYouEntry,
+} from "@t3tools/client-runtime/state/needs-you";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
@@ -75,8 +78,7 @@ function WatchNeedsYouPublisher() {
     openOnPhone: gt`Open the conversation on your phone to answer.`,
     cannotRespond: gt`This phone cannot answer in that environment.`,
     pushHooksQuestion: m(PUSH_HOOKS_APPROVAL_QUESTION),
-    memory: gt({ context: "kind of decision, a fact proposed for memory" })`Memory`,
-    skillDraft: gt({ context: "kind of decision, a drafted skill" })`Skill draft`,
+    decisionKind: (kind) => needsYouDecisionKindLabel(kind, m),
   };
   const snapshot = encodeWatchSnapshot({
     entries,

@@ -37,8 +37,7 @@ const labels: WatchSnapshotLabels = {
   openOnPhone: "Open it on your phone",
   cannotRespond: "This phone cannot answer here",
   pushHooksQuestion: "Run the push hooks?",
-  memory: "Memory",
-  skillDraft: "Skill draft",
+  decisionKind: () => "Memory",
 };
 
 const issue: ThreadIssueLink = {

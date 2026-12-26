@@ -8,14 +8,18 @@ import {
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
+  tareRecentUndatedFrom,
+  tareRecentUndatedLabel,
+  tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
+import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
 import {
   Select,
@@ -70,6 +74,7 @@ export function RecentlyLearned({
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, resolve);
   const allProjects = tareRecentAllProjects(resolve);
+  const undatedFrom = tareRecentUndatedFrom(feed.rows);
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
@@ -98,8 +103,15 @@ export function RecentlyLearned({
         )}
       </div>
       <ul className="flex flex-col">
-        {rows.map((row) => (
-          <RecentRow key={row.key} row={row} env={env} />
+        {rows.map((row, index) => (
+          <Fragment key={row.key}>
+            {index === undatedFrom ? (
+              <li className="px-1 pt-3 pb-1 text-xs text-muted-foreground">
+                {tareRecentUndatedLabel(resolve)}
+              </li>
+            ) : null}
+            <RecentRow row={row} env={env} />
+          </Fragment>
         ))}
       </ul>
       {toggleLabel === "" ? null : (
@@ -125,6 +137,7 @@ function RecentRow({
   // The You page lists a retired trait only under its Archived filter.
   const retired =
     row.target.page === "you" && (row.state === "archived" || row.state === "replaced");
+  const waiting = tareRecentWaitingLabel(row, resolve);
   return (
     <li className="border-b border-border/60 last:border-b-0">
       <Link
@@ -134,14 +147,15 @@ function RecentRow({
           ...(retired ? { filter: "archived" } : {}),
           item: row.target.item,
         }}
-        className="flex items-baseline gap-3 rounded-md px-1 py-1.5 text-sm outline-none hover:bg-muted/60 focus-visible:bg-muted/60"
+        className="flex items-start gap-3 rounded-md px-1 py-2 text-sm outline-none hover:bg-muted/60 focus-visible:bg-muted/60"
       >
-        <span className="w-20 shrink-0 text-xs text-muted-foreground">
-          {tareRecentKindLabel(row.kind, resolve)}
+        <span className="flex w-20 shrink-0">
+          <Badge variant="outline">{tareRecentKindLabel(row.kind, resolve)}</Badge>
         </span>
-        <span className="min-w-0 flex-1 truncate">{row.text}</span>
-        <span className="max-w-[50%] shrink-0 truncate text-xs text-muted-foreground">
-          {tareRecentRowLine(row, resolve)}
+        <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{row.text}</span>
+        <span className="flex max-w-[40%] shrink-0 items-center gap-2 text-xs text-muted-foreground">
+          {waiting === "" ? null : <Badge variant="info">{waiting}</Badge>}
+          <span className="truncate">{tareRecentRowLine(row, resolve)}</span>
         </span>
       </Link>
     </li>

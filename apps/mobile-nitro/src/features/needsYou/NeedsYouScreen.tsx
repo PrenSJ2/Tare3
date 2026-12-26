@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import {
+  groupNeedsYouDecisions,
+  needsYouDecisionGroupTitle,
+  needsYouDecisionNote,
   needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
@@ -37,7 +40,9 @@ import { threadEnvironment } from "../../state/threads.ts";
 import { useListBottomPadding } from "../../ui/bottomInsets.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
+import { Icon } from "../../ui/Icon.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
+import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { dismissKeyboard } from "../../ui/uikit.ts";
@@ -53,7 +58,8 @@ function focusOnMount(input: TextInputRef | null) {
 }
 
 function RowFrame(props: {
-  readonly where: string;
+  /** Null when the heading above the row already says it. */
+  readonly where: string | null;
   readonly tone: "waiting" | "decision";
   readonly since: string;
   readonly children: ReactNode;
@@ -67,21 +73,23 @@ function RowFrame(props: {
       <View
         layout={{ gap: 8, paddingLeft: 20, paddingRight: 20, paddingTop: 14, paddingBottom: 14 }}
       >
-        <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text
-            fontSize={12}
-            fontWeight="medium"
-            color={props.tone === "waiting" ? theme.warningForeground : theme.primaryText}
-            numberOfLines={1}
-            iosRenderer="label"
-            layout={{ flex: 1 }}
-          >
-            {props.where}
-          </Text>
-          <Text fontSize={12} color={theme.muted}>
-            {formatCompactRelativeTime(props.since, m)}
-          </Text>
-        </View>
+        {props.where === null && props.since === "" ? null : (
+          <View layout={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text
+              fontSize={12}
+              fontWeight="medium"
+              color={props.tone === "waiting" ? theme.warningForeground : theme.primaryText}
+              numberOfLines={1}
+              iosRenderer="label"
+              layout={{ flex: 1 }}
+            >
+              {props.where ?? ""}
+            </Text>
+            <Text fontSize={12} color={theme.muted}>
+              {formatCompactRelativeTime(props.since, m)}
+            </Text>
+          </View>
+        )}
         {props.children}
         <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{props.actions}</View>
         {props.error === null ? null : (
@@ -321,6 +329,49 @@ function NeedsYouRow({ entry }: { readonly entry: NeedsYouEntry }) {
   );
 }
 
+/** One heading of "To decide"; pressing it folds its rows away. */
+function DecisionGroupHeader(props: {
+  readonly title: string;
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={props.onToggle}
+      layout={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        minHeight: 44,
+        paddingLeft: 20,
+        paddingRight: 20,
+        paddingTop: 8,
+      }}
+    >
+      <Text
+        fontSize={14}
+        fontWeight="medium"
+        color={theme.foreground}
+        numberOfLines={1}
+        iosRenderer="label"
+        layout={{ flex: 1 }}
+      >
+        {props.title}
+      </Text>
+      <Text fontSize={12} color={theme.muted}>
+        {String(props.count)}
+      </Text>
+      <Icon
+        name={props.expanded ? "chevron.down" : "chevron.right"}
+        size={12}
+        color={theme.chevron}
+      />
+    </Pressable>
+  );
+}
+
 function NeedsYouDecisionRow({ decision }: { readonly decision: NeedsYouDecision }) {
   const theme = useTheme();
   const m = useMessages();
@@ -351,13 +402,9 @@ function NeedsYouDecisionRow({ decision }: { readonly decision: NeedsYouDecision
     setAskingId(null);
     setTyped("");
   };
-  const kind =
-    decision.kind === "memory"
-      ? m(msg({ context: "kind of decision, a fact proposed for memory" })`Memory`)
-      : m(msg({ context: "kind of decision, a drafted skill" })`Skill draft`);
   return (
     <RowFrame
-      where={decision.where ? `${kind} · ${decision.where}` : kind}
+      where={needsYouDecisionNote(decision)}
       tone="decision"
       since={decision.raisedAt}
       error={error}
@@ -429,6 +476,7 @@ export function NeedsYouScreen() {
   const decisions = useAtomValue(needsYou.decisionsAtom);
   const today = useAtomValue(needsYouToday.todayAtom);
   const [picked, setPicked] = useState<NeedsYouList | null>(null);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const count = entries.length + decisions.length;
   const counts = { waiting: count, working: today.working.length, done: today.doneCount };
   const shown = needsYouShownList(picked, counts);
@@ -507,9 +555,25 @@ export function NeedsYouScreen() {
             </Text>
           ) : null}
           {!waitingShown ? null : decisions.length > 0 ? (
-            decisions.map((decision) => (
-              <NeedsYouDecisionRow key={decision.key} decision={decision} />
-            ))
+            // Headings and rows stay siblings: the lazy page draws each as it scrolls into view.
+            groupNeedsYouDecisions(decisions).flatMap((group) => [
+              <DecisionGroupHeader
+                key={group.key}
+                title={needsYouDecisionGroupTitle(group, m)}
+                count={group.decisions.length}
+                expanded={!folded.has(group.key)}
+                onToggle={() => {
+                  const next = new Set(folded);
+                  if (!next.delete(group.key)) next.add(group.key);
+                  setFolded(next);
+                }}
+              />,
+              ...(folded.has(group.key)
+                ? []
+                : group.decisions.map((decision) => (
+                    <NeedsYouDecisionRow key={decision.key} decision={decision} />
+                  ))),
+            ])
           ) : (
             <Text
               key="no-decisions"

@@ -4766,6 +4766,8 @@ const layerWsRpc = (
           [WS_METHODS.tareLearningLessons]: (input) => tareLearner.lessons(input.status ?? "all"),
           [WS_METHODS.tareLearningSettleLesson]: (input) =>
             tareLearner.settleLesson(input.number, input.accept),
+          [WS_METHODS.tareLearningReproposeLesson]: (input) =>
+            tareLearner.reproposeLesson(input.number),
           [WS_METHODS.tareLearningDrafts]: () => tareLearner.drafts,
           [WS_METHODS.tareLearningDraft]: (input) => tareLearner.draft(input.name),
           [WS_METHODS.tareLearningAcceptDraft]: (input) => tareLearner.acceptDraft(input.name),

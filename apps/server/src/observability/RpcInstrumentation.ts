@@ -321,6 +321,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.tareLearningRunNow]: "tareLearning",
   [WS_METHODS.tareLearningLessons]: "tareLearning",
   [WS_METHODS.tareLearningSettleLesson]: "tareLearning",
+  [WS_METHODS.tareLearningReproposeLesson]: "tareLearning",
   [WS_METHODS.tareLearningDrafts]: "tareLearning",
   [WS_METHODS.tareLearningDraft]: "tareLearning",
   [WS_METHODS.tareLearningAcceptDraft]: "tareLearning",

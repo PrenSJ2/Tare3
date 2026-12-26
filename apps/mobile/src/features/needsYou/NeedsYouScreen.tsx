@@ -1,5 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  groupNeedsYouDecisions,
+  needsYouDecisionGroupTitle,
+  needsYouDecisionNote,
   needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
@@ -25,10 +28,11 @@ import { AuthOrchestrationOperateScope, type ProviderApprovalOption } from "@t3t
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
 import { Atom } from "effect/reactivity";
-import { Platform, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RelativeTime } from "../../components/RelativeTime";
+import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -47,7 +51,8 @@ const MAX_INLINE_OPTIONS = 4;
 const NO_ENTRIES = Atom.make<ReadonlyArray<NeedsYouEntry>>([]);
 
 function RowFrame(props: {
-  readonly where: string;
+  /** Null when the heading above the row already says it. */
+  readonly where: string | null;
   readonly tone: "waiting" | "decision";
   readonly since: string;
   readonly children: ReactNode;
@@ -56,20 +61,22 @@ function RowFrame(props: {
 }) {
   return (
     <View className="gap-2 border-b border-border-subtle px-5 py-3.5">
-      <View className="flex-row items-baseline gap-2">
-        <Text
-          numberOfLines={1}
-          className={cn(
-            "min-w-0 flex-1 font-t3-medium text-xs",
-            props.tone === "waiting" ? "text-warning-foreground" : "text-primary",
-          )}
-        >
-          {props.where}
-        </Text>
-        <Text className="text-xs text-foreground-muted">
-          <RelativeTime timestamp={props.since} />
-        </Text>
-      </View>
+      {props.where === null && props.since === "" ? null : (
+        <View className="flex-row items-baseline gap-2">
+          <Text
+            numberOfLines={1}
+            className={cn(
+              "min-w-0 flex-1 font-t3-medium text-xs",
+              props.tone === "waiting" ? "text-warning-foreground" : "text-primary",
+            )}
+          >
+            {props.where}
+          </Text>
+          <Text className="text-xs text-foreground-muted">
+            <RelativeTime timestamp={props.since} />
+          </Text>
+        </View>
+      )}
       {props.children}
       <View className="flex-row flex-wrap gap-2">{props.actions}</View>
       {props.error !== null ? (
@@ -300,6 +307,33 @@ function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
   );
 }
 
+/** One heading of "To decide"; pressing it folds its rows away. */
+function DecisionGroupHeader(props: {
+  readonly title: string;
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: props.expanded }}
+      onPress={props.onToggle}
+      className="min-h-11 flex-row items-center gap-2 px-5 pt-2"
+    >
+      <Text numberOfLines={1} className="min-w-0 flex-1 font-t3-medium text-sm text-foreground">
+        {props.title}
+      </Text>
+      <Text className="text-xs text-foreground-muted">{props.count}</Text>
+      <SymbolView
+        name={props.expanded ? "chevron.down" : "chevron.right"}
+        size={12}
+        tintColorClassName="accent-chevron"
+      />
+    </Pressable>
+  );
+}
+
 function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
   const gt = useGT();
   const [running, setRunning] = useState(false);
@@ -328,13 +362,9 @@ function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
     setAskingId(null);
     setTyped("");
   };
-  const kind =
-    decision.kind === "memory"
-      ? gt({ context: "kind of decision, a fact proposed for memory" })`Memory`
-      : gt({ context: "kind of decision, a drafted skill" })`Skill draft`;
   return (
     <RowFrame
-      where={decision.where ? `${kind} · ${decision.where}` : kind}
+      where={needsYouDecisionNote(decision)}
       tone="decision"
       since={decision.raisedAt}
       error={error}
@@ -398,6 +428,7 @@ function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
 
 export function NeedsYouScreen() {
   const gt = useGT();
+  const m = useMessages();
   const insets = useSafeAreaInsets();
   // A visited tab stays mounted; only the shown one loads each waiting conversation's question.
   const active = use(NativeWorkspaceTabActivityContext)?.active ?? true;
@@ -405,6 +436,7 @@ export function NeedsYouScreen() {
   const decisions = useAtomValue(needsYou.decisionsAtom);
   const today = useAtomValue(needsYouToday.todayAtom);
   const [picked, setPicked] = useState<NeedsYouList | null>(null);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const count = entries.length + decisions.length;
   const counts = { waiting: count, working: today.working.length, done: today.doneCount };
   const shown = needsYouShownList(picked, counts);
@@ -459,9 +491,24 @@ export function NeedsYouScreen() {
             <T context="section heading, memory and skill decisions">To decide</T>
           </Text>
           {decisions.length > 0 ? (
-            decisions.map((decision) => (
-              <NeedsYouDecisionRow key={decision.key} decision={decision} />
-            ))
+            groupNeedsYouDecisions(decisions).flatMap((group) => [
+              <DecisionGroupHeader
+                key={group.key}
+                title={needsYouDecisionGroupTitle(group, m)}
+                count={group.decisions.length}
+                expanded={!folded.has(group.key)}
+                onToggle={() => {
+                  const next = new Set(folded);
+                  if (!next.delete(group.key)) next.add(group.key);
+                  setFolded(next);
+                }}
+              />,
+              ...(folded.has(group.key)
+                ? []
+                : group.decisions.map((decision) => (
+                    <NeedsYouDecisionRow key={decision.key} decision={decision} />
+                  ))),
+            ])
           ) : (
             <Text className="px-5 py-3 text-sm text-foreground-muted">
               <T>Memory proposals and skill drafts will show here.</T>

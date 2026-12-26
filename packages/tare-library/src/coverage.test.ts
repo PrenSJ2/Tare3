@@ -83,6 +83,16 @@ describe("coverageRows", () => {
     expect([...aliases]).toEqual([["main", "shop"]]);
   });
 
+  it("files a worktree's name under its repository, once, and leaves an unknown name alone", () => {
+    const aliases = Coverage.projectAliases([{ folder: "t3-1f2e", project: "shop" }]);
+    expect(Coverage.projectsFiledUnder(["T3-1f2e", "shop", "src"], aliases)).toEqual([
+      "shop",
+      "src",
+    ]);
+    const untouched = ["shop", "src"];
+    expect(Coverage.projectsFiledUnder(untouched, aliases)).toBe(untouched);
+  });
+
   it("gives universal and tool entries their own rows, and a read project one too", () => {
     const rows = Coverage.coverageRows({
       entries: [

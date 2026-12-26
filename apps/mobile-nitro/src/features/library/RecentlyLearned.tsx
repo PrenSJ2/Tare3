@@ -7,6 +7,9 @@ import {
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
+  tareRecentUndatedFrom,
+  tareRecentUndatedLabel,
+  tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
@@ -38,13 +41,21 @@ function RecentRow(props: {
   const line = [tareRecentKindLabel(row.kind, m), tareRecentRowLine(row, m, undefined, locale)]
     .filter((piece) => piece !== "")
     .join(" · ");
+  const waiting = tareRecentWaitingLabel(row, m);
   const content = [
-    <Text key="text" fontSize={16} color={theme.foreground} numberOfLines={1}>
+    <Text key="text" fontSize={16} color={theme.foreground} numberOfLines={2}>
       {row.text}
     </Text>,
-    <Text key="line" fontSize={12} color={theme.muted} numberOfLines={1}>
-      {line}
-    </Text>,
+    <View key="line" layout={{ flexDirection: "row", gap: 8 }}>
+      <Text fontSize={12} color={theme.muted} numberOfLines={1} layout={{ flexShrink: 1 }}>
+        {line}
+      </Text>
+      {waiting === "" ? null : (
+        <Text fontSize={12} color={theme.warningForeground}>
+          {waiting}
+        </Text>
+      )}
+    </View>,
   ];
   return (
     <View>
@@ -87,6 +98,7 @@ export function RecentlyLearned(props: {
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, m);
   const moreLine = expanded ? tareRecentMoreLine(feed, m) : "";
+  const undatedFrom = tareRecentUndatedFrom(feed.rows);
   return (
     <View>
       <View layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 20, paddingBottom: 4 }}>
@@ -106,7 +118,15 @@ export function RecentlyLearned(props: {
           />
         </View>
       )}
-      {rows.map((row) => (
+      {rows.flatMap((row, index) => [
+        index === undatedFrom ? (
+          <View
+            key="undated"
+            layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 16, paddingBottom: 4 }}
+          >
+            <DetailText tone="muted" text={tareRecentUndatedLabel(m)} />
+          </View>
+        ) : null,
         <RecentRow
           key={row.key}
           row={row}
@@ -119,8 +139,8 @@ export function RecentlyLearned(props: {
                     item: row.target.item,
                   }),
               })}
-        />
-      ))}
+        />,
+      ])}
       {moreLine === "" && toggleLabel === "" ? null : (
         <View layout={{ gap: 8, paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
           {moreLine === "" ? null : <DetailText tone="muted" text={moreLine} />}

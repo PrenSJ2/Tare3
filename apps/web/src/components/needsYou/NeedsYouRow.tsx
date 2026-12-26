@@ -1,11 +1,14 @@
 import { AuthOrchestrationOperateScope, type ProviderApprovalDecision } from "@t3tools/contracts";
 import {
+  needsYouDecisionGroupTitle,
+  needsYouDecisionNote,
   needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   needsYouWhere,
   type NeedsYouDecision,
   type NeedsYouDecisionAction,
+  type NeedsYouDecisionGroup,
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
@@ -27,13 +30,15 @@ import { ApprovalText } from "../chat/ApprovalText";
 import { ComposerPendingApprovalActions } from "../chat/ComposerPendingApprovalActions";
 import { RelativeTime } from "../RelativeTime";
 import { Button } from "../ui/button";
+import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
 import { Input } from "../ui/input";
 
 // More picks than this read better in the conversation itself.
 const MAX_INLINE_OPTIONS = 4;
 
 function RowFrame(props: {
-  readonly where: string;
+  /** Null when the heading above the row already says it. */
+  readonly where: string | null;
   readonly tone: "waiting" | "decision";
   readonly since: string;
   readonly children: ReactNode;
@@ -42,20 +47,29 @@ function RowFrame(props: {
 }) {
   return (
     <li className="flex flex-col gap-2 border-b border-border py-3 last:border-b-0">
-      <div className="flex min-w-0 items-baseline gap-2 text-xs">
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate font-medium",
-            props.tone === "waiting" ? "text-warning-foreground" : "text-info-foreground",
-          )}
-        >
-          {props.where}
-        </span>
-        <span className="shrink-0 text-muted-foreground">
-          <RelativeTime timestamp={props.since} />
-        </span>
+      {props.where === null ? null : (
+        <div className="flex min-w-0 items-baseline gap-2 text-xs">
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate font-medium",
+              props.tone === "waiting" ? "text-warning-foreground" : "text-info-foreground",
+            )}
+          >
+            {props.where}
+          </span>
+          <span className="shrink-0 text-muted-foreground">
+            <RelativeTime timestamp={props.since} />
+          </span>
+        </div>
+      )}
+      <div className="flex min-w-0 items-baseline gap-3">
+        <div className="min-w-0 flex-1 text-sm leading-snug">{props.children}</div>
+        {props.where === null && props.since !== "" ? (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            <RelativeTime timestamp={props.since} />
+          </span>
+        ) : null}
       </div>
-      <div className="min-w-0 text-sm leading-snug">{props.children}</div>
       <div className="flex flex-wrap items-center gap-2">{props.actions}</div>
       {props.error !== null ? (
         <p role="alert" className="text-xs text-destructive">
@@ -258,7 +272,34 @@ export function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
   );
 }
 
-export function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
+/** One heading of "To decide" and its rows; pressing the heading folds them away. */
+export function NeedsYouDecisionGroupSection({ group }: { group: NeedsYouDecisionGroup }) {
+  const messages = useMessages();
+  const [expanded, setExpanded] = useState(true);
+  return (
+    <li>
+      {/* The header's own inset would set its label right of the rows' text. */}
+      <h3 className="-mx-2">
+        <CollapsibleSectionHeader
+          expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+          accessory={<span className="font-normal tabular-nums">{group.decisions.length}</span>}
+        >
+          {needsYouDecisionGroupTitle(group, messages)}
+        </CollapsibleSectionHeader>
+      </h3>
+      {expanded ? (
+        <ul>
+          {group.decisions.map((decision) => (
+            <NeedsYouDecisionRow key={decision.key} decision={decision} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
   const gt = useGT();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -289,13 +330,9 @@ export function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }
     setAskingId(null);
     setTyped("");
   };
-  const kind =
-    decision.kind === "memory"
-      ? gt({ context: "kind of decision, a fact proposed for memory" })`Memory`
-      : gt({ context: "kind of decision, a drafted skill" })`Skill draft`;
   return (
     <RowFrame
-      where={decision.where ? `${kind} · ${decision.where}` : kind}
+      where={needsYouDecisionNote(decision)}
       tone="decision"
       since={decision.raisedAt}
       error={error}

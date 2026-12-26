@@ -26,6 +26,8 @@ import {
   tareMemoryNeedsYouDecisions,
   tareMemoryProjects,
   tareMemoryRows,
+  tareProjectLabel,
+  tareWhere,
   TARE_QUICK_REJECT_REASON,
 } from "./tareLibrary.ts";
 
@@ -107,6 +109,32 @@ describe("tare library rows", () => {
     expect(keys("project:nearbound")).toEqual(["proposal:a1"]);
     expect(keys("all", "settled")).toEqual(["entry:settled"]);
     expect(tareMemoryProjects(rows)).toEqual(["tare", "nearbound"]);
+  });
+
+  it("puts the project holding the most first, and one with only proposals after it", () => {
+    const projects = tareMemoryProjects(
+      tareMemoryRows({
+        entries: [entry("kept", { projects: ["shop"] })],
+        proposals: ["p1", "p2", "p3"].map((id) => proposal(id, { projects: ["src"] })),
+      }),
+    );
+    expect(projects).toEqual(["shop", "src"]);
+  });
+
+  it("reads a folder that is no project without its hash", () => {
+    expect(tareProjectLabel("nightshift__dispatch__ed8f73186fce")).toEqual({
+      label: "nightshift / dispatch",
+      unlinked: true,
+    });
+    expect(tareProjectLabel("t3-0abe4b4b-31d4f41f8c6953fd")).toEqual({
+      label: "t3-0abe4b4b",
+      unlinked: true,
+    });
+    expect(tareProjectLabel("dough.tax")).toEqual({ label: "dough.tax", unlinked: false });
+    expect(tareProjectLabel("my__notes")).toEqual({ label: "my__notes", unlinked: false });
+    expect(tareWhere("project", ["shop", "nightshift__dispatch__ed8f73186fce"], [], mSource)).toBe(
+      "shop, nightshift / dispatch",
+    );
   });
 });
 

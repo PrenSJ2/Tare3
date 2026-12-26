@@ -7900,6 +7900,8 @@
   "a338ec1b5745c745": [["count"], "s"],
   "416268289fa2ef0f": [["count"], "m"],
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
+  "491b355df1d26b3d": "Trait",
+  "b7fa9e708a5c3540": "Lesson",
   "16fdda75ed209332": "The environment has no session.",
   "73697a9ce78c8797": "The source environment is not connected.",
   "a4737907fab5726a": "The folder for threads without a project has not reached this device yet. Try again.",
@@ -8139,6 +8141,7 @@
   "3ceaf8511a8e689e": ["Next pass ", ["when"], "."],
   "28cfd2b34db2b4ff": "tare has not read your conversations on this machine yet.",
   "48610e7a527fe755": ["Last pass ", ["when"], "."],
+  "92982c9ceaafc5fe": "unlinked folder",
   "8d8b53f61fcb4f53": [
     [
       "count",
@@ -13642,6 +13645,7 @@
   "20d49aa2edfbeecd": "No description.",
   "65b3b5331b9add0f": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
   "ed1edc0969d12a95": "Where",
+  "27ee2be6d3270dbc": "Offers",
   "4a40e17cbed4aacf": "Runs",
   "e525238d97a31d35": "Review",
   "c09eea239c7f97ab": "Why not?",
@@ -13741,6 +13745,7 @@
     ]
   ],
   "49559015745f84e8": ["last run ", ["day"]],
+  "ab7c5466f4af94ad": "Offered is how often tare suggested it to Claude for a task. Used is how often Claude then opened it.",
   "f6e2fbbd3740ce9f": "No date",
   "cefec20b185ce6e9": "Counted from the Claude Code transcripts still on this machine. tare records that it ran, not how the session went.",
   "0a683cdb8ccea734": "Corrections",
@@ -13787,6 +13792,18 @@
     ]
   ],
   "77d6f811bd9a90fb": ["Seen in ", ["projects"]],
+  "24846a70ea431359": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project has its own profile"],
+        "other": [["count"], " projects have their own profile"]
+      }
+    ]
+  ],
+  "f303f6571ca82aac": "Hide projects",
+  "afe6d3c68f56c4b7": "Show projects",
   "16f5fcd908454a7e": ["Built ", ["day"]],
   "bc8ccbc339c3b31e": [
     [
@@ -14189,6 +14206,7 @@
   "2849d32ca541964c": "Installing moves it into your skills, where Claude can use it. Rejecting deletes the draft, and tare will not draft this procedure again.",
   "a13ae429f7cceedb": "This connection can read what tare learned but not decide on it.",
   "cd5f1b9248f436b6": "Add rule",
+  "4b6747ffb1806795": "Propose again",
   "a32250d8e74de2ed": "Learn now",
   "fdc5066e317b36b8": "Pull down to check again.",
   "6731dc000468ae6b": "Reading what tare learned…",
@@ -15231,6 +15249,10 @@
   "1394b425eeb0f345": "Cancel",
   "58a8f1eeecdd2209": "Waiting on you. Open the conversation to see what it needs.",
   "9fcc9bbde4f3d71a": "Memory",
+  "045a25c8567f34e4": "Traits · Everywhere",
+  "6adcfcc28e1f3d1d": "Lessons",
+  "d00d54c04a4c009b": "Skill drafts",
+  "639257d8f22b8ce1": "Memory",
   "3e5b30a3cac2e455": "Skill draft",
   "6e9747a7752d1e92": "That did not go through.",
   "17c1650220b40fdc": "Reject",
@@ -15306,12 +15328,9 @@
   "21286ec372f1caba": "lesson",
   "482ef61a8c0a1aa7": "skill draft",
   "d0036609027d1ce6": "kept",
-  "cd8b8959f8bfcdf3": "from the learner",
-  "3a340dbdd1b4859a": "from a conversation",
-  "f6f3e746a78d0eea": "from the orchestrator",
-  "fb1274c222fada15": "from you",
   "3809e5934d3e1654": "this month",
   "d6a3b7869d8b483a": "today",
+  "25d3eb43ad9a9070": "Undated",
   "bc94a85fe3299769": ["Showing the newest ", ["shown"], " of ", ["total"], "."],
   "997c26d21fcaac85": "Recently learned",
   "025bac455f333a6b": "All projects",
@@ -15357,8 +15376,18 @@
   "c6583bc24dcfb214": "Read in 30 days",
   "5e670409df159091": "Never read",
   "bc0be0bfa6fcce9c": "Waiting",
-  "d6f1fde1c183581c": "Not reported",
+  "3faa28a1a69be76a": "Not reported",
   "70812b65320ff6c7": "Tools",
+  "1a0c71cf8603910c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " project holds no memory yet"],
+        "other": [["count"], " projects hold no memory yet"]
+      }
+    ]
+  ],
   "ea83f8e42e6f5a3a": ["Show what was never read in ", ["label"]],
   "6178fa58315a727e": "Coverage",
   "e3cdabe322b14e71": "What is held for each project, and how much of it is read.",

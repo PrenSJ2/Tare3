@@ -7,12 +7,15 @@ import {
   tareRecentRowLine,
   tareRecentTitle,
   tareRecentToggleLabel,
+  tareRecentUndatedFrom,
+  tareRecentUndatedLabel,
+  tareRecentWaitingLabel,
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import type { EnvironmentId, TareLesson, TareSkillDraftSummary } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { useMessages } from "gt-react-native";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -33,14 +36,18 @@ function RecentRow(props: {
   const line = [tareRecentKindLabel(row.kind, m), tareRecentRowLine(row, m, undefined, locale)]
     .filter((piece) => piece !== "")
     .join(" · ");
+  const waiting = tareRecentWaitingLabel(row, m);
   const content = (
     <>
-      <Text className="text-base text-foreground" numberOfLines={1}>
+      <Text className="text-base text-foreground" numberOfLines={2}>
         {row.text}
       </Text>
-      <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-        {line}
-      </Text>
+      <View className="flex-row gap-2">
+        <Text className="min-w-0 shrink text-xs text-foreground-muted" numberOfLines={1}>
+          {line}
+        </Text>
+        {waiting === "" ? null : <Text className="text-xs text-warning-foreground">{waiting}</Text>}
+      </View>
     </>
   );
   return props.onPress === undefined ? (
@@ -48,7 +55,7 @@ function RecentRow(props: {
   ) : (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${row.text}, ${line}`}
+      accessibilityLabel={[row.text, line, waiting].filter((piece) => piece !== "").join(", ")}
       className="gap-1 border-b border-border-subtle px-5 py-2 active:bg-subtle"
       onPress={props.onPress}
     >
@@ -83,6 +90,7 @@ export function RecentlyLearned(props: {
   const rows = expanded ? feed.rows : feed.rows.slice(0, TARE_RECENT_COLLAPSED);
   const toggleLabel = tareRecentToggleLabel(feed, expanded, m);
   const moreLine = expanded ? tareRecentMoreLine(feed, m) : "";
+  const undatedFrom = tareRecentUndatedFrom(feed.rows);
   return (
     <View>
       <Text className="px-5 pb-1 pt-5 font-t3-medium text-xs uppercase tracking-wide text-foreground-muted">
@@ -111,22 +119,28 @@ export function RecentlyLearned(props: {
           ))}
         </ScrollView>
       )}
-      {rows.map((row) => (
-        <RecentRow
-          key={row.key}
-          row={row}
-          {...(row.target.page === "learning"
-            ? {}
-            : {
-                onPress: () =>
-                  navigation.dispatch(
-                    StackActions.push(
-                      row.target.page === "you" ? "LibraryTrait" : "LibraryMemory",
-                      { environmentId, item: row.target.item },
+      {rows.map((row, index) => (
+        <Fragment key={row.key}>
+          {index === undatedFrom ? (
+            <Text className="px-5 pb-1 pt-4 text-xs text-foreground-muted">
+              {tareRecentUndatedLabel(m)}
+            </Text>
+          ) : null}
+          <RecentRow
+            row={row}
+            {...(row.target.page === "learning"
+              ? {}
+              : {
+                  onPress: () =>
+                    navigation.dispatch(
+                      StackActions.push(
+                        row.target.page === "you" ? "LibraryTrait" : "LibraryMemory",
+                        { environmentId, item: row.target.item },
+                      ),
                     ),
-                  ),
-              })}
-        />
+                })}
+          />
+        </Fragment>
       ))}
       {moreLine === "" ? null : (
         <Text className="px-5 pt-2 text-xs text-foreground-muted">{moreLine}</Text>

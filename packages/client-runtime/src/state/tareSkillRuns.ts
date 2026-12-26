@@ -1,7 +1,9 @@
+// oxlint-disable effecttsgo/global-date -- relative labels default to the wall clock.
 import type { TareSkill, TareSkillRun } from "@t3tools/contracts";
 import { msg, part, plural, type M } from "gt-i18n";
 
-import { formatTareLibraryDay, tareSkillUse } from "./tareLibrary.ts";
+import { formatRelativeElapsed } from "../relativeTime.ts";
+import { formatTareLibraryDay } from "./tareLibrary.ts";
 
 /** The Skills list's order: what needs the developer first, or by how much each was run. */
 export type TareSkillSort = "attention" | "most-used" | "last-used";
@@ -84,16 +86,45 @@ export function tareSkillRunsLine(
   return `${count} · ${resolve(msg`last run ${{ day }}`)}`;
 }
 
-/** A list row's use: its runs, then how often it was offered and used, which is what a flag rests on. */
+/** A list row's use: its runs and the last one. A skill with no run on record says nothing. */
 export function tareSkillRowLine(
   skill: TareSkill,
   indexed: boolean,
   resolve: M,
   locale?: string,
 ): string {
-  return [tareSkillRunsLine(skill, indexed, resolve, locale), tareSkillUse(skill, indexed, resolve)]
-    .filter((piece) => piece !== "")
-    .join(" · ");
+  return skill.invocations <= 0 ? "" : tareSkillRunsLine(skill, indexed, resolve, locale);
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * When a skill last ran, short enough for a column: "4d ago" within a month, the day after that;
+ * "" when no run is on record.
+ */
+export function tareSkillLastRun(
+  skill: Pick<TareSkill, "lastUsed">,
+  resolve: M,
+  nowMs: number = Date.now(),
+  locale?: string,
+): string {
+  const { lastUsed } = skill;
+  if (lastUsed === null) return "";
+  const atMs = Date.parse(lastUsed);
+  if (Number.isNaN(atMs)) return "";
+  const elapsedMs = Math.max(0, nowMs - atMs);
+  return elapsedMs < 30 * DAY_MS
+    ? formatRelativeElapsed(elapsedMs, resolve).label
+    : formatTareLibraryDay(lastUsed.slice(0, 10), locale);
+}
+
+/** What "offered" and "used" count, under a skill's offers. */
+export function tareSkillOffersNote(resolve: M): string {
+  return resolve(
+    msg(
+      "Offered is how often tare suggested it to Claude for a task. Used is how often Claude then opened it.",
+    ),
+  );
 }
 
 /** How many of a skill's runs its detail lists. */

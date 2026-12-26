@@ -99,6 +99,25 @@ export function projectAliases(
   return new Map([...found].filter((pair): pair is [string, string] => pair[1] !== null));
 }
 
+/** The name a spelling is filed under: its repository's when the folder is a known one. */
+const filedUnder = (spelling: string, aliases: ReadonlyMap<string, string>) =>
+  aliases.get(spelling.trim().toLowerCase()) ?? spelling;
+
+/**
+ * The projects an entry or a proposal names, each under its repository's name and once. The
+ * learner names a project after the folder a conversation ran in, so a worktree's finding would
+ * otherwise read as a second project called `t3-1f2e`.
+ */
+export const projectsFiledUnder = (
+  projects: ReadonlyArray<string>,
+  aliases: ReadonlyMap<string, string>,
+): ReadonlyArray<string> => {
+  const named = [...new Set(projects.map((spelling) => filedUnder(spelling, aliases)))];
+  return named.length === projects.length && named.every((name, at) => name === projects[at])
+    ? projects
+    : named;
+};
+
 interface Tally {
   readonly kind: TareCoverageRow["kind"];
   readonly name: string;
@@ -141,7 +160,7 @@ export function coverageRows(input: {
     return held;
   };
   const projectRow = (spelling: string) => {
-    const name = input.aliases.get(spelling.toLowerCase()) ?? spelling;
+    const name = filedUnder(spelling, input.aliases);
     return tally(`project:${name.toLowerCase()}`, "project", name);
   };
   const project = (spelling: string) => {

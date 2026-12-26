@@ -4,6 +4,7 @@ import { tareSkillChange } from "@t3tools/client-runtime/state/tare-capabilities
 import { tareSkillKind, tareSkillUse } from "@t3tools/client-runtime/state/tare-library";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import {
+  tareSkillOffersNote,
   tareSkillRunRows,
   tareSkillRunsLine,
   tareSkillRunsNote,
@@ -89,6 +90,7 @@ export function LibrarySkillScreen() {
   const changed = useDecisionOutcome();
   const [changing, setChanging] = useState(false);
   const change = skill === undefined ? null : tareSkillChange(skill);
+  const offers = skill === undefined ? "" : tareSkillUse(skill, indexed, m);
   const action =
     skill === undefined || change === null
       ? null
@@ -162,9 +164,7 @@ export function LibrarySkillScreen() {
         <ScrollPage gap={20} paddingTop={12} paddingBottom={24} paddingHorizontal={20}>
           <View key="heading" layout={{ gap: 4 }}>
             <Text fontSize={14} color={theme.muted} numberOfLines={0}>
-              {[tareSkillKind(skill, m), tareSkillUse(skill, indexed, m)]
-                .filter(Boolean)
-                .join(" · ")}
+              {tareSkillKind(skill, m)}
             </Text>
             <Text fontSize={24} fontWeight="bold" color={theme.foreground} numberOfLines={0}>
               {skill.name}
@@ -202,6 +202,17 @@ export function LibrarySkillScreen() {
               },
             ]}
           />
+          {offers === "" ? null : (
+            <DetailSection
+              key="offers"
+              title={m(
+                msg({ context: "heading, how often a skill was offered to Claude" })`Offers`,
+              )}
+            >
+              <DetailText text={offers} />
+              <DetailText tone="muted" text={tareSkillOffersNote(m)} />
+            </DetailSection>
+          )}
           {indexed ? (
             <DetailSection
               key="runs"

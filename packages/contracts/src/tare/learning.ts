@@ -80,6 +80,9 @@ export const TareLessonSettleInput = Schema.Struct({
 });
 export type TareLessonSettleInput = typeof TareLessonSettleInput.Type;
 
+export const TareLessonRef = Schema.Struct({ number: TareLessonSettleInput.fields.number });
+export type TareLessonRef = typeof TareLessonRef.Type;
+
 export const TareSkillDraftName = Schema.String.check(
   Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,80}$/),
 );

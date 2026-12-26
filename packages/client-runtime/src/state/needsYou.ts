@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { Atom, type AtomRegistry } from "effect/reactivity";
+import { msg, type M } from "gt-i18n";
 
 import { threadKey } from "./entities.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
@@ -121,9 +122,11 @@ export type NeedsYouEntry =
  * A memory proposal, skill draft or other decision another feature asks the developer to make.
  * Labels arrive translated: the source owns its copy.
  */
+export type NeedsYouDecisionKind = "trait" | "lesson" | "skill" | "memory";
+
 export interface NeedsYouDecision {
   readonly key: string;
-  readonly kind: "memory" | "skill";
+  readonly kind: NeedsYouDecisionKind;
   /** Where it applies, such as a project's name; null when it applies everywhere. */
   readonly where: string | null;
   readonly text: string;
@@ -154,6 +157,85 @@ export function needsYouPromptText(prompt: NeedsYouDecisionPrompt, typed: string
   const text = typed.trim();
   return text === "" && !prompt.optional ? null : text;
 }
+
+/** The decisions under one heading of the list. */
+export interface NeedsYouDecisionGroup {
+  readonly key: string;
+  readonly kind: NeedsYouDecisionKind;
+  /** The project a group of memory is for; null for memory that applies everywhere and for the other kinds. */
+  readonly where: string | null;
+  readonly decisions: ReadonlyArray<NeedsYouDecision>;
+}
+
+const DECISION_KIND_ORDER: ReadonlyArray<NeedsYouDecisionKind> = [
+  "trait",
+  "lesson",
+  "skill",
+  "memory",
+];
+
+/**
+ * The decisions by kind, memory split by project, in the order each group first appears. A
+ * group's decisions keep the order they came in.
+ */
+export function groupNeedsYouDecisions(
+  decisions: ReadonlyArray<NeedsYouDecision>,
+): ReadonlyArray<NeedsYouDecisionGroup> {
+  const groups = new Map<string, NeedsYouDecisionGroup & { decisions: NeedsYouDecision[] }>();
+  for (const decision of decisions) {
+    const where = decision.kind === "memory" ? decision.where : null;
+    const key = where === null ? decision.kind : `memory:${where}`;
+    const group = groups.get(key);
+    if (group === undefined)
+      groups.set(key, { key, kind: decision.kind, where, decisions: [decision] });
+    else group.decisions.push(decision);
+  }
+  return [...groups.values()].sort(
+    (left, right) =>
+      DECISION_KIND_ORDER.indexOf(left.kind) - DECISION_KIND_ORDER.indexOf(right.kind),
+  );
+}
+
+/** What one decision is, for a surface that shows it alone, such as the watch. */
+export function needsYouDecisionKindLabel(kind: NeedsYouDecisionKind, resolve: M): string {
+  switch (kind) {
+    case "trait":
+      return resolve(msg({ context: "kind of decision, something learned about the user" })`Trait`);
+    case "lesson":
+      return resolve(msg({ context: "kind of decision, a rule proposed for CLAUDE.md" })`Lesson`);
+    case "skill":
+      return resolve(msg({ context: "kind of decision, a drafted skill" })`Skill draft`);
+    case "memory":
+      return resolve(msg({ context: "kind of decision, a fact proposed for memory" })`Memory`);
+  }
+}
+
+/** A group's heading: "Traits · Everywhere", "Memory · nearbound". */
+export function needsYouDecisionGroupTitle(
+  group: Pick<NeedsYouDecisionGroup, "kind" | "where">,
+  resolve: M,
+): string {
+  switch (group.kind) {
+    case "trait":
+      return resolve(
+        msg({
+          context: "heading: things learned about the user, which apply in every project",
+        })`Traits · Everywhere`,
+      );
+    case "lesson":
+      return resolve(msg({ context: "heading: rules proposed for CLAUDE.md" })`Lessons`);
+    case "skill":
+      return resolve(msg({ context: "heading: skills tare drafted" })`Skill drafts`);
+    case "memory": {
+      const memory = resolve(msg({ context: "heading: facts proposed for memory" })`Memory`);
+      return group.where === null ? memory : `${memory} · ${group.where}`;
+    }
+  }
+}
+
+/** What a row says above its text that its group's heading does not: where a lesson was learned. */
+export const needsYouDecisionNote = (decision: Pick<NeedsYouDecision, "kind" | "where">) =>
+  decision.kind === "memory" ? null : decision.where;
 
 /** The badge reads `decisionsAtom` whenever the app runs, so it must not open a subscription of its own. */
 export interface NeedsYouDecisionSource {

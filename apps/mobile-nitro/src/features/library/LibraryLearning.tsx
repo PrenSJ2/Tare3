@@ -4,7 +4,6 @@ import {
   filterTareLearningRows,
   groupTareLearningRows,
   tareLearningGroupTitle,
-  tareLearningNeedsDeciding,
   tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
@@ -12,11 +11,11 @@ import {
   tareLearningStatusLine,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, TareLesson } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { useContext, useState, type ReactNode } from "react";
 import { useRoute } from "nitro-ui-navigation";
-import { Text, View } from "nitro-ui-renderer";
+import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 
 import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
@@ -27,6 +26,7 @@ import { Button } from "../../ui/Button.tsx";
 import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
+import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 import {
   DetailText,
@@ -36,18 +36,71 @@ import {
 } from "./LibraryUI.tsx";
 import { RecentlyLearned } from "./RecentlyLearned.tsx";
 
+// Module-level, so the field is focused when it mounts and not again on each render.
+function focusOnMount(input: TextInputRef | null) {
+  input?.focus();
+}
+
+/**
+ * Accept and Reject. Reject opens the "Why not?" line Needs you asks with, so one press never
+ * rejects; neither a lesson nor a draft keeps what is typed.
+ */
 function DecisionButtons(props: {
   readonly acceptLabel: string;
   readonly disabled: boolean;
   readonly onDecide: (accept: boolean) => Promise<unknown>;
 }) {
+  const theme = useTheme();
   const m = useMessages();
   const [busy, setBusy] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const decide = async (accept: boolean) => {
+    if (busy) return;
+    dismissKeyboard();
     setBusy(true);
     await props.onDecide(accept);
     setBusy(false);
+    setRejecting(false);
   };
+  const rejectLabel = m(msg({ context: "verb, decline a lesson or a drafted skill" })`Reject`);
+  if (rejecting) {
+    return (
+      <View layout={{ gap: 8 }}>
+        <View
+          layout={{ paddingLeft: 12, paddingRight: 12 }}
+          style={{ background: theme.groupedCard, cornerRadius: 12 }}
+        >
+          <TextInput
+            defaultValue=""
+            placeholder={m(
+              msg({
+                context:
+                  "placeholder of the field for why a memory proposal is rejected; it may stay empty",
+              })`Why not? (optional)`,
+            )}
+            ref={focusOnMount}
+            layout={{ height: 44 }}
+          />
+        </View>
+        <View layout={{ flexDirection: "row", gap: 8 }}>
+          <Button
+            compact
+            tone="contrast"
+            label={rejectLabel}
+            disabled={props.disabled || busy}
+            onPress={() => void decide(false)}
+          />
+          <Button
+            compact
+            tone="text"
+            label={m(msg({ context: "verb, closes the answer field" })`Cancel`)}
+            disabled={busy}
+            onPress={() => setRejecting(false)}
+          />
+        </View>
+      </View>
+    );
+  }
   return (
     <View layout={{ flexDirection: "row", gap: 8 }}>
       <View layout={{ flex: 1 }}>
@@ -64,9 +117,9 @@ function DecisionButtons(props: {
         <Button
           fullWidth
           compact
-          label={m(msg({ context: "verb, decline a lesson or a drafted skill" })`Reject`)}
+          label={rejectLabel}
           disabled={props.disabled || busy}
-          onPress={() => void decide(false)}
+          onPress={() => setRejecting(true)}
         />
       </View>
     </View>
@@ -117,14 +170,49 @@ export function SkillDraftActions(props: {
   );
 }
 
-function LessonActions(props: { readonly environmentId: EnvironmentId; readonly number: number }) {
-  const { environmentId, number } = props;
+/** Add a waiting lesson to CLAUDE.md or reject it; a rejected one can be proposed again. */
+function LessonActions(props: {
+  readonly environmentId: EnvironmentId;
+  readonly lesson: Pick<TareLesson, "number" | "status">;
+}) {
+  const { environmentId, lesson } = props;
+  const { number } = lesson;
   const m = useMessages();
   const settled = useDecisionOutcome();
   const canDecide = useAtomValue(
     tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
   );
+  const [busy, setBusy] = useState(false);
   const addLabel = m(msg({ context: "verb, add a learned rule to CLAUDE.md" })`Add rule`);
+  if (lesson.status === "rejected") {
+    const again = m(
+      msg({
+        context: "verb, put a rejected lesson back to waiting for a decision",
+      })`Propose again`,
+    );
+    return (
+      <View layout={{ flexDirection: "row" }}>
+        <Button
+          compact
+          label={again}
+          disabled={!canDecide || busy}
+          onPress={() => {
+            setBusy(true);
+            void runAtomCommand(
+              appAtomRegistry,
+              tareLearningEnvironment.reproposeLesson,
+              { environmentId, input: { number } },
+              { reportFailure: false },
+            ).then((result) => {
+              settled(again, result);
+              setBusy(false);
+            });
+          }}
+        />
+      </View>
+    );
+  }
+  if (lesson.status !== "proposed") return null;
   return (
     <DecisionButtons
       acceptLabel={addLabel}
@@ -191,8 +279,8 @@ function LearningRow(props: {
             <DraftContent environmentId={environmentId} name={row.draft.name} />
           ) : null}
         </View>
-        {!tareLearningNeedsDeciding(row) ? null : row.kind === "lesson" ? (
-          <LessonActions environmentId={environmentId} number={row.lesson.number} />
+        {row.kind === "lesson" ? (
+          <LessonActions environmentId={environmentId} lesson={row.lesson} />
         ) : row.kind === "draft" ? (
           <SkillDraftActions environmentId={environmentId} name={row.draft.name} />
         ) : null}
@@ -289,6 +377,7 @@ export function LearningPage(props: {
       refreshControl={{ refreshing: status.isPending && status.data !== null, onRefresh: reread }}
     >
       {props.header}
+      <LearningStatusCard key="status" environmentId={environmentId} />
       {lessons.data === null || drafts.data === null || props.query.trim() !== "" ? null : (
         <RecentlyLearned
           key="recent"
@@ -297,7 +386,6 @@ export function LearningPage(props: {
           drafts={drafts.data.drafts}
         />
       )}
-      <LearningStatusCard key="status" environmentId={environmentId} />
       {groups === null ? (
         <ListMessage
           key="state"

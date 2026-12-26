@@ -10,6 +10,7 @@ import {
   tareTraitSeenLine,
   tareYouProfileSizeLine,
   tareYouProjectLine,
+  tareYouProjectsToggleLabel,
   tareYouSections,
   tareYouSectionsEmpty,
   tareYouStatusLine,
@@ -147,6 +148,7 @@ function ProfileBlock(props: { readonly environmentId: EnvironmentId }) {
   const m = useMessages();
   const locale = useFormattingLocale();
   const profile = useEnvironmentQuery(tareYouEnvironment.profile(props.environmentId));
+  const [showProjects, setShowProjects] = useState(false);
   if (profile.data === null) {
     return profile.error === null ? null : (
       <>
@@ -184,7 +186,17 @@ function ProfileBlock(props: { readonly environmentId: EnvironmentId }) {
           ? gt`No project has its own profile yet, so this is all the supervisor knows of you.`
           : gt`In these projects the supervisor follows the project's own profile where the two differ.`}
       </Text>
-      {projects.map((project) => {
+      {projects.length === 0 ? null : (
+        <View className="px-5 pt-2">
+          <Button
+            fullWidth
+            size="compact"
+            label={tareYouProjectsToggleLabel(showProjects, m)}
+            onPress={() => setShowProjects(!showProjects)}
+          />
+        </View>
+      )}
+      {(showProjects ? projects : []).map((project) => {
         const line = tareYouProjectLine(project, m, locale);
         return (
           <View key={project.name} className="gap-1 border-b border-border-subtle px-5 py-3">

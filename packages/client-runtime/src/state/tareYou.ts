@@ -329,6 +329,25 @@ export function tareTraitSeenLine(excerpt: string | null | undefined, resolve: M
   return projects.length === 0 ? "" : resolve(msg`Seen in ${{ projects: projects.join(", ") }}`);
 }
 
+/** The closed list of projects with their own profile, as the line that opens it. */
+export function tareYouProjectsLine(count: number, resolve: M): string {
+  return resolve(
+    msg`${plural(
+      { count },
+      {
+        one: part`${{ count }} project has its own profile`,
+        other: part`${{ count }} projects have their own profile`,
+      },
+    )}`,
+  );
+}
+
+/** The button that opens and closes that list where a heading already gives the count. */
+export const tareYouProjectsToggleLabel = (expanded: boolean, resolve: M): string =>
+  expanded
+    ? resolve(msg({ context: "button, collapses a list of projects" })`Hide projects`)
+    : resolve(msg({ context: "button, opens a list of projects" })`Show projects`);
+
 /** What is known of a repository's own profile: when it was built and from how many replies. */
 export function tareYouProjectLine(
   project: Pick<TareYouProject, "builtOn" | "replies">,

@@ -52,6 +52,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // A pass writes memory agents read; a lesson becomes an instruction and a draft a skill.
   [WS_METHODS.tareLearningRunNow]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningSettleLesson]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLearningReproposeLesson]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningAcceptDraft]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningRejectDraft]: AuthSettingsWriteScope,
   // A pass files trait proposals from the developer's own transcripts.

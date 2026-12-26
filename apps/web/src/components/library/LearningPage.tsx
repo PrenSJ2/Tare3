@@ -48,7 +48,7 @@ import { formatEnvironmentQueryError } from "~/state/query";
 import { tareLearningEnvironment } from "~/state/tareLearning";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-import { SkillDraftActions } from "./learningActions";
+import { LessonActions, SkillDraftActions } from "./learningActions";
 import { DetailHeading, DetailSection, useDecisionOutcome } from "./libraryDetail";
 import {
   LibraryNoMatches,
@@ -209,6 +209,9 @@ function LearningLibrary({
       onSearchChange={onSearchChange}
       table={
         <div className="flex flex-col gap-4">
+          {status === null ? null : (
+            <LearningStatus environmentId={environmentId} status={status} onReread={reread} />
+          )}
           {loaded && !search.q ? (
             <RecentlyLearned
               environmentId={environmentId}
@@ -217,9 +220,6 @@ function LearningLibrary({
               drafts={drafts.drafts}
             />
           ) : null}
-          {status === null ? null : (
-            <LearningStatus environmentId={environmentId} status={status} onReread={reread} />
-          )}
           {list}
         </div>
       }
@@ -337,7 +337,8 @@ function LearningTable({
   const resolve = useMessages();
   const kindLabel = useRowKind();
   return (
-    <Table>
+    // Fixed layout keeps Kind and State on the page; what was learned wraps in what is left.
+    <Table className="table-fixed">
       <TableHeader>
         <TableRow>
           <TableHead>
@@ -359,7 +360,7 @@ function LearningTable({
             className="cursor-pointer"
             onClick={() => onSelect(row.key)}
           >
-            <TableCell>
+            <TableCell className="whitespace-normal">
               <button
                 type="button"
                 className="line-clamp-2 text-left outline-none focus-visible:underline"
@@ -401,14 +402,6 @@ function LessonDetail({
   readonly lesson: TareLesson;
 }) {
   const resolve = useMessages();
-  const settle = useAtomCommand(tareLearningEnvironment.settleLesson);
-  const settled = useDecisionOutcome();
-  const canDecide = useAtomValue(
-    tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
-  );
-  const decide = async (accept: boolean) => {
-    settled(await settle({ environmentId, input: { number: lesson.number, accept } }));
-  };
   return (
     <div className="flex flex-col gap-4">
       <DetailHeading
@@ -423,25 +416,10 @@ function LessonDetail({
       <DetailSection title={<T context="where a lesson came from">Said in</T>}>
         <p>{[lesson.project, lesson.session].filter(Boolean).join(" · ")}</p>
       </DetailSection>
-      {lesson.status === "proposed" ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={!canDecide} onClick={() => decide(true)}>
-              <T context="verb, add a learned rule to CLAUDE.md">Add rule</T>
-            </Button>
-            <Button variant="outline" size="sm" disabled={!canDecide} onClick={() => decide(false)}>
-              <T context="verb, decline a lesson">Reject</T>
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            <T>
-              Adding it writes the rule into your global CLAUDE.md, so every Claude Code session on
-              this machine reads it. Rejecting keeps tare from proposing it again.
-            </T>
-          </p>
-        </div>
-      ) : (
+      {lesson.status === "accepted" ? (
         <p className="text-sm text-muted-foreground">{tareLessonState(lesson, resolve)}</p>
+      ) : (
+        <LessonActions environmentId={environmentId} lesson={lesson} />
       )}
     </div>
   );

@@ -231,6 +231,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.tareLearningRunNow]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningLessons]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLearningSettleLesson]: AuthSettingsWriteScope,
+  [WS_METHODS.tareLearningReproposeLesson]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningDrafts]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLearningDraft]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLearningAcceptDraft]: AuthSettingsWriteScope,

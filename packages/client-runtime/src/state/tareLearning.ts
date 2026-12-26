@@ -143,6 +143,11 @@ export function createTareLearningEnvironmentAtoms<R, E>(
       tag: WS_METHODS.tareLearningSettleLesson,
       onSettled: rereadLessons,
     }),
+    reproposeLesson: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-learning:repropose-lesson",
+      tag: WS_METHODS.tareLearningReproposeLesson,
+      onSettled: rereadLessons,
+    }),
     acceptDraft: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:tare-learning:accept-draft",
       tag: WS_METHODS.tareLearningAcceptDraft,
@@ -472,6 +477,9 @@ export function createTareLearningDecisionSource(input: {
     readonly acceptDraft: string;
     readonly reject: string;
     readonly review: string;
+    /** Names the field Reject opens, and hints that it may stay empty. */
+    readonly rejectReason: string;
+    readonly rejectReasonHint: string;
   };
   readonly acceptLesson: (environmentId: EnvironmentId, lesson: TareLesson) => Promise<unknown>;
   readonly acceptDraft: (
@@ -505,7 +513,17 @@ export function createTareLearningDecisionSource(input: {
       ...(canDecide
         ? [
             { id: "accept", label, primary: true, run },
-            { id: "reject", label: input.labels.reject, run: reject },
+            {
+              id: "reject",
+              label: input.labels.reject,
+              // Neither keeps a reason: the field is the step that stops one press rejecting.
+              prompt: {
+                label: input.labels.rejectReason,
+                placeholder: input.labels.rejectReasonHint,
+                optional: true,
+              },
+              run: reject,
+            },
           ]
         : []),
       { id: "review", label: input.labels.review, run: () => input.review(environmentId, key) },
@@ -515,7 +533,7 @@ export function createTareLearningDecisionSource(input: {
         const key = `lesson:${lesson.number}`;
         return {
           key: `tare-learning:${environmentId}:${key}`,
-          kind: "memory",
+          kind: "lesson",
           where: lesson.project || null,
           text: lesson.rule,
           raisedAt: "",

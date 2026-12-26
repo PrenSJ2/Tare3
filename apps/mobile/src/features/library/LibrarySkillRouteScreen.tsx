@@ -1,7 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareSkillChange } from "@t3tools/client-runtime/state/tare-capabilities";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
-import { tareSkillRunRows, tareSkillRunsNote } from "@t3tools/client-runtime/state/tare-skill-runs";
+import {
+  tareSkillOffersNote,
+  tareSkillRunRows,
+  tareSkillRunsNote,
+} from "@t3tools/client-runtime/state/tare-skill-runs";
 import { AuthOrchestrationOperateScope, EDITORS, EnvironmentId } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
@@ -86,6 +90,7 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
   const changed = useCapabilityChangeOutcome();
   const [changing, setChanging] = useState(false);
   const change = skill === undefined ? null : tareSkillChange(skill);
+  const offers = skill === undefined ? "" : describeUse(skill, indexed);
   const action =
     skill === undefined || change === null
       ? null
@@ -144,9 +149,7 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         >
           <View className="gap-1">
-            <Text className="text-sm text-foreground-muted">
-              {[kindLabel(skill), describeUse(skill, indexed)].filter(Boolean).join(" · ")}
-            </Text>
+            <Text className="text-sm text-foreground-muted">{kindLabel(skill)}</Text>
             <Text className="font-t3-bold text-2xl text-foreground">{skill.name}</Text>
           </View>
           <Text className="text-base leading-normal text-foreground-secondary">
@@ -167,6 +170,14 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
               },
             ]}
           />
+          {offers === "" ? null : (
+            <DetailSection
+              title={gt({ context: "heading, how often a skill was offered to Claude" })`Offers`}
+            >
+              <Text className="text-sm text-foreground">{offers}</Text>
+              <Text className="text-xs text-foreground-muted">{tareSkillOffersNote(m)}</Text>
+            </DetailSection>
+          )}
           {indexed ? (
             <DetailSection title={gt({ context: "heading, the times a skill ran" })`Runs`}>
               <Text className="text-sm text-foreground">{describeRuns(skill, indexed)}</Text>

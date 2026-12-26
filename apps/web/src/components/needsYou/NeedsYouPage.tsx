@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { groupNeedsYouDecisions } from "@t3tools/client-runtime/state/needs-you";
 import { T, useGT } from "gt-react";
 import { InboxIcon } from "lucide-react";
 
@@ -10,7 +11,7 @@ import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import { SidebarInset } from "../ui/sidebar";
-import { NeedsYouDecisionRow, NeedsYouRow } from "./NeedsYouRow";
+import { NeedsYouDecisionGroupSection, NeedsYouRow } from "./NeedsYouRow";
 import { NEEDS_YOU_LIST_IDS, NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
 
 export function NeedsYouPage() {
@@ -97,8 +98,8 @@ export function NeedsYouPage() {
                   </h2>
                   {decisions.length > 0 ? (
                     <ul>
-                      {decisions.map((decision) => (
-                        <NeedsYouDecisionRow key={decision.key} decision={decision} />
+                      {groupNeedsYouDecisions(decisions).map((group) => (
+                        <NeedsYouDecisionGroupSection key={group.key} group={group} />
                       ))}
                     </ul>
                   ) : (

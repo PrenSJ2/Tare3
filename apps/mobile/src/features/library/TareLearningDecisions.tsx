@@ -31,6 +31,12 @@ export function TareLearningDecisions() {
   const acceptDraft = gt({ context: "verb, make a drafted skill usable by Claude" })`Install skill`;
   const reject = gt({ context: "verb, decline a learned rule or a drafted skill" })`Reject`;
   const review = gt({ context: "verb, open a lesson or skill draft in the Library" })`Review`;
+  const rejectReason = gt({
+    context: "names the field for why a memory proposal is rejected",
+  })`Why not?`;
+  const rejectReasonHint = gt({
+    context: "placeholder of the field for why a memory proposal is rejected; it may stay empty",
+  })`Why not? (optional)`;
   const failedLabel = gt`That did not go through.`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Needs you holds its decision sources in the atom registry; this one follows the language its labels are in
   useEffect(() => {
@@ -48,7 +54,7 @@ export function TareLearningDecisions() {
         draftsAtom: tareLearningEnvironment.drafts,
         canDecideAtom: (environmentId) =>
           tareLearningEnvironment.settleLesson.permissionAtom(environmentId),
-        labels: { acceptLesson, acceptDraft, reject, review },
+        labels: { acceptLesson, acceptDraft, reject, review, rejectReason, rejectReasonHint },
         acceptLesson: async (environmentId, lesson) =>
           settled(
             await runAtomCommand(
@@ -91,6 +97,6 @@ export function TareLearningDecisions() {
           ),
       }),
     );
-  }, [acceptLesson, acceptDraft, reject, review, failedLabel, m]);
+  }, [acceptLesson, acceptDraft, reject, review, rejectReason, rejectReasonHint, failedLabel, m]);
   return null;
 }
