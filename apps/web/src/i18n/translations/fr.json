@@ -14253,6 +14253,10 @@
     ]
   ],
   "a6fa52f68de9bf19": "Général",
+  "3db911b52ef360d2": "Les plus utilisés",
+  "fe34dd8c73d49a43": "Dernière utilisation",
+  "5c23048331d3b35e": "À traiter en premier",
+  "59c401f49fd0f194": "Aucune exécution enregistrée",
   "0a683cdb8ccea734": "Corrections",
   "636eb88f2f4341d5": "Décisions",
   "f3047c2fe1ac7729": "Préférences",
@@ -19936,6 +19940,7 @@
   "2026b2d78c54346a": "Quand un prompt mentionne",
   "4347e73a1aa91697": "Seulement dans le projet (facultatif)",
   "0d2f4f77a381b4ef": "Mémoriser",
+  "112178345efb8421": "Trier les skills",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -20011,6 +20016,7 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "e6e571467df60e0d": "Exécutions",
   "307b59dee779f744": "Le ranger le retire de ce que Claude lit à chaque tour. Les agents le retrouvent quand une tâche en a besoin, et vous pouvez le restaurer ici.",
   "d93e2a5d6f244ecb": "Rangé : Claude ne le lit pas tant qu'une tâche ne le demande pas. Restaurez-le pour qu'il soit de nouveau chargé à chaque session.",
   "e31de9bde1a25428": [
@@ -20035,13 +20041,8 @@
   "84d13f8578e74c53": "Dernière correction",
   "9edd7aa539fbba4e": "L'ouvrir dans Mémoire",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
-  "4458778de65cabc2": [
-    "Last used ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "7b9a6d78340348f0": "Propositions",
+  "1f7e0a0fc78e5f3e": "Exécutions",
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
   "cd5f1b9248f436b6": "Ajouter la règle",
   "0d4e6bb72d0c92a5": "Installer le skill",
@@ -23388,6 +23389,9 @@
       }
     ]
   ],
+  "49559015745f84e8": ["dernière exécution ", ["day"]],
+  "f6e2fbbd3740ce9f": "Sans date",
+  "cefec20b185ce6e9": "Compté à partir des transcriptions Claude Code encore présentes sur cette machine. tare enregistre que le skill a été exécuté, pas comment la session s'est passée.",
   "6e273cbecdaed47a": [["count"], " en attente de votre réponse"],
   "eea200a1bede92b3": [["count"], " en attente"],
   "417e75621733422e": [["count"], " répondues"],

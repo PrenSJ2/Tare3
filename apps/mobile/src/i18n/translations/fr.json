@@ -13915,8 +13915,7 @@
   "20d49aa2edfbeecd": "Aucune description.",
   "65b3b5331b9add0f": "Claude se le voit proposer souvent et l'ouvre rarement. Sa description correspond sans doute aux mauvais prompts ; restreignez-la aux cas où il aide vraiment.",
   "ed1edc0969d12a95": "Emplacement",
-  "57d8044d716d2202": "Dernière utilisation",
-  "e221492ee6826dbe": "jamais",
+  "4a40e17cbed4aacf": "Exécutions",
   "e525238d97a31d35": "Examiner",
   "c09eea239c7f97ab": "Pourquoi pas ?",
   "ffc8af6c18936fa2": "Pourquoi pas ? (facultatif)",
@@ -13959,17 +13958,6 @@
   "16f65b04510e54ac": "agent",
   "bf74dd61edef6f58": "actif",
   "7680d6ef299361bc": ["proposé ", ["offered"], " · utilisé ", ["used"]],
-  "aa22edee13991951": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["utilisé ", ["count"], " fois"],
-        "other": ["utilisé ", ["count"], " fois"]
-      }
-    ]
-  ],
-  "80169c6962cf6fec": "non utilisé",
   "db1c97e0815b2093": "Mémoire de Claude, écrite par tare",
   "6ab79c635c623b4f": "Mémoire de Claude",
   "56aa4b92a724af07": "tous les projets",
@@ -14000,6 +13988,24 @@
     ]
   ],
   "a6fa52f68de9bf19": "Général",
+  "3db911b52ef360d2": "Les plus utilisés",
+  "fe34dd8c73d49a43": "Dernière utilisation",
+  "5c23048331d3b35e": "À traiter en premier",
+  "59c401f49fd0f194": "Aucune exécution enregistrée",
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " exécution"],
+        "many": [["count"], " exécutions"],
+        "other": [["count"], " exécutions"]
+      }
+    ]
+  ],
+  "49559015745f84e8": ["dernière exécution ", ["day"]],
+  "f6e2fbbd3740ce9f": "Sans date",
+  "cefec20b185ce6e9": "Compté à partir des transcriptions Claude Code encore présentes sur cette machine. tare enregistre que le skill a été exécuté, pas comment la session s'est passée.",
   "0a683cdb8ccea734": "Corrections",
   "636eb88f2f4341d5": "Décisions",
   "f3047c2fe1ac7729": "Préférences",

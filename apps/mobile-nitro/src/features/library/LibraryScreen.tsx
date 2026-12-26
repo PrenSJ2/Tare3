@@ -7,7 +7,6 @@ import {
   tareMemoryRowLine,
   tareMemoryRows,
   tareSkillKind,
-  tareSkillUse,
   type TareMemoryGroupKey,
   type TareSkillGroupKey,
 } from "@t3tools/client-runtime/state/tare-library";
@@ -17,6 +16,13 @@ import {
   tareMemoryStaleByName,
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
+import {
+  tareSkillRowLine,
+  TARE_SKILL_SORTS,
+  tareSkillsInOrder,
+  tareSkillSortLabel,
+  type TareSkillSort,
+} from "@t3tools/client-runtime/state/tare-skill-runs";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { msg, type Msg } from "gt-i18n";
 import { useEffect, useState, type ReactNode } from "react";
@@ -336,6 +342,8 @@ function SkillsPage(props: {
   const navigation = useNavigation<Navigation>();
   const theme = useTheme();
   const m = useMessages();
+  const locale = useFormattingLocale();
+  const [sort, setSort] = useState<TareSkillSort>("attention");
   const [showShelved, setShowShelved] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   // The words a search by what a skill does was asked for; typing other words ends it.
@@ -347,10 +355,13 @@ function SkillsPage(props: {
   );
   const indexed = skills.data?.indexed ?? false;
   const searching = words !== "";
-  const groups =
-    skills.data === null
-      ? []
-      : groupTareSkills(filterTareSkills(skills.data.skills, "all", props.query));
+  const found =
+    skills.data === null ? [] : filterTareSkills(skills.data.skills, "all", props.query);
+  const groups = groupTareSkills(found);
+  const sorted =
+    sort === "attention"
+      ? { skills: [], shelved: 0 }
+      : tareSkillsInOrder(found, sort, searching || showShelved);
   const openSkill = (skill: TareSkill) =>
     navigation.push("LibrarySkill", { environmentId: props.environmentId, skillId: skill.id });
   const searchByIntent = (
@@ -364,7 +375,7 @@ function SkillsPage(props: {
   const rowLine = (skill: TareSkill) =>
     [
       tareSkillKind(skill, m),
-      tareSkillUse(skill, indexed, m),
+      tareSkillRowLine(skill, indexed, m, locale),
       skill.needsFix ? m(msg("description too broad")) : null,
     ]
       .filter((piece) => piece !== null && piece !== "")
@@ -443,7 +454,34 @@ function SkillsPage(props: {
             </Text>
           ),
           searching ? searchByIntent : null,
-          ...groups.flatMap((group) => [
+          <View key="skill-sorts" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
+            <FilterChips
+              options={TARE_SKILL_SORTS.map((option) => ({
+                value: option,
+                label: tareSkillSortLabel(option, m),
+              }))}
+              selected={sort}
+              onSelect={setSort}
+            />
+          </View>,
+          ...sorted.skills.map((skill) => (
+            <LibraryRow
+              key={`sorted:${skill.id}`}
+              title={skill.name}
+              line={rowLine(skill)}
+              {...(skill.needsFix ? { tone: "warning" as const } : {})}
+              onPress={() => openSkill(skill)}
+            />
+          )),
+          sorted.shelved > 0 ? (
+            <LibraryRow
+              key="show-shelved-sorted"
+              title={m(msg("Show shelved skills and agents"))}
+              line={m(msg("tare finds shelved skills when they are needed."))}
+              onPress={() => setShowShelved(true)}
+            />
+          ) : null,
+          ...(sort === "attention" ? groups : []).flatMap((group) => [
             <LibraryGroupHeader
               key={`group:${group.key}`}
               title={m(SKILL_GROUP_TITLES[group.key])}

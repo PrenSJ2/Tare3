@@ -13642,8 +13642,7 @@
   "20d49aa2edfbeecd": "No description.",
   "65b3b5331b9add0f": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
   "ed1edc0969d12a95": "Where",
-  "57d8044d716d2202": "Last used",
-  "e221492ee6826dbe": "never",
+  "4a40e17cbed4aacf": "Runs",
   "e525238d97a31d35": "Review",
   "c09eea239c7f97ab": "Why not?",
   "ffc8af6c18936fa2": "Why not? (optional)",
@@ -13686,17 +13685,6 @@
   "16f65b04510e54ac": "agent",
   "bf74dd61edef6f58": "live",
   "7680d6ef299361bc": ["offered ", ["offered"], " · used ", ["used"]],
-  "aa22edee13991951": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["used ", ["count"], " time"],
-        "other": ["used ", ["count"], " times"]
-      }
-    ]
-  ],
-  "80169c6962cf6fec": "not used",
   "db1c97e0815b2093": "Claude's memory, written by tare",
   "6ab79c635c623b4f": "Claude's memory",
   "56aa4b92a724af07": "every project",
@@ -13727,6 +13715,23 @@
     ]
   ],
   "a6fa52f68de9bf19": "General",
+  "3db911b52ef360d2": "Most used",
+  "fe34dd8c73d49a43": "Last used",
+  "5c23048331d3b35e": "Needs attention first",
+  "59c401f49fd0f194": "No runs recorded",
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " run"],
+        "other": [["count"], " runs"]
+      }
+    ]
+  ],
+  "49559015745f84e8": ["last run ", ["day"]],
+  "f6e2fbbd3740ce9f": "No date",
+  "cefec20b185ce6e9": "Counted from the Claude Code transcripts still on this machine. tare records that it ran, not how the session went.",
   "0a683cdb8ccea734": "Corrections",
   "636eb88f2f4341d5": "Decisions",
   "f3047c2fe1ac7729": "Preferences",

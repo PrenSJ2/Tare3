@@ -331,6 +331,60 @@ describe("TareLibrary skills", () => {
       }),
     ),
   );
+
+  it.effect("gives a skill's newest runs with the folder each session ran in", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "tare-skill-runs-" });
+        expect(
+          yield* (yield* TareLibrary.make({ claudeHome: home })).skillRuns("skill:debugging"),
+        ).toEqual({ runs: [] });
+
+        yield* fs.makeDirectory(path.join(home, "projects", "-Users-me-code-my-app"), {
+          recursive: true,
+        });
+        yield* fs.writeFileString(
+          path.join(home, "projects", "-Users-me-code-my-app", "s1.jsonl"),
+          `${JSON.stringify({ type: "summary" })}\n${JSON.stringify({ type: "user", cwd: "/Users/me/code/my.app" })}\n`,
+        );
+        const db = new NodeSqlite.DatabaseSync(path.join(home, "tare.db"));
+        db.exec(
+          "CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, kind TEXT NOT NULL, node_id TEXT, payload TEXT);",
+        );
+        const insert = db.prepare(
+          "INSERT INTO events (ts, kind, node_id, payload) VALUES (?, ?, ?, ?)",
+        );
+        const mine = '{"name": "debugging", "project": "-Users-me-code-my-app", "session": "s1"}';
+        for (let day = 1; day <= 6; day++) {
+          insert.run(`2026-12-0${day}T09:00:00.000Z`, "invocation", "skill:debugging", mine);
+        }
+        insert.run(
+          "2026-12-09T09:00:00.000Z",
+          "invocation",
+          "skill:debugging",
+          '{"name": "debugging", "project": "-gone", "session": "s2"}',
+        );
+        insert.run("", "invocation", "skill:debugging", mine);
+        insert.run("2026-12-10T09:00:00.000Z", "lookup", "skill:debugging", '{"project": "-a"}');
+        insert.run("2026-12-11T09:00:00.000Z", "invocation", "skill:other", mine);
+        db.close();
+
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        expect(yield* library.skillRuns("skill:debugging")).toEqual({
+          runs: [
+            // Its transcript is gone, so Claude Code's own name for the folder stands in.
+            { at: "2026-12-09T09:00:00.000Z", project: "-gone" },
+            { at: "2026-12-06T09:00:00.000Z", project: "my.app" },
+            { at: "2026-12-05T09:00:00.000Z", project: "my.app" },
+            { at: "2026-12-04T09:00:00.000Z", project: "my.app" },
+            { at: "2026-12-03T09:00:00.000Z", project: "my.app" },
+          ],
+        });
+      }),
+    ),
+  );
 });
 
 describe("TareLibrary links between findings", () => {

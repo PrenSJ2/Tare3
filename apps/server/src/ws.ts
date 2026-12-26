@@ -4748,6 +4748,7 @@ const layerWsRpc = (
           [WS_METHODS.tareLibraryMemory]: () =>
             tareLibrary.listMemory.pipe(Effect.flatMap(tareMemoryRoots.withRepoFolders)),
           [WS_METHODS.tareLibrarySkills]: () => tareLibrary.listSkills,
+          [WS_METHODS.tareLibrarySkillRuns]: (input) => tareLibrary.skillRuns(input.id),
           [WS_METHODS.tareCapabilitiesLookup]: (input) => tareCapabilities.lookup(input),
           [WS_METHODS.tareCapabilitiesShelve]: (input) => tareCapabilities.shelve(input.name),
           [WS_METHODS.tareCapabilitiesRestore]: (input) =>

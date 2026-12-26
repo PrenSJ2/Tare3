@@ -176,6 +176,8 @@ import {
   TareProposalRejectInput,
   TareProposalReviseInput,
   TareSkillList,
+  TareSkillRuns,
+  TareSkillRunsInput,
 } from "./tareLibrary.ts";
 import {
   TareMemoryForgetInput,
@@ -617,6 +619,7 @@ export const WS_METHODS = {
   agentSessionsImport: "agentSessions.import",
   tareLibraryMemory: "tareLibrary.memory",
   tareLibrarySkills: "tareLibrary.skills",
+  tareLibrarySkillRuns: "tareLibrary.skillRuns",
   tareCapabilitiesLookup: "tareCapabilities.lookup",
   tareCapabilitiesShelve: "tareCapabilities.shelve",
   tareCapabilitiesRestore: "tareCapabilities.restore",
@@ -2138,6 +2141,13 @@ const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   error: TareLibraryRpcError,
 });
 
+/** The last few times one skill or agent ran. */
+const WsTareLibrarySkillRunsRpc = Rpc.make(WS_METHODS.tareLibrarySkillRuns, {
+  payload: TareSkillRunsInput,
+  success: TareSkillRuns,
+  error: TareLibraryRpcError,
+});
+
 /** Skills and agents that fit a need, shelved ones included. */
 const WsTareCapabilitiesLookupRpc = Rpc.make(WS_METHODS.tareCapabilitiesLookup, {
   payload: TareCapabilityLookupInput,
@@ -3285,6 +3295,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsAgentSessionsImportRpc,
   WsTareLibraryMemoryRpc,
   WsTareLibrarySkillsRpc,
+  WsTareLibrarySkillRunsRpc,
   WsTareCapabilitiesLookupRpc,
   WsTareCapabilitiesShelveRpc,
   WsTareCapabilitiesRestoreRpc,

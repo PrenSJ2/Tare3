@@ -14,6 +14,12 @@ import {
   tareMemoryStaleByName,
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
+import {
+  tareSkillsInOrder,
+  TARE_SKILL_SORTS,
+  tareSkillSortLabel,
+  type TareSkillSort,
+} from "@t3tools/client-runtime/state/tare-skill-runs";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import type { AsyncResult, Atom } from "effect/reactivity";
@@ -45,7 +51,7 @@ import { YouList } from "./LibraryYou";
 import {
   useMemoryRowLine,
   useSkillKind,
-  useSkillUse,
+  useSkillRowLine,
   type LibraryView,
 } from "./libraryPresentation";
 
@@ -294,7 +300,8 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const gt = useGT();
   const m = useMessages();
   const kindLabel = useSkillKind();
-  const describeUse = useSkillUse();
+  const describeRuns = useSkillRowLine();
+  const [sort, setSort] = useState<TareSkillSort>("attention");
   const [showShelved, setShowShelved] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   // The words a search by what a skill does was asked for; typing other words ends it.
@@ -330,7 +337,8 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   }
   const { indexed } = skills.data;
   const searching = words !== "";
-  const groups = groupTareSkills(filterTareSkills(skills.data.skills, "all", props.query));
+  const found = filterTareSkills(skills.data.skills, "all", props.query);
+  const groups = groupTareSkills(found);
   const searchByIntent = (
     <LibraryRow
       title={gt`Search by what it does`}
@@ -359,11 +367,15 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const rowLine = (skill: TareSkill) =>
     [
       kindLabel(skill),
-      describeUse(skill, indexed),
+      describeRuns(skill, indexed),
       skill.needsFix ? gt`description too broad` : null,
     ]
       .filter((piece) => piece !== null && piece !== "")
       .join(" · ");
+  const sorted =
+    sort === "attention"
+      ? { skills: [], shelved: 0 }
+      : tareSkillsInOrder(found, sort, searching || showShelved);
   const openSkill = (skill: TareSkill) =>
     navigation.dispatch(
       StackActions.push("LibrarySkill", {
@@ -415,7 +427,38 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
         </Text>
       )}
       {searching ? searchByIntent : null}
-      {groups.map((group) => {
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-2 px-5 pt-3"
+      >
+        {TARE_SKILL_SORTS.map((option) => (
+          <Chip
+            key={option}
+            size="small"
+            label={tareSkillSortLabel(option, m)}
+            selected={option === sort}
+            onPress={() => setSort(option)}
+          />
+        ))}
+      </ScrollView>
+      {sorted.skills.map((skill) => (
+        <LibraryRow
+          key={skill.id}
+          title={skill.name}
+          line={rowLine(skill)}
+          {...(skill.needsFix ? { tone: "warning" as const } : {})}
+          onPress={() => openSkill(skill)}
+        />
+      ))}
+      {sorted.shelved > 0 ? (
+        <LibraryRow
+          title={gt`Show shelved skills and agents`}
+          line={gt`tare finds shelved skills when they are needed.`}
+          onPress={() => setShowShelved(true)}
+        />
+      ) : null}
+      {(sort === "attention" ? groups : []).map((group) => {
         // Shelved skills are many and rarely wanted; a search still finds them.
         const folded = group.key === "shelved" && !searching && !showShelved;
         return (

@@ -1,9 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareSkillChange } from "@t3tools/client-runtime/state/tare-capabilities";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
+import { tareSkillRunRows, tareSkillRunsNote } from "@t3tools/client-runtime/state/tare-skill-runs";
 import { AuthOrchestrationOperateScope, EDITORS, EnvironmentId } from "@t3tools/contracts";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,15 +20,45 @@ import { useEnvironmentScope } from "../../state/session";
 import { shellEnvironment } from "../../state/shell";
 import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "../../state/tareLibrary";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { DetailFacts } from "./LibraryDetail";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
+import { DetailFacts, DetailSection } from "./LibraryDetail";
 import { SkillDraftActions } from "./LibraryLearning";
 import { useCapabilityChangeOutcome } from "./LibraryShelveUnused";
 import {
-  useLibraryDay,
   useSkillKind,
+  useSkillRunsLine,
   useSkillUse,
   type LibrarySkillParams,
 } from "./libraryPresentation";
+
+/** The last few times a skill ran: the day and the project. tare records no outcome for a run. */
+function SkillRunList(props: { readonly environmentId: EnvironmentId; readonly id: string }) {
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const runs = useEnvironmentQuery(
+    tareLibraryEnvironment.skillRuns({
+      environmentId: props.environmentId,
+      input: { id: props.id },
+    }),
+  );
+  if (runs.data === null) {
+    return runs.error === null ? null : (
+      <Text className="text-xs text-foreground-muted">{runs.error}</Text>
+    );
+  }
+  return (
+    <View>
+      {tareSkillRunRows(runs.data.runs, m, locale).map((run) => (
+        <View key={run.key} className="flex-row gap-3 py-0.5">
+          <Text className="w-28 text-sm text-foreground-muted">{run.day}</Text>
+          <Text className="min-w-0 flex-1 text-sm text-foreground" numberOfLines={1}>
+            {run.project}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** One skill or agent: what it says it is for, how Claude uses it, and how to change that. */
 export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkillParams>) {
@@ -37,7 +68,8 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
   const insets = useSafeAreaInsets();
   const kindLabel = useSkillKind();
   const describeUse = useSkillUse();
-  const day = useLibraryDay();
+  const describeRuns = useSkillRunsLine();
+  const m = useMessages();
   const skills = useEnvironmentQuery(tareLibraryEnvironment.skills({ environmentId, input: {} }));
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor);
   const canOpen = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -133,19 +165,17 @@ export function LibrarySkillRouteScreen({ route }: StaticScreenProps<LibrarySkil
                 label: gt({ context: "where a skill's file is" })`Where`,
                 value: skill.plugin ?? skill.path,
               },
-              ...(indexed
-                ? [
-                    {
-                      label: gt`Last used`,
-                      value: skill.lastUsed
-                        ? day(skill.lastUsed.slice(0, 10))
-                        : gt({ context: "a skill was last used" })`never`,
-                    },
-                  ]
-                : []),
             ]}
           />
-          {indexed ? null : (
+          {indexed ? (
+            <DetailSection title={gt({ context: "heading, the times a skill ran" })`Runs`}>
+              <Text className="text-sm text-foreground">{describeRuns(skill, indexed)}</Text>
+              {skill.invocations > 0 ? (
+                <SkillRunList environmentId={environmentId} id={skill.id} />
+              ) : null}
+              <Text className="text-xs text-foreground-muted">{tareSkillRunsNote(m)}</Text>
+            </DetailSection>
+          ) : (
             <Text className="text-xs text-foreground-muted">
               {gt`tare has not indexed this machine yet, so use is unknown.`}
             </Text>
