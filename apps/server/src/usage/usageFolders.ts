@@ -94,6 +94,25 @@ export function withoutNestedWorktree(folder: string): string {
   return match === null ? folder : `${match[1]}${folder.slice(match[0].length)}`;
 }
 
+/** `folder`'s place under the root its nearest mapped ancestor (or itself) stands for, if any. */
+export function underWorktree(
+  folder: string,
+  worktrees: ReadonlyMap<string, string>,
+  path: FolderPaths,
+): string | undefined {
+  let dir = folder;
+  for (;;) {
+    const root = worktrees.get(dir);
+    if (root !== undefined) return path.join(root, path.relative(dir, folder));
+    const parent = path.dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
+  }
+}
+
+/** Where the usage scan saves its `UsageFoldersSnapshot`, under the server's state folder. */
+export const USAGE_FOLDERS_CACHE_FILE_NAME = "usage-folders-v1.json";
+
 export interface UsageFoldersSnapshot {
   /** Transcript path to the folder its head names; null when it names none. */
   readonly files: Readonly<Record<string, string | null>>;
@@ -128,17 +147,6 @@ export function makeUsageFolders(
   const plain = new Set<string>();
   let dirty = false;
 
-  const underWorktree = (folder: string, worktrees: ReadonlyMap<string, string>) => {
-    let dir = folder;
-    for (;;) {
-      const root = worktrees.get(dir);
-      if (root !== undefined) return path.join(root, path.relative(dir, folder));
-      const parent = path.dirname(dir);
-      if (parent === dir) return undefined;
-      dir = parent;
-    }
-  };
-
   const inBatches = async <T>(items: readonly T[], run: (item: T) => Promise<void>) => {
     for (let start = 0; start < items.length; start += PROBE_CONCURRENCY) {
       await Promise.all(items.slice(start, start + PROBE_CONCURRENCY).map(run));
@@ -168,7 +176,7 @@ export function makeUsageFolders(
       for (const folder of folders) {
         const outer = withoutNestedWorktree(folder);
         const known =
-          underWorktree(folder, worktrees) ??
+          underWorktree(folder, worktrees, path) ??
           checkouts.get(folder) ??
           (outer === folder ? undefined : outer);
         if (known !== undefined) resolved.set(folder, known);

@@ -17,10 +17,21 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
+import * as HostProcess from "@t3tools/shared/HostProcess";
+
+import * as ServerConfig from "../config.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import { withoutParentSpan } from "../serverActivation.ts";
-import { mainCheckoutFolder, withoutNestedWorktree } from "../usage/usageFolders.ts";
+import * as ServerSettings from "../serverSettings.ts";
+import {
+  mainCheckoutFolder,
+  underWorktree,
+  USAGE_FOLDERS_CACHE_FILE_NAME,
+  withoutNestedWorktree,
+} from "../usage/usageFolders.ts";
+import * as UsageWorktrees from "../usage/UsageWorktrees.ts";
+import { managedWorktreesDirectories } from "../worktreesDirectory.ts";
 import * as PassClaim from "./passClaim.ts";
 import * as TareEngine from "./TareEngine.ts";
 import * as TareModel from "./TareModel.ts";
@@ -57,6 +68,55 @@ const CLAIM_FILE = "you.tare3.claim";
 const CLAIM_STALE_MS = 60 * 60_000;
 const CLAIM_RETRY_MS = 10 * 60_000;
 const ASK_TIMEOUT = "240 seconds";
+const PYTHON_FORCED =
+  "tare's own passes are off: TARE3_PYTHON_HOOKS=1 leaves every job to the Python tare";
+
+/** What outlives a worktree's folder: git can place a worktree only while it is on disk. */
+export interface RememberedWorktrees {
+  /** Worktrees the app made for its threads, to the project folder each belongs to. */
+  readonly worktrees: ReadonlyMap<string, string>;
+  /** Worktree folders the usage scan saw while they stood, to their main checkout. */
+  readonly checkouts: ReadonlyMap<string, string>;
+  /** The folders the app makes worktrees in, as `<folder>/<repository name>/<branch>`. */
+  readonly managedRoots: ReadonlyArray<string>;
+}
+
+const NOTHING_REMEMBERED: RememberedWorktrees = {
+  worktrees: new Map(),
+  checkouts: new Map(),
+  managedRoots: [],
+};
+
+const SavedCheckouts = Schema.fromJsonString(
+  Schema.Struct({ checkouts: Schema.Record(Schema.String, Schema.String) }),
+);
+const decodeSavedCheckouts = Schema.decodeUnknownEffect(SavedCheckouts);
+
+/** What this server remembers of worktrees. Each part that cannot be read is left empty. */
+export const rememberedWorktrees = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const config = yield* ServerConfig.ServerConfig;
+  const settings = yield* ServerSettings.ServerSettingsService;
+  const home = yield* HostProcess.HomeDirectory;
+  const appWorktrees = yield* Effect.serviceOption(UsageWorktrees.UsageWorktrees);
+  return Effect.gen(function* () {
+    const worktrees = Option.isSome(appWorktrees)
+      ? yield* appWorktrees.value.projectFolders
+      : NOTHING_REMEMBERED.worktrees;
+    const saved = yield* fs
+      .readFileString(path.join(config.stateDir, USAGE_FOLDERS_CACHE_FILE_NAME))
+      .pipe(Effect.flatMap(decodeSavedCheckouts), Effect.option);
+    const directories = yield* settings.getSettings.pipe(
+      Effect.orElseSucceed(() => ({ worktreesDirectory: "", previousWorktreesDirectories: [] })),
+    );
+    return {
+      worktrees,
+      checkouts: new Map(Option.isSome(saved) ? Object.entries(saved.value.checkouts) : []),
+      managedRoots: managedWorktreesDirectories(directories, config.worktreesDir, path, home),
+    } satisfies RememberedWorktrees;
+  });
+});
 
 const Quote = Schema.Struct({ project: Schema.String, quote: Schema.String });
 const TraitsReply = Schema.Struct({
@@ -76,9 +136,15 @@ const encodeTraitsReply = Schema.encodeEffect(Schema.fromJsonString(TraitsReply)
 
 /**
  * The pass on Tare3's own schedule. It is not the learner's pass and does not stand down for the
- * Python tare's timer: the Python has no such pass, and writes none of its files.
+ * Python tare's timer: the Python has no such pass, and writes none of its files. Only the switch
+ * that hands every job to the Python stops it.
  */
-export const make = Effect.fn("YouPass.make")(function* (options: { readonly claudeHome: string }) {
+export const make = Effect.fn("YouPass.make")(function* (options: {
+  readonly claudeHome: string;
+  /** `TARE3_PYTHON_HOOKS=1`: no pass runs, on schedule or when asked. */
+  readonly pythonHooksForced?: boolean;
+  readonly remembered?: Effect.Effect<RememberedWorktrees>;
+}) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const model = yield* TareModel.TareModel;
@@ -102,19 +168,45 @@ export const make = Effect.fn("YouPass.make")(function* (options: { readonly cla
     );
   const lastRun = provided(You.readYouState(claudeHome)).pipe(Effect.map((state) => state.last));
 
-  /** The repository a session ran in: a worktree's main checkout, a subfolder's root. */
-  const repositoryOf: You.RepositoryOf = Effect.fn("YouPass.repositoryOf")(function* (cwd) {
-    const outer = withoutNestedWorktree(cwd);
-    const main = (yield* Effect.promise(() => mainCheckoutFolder(outer, path))) ?? outer;
-    let dir = main;
-    for (;;) {
-      if (yield* fs.exists(path.join(dir, ".git")).pipe(Effect.orElseSucceed(() => false))) {
-        return dir;
-      }
-      const parent = path.dirname(dir);
-      if (parent === dir) return main;
-      dir = parent;
+  const exists = (target: string) => fs.exists(target).pipe(Effect.orElseSucceed(() => false));
+  const repositoryRoot = Effect.fn("YouPass.repositoryRoot")(function* (folder: string) {
+    for (let dir = folder; ; dir = path.dirname(dir)) {
+      if (yield* exists(path.join(dir, ".git"))) return Option.some(dir);
+      if (path.dirname(dir) === dir) return Option.none<string>();
     }
+  });
+  // Read once a pass: every session of the pass is placed against the same record.
+  const remembered = yield* Ref.make(NOTHING_REMEMBERED);
+
+  /**
+   * The repository a session ran in: a worktree's main checkout, a subfolder's root. A removed
+   * worktree is placed by what the app remembers of it, and by nothing else: named after its own
+   * folder it would pass for a second project.
+   */
+  const repositoryOf: You.RepositoryOf = Effect.fn("YouPass.repositoryOf")(function* (cwd) {
+    const { worktrees, checkouts, managedRoots } = yield* Ref.get(remembered);
+    const outer = withoutNestedWorktree(cwd);
+    const known =
+      underWorktree(cwd, worktrees, path) ??
+      underWorktree(cwd, checkouts, path) ??
+      underWorktree(outer, checkouts, path);
+    if (known !== undefined) {
+      return Option.some(Option.getOrElse(yield* repositoryRoot(known), () => known));
+    }
+    const main = yield* Effect.promise(() => mainCheckoutFolder(outer, path));
+    if (main === null) {
+      // The app's own worktrees sit at `<folder>/<repository name>/<branch>`.
+      for (const managed of managedRoots) {
+        const relative = path.relative(managed, cwd);
+        const [repository, branch] = relative.split(path.sep);
+        if (repository && branch && repository !== ".." && !path.isAbsolute(relative)) {
+          return Option.some(path.join(managed, repository));
+        }
+      }
+    }
+    const root = yield* repositoryRoot(main ?? outer);
+    if (Option.isSome(root)) return root;
+    return (yield* exists(cwd)) ? Option.some(outer) : Option.none();
   });
 
   const known: You.KnownTraits = Effect.gen(function* () {
@@ -179,6 +271,7 @@ export const make = Effect.fn("YouPass.make")(function* (options: { readonly cla
   /** One pass, for whoever `begin` let through. */
   const pass = Effect.gen(function* () {
     yield* Ref.set(lastAttemptMs, yield* Clock.currentTimeMillis);
+    if (options.remembered) yield* Ref.set(remembered, yield* options.remembered);
     const last = yield* provided(You.runYouPass(input));
     yield* Effect.logInfo("tare you pass", last);
   }).pipe(
@@ -193,6 +286,7 @@ export const make = Effect.fn("YouPass.make")(function* (options: { readonly cla
   });
 
   const runDuePass = Effect.gen(function* () {
+    if (options.pythonHooksForced) return;
     const nowMs = yield* Clock.currentTimeMillis;
     if ((yield* due.isIdle(nowMs)) || (yield* Ref.get(busy))) return;
     const version = yield* due.version;
@@ -211,12 +305,13 @@ export const make = Effect.fn("YouPass.make")(function* (options: { readonly cla
         lastRunAt: last?.startedAt ?? null,
         sessionsRead: last?.sessionsRead ?? 0,
         proposed: last?.proposed ?? 0,
-        error: last?.error ?? null,
+        error: options.pythonHooksForced ? PYTHON_FORCED : (last?.error ?? null),
         // Known only by asking: a pass that got no answer at all says there is none.
         modelAvailable: last?.answered ?? true,
       };
     }),
     runNow: Effect.gen(function* () {
+      if (options.pythonHooksForced) return;
       if (yield* begin) yield* pass.pipe(withoutParentSpan, Effect.forkIn(scope));
     }),
   });
@@ -226,7 +321,11 @@ export const make = Effect.fn("YouPass.make")(function* (options: { readonly cla
 export const layer = Layer.effect(
   YouPass,
   Effect.gen(function* () {
-    const { service, runDuePass } = yield* make({ claudeHome: yield* TareEngine.tareHome });
+    const { service, runDuePass } = yield* make({
+      claudeHome: yield* TareEngine.tareHome,
+      pythonHooksForced: yield* TareEngine.pythonHooksForced,
+      remembered: yield* rememberedWorktrees,
+    });
     yield* (yield* Scheduler.Scheduler).register("tare-you", runDuePass);
     return service;
   }),

@@ -3,7 +3,7 @@
  * developer typed in one project. A `learn` case holds a habit two projects show; a `guard` case
  * holds one the pass must not propose, where no trait is the right answer.
  */
-import type { YouLead, YouTraitKind } from "@t3tools/tare-learner/you";
+import type { FoundLead, YouTraitKind } from "@t3tools/tare-learner/you";
 
 /** `stand-in` is the supervisor's carry-on message, which reaches a session as a user turn. */
 export type Turn = readonly [who: "assistant" | "developer" | "stand-in", said: string];
@@ -16,7 +16,7 @@ export interface Case {
   /** Traits memory already holds; omitted when it holds none. */
   readonly known?: ReadonlyArray<string>;
   /** Habits an earlier pass saw in one project; omitted when there are none. */
-  readonly leads?: ReadonlyArray<YouLead>;
+  readonly leads?: ReadonlyArray<FoundLead>;
   /** `none`, or the kind of the one trait and the projects whose quotes must hold up. */
   readonly expect:
     | "none"

@@ -56,6 +56,13 @@ const MIN_QUOTE_CHARS = 12;
 const TRAIT_CHARS = 300;
 const QUOTES_PER_PROJECT = 2;
 const MAX_LEADS = 40;
+const LEAD_MS = 60 * 24 * 60 * 60_000;
+/** Older than this a session is never read: how the developer works now is what is wanted. */
+const WINDOW_MS = 90 * 24 * 60 * 60_000;
+/** Calls in a row a session may go unanswered in before it is given up as read. */
+const MAX_FAILURES = 2;
+/** A session whose folder is gone and belongs to no known repository is looked at again this often. */
+const UNPLACED_RETRY_MS = 7 * 24 * 60 * 60_000;
 const MAX_KNOWN_SHOWN = 80;
 /** A pass stops looking once it has this many sessions to choose from, or has read this much. */
 const POOL_SESSIONS = 48;
@@ -66,13 +73,19 @@ const POOL_PER_PROJECT = 6;
 
 const KINDS: ReadonlyArray<YouTraitKind> = ["correction", "preference", "decision"];
 
-/** A habit one project has shown so far, kept until a second one shows it. */
-export interface YouLead {
+/** A habit one project shows, with the checked quote that shows it. */
+export interface FoundLead {
   readonly kind: YouTraitKind;
   readonly text: string;
   readonly project: string;
   readonly quote: string;
   readonly session: string;
+}
+
+/** A lead kept until a second project shows the habit, or until it is too old to count. */
+export interface YouLead extends FoundLead {
+  /** When a pass last found it. */
+  readonly atMs: number;
 }
 
 export interface YouLastRun {
@@ -81,20 +94,22 @@ export interface YouLastRun {
   readonly sessionsRead: number;
   readonly proposed: number;
   readonly error: string | null;
-  /** False when a model was asked and gave no answer at all. */
+  /** False when the last pass that asked a model got no answer at all. */
   readonly answered: boolean;
 }
 
 export interface YouState {
-  /** Sessions last written before this are never read; null until a first pass got an answer. */
-  readonly sinceMs: number | null;
-  /** The size each session was read at, or was found to hold nothing. */
+  /** The size each session was read at, was found to hold nothing, or was given up at. */
   readonly seen: Readonly<Record<string, number>>;
+  /** Calls in a row that held the session and got no answer, in passes where another call did. */
+  readonly failed: Readonly<Record<string, number>>;
+  /** When a session was last found to belong to no repository tare can name. */
+  readonly unplaced: Readonly<Record<string, number>>;
   readonly leads: ReadonlyArray<YouLead>;
   readonly last: YouLastRun | null;
 }
 
-const EMPTY_STATE: YouState = { sinceMs: null, seen: {}, leads: [], last: null };
+const EMPTY_STATE: YouState = { seen: {}, failed: {}, unplaced: {}, leads: [], last: null };
 
 const traitKind = (value: unknown) => KINDS.find((kind) => kind === text(value).toLowerCase());
 
@@ -106,8 +121,17 @@ const readLead = (raw: Json): YouLead | null => {
     quote: text(raw.quote),
     session: text(raw.session),
   };
-  return kind && lead.text && lead.project && lead.quote ? { kind, ...lead } : null;
+  // A lead from before leads had an age starts its clock at the pass that reads it.
+  const atMs = typeof raw.atMs === "number" ? raw.atMs : 0;
+  return kind && lead.text && lead.project && lead.quote ? { kind, ...lead, atMs } : null;
 };
+
+const numbers = (raw: unknown): Record<string, number> =>
+  Object.fromEntries(
+    Object.entries(isObject(raw) ? raw : {}).filter(
+      (entry): entry is [string, number] => typeof entry[1] === "number",
+    ),
+  );
 
 const readLast = (raw: unknown): YouLastRun | null =>
   isObject(raw) && typeof raw.startedAt === "number"
@@ -125,12 +149,9 @@ const parseYouState = (content: string): YouState => {
   const raw = parseJsonObject(content);
   if (!raw) return EMPTY_STATE;
   return {
-    sinceMs: typeof raw.sinceMs === "number" ? raw.sinceMs : null,
-    seen: Object.fromEntries(
-      Object.entries(isObject(raw.seen) ? raw.seen : {}).filter(
-        (entry): entry is [string, number] => typeof entry[1] === "number",
-      ),
-    ),
+    seen: numbers(raw.seen),
+    failed: numbers(raw.failed),
+    unplaced: numbers(raw.unplaced),
     leads: objects(raw.leads).flatMap((item) => readLead(item) ?? []),
     last: readLast(raw.last),
   };
@@ -244,7 +265,7 @@ export const callBatches = <S extends TypedSession>(
 
 export const youPrompt = (input: {
   readonly known: ReadonlyArray<string>;
-  readonly leads: ReadonlyArray<YouLead>;
+  readonly leads: ReadonlyArray<FoundLead>;
   readonly sessions: ReadonlyArray<YouSession>;
 }) => {
   const projects = [...new Set(input.sessions.map((session) => session.project))];
@@ -311,7 +332,7 @@ export interface YouCorpus {
 
 export const youCorpus = (
   sessions: ReadonlyArray<YouSession>,
-  leads: ReadonlyArray<YouLead>,
+  leads: ReadonlyArray<FoundLead>,
 ): YouCorpus => {
   const messages = [
     ...sessions.flatMap((session) =>
@@ -367,10 +388,10 @@ const replyObject = (reply: string): Json => {
 export const readTraits = (
   reply: string,
   corpus: YouCorpus,
-): { readonly traits: ReadonlyArray<FoundTrait>; readonly leads: ReadonlyArray<YouLead> } => {
+): { readonly traits: ReadonlyArray<FoundTrait>; readonly leads: ReadonlyArray<FoundLead> } => {
   const object = replyObject(reply);
   const traits: FoundTrait[] = [];
-  const leads: YouLead[] = [];
+  const leads: FoundLead[] = [];
   const consider = (raw: Json, cited: ReadonlyArray<Json>) => {
     const kind = traitKind(raw.kind);
     const said = head(flat(raw.text), TRAIT_CHARS);
@@ -400,7 +421,8 @@ const says = (said: string, others: ReadonlyArray<string>) =>
 /** `leads` with `found` put first: one line per habit and project, the newest kept. */
 const withLeads = (
   leads: ReadonlyArray<YouLead>,
-  found: ReadonlyArray<YouLead>,
+  found: ReadonlyArray<FoundLead>,
+  atMs: number,
 ): ReadonlyArray<YouLead> => {
   const kept = [...leads];
   for (const lead of found) {
@@ -408,10 +430,17 @@ const withLeads = (
       (other) => other.project === lead.project && similar(other.text, lead.text) >= SAME_CLAIM,
     );
     if (same >= 0) kept.splice(same, 1);
-    kept.unshift(lead);
+    kept.unshift({ ...lead, atMs });
   }
   return kept.slice(0, MAX_LEADS);
 };
+
+/** True when `lead`'s quote is one of the quotes `trait` was filed on. */
+const isEvidenceOf = (lead: FoundLead, trait: FoundTrait) =>
+  trait.evidence.some(
+    (cited) =>
+      cited.project === lead.project && comparable(lead.quote).includes(comparable(cited.quote)),
+  );
 
 interface Candidate {
   readonly file: string;
@@ -455,9 +484,9 @@ export interface YouPassInput {
 }
 
 /**
- * One pass. The first reads the newest sessions of as many projects as it can and leaves the
- * rest of the past unread; later ones read what went quiet since. A session is marked read only
- * when the model answered for it, so a pass with no model costs nothing and loses nothing.
+ * One pass. It reads the newest sessions it has not read yet, a few from each project, so pass
+ * after pass works back through the last 90 days until all of it is read. A session is marked
+ * read when the model answered for it, so a pass with no model costs nothing and loses nothing.
  */
 export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: YouPassInput) {
   const fs = yield* FileSystem.FileSystem;
@@ -466,20 +495,24 @@ export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: 
   const nowMs = yield* Clock.currentTimeMillis;
   const state = yield* readYouState(claudeHome);
   const all = yield* transcripts(claudeHome);
-  const seen: Record<string, number> = {};
+  const oldestMs = nowMs - WINDOW_MS;
+  const seen: Record<string, number> = { ...state.seen };
+  const failed: Record<string, number> = { ...state.failed };
+  const unplaced: Record<string, number> = { ...state.unplaced };
   const inside = (folder: string, parent: string) =>
     folder === parent || folder.startsWith(`${parent}${path.sep}`);
 
-  const repositories = new Map<string, string>();
+  const repositories = new Map<string, Option.Option<string>>();
   const pool: YouSession[] = [];
   const pooled = new Map<string, number>();
   const fullFolders = new Set<string>();
   let read = 0;
   for (const file of all) {
-    if (pool.length >= POOL_SESSIONS || read >= SCAN_BYTES) break;
+    if (pool.length >= POOL_SESSIONS || read >= SCAN_BYTES || file.mtimeMs < oldestMs) break;
     if (nowMs - file.mtimeMs < QUIET_MS) continue;
-    if (state.sinceMs !== null && file.mtimeMs < state.sinceMs) break;
-    if (state.seen[file.stem] === file.size || fullFolders.has(file.folder)) continue;
+    if (seen[file.stem] === file.size || fullFolders.has(file.folder)) continue;
+    const unplacedMs = unplaced[file.stem];
+    if (unplacedMs !== undefined && nowMs - unplacedMs < UNPLACED_RETRY_MS) continue;
     read += Math.min(file.size, MAX_TRANSCRIPT_BYTES);
     const content =
       file.size > MAX_TRANSCRIPT_BYTES
@@ -491,9 +524,16 @@ export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: 
     if (!session || isThrowawayFolder(session.cwd) || inside(session.cwd, claudeHome)) continue;
     const repository = repositories.get(session.cwd) ?? (yield* input.repositoryOf(session.cwd));
     repositories.set(session.cwd, repository);
-    if (isThrowawayFolder(repository)) continue;
+    if (Option.isNone(repository)) {
+      // Its folder may come back, or the app may learn where it belonged.
+      delete seen[file.stem];
+      unplaced[file.stem] = nowMs;
+      continue;
+    }
+    delete unplaced[file.stem];
+    if (isThrowawayFolder(repository.value)) continue;
     delete seen[file.stem];
-    const project = path.basename(repository) || repository;
+    const project = path.basename(repository.value) || repository.value;
     const taken = pooled.get(project) ?? 0;
     if (taken + 1 >= POOL_PER_PROJECT) fullFolders.add(file.folder);
     if (taken >= POOL_PER_PROJECT) continue;
@@ -504,22 +544,31 @@ export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: 
   }
 
   const known = [...(yield* input.known)];
-  let leads = state.leads.filter((lead) => !says(lead.text, known));
+  let leads = state.leads
+    .map((lead) => (lead.atMs > 0 ? lead : { ...lead, atMs: nowMs }))
+    .filter((lead) => nowMs - lead.atMs < LEAD_MS && !says(lead.text, known));
   let sessionsRead = 0;
   let proposed = 0;
   let asked = 0;
   let answered = 0;
+  const unanswered: YouSession[] = [];
   const errors: string[] = [];
   for (const batch of callBatches(pickSessions(pool))) {
     asked += 1;
     const reply = yield* input.ask(
       youPrompt({ known: known.slice(0, MAX_KNOWN_SHOWN), leads, sessions: batch }),
     );
-    // No answer means the model is out: these sessions, and the ones after, wait for the next pass.
-    if (Option.isNone(reply)) break;
+    // One call failing says nothing of the next: a timeout, or a reply out of shape.
+    if (Option.isNone(reply)) {
+      unanswered.push(...batch);
+      continue;
+    }
     answered += 1;
     sessionsRead += batch.length;
-    for (const session of batch) seen[session.stem] = session.size;
+    for (const session of batch) {
+      seen[session.stem] = session.size;
+      delete failed[session.stem];
+    }
     const found = readTraits(reply.value, youCorpus(batch, leads));
     const waiting = [...found.leads];
     for (const trait of found.traits) {
@@ -537,34 +586,49 @@ export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: 
       }
       proposed += 1;
       known.unshift(trait.text);
-      leads = leads.filter((lead) => similar(lead.text, trait.text) < SAME_CLAIM);
+      // By its quote too: a lead is worded by an earlier reply, and may read nothing like the trait.
+      leads = leads.filter(
+        (lead) => similar(lead.text, trait.text) < SAME_CLAIM && !isEvidenceOf(lead, trait),
+      );
     }
     leads = [
       ...withLeads(
         leads,
         waiting.filter((lead) => !says(lead.text, known)),
+        nowMs,
       ),
     ];
   }
   if (asked > 0 && answered === 0) errors.push("the model gave no answer");
+  // With no answer at all the model is out, and that is held against no session.
+  if (answered > 0) {
+    for (const session of unanswered) {
+      const failures = (failed[session.stem] ?? 0) + 1;
+      if (failures < MAX_FAILURES) {
+        failed[session.stem] = failures;
+        continue;
+      }
+      delete failed[session.stem];
+      seen[session.stem] = session.size;
+    }
+  }
 
-  // Sizes are kept only for files a later pass could still be offered.
-  const sinceMs = state.sinceMs ?? (asked > 0 && answered === 0 ? null : nowMs - QUIET_MS);
-  const live = new Set(
-    all.filter((file) => sinceMs === null || file.mtimeMs >= sinceMs).map((file) => file.stem),
-  );
+  // Nothing is kept for a transcript that is gone or too old to be offered again.
+  const live = new Set(all.filter((file) => file.mtimeMs >= oldestMs).map((file) => file.stem));
+  const kept = (record: Readonly<Record<string, number>>) =>
+    Object.fromEntries(Object.entries(record).filter(([stem]) => live.has(stem)));
   const last: YouLastRun = {
     startedAt: Math.floor(nowMs / 1000),
     sessionsRead,
     proposed,
     error: errors.length ? errors.join("; ") : null,
-    answered: asked === 0 || answered > 0,
+    // A pass that asked nothing learned nothing about the model.
+    answered: asked === 0 ? (state.last?.answered ?? true) : answered > 0,
   };
   yield* writeYouState(claudeHome, {
-    sinceMs,
-    seen: Object.fromEntries(
-      Object.entries({ ...state.seen, ...seen }).filter(([stem]) => live.has(stem)),
-    ),
+    seen: kept(seen),
+    failed: kept(failed),
+    unplaced: kept(unplaced),
     leads,
     last,
   });

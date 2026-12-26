@@ -268,7 +268,7 @@ const writeSessions = Effect.fn("test.writeSessions")(function* (
 
 const pass = (
   home: string,
-  replies: ReadonlyArray<string | null>,
+  replies: ReadonlyArray<string | null> | ((prompt: string) => string | null),
   known: ReadonlyArray<string> = [],
 ) => {
   const prompts: string[] = [];
@@ -277,7 +277,8 @@ const pass = (
     claudeHome: home,
     ask: (prompt) =>
       Effect.sync(() => {
-        const answer = replies[prompts.length] ?? null;
+        const answer =
+          typeof replies === "function" ? replies(prompt) : (replies[prompts.length] ?? null);
         prompts.push(prompt);
         return Option.fromNullishOr(answer);
       }),
@@ -287,8 +288,14 @@ const pass = (
         return Option.some(`id-${proposed.length}`);
       }),
     known: Effect.succeed(known),
-    // Stands in for git: a worktree folder named `<repo>-wt-<n>` belongs to `<repo>`.
-    repositoryOf: (cwd) => Effect.succeed(cwd.replace(/-wt-\d+(?=\/|$)/, "").replace(/\/src$/, "")),
+    // Stands in for git: a worktree folder named `<repo>-wt-<n>` belongs to `<repo>`, and nothing
+    // remembers where a folder under `/gone` belonged.
+    repositoryOf: (cwd) =>
+      Effect.succeed(
+        cwd.startsWith("/gone/")
+          ? Option.none()
+          : Option.some(cwd.replace(/-wt-\d+(?=\/|$)/, "").replace(/\/src$/, "")),
+      ),
   }).pipe(Effect.map((last) => ({ last, prompts, proposed })));
 };
 
@@ -298,6 +305,15 @@ const TRAIT = trait("Run only the tests next to the change, never the whole suit
   ["shop", SUITE],
   ["api", "never run the whole suite here, it is slow"],
 ]);
+/** Typed text long enough that three such sessions fill one model call. */
+const LONG = Array.from({ length: 8 }, () => "plenty of words here ".repeat(55));
+const one = (name: string, stem = `${name}-1`, ageHours = 1, typed = SHOP) => ({
+  folder: `-home-user-${name}`,
+  stem,
+  cwd: `/home/user/${name}`,
+  typed,
+  ageHours,
+});
 
 describe("the You pass", () => {
   it.effect("proposes what two projects show, then reads only what is new", () =>
@@ -360,19 +376,64 @@ describe("the You pass", () => {
           error: null,
           answered: true,
         });
-        // Everything older than the first pass is behind it for good, so no size is kept for it.
-        expect(yield* readYouState(home)).toMatchObject({
-          sinceMs: NOW_MS - 30 * 60_000,
-          seen: {},
-        });
+        expect(Object.keys((yield* readYouState(home)).seen).toSorted()).toEqual([
+          "api-1",
+          "own",
+          "shop-1",
+          "shop-2",
+          "tmp-1",
+        ]);
 
         // Two hours on: the session that was still going is quiet, nothing else is new.
         yield* TestClock.adjust("2 hours");
         const second = yield* pass(home, [reply({})], [TRAIT.text]);
         expect(second.last.sessionsRead).toBe(1);
         expect(second.prompts[0]).toContain(`- ${TRAIT.text}`);
-        expect(Object.keys((yield* readYouState(home)).seen)).toEqual(["busy"]);
+        expect(second.prompts[0]).not.toContain("api");
         expect((yield* pass(home, [])).prompts).toEqual([]);
+
+        // A transcript that is gone leaves nothing behind.
+        yield* (yield* FileSystem.FileSystem).remove(
+          `${home}/projects/-home-user-api-src/api-1.jsonl`,
+        );
+        yield* pass(home, []);
+        expect(Object.keys((yield* readYouState(home)).seen)).not.toContain("api-1");
+      }),
+    ),
+  );
+
+  it.effect("works back through the last 90 days, pass after pass", () =>
+    run(
+      Effect.gen(function* () {
+        const home = yield* tempHome();
+        yield* TestClock.setTime(NOW_MS);
+        // A state file from when the pass kept a watermark: the field means nothing now.
+        yield* writeFile(
+          `${home}/swarm/you.json`,
+          JSON.stringify({
+            sinceMs: NOW_MS - HOUR_MS,
+            seen: {},
+            leads: [{ kind: "correction", text: "Be brief.", project: "notes", quote: "x" }],
+            last: null,
+          }),
+        );
+        yield* writeSessions(home, [
+          ...Array.from({ length: 8 }, (_, n) => one("shop", `shop-${n}`, 24 * (n + 1))),
+          ...Array.from({ length: 8 }, (_, n) => one("api", `api-${n}`, 24 * (n + 1), API)),
+          one("old", "old-1", 24 * 91),
+        ]);
+
+        const first = yield* pass(home, [reply({})]);
+        expect(first.last.sessionsRead).toBe(MAX_SESSIONS);
+        const second = yield* pass(home, [reply({})]);
+        expect(second.last.sessionsRead).toBe(4);
+        expect(second.prompts[0]).not.toContain("## Project: old");
+        expect((yield* pass(home, [])).prompts).toEqual([]);
+
+        const state = yield* readYouState(home);
+        expect(Object.keys(state.seen)).toHaveLength(16);
+        expect(state).not.toHaveProperty("sinceMs");
+        expect(state.leads).toMatchObject([{ project: "notes", atMs: NOW_MS }]);
       }),
     ),
   );
@@ -386,9 +447,12 @@ describe("the You pass", () => {
           { folder: "-home-user-shop", stem: "shop-1", cwd: "/home/user/shop", typed: SHOP },
         ]);
         const lead = { kind: "correction", text: TRAIT.text, project: "shop", quote: SUITE };
-        const first = yield* pass(home, [reply({ traits: [TRAIT], leads: [lead] })]);
+        // The same quote under words nothing like the trait's: it goes when the trait is filed.
+        const reworded = { ...lead, kind: "preference", text: "Keep feedback loops short." };
+        const first = yield* pass(home, [reply({ traits: [TRAIT], leads: [lead, reworded] })]);
         expect(first.proposed).toEqual([]);
         expect((yield* readYouState(home)).leads).toMatchObject([
+          { text: reworded.text, atMs: NOW_MS },
           { project: "shop", session: "shop-1", quote: SUITE },
         ]);
 
@@ -413,6 +477,24 @@ describe("the You pass", () => {
             ],
           },
         ]);
+        expect((yield* readYouState(home)).leads).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("forgets a lead no second project showed in 60 days", () =>
+    run(
+      Effect.gen(function* () {
+        const home = yield* tempHome();
+        yield* TestClock.setTime(NOW_MS);
+        yield* writeSessions(home, [one("shop")]);
+        const lead = { kind: "correction", text: TRAIT.text, project: "shop", quote: SUITE };
+        yield* pass(home, [reply({ leads: [lead] })]);
+        yield* TestClock.adjust("59 days");
+        yield* pass(home, []);
+        expect((yield* readYouState(home)).leads).toHaveLength(1);
+        yield* TestClock.adjust("2 days");
+        yield* pass(home, []);
         expect((yield* readYouState(home)).leads).toEqual([]);
       }),
     ),
@@ -463,6 +545,7 @@ describe("the You pass", () => {
         yield* writeSessions(home, [
           { folder: "-home-user-shop", stem: "shop-1", cwd: "/home/user/shop", typed: SHOP },
           { folder: "-home-user-api", stem: "api-1", cwd: "/home/user/api", typed: API },
+          one("docs", "busy", 0.1),
         ]);
         const out = yield* pass(home, [null]);
         expect(out.last).toMatchObject({
@@ -470,10 +553,90 @@ describe("the You pass", () => {
           answered: false,
           error: "the model gave no answer",
         });
-        expect(yield* readYouState(home)).toMatchObject({ sinceMs: null, seen: {} });
+        expect(yield* readYouState(home)).toMatchObject({ seen: {}, failed: {} });
 
+        // A pass with nothing to ask has not heard from the model either.
+        const fs = yield* FileSystem.FileSystem;
+        for (const file of ["-home-user-shop/shop-1", "-home-user-api/api-1"]) {
+          yield* fs.utimes(`${home}/projects/${file}.jsonl`, NOW_MS / 1000, NOW_MS / 1000);
+        }
+        const idle = yield* pass(home, []);
+        expect(idle.prompts).toEqual([]);
+        expect(idle.last).toMatchObject({ answered: false, error: null });
+
+        yield* TestClock.adjust("1 hour");
         const back = yield* pass(home, [reply({ traits: [TRAIT] })]);
         expect(back.proposed).toHaveLength(1);
+        expect(back.last.answered).toBe(true);
+      }),
+    ),
+  );
+
+  it.effect("goes on past a call with no answer, and gives its sessions up at the second", () =>
+    run(
+      Effect.gen(function* () {
+        const home = yield* tempHome();
+        yield* TestClock.setTime(NOW_MS);
+        const names = ["shop", "api", "docs", "notes", "site", "tools"];
+        yield* writeSessions(
+          home,
+          names.map((name, n) =>
+            one(name, `${name}-1`, n + 1, name === "shop" ? ["UNANSWERABLE", ...LONG] : LONG),
+          ),
+        );
+        const answer = (prompt: string) => (prompt.includes("## Project: shop") ? null : reply({}));
+
+        const first = yield* pass(home, answer);
+        expect(first.prompts).toHaveLength(2);
+        expect(first.last).toMatchObject({ sessionsRead: 3, answered: true, error: null });
+        const failed = (yield* readYouState(home)).failed;
+        expect(Object.values(failed)).toEqual([1, 1, 1]);
+        expect(failed).toHaveProperty("shop-1");
+
+        // The same call goes unanswered again while another is answered: its sessions are given up.
+        yield* writeSessions(home, [
+          one("blog", "blog-1", 10, LONG),
+          one("wiki", "wiki-1", 11, LONG),
+        ]);
+        const second = yield* pass(home, answer);
+        expect(second.prompts).toHaveLength(2);
+        expect(second.last).toMatchObject({ sessionsRead: 2, answered: true });
+        const state = yield* readYouState(home);
+        expect(state.failed).toEqual({});
+        expect(Object.keys(state.seen)).toHaveLength(8);
+        expect((yield* pass(home, answer)).prompts).toEqual([]);
+      }),
+    ),
+  );
+
+  it.effect("leaves unread a session whose folder is gone and belongs to no known repository", () =>
+    run(
+      Effect.gen(function* () {
+        const home = yield* tempHome();
+        yield* TestClock.setTime(NOW_MS);
+        yield* writeSessions(home, [
+          one("shop"),
+          { folder: "-gone-branch-a", stem: "gone-1", cwd: "/gone/branch-a", typed: API },
+          { folder: "-gone-branch-b", stem: "gone-2", cwd: "/gone/branch-b", typed: API },
+        ]);
+        const first = yield* pass(home, [reply({ traits: [TRAIT] })]);
+        expect(first.prompts[0]).not.toContain("branch-");
+        expect(first.proposed).toEqual([]);
+        expect(yield* readYouState(home)).toMatchObject({
+          seen: { "shop-1": expect.any(Number) },
+          unplaced: { "gone-1": NOW_MS, "gone-2": NOW_MS },
+        });
+        expect((yield* readYouState(home)).seen).not.toHaveProperty("gone-1");
+
+        // Not asked about again at every pass, only now and then.
+        yield* TestClock.adjust("2 hours");
+        yield* pass(home, []);
+        expect((yield* readYouState(home)).unplaced).toMatchObject({ "gone-1": NOW_MS });
+        yield* TestClock.adjust("7 days");
+        yield* pass(home, []);
+        expect((yield* readYouState(home)).unplaced).toMatchObject({
+          "gone-1": NOW_MS + 2 * HOUR_MS + 7 * 24 * HOUR_MS,
+        });
       }),
     ),
   );

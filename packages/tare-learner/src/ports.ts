@@ -98,5 +98,8 @@ export type ProposeTrait = (request: TraitRequest) => Effect.Effect<Option.Optio
 /** What memory already says of the developer: kept, waiting and rejected, one text each. */
 export type KnownTraits = Effect.Effect<ReadonlyArray<string>>;
 
-/** The main checkout a working directory belongs to: a worktree's, or a subfolder's, repository. */
-export type RepositoryOf = (cwd: string) => Effect.Effect<string>;
+/**
+ * The main checkout a working directory belongs to: a worktree's, or a subfolder's, repository.
+ * None when the folder is gone and nothing remembers which repository it was a worktree of.
+ */
+export type RepositoryOf = (cwd: string) => Effect.Effect<Option.Option<string>>;

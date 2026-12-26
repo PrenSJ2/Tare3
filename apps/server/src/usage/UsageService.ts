@@ -48,7 +48,7 @@ import type {
   UsageRecord,
 } from "@t3tools/provider-core/server/usage";
 import { grokUsageFormat } from "./grokTranscriptUsage.ts";
-import { makeUsageFolders } from "./usageFolders.ts";
+import { makeUsageFolders, USAGE_FOLDERS_CACHE_FILE_NAME } from "./usageFolders.ts";
 import * as UsageWorktrees from "./UsageWorktrees.ts";
 import {
   canonicalModelFilter,
@@ -109,7 +109,6 @@ const SUMMARY_CACHE_CAPACITY = 16;
 const PERSISTED_SUMMARY_LIMIT = 6;
 // v2: summaries saved before buckets named a folder would answer with none.
 const SUMMARY_DISK_CACHE_FILE_NAME = "usage-summary-cache-v2.json";
-const FOLDERS_CACHE_FILE_NAME = "usage-folders-v1.json";
 const FILE_ROLLUP_CONTEXT_LIMIT = 2;
 
 const transcriptReaders = BUILT_IN_USAGE_DRIVERS.flatMap((driver) =>
@@ -524,7 +523,7 @@ export const make = Effect.gen(function* () {
   const scanCachePath = path.join(config.stateDir, SCAN_CACHE_FILE_NAME);
   const changesPath = `${scanCachePath}.changes`;
   const summaryCachePath = path.join(config.stateDir, SUMMARY_DISK_CACHE_FILE_NAME);
-  const foldersCachePath = path.join(config.stateDir, FOLDERS_CACHE_FILE_NAME);
+  const foldersCachePath = path.join(config.stateDir, USAGE_FOLDERS_CACHE_FILE_NAME);
   const statFingerprint = (filePath: string) =>
     fileSystem.stat(filePath).pipe(
       Effect.map((info) => ({

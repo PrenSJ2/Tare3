@@ -25,70 +25,105 @@ const API = "never run the whole suite here, it is slow";
 const transcript = (cwd: string, typed: ReadonlyArray<string>) =>
   typed.map((content) => JSON.stringify({ type: "user", cwd, message: { content } })).join("\n");
 
+const REPLY = JSON.stringify({
+  traits: [
+    {
+      kind: "correction",
+      text: "Run only the tests next to the change.",
+      evidence: [
+        { project: "shop", quote: SHOP },
+        { project: "api", quote: API },
+        { project: "api", quote: "Always run everything" },
+      ],
+    },
+  ],
+  leads: [],
+});
+
+/** A tare home with `sessions` in it, an hour old, and a model that answers `REPLY`. */
+const setup = Effect.fn("test.setup")(function* (
+  sessions: (work: string) => ReadonlyArray<readonly [string, string, ReadonlyArray<string>]>,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const home = yield* fs.makeTempDirectoryScoped({ prefix: "tare-you-pass-" });
+  // Not under the system's temp folder: a session that ran there is never read.
+  const work = yield* fs.makeTempDirectoryScoped({
+    directory: path.join(import.meta.dirname, "../../node_modules"),
+    prefix: "you-pass-",
+  });
+  for (const repository of ["shop", "api"]) {
+    yield* fs.makeDirectory(path.join(work, repository, ".git"), { recursive: true });
+  }
+  for (const [folder, cwd, typed] of sessions(work)) {
+    const file = path.join(home, "projects", folder, `${folder.slice(1)}-1.jsonl`);
+    yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+    yield* fs.writeFileString(file, transcript(cwd, typed));
+    yield* fs.utimes(file, NOW_MS / 1000 - 3600, NOW_MS / 1000 - 3600);
+  }
+  yield* TestClock.setTime(NOW_MS);
+  const asked: string[] = [];
+  const library = TareLibrary.layer({ claudeHome: home });
+  const context = yield* Layer.build(
+    Layer.mergeAll(
+      library,
+      TareMemory.layer.pipe(Layer.provide(library)),
+      TareModel.layer.pipe(
+        Layer.provide(
+          Layer.merge(
+            Layer.succeed(
+              TextGeneration.TextGeneration,
+              TextGenerationOperations.fromRunner("Test", (request) => {
+                asked.push(request.prompt);
+                return TextGenerationOperations.decodeJsonReply(request, "Test", REPLY);
+              }),
+            ),
+            ServerSettings.layerTest({
+              textGenerationModelSelection: {
+                instanceId: ProviderInstanceId.make("claudeAgent"),
+                model: "writer-model",
+              },
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+  return { home, work, asked, context };
+});
+
+const provided = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(
+    Effect.scoped,
+    Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)),
+    Effect.provideService(
+      SecureRandom.SecureRandom,
+      SecureRandom.make((size) => new Uint8Array(size).fill(7)),
+    ),
+  );
+
 describe("YouPass", () => {
   it.effect("files a trait two projects show, on its own schedule and its own claim", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "tare-you-pass-" });
-      const sessions: ReadonlyArray<readonly [string, string, ReadonlyArray<string>]> = [
-        ["-shop", "/home/user/shop/.claude/worktrees/fix-1", ["Fix the filter.", `No. ${SHOP}`]],
-        ["-api", "/home/user/api", ["Fix the 500.", API]],
-      ];
-      for (const [folder, cwd, typed] of sessions) {
-        const file = path.join(home, "projects", folder, `${folder.slice(1)}-1.jsonl`);
-        yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-        yield* fs.writeFileString(file, transcript(cwd, typed));
-        yield* fs.utimes(file, NOW_MS / 1000 - 3600, NOW_MS / 1000 - 3600);
-      }
-      yield* TestClock.setTime(NOW_MS);
-      const asked: string[] = [];
-      const library = TareLibrary.layer({ claudeHome: home });
-      const context = yield* Layer.build(
-        Layer.mergeAll(
-          library,
-          TareMemory.layer.pipe(Layer.provide(library)),
-          TareModel.layer.pipe(
-            Layer.provide(
-              Layer.merge(
-                Layer.succeed(
-                  TextGeneration.TextGeneration,
-                  TextGenerationOperations.fromRunner("Test", (request) => {
-                    asked.push(request.prompt);
-                    return TextGenerationOperations.decodeJsonReply(
-                      request,
-                      "Test",
-                      JSON.stringify({
-                        traits: [
-                          {
-                            kind: "correction",
-                            text: "Run only the tests next to the change.",
-                            evidence: [
-                              { project: "shop", quote: SHOP },
-                              { project: "api", quote: API },
-                              { project: "api", quote: "Always run everything" },
-                            ],
-                          },
-                        ],
-                        leads: [],
-                      }),
-                    );
-                  }),
-                ),
-                ServerSettings.layerTest({
-                  textGenerationModelSelection: {
-                    instanceId: ProviderInstanceId.make("claudeAgent"),
-                    model: "writer-model",
-                  },
-                }),
-              ),
-            ),
-          ),
-        ),
-      );
-      const { service, runDuePass } = yield* YouPass.make({ claudeHome: home }).pipe(
-        Effect.provide(context),
-      );
+      const { home, work, asked, context } = yield* setup((work) => [
+        ["-shop", `${work}/shop/.claude/worktrees/fix-1`, ["Fix the filter.", `No. ${SHOP}`]],
+        ["-api", `${work}/api/src`, ["Fix the 500.", API]],
+        // Worktrees since removed: one the app made, one in the folder the app makes them in.
+        ["-wt-a", `${work}/trees/feature-a`, ["Fix the cart.", SHOP]],
+        ["-wt-b", `${work}/managed/api/feature-b`, ["Fix the 404.", API]],
+        // And one nothing remembers, which is no project of its own.
+        ["-wt-c", "/no-such-folder/worktrees/feature-c", ["Fix the 401.", API]],
+      ]);
+      const { service, runDuePass } = yield* YouPass.make({
+        claudeHome: home,
+        remembered: Effect.succeed({
+          worktrees: new Map([[`${work}/trees/feature-a`, `${work}/shop`]]),
+          checkouts: new Map(),
+          managedRoots: [`${work}/managed`],
+        }),
+      }).pipe(Effect.provide(context));
       const claimFile = path.join(home, "swarm", "you.tare3.claim");
 
       // A server that has just started has other work first.
@@ -107,10 +142,14 @@ describe("YouPass", () => {
       yield* runDuePass;
       expect(asked).toHaveLength(1);
       expect(asked[0]?.startsWith(YOU_PROMPT_SIGNATURE)).toBe(true);
+      expect(asked[0]?.match(/^## Project: .*$/gm)?.toSorted()).toEqual([
+        "## Project: api",
+        "## Project: shop",
+      ]);
       expect(yield* service.status).toEqual({
         running: false,
         lastRunAt: NOW_MS / 1000 + 15 * 60,
-        sessionsRead: 2,
+        sessionsRead: 4,
         proposed: 1,
         error: null,
         modelAvailable: true,
@@ -139,13 +178,30 @@ describe("YouPass", () => {
       yield* TestClock.adjust("2 hours");
       yield* runDuePass;
       expect(asked).toHaveLength(1);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)),
-      Effect.provideService(
-        SecureRandom.SecureRandom,
-        SecureRandom.make((size) => new Uint8Array(size).fill(7)),
-      ),
-    ),
+    }).pipe(provided),
+  );
+
+  it.effect("runs no pass when every job is handed to the Python tare", () =>
+    Effect.gen(function* () {
+      const { home, work, asked, context } = yield* setup((work) => [
+        ["-shop", `${work}/shop`, ["Fix the filter.", `No. ${SHOP}`]],
+        ["-api", `${work}/api`, ["Fix the 500.", API]],
+      ]);
+      expect(work).not.toBe(home);
+      const { service, runDuePass } = yield* YouPass.make({
+        claudeHome: home,
+        pythonHooksForced: true,
+      }).pipe(Effect.provide(context));
+      yield* TestClock.adjust("15 minutes");
+      yield* runDuePass;
+      yield* service.runNow;
+      yield* Effect.yieldNow;
+      expect(asked).toEqual([]);
+      expect(yield* service.status).toMatchObject({
+        running: false,
+        lastRunAt: null,
+        error: expect.stringContaining("TARE3_PYTHON_HOOKS=1"),
+      });
+    }).pipe(provided),
   );
 });

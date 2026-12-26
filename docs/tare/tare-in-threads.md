@@ -162,7 +162,8 @@ The supervisor runs the same rules as the Python (`packages/tare-supervisor`) an
 prompts through tare's model: a reviewer at `medium`, the ending judge at `high`. When the
 developer has kept traits, both prompts also carry how they work in every project
 (`everywhereBlock`), after the repository's own profile, which wins where the two differ; the
-Python's prompts have no such block. What differs is
+Python's prompts have no such block. The judge at `high` is told there that a trait is never by
+itself a reason to stop: `high` does not pause for the developer. What differs is
 how the conversation hears the answer. The hook blocks the stop; the supervisor sends the next
 message into the thread as `system`, under the header
 `[autonomy -- speaking for the developer while they are away]`, queued behind anything running so
@@ -378,12 +379,18 @@ harvested from fix commits are written without review, as the Python does.
 
 The pass that learns the developer's traits across projects (`apps/server/src/tare/YouPass.ts`,
 `packages/tare-learner/src/you.ts`) is Tare3's own, so it does not stand down for the Python
-timer: the Python has no such pass and reads none of its files. It keeps its own state
+timer: the Python has no such pass and reads none of its files. Only `TARE3_PYTHON_HOOKS=1`, which
+hands every job to the Python, stops it. It keeps its own state
 (`swarm/you.json`) and its own claim (`swarm/you.tare3.claim`), and is no part of the learn pass's
 record. A trait is proposed only when words the developer typed in two projects show it, each
 quote checked against that project's transcripts; a habit one project shows waits in the state
-file as a lead until a second shows it. Its first pass samples the newest sessions of as many
-projects as it can and leaves the rest of the past unread.
+file as a lead until a second shows it. Each pass reads the newest sessions it has not read yet, a
+few from each project, so successive passes work back through the last 90 days.
+
+Two worktrees of one repository must not pass for two projects, and git can place a worktree only
+while its folder stands. A removed one is placed by what the server remembers (the worktrees it
+made for threads, the usage scan's saved checkouts, the folders it makes worktrees in); a session
+whose folder is gone and that nothing remembers is left unread, never named after its folder.
 
 The Python tare does not know the pass's prompt signature. While its hooks are registered it may
 put memory ahead of the pass's prompt and its miner counts the call as the developer's; its learner

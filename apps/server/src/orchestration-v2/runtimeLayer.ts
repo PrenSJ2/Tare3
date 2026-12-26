@@ -27,6 +27,7 @@ import * as TareRouter from "../tare/TareRouter.ts";
 import * as TareLearner from "../tare/TareLearner.ts";
 import * as TareYou from "../tare/TareYou.ts";
 import * as YouPass from "../tare/YouPass.ts";
+import * as UsageWorktrees from "../usage/UsageWorktrees.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -493,7 +494,11 @@ export const layerProduction = Layer.mergeAll(
     Layer.provide(
       Layer.merge(
         TareHomeServices.layer,
-        YouPass.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
+        YouPass.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(TareHomeServices.layer, TareModel.layer, UsageWorktrees.layer),
+          ),
+        ),
       ),
     ),
   ),
