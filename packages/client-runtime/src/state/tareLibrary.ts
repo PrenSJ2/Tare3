@@ -24,6 +24,7 @@ import type { EnvironmentRegistry } from "../connection/registry.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
+import { tareMemoryMarks, tareMemoryUses } from "./tareMemoryActivity.ts";
 
 // How often the autonomy control asks again while the supervisor is deciding, and for how long:
 // the supervisor's own model calls give up well inside that, so a control still asking after it
@@ -111,6 +112,34 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     staleTimeMs: 30_000,
     idleTtlMs: 60_000,
   });
+  // Names and times only, asked again this often while a Memory screen reads it and never
+  // otherwise, so the marks follow the conversations without a push channel.
+  const activity = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:activity",
+    tag: WS_METHODS.tareLibraryActivity,
+    staleTimeMs: 10_000,
+    idleTtlMs: 60_000,
+    refreshIntervalMs: 12_000,
+  });
+  const memoryUses = Atom.family((environmentId: EnvironmentId) => {
+    let held = tareMemoryUses(null);
+    return Atom.make((get) => {
+      const asked = get(activity({ environmentId, input: {} }));
+      // A failed ask still carries the last answer, whose ages nothing counts forward here.
+      held = tareMemoryUses(
+        AsyncResult.isFailure(asked) ? null : Option.getOrNull(AsyncResult.value(asked)),
+        held,
+      );
+      return held;
+    });
+  });
+  const memoryMarks = Atom.family((environmentId: EnvironmentId) => {
+    let held = tareMemoryMarks(new Map());
+    return Atom.make((get) => {
+      held = tareMemoryMarks(get(memoryUses(environmentId)), held);
+      return held;
+    });
+  });
   // Counts only, so Needs you's badge can read it whenever the app runs.
   const attention = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-library:attention",
@@ -149,9 +178,14 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     Effect.sync(() => {
       registry.refresh(memory({ environmentId: target.environmentId, input: {} }));
       registry.refresh(attention({ environmentId: target.environmentId, input: {} }));
+      registry.refresh(activity({ environmentId: target.environmentId, input: {} }));
     });
   return {
     memory,
+    /** Entries read or written lately, by name, for a list's rows and an entry's detail. */
+    memoryUses,
+    /** The same, as the map's rings: it changes less often than the labels do. */
+    memoryMarks,
     skills,
     skillRuns,
     attention,

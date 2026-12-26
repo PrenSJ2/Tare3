@@ -3,7 +3,7 @@
  * and forgetting a preference, noticing an entry whose files moved, search, and the cross-store
  * lint. It writes the Python tare's own files, so either can run beside the other.
  */
-import type { TareProposal, TareProposalKind } from "@t3tools/contracts";
+import type { TareMemoryActivity, TareProposal, TareProposalKind } from "@t3tools/contracts";
 import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -13,6 +13,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
+import * as Activity from "./activity.ts";
 import * as Format from "./format.ts";
 import * as Memlint from "./memlint.ts";
 import * as MemoryCache from "./memoryCache.ts";
@@ -130,6 +131,8 @@ export class TareMemory extends Context.Service<
       readonly findings: ReadonlyArray<MemoryCache.Loaded<Format.Finding>>;
       readonly preferences: ReadonlyArray<MemoryCache.Loaded<Format.Preference>>;
     }>;
+    /** Entries read by a conversation or written within the last day, with when (`activity.ts`). */
+    readonly activity: Effect.Effect<TareMemoryActivity>;
     /**
      * Keep each repository's `.tare/memory` in step with the brain: its own findings written
      * there, and a file the brain never held taken in. `workspaces` are project folders; the
@@ -534,6 +537,20 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     return yield* proposePromotions(keys === null ? report : Memlint.repeatsNamed(report, keys));
   });
 
+  const activity = Effect.gen(function* () {
+    const { findings, preferences } = yield* cache.load;
+    return yield* Activity.read({
+      journal: path.join(store.tareDir, "injections.jsonl"),
+      nowMs: yield* Clock.currentTimeMillis,
+      entries: [...findings, ...preferences].map(({ stem, mtimeMs, item }) => ({
+        stem,
+        mtimeMs,
+        name: item.name,
+        retired: item.status === "archived" || item.supersededBy !== null,
+      })),
+    });
+  }).pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.withSpan("TareMemory.activity"));
+
   return TareMemory.of({
     propose,
     remember,
@@ -546,6 +563,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     proposePromotions,
     promote,
     entries: cache.load,
+    activity,
     syncRepos: repos.sync,
     keptInRepos: repos.kept,
     repoRoot: receipts.repoRoot,

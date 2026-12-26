@@ -113,6 +113,27 @@ export const TareMemoryList = Schema.Struct({
 });
 export type TareMemoryList = typeof TareMemoryList.Type;
 
+/** One entry conversations or the developer touched lately; a time is null outside the window. */
+export const TareMemoryActivityEntry = Schema.Struct({
+  name: Schema.String,
+  /** Unix milliseconds it was last put in front of a conversation. */
+  readAt: Schema.NullOr(Schema.Number),
+  /** Unix milliseconds its file was last written: saved, kept, confirmed or edited. */
+  writtenAt: Schema.NullOr(Schema.Number),
+});
+export type TareMemoryActivityEntry = typeof TareMemoryActivityEntry.Type;
+
+/**
+ * Which memory was read or written within `windowMs` of `at`, the server's clock, so a client
+ * works out ages without trusting its own. Entries with neither are left out.
+ */
+export const TareMemoryActivity = Schema.Struct({
+  at: Schema.Number,
+  windowMs: Schema.Number,
+  entries: Schema.Array(TareMemoryActivityEntry),
+});
+export type TareMemoryActivity = typeof TareMemoryActivity.Type;
+
 /**
  * What tare's memory needs from the developer, as the Python's `tare memory: …` attention line
  * counts it (`attention.counts`, less `stale`, which needs git): proposals nobody has decided, and

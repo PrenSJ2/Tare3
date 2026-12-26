@@ -20,6 +20,7 @@ import {
   tareSkillSortLabel,
   type TareSkillSort,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
+import { withTareMemoryUse } from "@t3tools/client-runtime/state/tare-memory-activity";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import type { AsyncResult, Atom } from "effect/reactivity";
@@ -183,6 +184,7 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
       tareMemoryEnvironment.stale({ environmentId: props.environmentId, input: {} }),
     ).data?.entries ?? null,
   );
+  const uses = useAtomValue(tareLibraryEnvironment.memoryUses(props.environmentId));
   const settledQuery = useDebouncedValue(props.query, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(props.environmentId, tareMemoryRecallInput(settledQuery, view)),
@@ -278,7 +280,11 @@ function MemoryList(props: { readonly environmentId: EnvironmentId; readonly que
             <LibraryRow
               key={row.key}
               title={row.kind === "entry" ? row.entry.summary : row.proposal.text}
-              line={line(row)}
+              line={
+                row.kind === "entry"
+                  ? withTareMemoryUse(line(row), uses.get(row.entry.name), m)
+                  : line(row)
+              }
               onPress={() =>
                 navigation.dispatch(
                   StackActions.push("LibraryMemory", {

@@ -6,6 +6,7 @@ import {
   type TareMemoryMapEdge,
   type TareMemoryMapMark,
 } from "@t3tools/client-runtime/state/tare-memory-map";
+import type { TareMemoryRecency } from "@t3tools/client-runtime/state/tare-memory-activity";
 import { MinusIcon, OrbitIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -36,6 +37,14 @@ const EDGE_STROKE: Record<TareMemoryMapEdge["kind"], string> = {
   suggested: "stroke-info/70",
   "also-in": "stroke-border",
 };
+
+/** A ring just drawn is plain; an earlier one is faint, so a map full of them still reads. */
+const RING_STROKE: Record<TareMemoryRecency, string> = {
+  now: "stroke-foreground",
+  recent: "stroke-foreground/35",
+};
+const RING_WIDTH: Record<TareMemoryRecency, number> = { now: 1.75, recent: 1 };
+const writeDash = (scale: number) => `${2.5 * scale} ${2 * scale}`;
 
 interface View {
   readonly x: number;
@@ -84,9 +93,24 @@ const line = (kind: TareMemoryMapEdge["kind"]) => (
   </svg>
 );
 
+const ring = (written: boolean) => (
+  <svg aria-hidden viewBox="0 0 12 12" className="size-3">
+    <circle
+      cx="6"
+      cy="6"
+      r="4.75"
+      fill="none"
+      strokeWidth="1.5"
+      strokeDasharray={written ? writeDash(1) : undefined}
+      className={RING_STROKE.now}
+    />
+  </svg>
+);
+
 /**
  * tare's memory drawn as hubs and what sits around them. The picture is laid out once by
- * `tareMemoryMap`; nothing here animates, and panning or zooming only moves one transform.
+ * `tareMemoryMap`; nothing here animates but a ring fading in once when it first appears, and
+ * panning or zooming only moves one transform.
  */
 export function MemoryMap({
   map: whole,
@@ -210,8 +234,23 @@ export function MemoryMap({
         <LegendItem swatch={line("suggested")}>
           <T context="map legend, a link tare suggests">Suggested link</T>
         </LegendItem>
+        <LegendItem swatch={ring(false)}>
+          <T context="map legend, a ring round an entry a conversation was given lately">
+            Used lately
+          </T>
+        </LegendItem>
+        <LegendItem swatch={ring(true)}>
+          <T context="map legend, a ring round an entry that was saved or edited lately">
+            Saved lately
+          </T>
+        </LegendItem>
         <span>
           <T>Bigger means used more.</T>
+        </span>
+        <span>
+          <T context="map legend, about the rings round entries used or saved lately">
+            A fainter ring is older.
+          </T>
         </span>
         <div className="ml-auto flex items-center gap-1">
           <Button
@@ -326,7 +365,10 @@ export function MemoryMap({
             })}
             {map.nodes.map((node) => {
               const selected = node.key === selectedKey;
-              const r = node.r * Math.min(1, DOT_ZOOM / view.k);
+              const shrink = Math.min(1, DOT_ZOOM / view.k);
+              const r = node.r * shrink;
+              const read = node.activity?.read ?? null;
+              const saved = node.activity?.written ?? null;
               const written = selected || (detail >= 1 && (detail === 1 || inView(node)));
               const card = written && detail === 3;
               // Around one entry, names are written away from the middle so they do not cross it.
@@ -350,6 +392,33 @@ export function MemoryMap({
                   }}
                 >
                   <title>{node.summary}</title>
+                  {read ? (
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={r + 2.5 * shrink}
+                      fill="none"
+                      strokeWidth={RING_WIDTH[read] * shrink}
+                      className={cn(
+                        RING_STROKE[read],
+                        "pointer-events-none transition-opacity duration-500 starting:opacity-0 motion-reduce:transition-none",
+                      )}
+                    />
+                  ) : null}
+                  {saved ? (
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r={r + (read ? 5 : 2.5) * shrink}
+                      fill="none"
+                      strokeWidth={RING_WIDTH[saved] * shrink}
+                      strokeDasharray={writeDash(shrink)}
+                      className={cn(
+                        RING_STROKE[saved],
+                        "pointer-events-none transition-opacity duration-500 starting:opacity-0 motion-reduce:transition-none",
+                      )}
+                    />
+                  ) : null}
                   <circle
                     cx={node.x}
                     cy={node.y}
