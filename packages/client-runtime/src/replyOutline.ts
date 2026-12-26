@@ -10,7 +10,9 @@ const MIN_REPLY_CHARS = 1500;
 const MIN_FOLDED_SECTIONS = 3;
 const MIN_HIDDEN_CHARS = 800;
 const MIN_HIDDEN_SECTION_CHARS = 60;
-const MAX_SUMMARY_CHARS = 160;
+// A line has to carry its point: a short lead such as "One correction." takes the next sentence too.
+const MIN_SUMMARY_CHARS = 60;
+const MAX_SUMMARY_CHARS = 200;
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -49,13 +51,12 @@ function splitBlocks(text: string): Array<string> {
   return blocks;
 }
 
-/** Where the first sentence ends, never inside a code span or a link. */
-function sentenceEnd(text: string): { readonly end: number; readonly cut: boolean } {
+/** Where the opening sentences end, never inside a code span or a link. */
+function summaryEnd(text: string): { readonly end: number; readonly cut: boolean } {
   let codeTicks = 0;
   let brackets = 0;
   let inUrl = false;
   let lastSpace = -1;
-  let words = 0;
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index]!;
     if (char === "`") {
@@ -80,16 +81,20 @@ function sentenceEnd(text: string): { readonly end: number; readonly cut: boolea
     if (/\s/.test(char)) {
       if (index > MAX_SUMMARY_CHARS && lastSpace > 0) return { end: lastSpace, cut: true };
       lastSpace = index;
-      words += 1;
       continue;
     }
-    if ("。！？".includes(char)) return { end: index + 1, cut: false };
-    if (!".?!:".includes(char)) continue;
+    if ("。！？".includes(char)) {
+      if (index + 1 >= MIN_SUMMARY_CHARS) return { end: index + 1, cut: false };
+      continue;
+    }
+    // A colon introduces the point; cutting there leaves a line that says nothing.
+    if (!".?!".includes(char)) continue;
     let after = index + 1;
     while (after < text.length && "*_\"')”’".includes(text[after]!)) after += 1;
     const next = /^\s+(\S)/.exec(text.slice(after))?.[1];
     if (after < text.length && next === undefined) continue;
-    if (char === ":" ? words < 2 : next !== undefined && /\p{Ll}/u.test(next)) continue;
+    if (next !== undefined && /\p{Ll}/u.test(next)) continue;
+    if (after < MIN_SUMMARY_CHARS) continue;
     if (after > MAX_SUMMARY_CHARS && lastSpace > 0) return { end: lastSpace, cut: true };
     return { end: after, cut: false };
   }
@@ -100,9 +105,7 @@ function sentenceEnd(text: string): { readonly end: number; readonly cut: boolea
 
 function paragraphSummary(paragraph: string): string {
   const text = paragraph.replace(/\s*\n\s*/g, " ").trim();
-  const lead = /^\*\*[^*`]+(?:`[^`]*`[^*`]*)*\*\*/.exec(text)?.[0];
-  if (lead !== undefined && lead.length <= MAX_SUMMARY_CHARS) return lead;
-  const { end, cut } = sentenceEnd(text);
+  const { end, cut } = summaryEnd(text);
   let summary = text.slice(0, end).trimEnd();
   if (cut) summary += "…";
   if ((summary.match(/\*\*/g) ?? []).length % 2 === 1) summary += "**";

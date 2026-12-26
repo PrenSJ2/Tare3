@@ -9,7 +9,7 @@ describe("outlineReply", () => {
     expect(outlineReply(`**Done.** ${filler(40)}`)).toBeNull();
   });
 
-  it("folds each paragraph to its bold lead or its first sentence", () => {
+  it("folds each paragraph to opening sentences long enough to carry the point", () => {
     const reply = [
       `**#973 merged as \`085e06a7\` and #964 is closed.** Verified on main. ${filler(80)}`,
       `It also corrected three figures I relayed as fact: the count was 126 not 110. ${filler(80)}`,
@@ -18,8 +18,8 @@ describe("outlineReply", () => {
     ].join("\n\n");
 
     expect(outlineReply(reply)?.map((section) => section.summary)).toEqual([
-      "**#973 merged as `085e06a7` and #964 is closed.**",
-      "It also corrected three figures I relayed as fact:",
+      "**#973 merged as `085e06a7` and #964 is closed.** Verified on main.",
+      "It also corrected three figures I relayed as fact: the count was 126 not 110.",
       "The script printed `done: 0 row(s) written` and exited, e.g. with no rows.",
       null,
     ]);
@@ -37,9 +37,9 @@ describe("outlineReply", () => {
 
     const sections = outlineReply(reply);
     expect(sections?.map((section) => section.summary)).toEqual([
-      "First point.",
-      "Second point.",
-      "Third point.",
+      expect.stringMatching(/^First point\. More detail .*…$/),
+      expect.stringMatching(/^Second point\. More detail .*…$/),
+      expect.stringMatching(/^Third point\. More detail .*…$/),
     ]);
     expect(sections?.[0]?.markdown).toContain("const b = 2;");
     expect(sections?.[1]?.markdown).toContain("| 1 | 2 |");
@@ -55,7 +55,7 @@ describe("outlineReply", () => {
     ].join("\n\n");
 
     expect(outlineReply(reply)?.map((section) => section.summary)).toEqual([
-      "Opening line.",
+      expect.stringMatching(/^Opening line\. More detail .*…$/),
       "**What changed**",
       "**What is left**",
     ]);
@@ -70,6 +70,6 @@ describe("outlineReply", () => {
 
     const summary = outlineReply(reply)?.[0]?.summary ?? "";
     expect(summary.endsWith("…**")).toBe(true);
-    expect(summary.length).toBeLessThan(170);
+    expect(summary.length).toBeLessThan(210);
   });
 });
