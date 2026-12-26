@@ -1,9 +1,6 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import {
-  createTareProposalDecisionSource,
-  TARE_QUICK_REJECT_REASON,
-} from "@t3tools/client-runtime/state/tare-library";
+import { createTareProposalDecisionSource } from "@t3tools/client-runtime/state/tare-library";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { StackActions } from "@react-navigation/native";
 import { Atom } from "effect/reactivity";
@@ -29,6 +26,12 @@ export function TareProposalDecisions() {
   const keepLabel = gt({ context: "verb, accept a proposal" })`Keep`;
   const rejectLabel = gt({ context: "verb, decline a memory proposal" })`Reject`;
   const reviewLabel = gt({ context: "verb, open a memory proposal in the Library" })`Review`;
+  const rejectReasonLabel = gt({
+    context: "names the field for why a memory proposal is rejected",
+  })`Why not?`;
+  const rejectReasonHint = gt({
+    context: "placeholder of the field for why a memory proposal is rejected; it may stay empty",
+  })`Why not? (optional)`;
   const failedLabel = gt`That did not go through.`;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Needs you holds its decision sources in the atom registry; this one follows the language its labels are in
   useEffect(
@@ -40,7 +43,13 @@ export function TareProposalDecisions() {
             tareLibraryEnvironment.memory({ environmentId, input: {} }),
           canDecideAtom: (environmentId) =>
             tareLibraryEnvironment.keep.permissionAtom(environmentId),
-          labels: { keep: keepLabel, reject: rejectLabel, review: reviewLabel },
+          labels: {
+            keep: keepLabel,
+            reject: rejectLabel,
+            review: reviewLabel,
+            rejectReason: rejectReasonLabel,
+            rejectReasonHint,
+          },
           keep: async (environmentId, proposal) => {
             const result = await runAtomCommand(
               appAtomRegistry,
@@ -55,11 +64,11 @@ export function TareProposalDecisions() {
               );
             }
           },
-          reject: async (environmentId, proposal) => {
+          reject: async (environmentId, proposal, reason) => {
             const result = await runAtomCommand(
               appAtomRegistry,
               tareLibraryEnvironment.reject,
-              { environmentId, input: { id: proposal.id, reason: TARE_QUICK_REJECT_REASON } },
+              { environmentId, input: { id: proposal.id, reason } },
               { reportFailure: false },
             );
             if (result._tag === "Failure") {
@@ -80,7 +89,7 @@ export function TareProposalDecisions() {
             ),
         }),
       ),
-    [keepLabel, rejectLabel, reviewLabel, failedLabel, m],
+    [keepLabel, rejectLabel, reviewLabel, rejectReasonLabel, rejectReasonHint, failedLabel, m],
   );
   return null;
 }

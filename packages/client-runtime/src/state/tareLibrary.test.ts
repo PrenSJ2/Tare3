@@ -26,6 +26,7 @@ import {
   tareMemoryNeedsYouDecisions,
   tareMemoryProjects,
   tareMemoryRows,
+  TARE_QUICK_REJECT_REASON,
 } from "./tareLibrary.ts";
 
 const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEntry => ({
@@ -198,9 +199,15 @@ describe("createTareProposalDecisionSource", () => {
           }),
         ),
       canDecideAtom: () => Atom.make(canDecide),
-      labels: { keep: "Keep", reject: "Reject", review: "Review" },
+      labels: {
+        keep: "Keep",
+        reject: "Reject",
+        review: "Review",
+        rejectReason: "Why not?",
+        rejectReasonHint: "Why not? (optional)",
+      },
       keep: async (_, p) => void decided.push(`keep ${p.id}`),
-      reject: async (_, p) => void decided.push(`reject ${p.id}`),
+      reject: async (_, p, reason) => void decided.push(`reject ${p.id}: ${reason}`),
       review: async (_, p) => void decided.push(`review ${p.id}`),
     });
     return { decisions: AtomRegistry.make().get(source.decisionsAtom), decided };
@@ -217,7 +224,24 @@ describe("createTareProposalDecisionSource", () => {
     await decisions[0]!.actions[0]!.run();
     await decisions[1]!.actions[1]!.run();
     await decisions[1]!.actions[2]!.run();
-    expect(decided).toEqual(["keep a1", "reject b2", "review b2"]);
+    expect(decided).toEqual(["keep a1", `reject b2: ${TARE_QUICK_REJECT_REASON}`, "review b2"]);
+  });
+
+  it("asks why not on reject only, and records what was typed or the stock reason", async () => {
+    const { decisions, decided } = make(true);
+    const [keep, reject, review] = decisions[0]!.actions;
+    expect([keep!.prompt, review!.prompt]).toEqual([undefined, undefined]);
+    expect(reject!.prompt).toEqual({
+      label: "Why not?",
+      placeholder: "Why not? (optional)",
+      optional: true,
+    });
+    await reject!.run("  already covered by the deploy note ");
+    await reject!.run("   ");
+    expect(decided).toEqual([
+      "reject a1: already covered by the deploy note",
+      `reject a1: ${TARE_QUICK_REJECT_REASON}`,
+    ]);
   });
 
   it("only offers a review where this client may not decide", () => {

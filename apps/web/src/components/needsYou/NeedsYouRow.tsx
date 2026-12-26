@@ -1,9 +1,11 @@
 import { AuthOrchestrationOperateScope, type ProviderApprovalDecision } from "@t3tools/contracts";
 import {
+  needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   needsYouWhere,
   type NeedsYouDecision,
+  type NeedsYouDecisionAction,
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
@@ -14,7 +16,7 @@ import {
 import { PUSH_HOOKS_APPROVAL_QUESTION } from "@t3tools/client-runtime/state/thread-requests";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import { useEnvironmentScope } from "../../state/session";
@@ -260,6 +262,33 @@ export function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }
   const gt = useGT();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [askingId, setAskingId] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  // The action whose field just closed: its button takes the focus the field held.
+  const refocusId = useRef<string | null>(null);
+  const asking = decision.actions.find((action) => action.id === askingId);
+  const prompt = asking?.prompt;
+  const text = prompt === undefined ? null : needsYouPromptText(prompt, typed);
+  const run = (action: NeedsYouDecisionAction, line?: string) => {
+    if (running) return;
+    setRunning(true);
+    setError(null);
+    action
+      .run(line)
+      .then(() => {
+        setAskingId(null);
+        setTyped("");
+      })
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : gt`That did not go through.`),
+      )
+      .finally(() => setRunning(false));
+  };
+  const cancel = () => {
+    refocusId.current = askingId;
+    setAskingId(null);
+    setTyped("");
+  };
   const kind =
     decision.kind === "memory"
       ? gt({ context: "kind of decision, a fact proposed for memory" })`Memory`
@@ -270,26 +299,56 @@ export function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }
       tone="decision"
       since={decision.raisedAt}
       error={error}
-      actions={decision.actions.map((action) => (
-        <Button
-          key={action.id}
-          size="sm"
-          variant={action.primary ? "default" : "outline"}
-          disabled={running}
-          onClick={() => {
-            setRunning(true);
-            setError(null);
-            action
-              .run()
-              .catch((cause: unknown) =>
-                setError(cause instanceof Error ? cause.message : gt`That did not go through.`),
-              )
-              .finally(() => setRunning(false));
-          }}
-        >
-          {action.label}
-        </Button>
-      ))}
+      actions={
+        asking === undefined || prompt === undefined ? (
+          decision.actions.map((action) => (
+            <Button
+              key={action.id}
+              ref={(node) => {
+                if (node === null || refocusId.current !== action.id) return;
+                refocusId.current = null;
+                node.focus();
+              }}
+              size="sm"
+              variant={action.primary ? "default" : "outline"}
+              disabled={running}
+              onClick={() => {
+                if (action.prompt === undefined) return run(action);
+                setError(null);
+                setAskingId(action.id);
+              }}
+            >
+              {action.label}
+            </Button>
+          ))
+        ) : (
+          <form
+            className="flex w-full items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (text !== null) run(asking, text);
+            }}
+          >
+            <Input
+              autoFocus
+              aria-label={prompt.label}
+              placeholder={prompt.placeholder}
+              value={typed}
+              readOnly={running}
+              onChange={(event) => setTyped(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !running) cancel();
+              }}
+            />
+            <Button type="submit" size="sm" disabled={running || text === null}>
+              {asking.label}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={running} onClick={cancel}>
+              <T>Cancel</T>
+            </Button>
+          </form>
+        )
+      }
     >
       <p>{decision.text}</p>
     </RowFrame>
