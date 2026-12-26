@@ -718,6 +718,17 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
         evidenceFromProposal.set(path.basename(p.written, ".md"), p);
       }
     }
+    // A preference's file says only the month it was learned; the decision that wrote it says the day.
+    const keptDay = new Map<string, string>();
+    for (const d of readJsonLines(
+      Option.getOrElse(yield* readIfPresent(decisionsPath), () => ""),
+    )) {
+      const stem = path.basename(str(d.written), ".md");
+      if (d.status !== "accepted" || !stem || typeof d.at !== "number" || keptDay.has(stem)) {
+        continue;
+      }
+      keptDay.set(stem, Format.formatDay(Format.localDay(d.at * 1000)));
+    }
     const injected = new Map<string, { total: number; recent: number }>();
     const log = Option.getOrElse(
       yield* readIfPresent(path.join(tareDir, "injections.jsonl")),
@@ -776,7 +787,12 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
             null,
           source: item.source || proposal?.source || "",
           commit: item.commit || proposal?.commit || null,
-          savedOn: item.accepted || item.learned || null,
+          savedOn:
+            item.accepted ||
+            (kind === "preference" && keptDay.get(stem)?.startsWith(item.learned)
+              ? keptDay.get(stem)
+              : item.learned) ||
+            null,
           lastConfirmed: item.lastConfirmed || null,
           reviewBy,
           due: item.status !== "archived" && reviewBy <= Format.formatDay(day),

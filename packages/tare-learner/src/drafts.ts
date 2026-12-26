@@ -5,6 +5,7 @@
  */
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import { check, installedSkills } from "./draftgate.ts";
@@ -109,6 +110,8 @@ export interface SkillDraft {
   readonly name: string;
   readonly description: string;
   readonly content: string;
+  /** ISO time `SKILL.md` was last written; absent when the file system does not say. */
+  readonly draftedAt?: string;
 }
 
 export const listDrafts = Effect.fn("TareLearner.listDrafts")(function* (claudeHome: string) {
@@ -117,9 +120,19 @@ export const listDrafts = Effect.fn("TareLearner.listDrafts")(function* (claudeH
   const root = yield* draftsDir(claudeHome);
   const drafts: SkillDraft[] = [];
   for (const name of yield* listDirectory(root)) {
-    const content = yield* fs.readFileString(path.join(root, name, "SKILL.md")).pipe(Effect.option);
+    const file = path.join(root, name, "SKILL.md");
+    const content = yield* fs.readFileString(file).pipe(Effect.option);
     if (content._tag === "Some") {
-      drafts.push({ name, description: descriptionOf(content.value), content: content.value });
+      const written = yield* fs.stat(file).pipe(
+        Effect.map((info) => Option.getOrNull(info.mtime)),
+        Effect.orElseSucceed(() => null),
+      );
+      drafts.push({
+        name,
+        description: descriptionOf(content.value),
+        content: content.value,
+        ...(written === null ? {} : { draftedAt: written.toISOString() }),
+      });
     }
   }
   return drafts;

@@ -34,6 +34,7 @@ import {
   useDecisionOutcome,
   useLibraryQuery,
 } from "./LibraryUI.tsx";
+import { RecentlyLearned } from "./RecentlyLearned.tsx";
 
 function DecisionButtons(props: {
   readonly acceptLabel: string;
@@ -288,6 +289,14 @@ export function LearningPage(props: {
       refreshControl={{ refreshing: status.isPending && status.data !== null, onRefresh: reread }}
     >
       {props.header}
+      {lessons.data === null || drafts.data === null || props.query.trim() !== "" ? null : (
+        <RecentlyLearned
+          key="recent"
+          environmentId={environmentId}
+          lessons={lessons.data.lessons}
+          drafts={drafts.data.drafts}
+        />
+      )}
       <LearningStatusCard key="status" environmentId={environmentId} />
       {groups === null ? (
         <ListMessage
