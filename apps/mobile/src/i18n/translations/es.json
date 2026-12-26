@@ -13921,6 +13921,44 @@
     ]
   ],
   "a6fa52f68de9bf19": "General",
+  "0a683cdb8ccea734": "Correcciones",
+  "636eb88f2f4341d5": "Decisiones",
+  "f3047c2fe1ac7729": "Preferencias",
+  "cc0b6814a0323cd7": [["chars"], " de ", ["budget"], " caracteres"],
+  "b180a00df49d207e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " rasgo omitido"],
+        "other": [["count"], " rasgos omitidos"]
+      }
+    ]
+  ],
+  "400193979cfab10c": "Leyendo tus conversaciones de todos los proyectos…",
+  "7107ce38a13fcadb": ["La última pasada falló: ", ["error"]],
+  "f1decefe49b93111": "No hay ningún modelo disponible en este equipo para aprender de tus conversaciones.",
+  "7308fb537b71f2d5": "tare todavía no ha revisado el conjunto de tus proyectos.",
+  "74a26bf4989b5fd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversación leída"],
+        "other": [["count"], " conversaciones leídas"]
+      }
+    ]
+  ],
+  "6c820b5ec7a4e5a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " rasgo propuesto"],
+        "other": [["count"], " rasgos propuestos"]
+      }
+    ]
+  ],
   "bd3eb121e41826a9": "No se pudieron cargar los borradores.",
   "cfabf3f8789b1423": ["No se pudo mover el ticket a ", ["state"]],
   "2fb50136186574af": "Triaje",

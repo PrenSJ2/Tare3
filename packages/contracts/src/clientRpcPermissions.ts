@@ -54,6 +54,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.tareLearningSettleLesson]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningAcceptDraft]: AuthSettingsWriteScope,
   [WS_METHODS.tareLearningRejectDraft]: AuthSettingsWriteScope,
+  // A pass files trait proposals from the developer's own transcripts.
+  [WS_METHODS.tareYouLearnNow]: AuthSettingsWriteScope,
   [WS_METHODS.tareLibraryReject]: AuthSettingsWriteScope,
   [WS_METHODS.tareMemoryRemember]: AuthSettingsWriteScope,
   [WS_METHODS.tareMemoryForget]: AuthSettingsWriteScope,

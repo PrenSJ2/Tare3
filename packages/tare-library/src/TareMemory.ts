@@ -48,6 +48,11 @@ export interface ProposeInput {
   readonly by?: "session" | "orchestrator" | "learner" | "person";
   /** The repository the claim is about: its commit and the files it names are recorded. */
   readonly root?: string | null;
+  /**
+   * Makes it a trait of the developer: a universal preference that is always on, so it needs no
+   * `when`. `excerpt` then holds its quotes, one per line (`tareTraitExcerpt`).
+   */
+  readonly trait?: Format.TraitKind;
 }
 
 export interface RememberInput {
@@ -235,7 +240,8 @@ export const make = Effect.fn("TareMemory.make")(function* () {
     function* (input: ProposeInput) {
       const { kind } = input;
       const text = Format.collapse(input.text);
-      const scope = input.scope ?? "project";
+      const { trait } = input;
+      const scope = input.scope ?? (trait ? "universal" : "project");
       const when = clean(input.when);
       const projects = clean(input.projects);
       const target = Format.strip(input.target ?? "");
@@ -244,7 +250,10 @@ export const make = Effect.fn("TareMemory.make")(function* () {
       if (!(Format.SCOPES as ReadonlyArray<string>).includes(scope)) {
         return yield* invalid("propose", "Scope must be universal, tool or project.");
       }
-      if (kind === "preference" && when.length === 0) {
+      if (trait && (kind !== "preference" || scope !== "universal")) {
+        return yield* invalid("propose", "A trait is a universal preference.");
+      }
+      if (kind === "preference" && when.length === 0 && !trait) {
         return yield* invalid("propose", "A preference needs a term saying when it applies.");
       }
       if (about && !input.target) {
@@ -259,6 +268,14 @@ export const make = Effect.fn("TareMemory.make")(function* () {
       const root = input.root ?? null;
       const claim = [text, input.why ?? "", input.how ?? ""].filter(Boolean).join(" ");
       const excerpt = input.excerpt ?? "";
+      // A trait's quotes are one to a line, so its lines are kept.
+      const stored = trait
+        ? excerpt.split("\n").map(Format.collapse).filter(Boolean).join("\n")
+        : Format.collapse(excerpt);
+      const tags = [
+        ...Format.withoutTraitTags(clean(input.tags)),
+        ...(trait ? [Format.traitTag(trait)] : []),
+      ];
       const files =
         root === null
           ? {}
@@ -285,12 +302,12 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         scope,
         projects,
         tools: clean(input.tools),
-        tags: clean(input.tags),
+        tags,
         why: Format.collapse(input.why ?? ""),
         how: Format.collapse(input.how ?? ""),
         target,
         source: Format.strip(input.source ?? ""),
-        excerpt: Receipts.cut(Format.collapse(excerpt), EXCERPT_CAP),
+        excerpt: Receipts.cut(stored, EXCERPT_CAP),
         by: input.by ?? "session",
         duplicate_of: duplicate,
         status: "pending",

@@ -356,6 +356,7 @@ import {
 import * as TareCapabilities from "./tare/TareCapabilities.ts";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as TareLearner from "./tare/TareLearner.ts";
+import * as TareYou from "./tare/TareYou.ts";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemlint from "@t3tools/tare-library/memlint";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
@@ -3435,6 +3436,7 @@ const layerWsRpc = (
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
         const tareLearner = yield* TareLearner.TareLearner;
+        const tareYou = yield* TareYou.TareYou;
         const tareLibrary = yield* TareLibrary.TareLibrary;
         const tareMemory = yield* TareMemory.TareMemory;
         const tareMemoryRoots = yield* TareMemoryRoots.TareMemoryRoots;
@@ -4765,6 +4767,9 @@ const layerWsRpc = (
           [WS_METHODS.tareLearningAcceptDraft]: (input) => tareLearner.acceptDraft(input.name),
           [WS_METHODS.tareLearningRejectDraft]: (input) => tareLearner.rejectDraft(input.name),
           [WS_METHODS.tareLearningOutcomes]: () => tareLearner.outcomes,
+          [WS_METHODS.tareYouProfile]: () => tareYou.profile,
+          [WS_METHODS.tareYouStatus]: () => tareYou.status,
+          [WS_METHODS.tareYouLearnNow]: () => tareYou.learnNow,
           [WS_METHODS.tareLibraryConfirm]: (input) =>
             tareLibrary.confirm(input.name).pipe(Effect.tap(() => tareMemoryRoots.syncRepos())),
           [WS_METHODS.tareLibraryArchive]: (input) =>

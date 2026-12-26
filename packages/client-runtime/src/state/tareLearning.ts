@@ -31,7 +31,7 @@ const TARE_LEARNING_RUNNING_RECHECKS = 400;
  * sees it end, and once more when it has, so the lists show what the pass left.
  */
 export function tareLearningPassSignal(
-  status: Atom.Atom<AsyncResult.AsyncResult<TareLearningStatus, unknown>>,
+  status: Atom.Atom<AsyncResult.AsyncResult<{ readonly running: boolean }, unknown>>,
 ): Atom.Atom<string> {
   let rechecks = 0;
   let ended = 0;

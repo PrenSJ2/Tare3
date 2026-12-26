@@ -1,0 +1,219 @@
+import {
+  TARE_TRAIT_ORDER,
+  WS_METHODS,
+  type EnvironmentId,
+  type TareMemoryEntry,
+  type TareMemoryList,
+  type TareProposal,
+  type TareTraitKind,
+  type TareYouProfile,
+  type TareYouStatus,
+} from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import { Atom, AsyncResult } from "effect/reactivity";
+import { msg, part, plural, type M } from "gt-i18n";
+
+import type { EnvironmentRegistry } from "../connection/registry.ts";
+import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
+import { formatTareLearningTime, tareLearningPassSignal } from "./tareLearning.ts";
+
+type Target = { readonly environmentId: EnvironmentId };
+type Refresher = { readonly refresh: (atom: Atom.Atom<unknown>) => void };
+type MemoryAtom = (
+  target: Target & { readonly input: {} },
+) => Atom.Atom<AsyncResult.AsyncResult<TareMemoryList, unknown>>;
+
+/** What of the memory list the profile is composed from. */
+const profileInputs = (list: TareMemoryList) =>
+  list.entries
+    .filter((entry) => entry.trait !== undefined)
+    .map((entry) =>
+      [entry.name, entry.trait, entry.status, entry.supersededBy ?? "", entry.summary].join(
+        "\u0000",
+      ),
+    )
+    .join("\u0001");
+
+/** Counts the times the kept traits changed between two readings of the memory list. */
+function traitsChangedSignal(memory: ReturnType<MemoryAtom>): Atom.Atom<number> {
+  let seen: string | null = null;
+  let changes = 0;
+  return Atom.make((get) => {
+    const list = AsyncResult.getOrElse(get(memory), () => null);
+    if (list === null) return changes;
+    const inputs = profileInputs(list);
+    if (seen !== null && seen !== inputs) changes += 1;
+    seen = inputs;
+    return changes;
+  });
+}
+
+export function createTareYouEnvironmentAtoms<R, E>(
+  runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
+  options: {
+    /** The Library's memory list: traits and their proposals are in it, and a pass adds to it. */
+    readonly memoryAtom: MemoryAtom;
+  },
+) {
+  const memory = (environmentId: EnvironmentId) => options.memoryAtom({ environmentId, input: {} });
+  const profile = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-you:profile",
+    tag: WS_METHODS.tareYouProfile,
+    staleTimeMs: 30_000,
+    idleTtlMs: 5 * 60_000,
+    // Keeping, editing or archiving a trait changes what the profile says.
+    refreshTrigger: (target) => traitsChangedSignal(memory(target.environmentId)),
+  });
+  const wasRunning = new Map<EnvironmentId, boolean>();
+  const status = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-you:status",
+    tag: WS_METHODS.tareYouStatus,
+    staleTimeMs: 15_000,
+    idleTtlMs: 5 * 60_000,
+    refreshTrigger: (_target, query) => tareLearningPassSignal(query),
+    // A pass ends in silence; what it proposed is in the memory list.
+    onAnswer: (target, value, registry) =>
+      Effect.sync(() => {
+        const ended = wasRunning.get(target.environmentId) === true && !value.running;
+        wasRunning.set(target.environmentId, value.running);
+        if (ended) registry.refresh(memory(target.environmentId));
+      }),
+  });
+  const statusAtom = (environmentId: EnvironmentId) => status({ environmentId, input: {} });
+  return {
+    profile: (environmentId: EnvironmentId) => profile({ environmentId, input: {} }),
+    status: statusAtom,
+    /** Everything the You page shows, for a page that asks to look again. */
+    reread: (environmentId: EnvironmentId, registry: Refresher) => {
+      registry.refresh(memory(environmentId));
+      registry.refresh(profile({ environmentId, input: {} }));
+      registry.refresh(statusAtom(environmentId));
+    },
+    learnNow: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:tare-you:learn-now",
+      tag: WS_METHODS.tareYouLearnNow,
+      onSettled: (target, registry) =>
+        Effect.sync(() => registry.refresh(statusAtom(target.environmentId))),
+    }),
+  };
+}
+
+/** A kept trait: a memory entry that says which kind of trait it is. */
+export type TareTrait = TareMemoryEntry & { readonly trait: TareTraitKind };
+/** A proposal that saves a trait when it is kept. */
+export type TareTraitProposal = TareProposal & { readonly trait: TareTraitKind };
+
+export interface TareTraitGroup {
+  readonly kind: TareTraitKind;
+  readonly traits: ReadonlyArray<TareTrait>;
+}
+
+export interface TareYouSections {
+  /** Trait proposals waiting on the developer, longest waiting first. */
+  readonly waiting: ReadonlyArray<TareTraitProposal>;
+  /** The traits the profile is composed from, by kind, newest first; kinds with none left out. */
+  readonly kept: ReadonlyArray<TareTraitGroup>;
+  /** Traits archived or replaced: no longer in the profile, still there to bring back. */
+  readonly retired: ReadonlyArray<TareTrait>;
+}
+
+const isTrait = (entry: TareMemoryEntry): entry is TareTrait => entry.trait !== undefined;
+const isTraitProposal = (proposal: TareProposal): proposal is TareTraitProposal =>
+  proposal.trait !== undefined;
+
+const newestFirst = (a: TareTrait, b: TareTrait) => {
+  const [left, right] = [a.savedOn ?? "", b.savedOn ?? ""];
+  if (left === right) return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+  return left < right ? 1 : -1;
+};
+
+/** The You page's sections, from the memory list the Library already holds. */
+export function tareYouSections(
+  list: Pick<TareMemoryList, "entries" | "proposals">,
+): TareYouSections {
+  const traits = list.entries.filter(isTrait);
+  const live = traits.filter((entry) => entry.status === "active" && entry.supersededBy === null);
+  return {
+    waiting: list.proposals.filter(isTraitProposal).sort((a, b) => a.at - b.at),
+    kept: TARE_TRAIT_ORDER.map((kind) => ({
+      kind,
+      traits: live.filter((entry) => entry.trait === kind).sort(newestFirst),
+    })).filter((group) => group.traits.length > 0),
+    retired: traits.filter((entry) => !live.includes(entry)).sort(newestFirst),
+  };
+}
+
+/** A group's heading on the You page. */
+export function tareTraitGroupTitle(kind: TareTraitKind, resolve: M): string {
+  switch (kind) {
+    case "correction":
+      return resolve(msg({ context: "heading: what the developer keeps correcting" })`Corrections`);
+    case "decision":
+      return resolve(msg({ context: "heading: how the developer decides" })`Decisions`);
+    case "preference":
+      return resolve(msg({ context: "heading: how the developer wants work done" })`Preferences`);
+  }
+}
+
+/** The profile's size against its budget, and how many traits did not fit. */
+export function tareYouProfileSizeLine(
+  profile: Pick<TareYouProfile, "chars" | "budget" | "omitted">,
+  resolve: M,
+): string {
+  const size = resolve(
+    msg`${{ chars: profile.chars }} of ${{ budget: profile.budget }} characters`,
+  );
+  if (profile.omitted === 0) return size;
+  return [
+    size,
+    resolve(
+      msg`${plural(
+        { count: profile.omitted },
+        {
+          one: part`${{ count: profile.omitted }} trait left out`,
+          other: part`${{ count: profile.omitted }} traits left out`,
+        },
+      )}`,
+    ),
+  ].join(" · ");
+}
+
+/** Where learning about the developer stands: running, failed, or when it last ran. */
+export function tareYouStatusLine(status: TareYouStatus, resolve: M, locale?: string): string {
+  if (status.running) return resolve(msg("Reading your conversations across projects…"));
+  if (status.error !== null) {
+    return resolve(msg`The last pass failed: ${{ error: status.error }}`);
+  }
+  if (!status.modelAvailable) {
+    return resolve(msg("No model is available on this machine to learn from your conversations."));
+  }
+  if (status.lastRunAt === null) {
+    return resolve(msg("tare has not looked across your projects yet."));
+  }
+  const when = formatTareLearningTime(
+    DateTime.formatIso(DateTime.makeUnsafe(status.lastRunAt * 1000)),
+    locale,
+  );
+  const did = [
+    resolve(
+      msg`${plural(
+        { count: status.sessionsRead },
+        {
+          one: part`Read ${{ count: status.sessionsRead }} conversation`,
+          other: part`Read ${{ count: status.sessionsRead }} conversations`,
+        },
+      )}`,
+    ),
+    resolve(
+      msg`${plural(
+        { count: status.proposed },
+        {
+          one: part`${{ count: status.proposed }} trait proposed`,
+          other: part`${{ count: status.proposed }} traits proposed`,
+        },
+      )}`,
+    ),
+  ].join(" · ");
+  return `${resolve(msg`Last pass ${{ when }}.`)} ${did}`;
+}

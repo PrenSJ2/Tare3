@@ -174,7 +174,32 @@ export interface Preference {
   readonly lastConfirmed: string;
   readonly reviewBy: string;
   readonly commit: string;
+  /** Tare3's own keys, which `prefs.parse` passes over: a trait's kind and the day it was kept. */
+  readonly trait: TraitKind | null;
+  readonly accepted: string;
 }
+
+export const TRAIT_KINDS = ["correction", "preference", "decision"] as const;
+export type TraitKind = (typeof TRAIT_KINDS)[number];
+
+const TRAIT_TAG = "trait:";
+
+export const traitTag = (kind: TraitKind) => `${TRAIT_TAG}${kind}`;
+
+const knownTrait = (raw: string): TraitKind | null =>
+  TRAIT_KINDS.find((kind) => kind === raw) ?? null;
+
+/** The trait a proposal's journal `tags` mark it as, if any. */
+export const traitOfTags = (tags: ReadonlyArray<string>): TraitKind | null => {
+  for (const tag of tags) {
+    const kind = tag.startsWith(TRAIT_TAG) ? knownTrait(tag.slice(TRAIT_TAG.length)) : null;
+    if (kind) return kind;
+  }
+  return null;
+};
+
+export const withoutTraitTags = (tags: ReadonlyArray<string>) =>
+  tags.filter((tag) => !tag.startsWith(TRAIT_TAG));
 
 /** `prefs.parse`. */
 export function parsePreference(stem: string, text: string): Preference | null {
@@ -198,6 +223,8 @@ export function parsePreference(stem: string, text: string): Preference | null {
     lastConfirmed: prefsScalar(front, "last_confirmed"),
     reviewBy: prefsScalar(front, "review_by"),
     commit: prefsScalar(front, "commit"),
+    trait: knownTrait(prefsScalar(front, "trait")),
+    accepted: prefsScalar(front, "accepted"),
   };
 }
 

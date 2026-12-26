@@ -15398,6 +15398,50 @@
     ]
   ],
   "a6fa52f68de9bf19": "Ogólne",
+  "0a683cdb8ccea734": "Poprawki",
+  "636eb88f2f4341d5": "Decyzje",
+  "f3047c2fe1ac7729": "Preferencje",
+  "cc0b6814a0323cd7": [["chars"], " z ", ["budget"], " znaków"],
+  "b180a00df49d207e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["pominięto ", ["count"], " cechę"],
+        "other": ["pominięto ", ["count"], " cechy"],
+        "few": ["pominięto ", ["count"], " cechy"],
+        "many": ["pominięto ", ["count"], " cech"]
+      }
+    ]
+  ],
+  "400193979cfab10c": "Czytanie Twoich rozmów ze wszystkich projektów…",
+  "7107ce38a13fcadb": ["Ostatni przebieg nie powiódł się: ", ["error"]],
+  "f1decefe49b93111": "Na tym komputerze nie ma modelu, który mógłby uczyć się z Twoich rozmów.",
+  "7308fb537b71f2d5": "tare nie przejrzał jeszcze wszystkich Twoich projektów razem.",
+  "74a26bf4989b5fd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Przeczytano ", ["count"], " rozmowę"],
+        "other": ["Przeczytano ", ["count"], " rozmowy"],
+        "few": ["Przeczytano ", ["count"], " rozmowy"],
+        "many": ["Przeczytano ", ["count"], " rozmów"]
+      }
+    ]
+  ],
+  "6c820b5ec7a4e5a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["zaproponowano ", ["count"], " cechę"],
+        "other": ["zaproponowano ", ["count"], " cechy"],
+        "few": ["zaproponowano ", ["count"], " cechy"],
+        "many": ["zaproponowano ", ["count"], " cech"]
+      }
+    ]
+  ],
   "c31b4aacb35b6ff5": ["commit ", ["commit"]],
   "745143cd19ef7e1a": [
     [

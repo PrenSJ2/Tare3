@@ -84,6 +84,7 @@ export * from "./tareLibrary.ts";
 export * from "./tare/memory.ts";
 export * from "./secretReference.ts";
 export * from "./tare/supervisor.ts";
+export * from "./tare/you.ts";
 export * from "./settingsSecretValue.ts";
 export * from "./clientRpcPermissions.ts";
 

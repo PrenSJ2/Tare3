@@ -174,6 +174,88 @@ describe("TareMemory writes what the Python tare writes", () => {
   );
 });
 
+describe("TareMemory traits", () => {
+  it.effect("carries a trait from a proposal with no term to a kept, always-on preference", () =>
+    run(
+      Effect.gen(function* () {
+        const { fs, path, home } = yield* pythonHome;
+        const memory = yield* memoryAt(home);
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        const excerpt = '[shop] "stop adding   comments"\n[tare] "no comments please"';
+        const proposed = yield* memory.propose({
+          kind: "preference",
+          text: "Write no comment unless the code cannot say it.",
+          tags: ["style", "trait:decision"],
+          trait: "correction",
+          by: "learner",
+          excerpt,
+        });
+        expect(proposed).toMatchObject({
+          trait: "correction",
+          scope: "universal",
+          when: [],
+          excerpt: '[shop] "stop adding comments"\n[tare] "no comments please"',
+        });
+        const journal = (yield* fs.readFileString(path.join(home, "brain", "proposals.jsonl")))
+          .trim()
+          .split("\n");
+        expect(journal.at(-1)).toContain('"tags": ["style", "trait:correction"]');
+        expect(
+          (yield* library.listMemory).proposals.find((card) => card.id === proposed.id)?.trait,
+        ).toBe("correction");
+
+        // Only a trait may have no term, and only a universal preference is a trait.
+        const refused = (input: TareMemory.ProposeInput) =>
+          Effect.flip(memory.propose(input)).pipe(Effect.map((error) => error.reason));
+        expect(yield* refused({ kind: "preference", text: "A choice", scope: "universal" })).toBe(
+          "invalid",
+        );
+        expect(
+          yield* refused({ kind: "preference", text: "A choice", tags: ["trait:correction"] }),
+        ).toBe("invalid");
+        expect(yield* refused({ kind: "finding", text: "A claim", trait: "decision" })).toBe(
+          "invalid",
+        );
+        expect(
+          yield* refused({
+            kind: "preference",
+            text: "A choice",
+            trait: "decision",
+            scope: "tool",
+          }),
+        ).toBe("invalid");
+
+        yield* library.keep(proposed.id);
+        const file = path.join(
+          home,
+          "brain",
+          "preferences",
+          "write-no-comment-unless-the-code-cannot-say-it.md",
+        );
+        const text = yield* fs.readFileString(file);
+        expect(text).toContain("\napplies_when: []\n");
+        expect(text).toContain("\ntrait: correction\n");
+        expect(text).toMatch(/\naccepted: \d{4}-\d{2}-\d{2}\n/);
+        const entry = (yield* library.listMemory).entries.find(
+          (item) => item.name === "write-no-comment-unless-the-code-cannot-say-it",
+        );
+        expect(entry).toMatchObject({
+          kind: "preference",
+          trait: "correction",
+          appliesWhen: [],
+          status: "active",
+          evidence: proposed.excerpt,
+        });
+        expect(entry?.savedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        const untouched = (yield* library.listMemory).entries.filter(
+          (item) => item.name !== entry?.name,
+        );
+        expect(untouched.some((item) => "trait" in item)).toBe(false);
+      }),
+    ),
+  );
+});
+
 describe("TareMemory notices entries whose files moved", () => {
   it.effect("pins an entry at first sight, then reports what changed at HEAD", () =>
     run(

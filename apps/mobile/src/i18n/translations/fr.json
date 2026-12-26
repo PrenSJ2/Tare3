@@ -13975,6 +13975,44 @@
     ]
   ],
   "a6fa52f68de9bf19": "Général",
+  "0a683cdb8ccea734": "Corrections",
+  "636eb88f2f4341d5": "Décisions",
+  "f3047c2fe1ac7729": "Préférences",
+  "cc0b6814a0323cd7": [["chars"], " sur ", ["budget"], " caractères"],
+  "b180a00df49d207e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " trait laissé de côté"],
+        "other": [["count"], " traits laissés de côté"]
+      }
+    ]
+  ],
+  "400193979cfab10c": "Lecture de vos conversations dans tous les projets…",
+  "7107ce38a13fcadb": ["La dernière passe a échoué : ", ["error"]],
+  "f1decefe49b93111": "Aucun modèle n'est disponible sur cette machine pour apprendre de vos conversations.",
+  "7308fb537b71f2d5": "tare n'a pas encore parcouru l'ensemble de vos projets.",
+  "74a26bf4989b5fd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversation lue"],
+        "other": [["count"], " conversations lues"]
+      }
+    ]
+  ],
+  "6c820b5ec7a4e5a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " trait proposé"],
+        "other": [["count"], " traits proposés"]
+      }
+    ]
+  ],
   "bd3eb121e41826a9": "Les brouillons n’ont pas pu être chargés.",
   "cfabf3f8789b1423": ["Impossible de déplacer le ticket vers ", ["state"]],
   "2fb50136186574af": "Tri",

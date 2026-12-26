@@ -18,6 +18,14 @@ export const TareMemoryName = Schema.String.check(
 );
 export type TareMemoryName = typeof TareMemoryName.Type;
 
+/**
+ * What a trait says about the developer: something they keep correcting, how they want work
+ * done, or how they decide and what is theirs to decide. A trait is a universal preference that
+ * is always on; the journal marks it with the tag `trait:<kind>`.
+ */
+export const TareTraitKind = Schema.Literals(["correction", "preference", "decision"]);
+export type TareTraitKind = typeof TareTraitKind.Type;
+
 export const TareMemoryEntry = Schema.Struct({
   name: Schema.String,
   kind: Schema.Literals(["finding", "preference"]),
@@ -48,6 +56,8 @@ export const TareMemoryEntry = Schema.Struct({
   injectedRecently: Schema.Number,
   /** The project's own `.tare/memory` folder, when the entry is kept there as well. */
   repoFolder: Schema.optional(Schema.String),
+  /** Set on a preference that is a trait of the developer, true in every project. */
+  trait: Schema.optional(TareTraitKind),
   /** Names of the entries its body links to with `[[name]]`, and of those that link to it. */
   links: Schema.Array(Schema.String),
   backlinks: Schema.Array(Schema.String),
@@ -92,6 +102,8 @@ export const TareProposal = Schema.Struct({
   unsupported: Schema.Array(Schema.String),
   /** Other sessions that raised the same thing; deciding this card decides them too. */
   also: Schema.Array(TareProposalRaise),
+  /** Set when keeping it saves a trait; `excerpt` then holds its quotes (`tareTraitQuotes`). */
+  trait: Schema.optional(TareTraitKind),
 });
 export type TareProposal = typeof TareProposal.Type;
 

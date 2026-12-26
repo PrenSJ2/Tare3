@@ -38,6 +38,10 @@
     "./promptSignatures": {
       "types": "./src/promptSignatures.ts",
       "import": "./src/promptSignatures.ts"
+    },
+    "./you": {
+      "types": "./src/you.ts",
+      "import": "./src/you.ts"
     }
   },
   "scripts": {

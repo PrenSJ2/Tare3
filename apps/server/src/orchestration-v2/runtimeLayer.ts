@@ -25,6 +25,8 @@ import * as TareModel from "../tare/TareModel.ts";
 import * as TareOrchestrator from "../tare/TareOrchestrator.ts";
 import * as TareRouter from "../tare/TareRouter.ts";
 import * as TareLearner from "../tare/TareLearner.ts";
+import * as TareYou from "../tare/TareYou.ts";
+import * as YouPass from "../tare/YouPass.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -487,6 +489,7 @@ export const layerProduction = Layer.mergeAll(
   ),
   TareModel.layer,
   TareLearner.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
+  TareYou.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, YouPass.layerNeverRun))),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

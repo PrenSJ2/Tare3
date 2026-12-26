@@ -13914,6 +13914,44 @@
     ]
   ],
   "a6fa52f68de9bf19": "Geral",
+  "0a683cdb8ccea734": "Correções",
+  "636eb88f2f4341d5": "Decisões",
+  "f3047c2fe1ac7729": "Preferências",
+  "cc0b6814a0323cd7": [["chars"], " de ", ["budget"], " caracteres"],
+  "b180a00df49d207e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " traço deixado de fora"],
+        "other": [["count"], " traços deixados de fora"]
+      }
+    ]
+  ],
+  "400193979cfab10c": "Lendo suas conversas em todos os projetos…",
+  "7107ce38a13fcadb": ["A última passagem falhou: ", ["error"]],
+  "f1decefe49b93111": "Não há nenhum modelo disponível nesta máquina para aprender com suas conversas.",
+  "7308fb537b71f2d5": "O tare ainda não analisou o conjunto dos seus projetos.",
+  "74a26bf4989b5fd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conversa lida"],
+        "other": [["count"], " conversas lidas"]
+      }
+    ]
+  ],
+  "6c820b5ec7a4e5a8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " traço proposto"],
+        "other": [["count"], " traços propostos"]
+      }
+    ]
+  ],
   "bd3eb121e41826a9": "Não foi possível carregar os rascunhos.",
   "cfabf3f8789b1423": ["Não foi possível mover o ticket para ", ["state"]],
   "2fb50136186574af": "Triagem",

@@ -160,6 +160,7 @@ import {
   TareSkillDraftList,
   TareSkillDraftRef,
 } from "./tare/learning.ts";
+import { TareYouInput, TareYouProfile, TareYouStatus } from "./tare/you.ts";
 import {
   TareAutonomySetDialInput,
   TareAutonomyState,
@@ -631,6 +632,9 @@ export const WS_METHODS = {
   tareLearningAcceptDraft: "tareLearning.acceptDraft",
   tareLearningRejectDraft: "tareLearning.rejectDraft",
   tareLearningOutcomes: "tareLearning.outcomes",
+  tareYouProfile: "tareYou.profile",
+  tareYouStatus: "tareYou.status",
+  tareYouLearnNow: "tareYou.learnNow",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
   tareLibraryLink: "tareLibrary.link",
@@ -2108,6 +2112,26 @@ const WsTareLearningOutcomesRpc = Rpc.make(WS_METHODS.tareLearningOutcomes, {
   error: TareLibraryRpcError,
 });
 
+/** What the orchestrator and the supervisor are told about the developer in every project. */
+const WsTareYouProfileRpc = Rpc.make(WS_METHODS.tareYouProfile, {
+  payload: TareYouInput,
+  success: TareYouProfile,
+  error: TareLibraryRpcError,
+});
+
+const WsTareYouStatusRpc = Rpc.make(WS_METHODS.tareYouStatus, {
+  payload: TareYouInput,
+  success: TareYouStatus,
+  error: TareLibraryRpcError,
+});
+
+/** Starts a pass unless one is running, and returns at once with the status. */
+const WsTareYouLearnNowRpc = Rpc.make(WS_METHODS.tareYouLearnNow, {
+  payload: TareYouInput,
+  success: TareYouStatus,
+  error: TareLibraryRpcError,
+});
+
 const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   payload: TareLibraryListInput,
   success: TareSkillList,
@@ -3276,6 +3300,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareLearningAcceptDraftRpc,
   WsTareLearningRejectDraftRpc,
   WsTareLearningOutcomesRpc,
+  WsTareYouProfileRpc,
+  WsTareYouStatusRpc,
+  WsTareYouLearnNowRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,
   WsTareLibraryLinkRpc,

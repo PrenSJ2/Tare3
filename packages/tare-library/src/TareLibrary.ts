@@ -117,6 +117,8 @@ const readJsonLines = (text: string) =>
     return value ? [value] : [];
   });
 
+const traitField = (trait: Format.TraitKind | null) => (trait ? { trait } : {});
+
 export const toProposalView = (p: Proposal): TareProposal => ({
   id: p.id,
   kind: (KINDS as ReadonlyArray<string>).includes(p.kind)
@@ -137,6 +139,7 @@ export const toProposalView = (p: Proposal): TareProposal => ({
   duplicateOf: p.duplicate_of,
   unsupported: p.unsupported,
   also: p.also,
+  ...traitField(Format.traitOfTags(p.tags)),
 });
 
 /** A SKILL.md's or agent's `name` and `description`, folded YAML included. */
@@ -395,12 +398,14 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       readonly projects: ReadonlyArray<string>;
       readonly source: string;
       readonly name?: string;
+      /** A trait is always on, so it alone may have no term. Only a kept proposal sets this. */
+      readonly trait?: Format.TraitKind | null;
     },
   ) {
     const body = p.text.trim();
     if (!body) return yield* fail(operation, "invalid", "A preference needs the choice itself.");
     const terms = Format.cleanTerms(p.when);
-    if (terms.length === 0) {
+    if (terms.length === 0 && !p.trait) {
       return yield* fail(operation, "invalid", "A preference needs a term saying when it applies.");
     }
     const unmatchable = terms.filter((t) => !Format.termCanMatch(t));
@@ -580,7 +585,14 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
         p.text +
         (p.why ? `\n\n**Why:** ${p.why}` : "") +
         (p.how ? `\n\n**How to apply:** ${p.how}` : "");
-      written = yield* remember(operation, { ...p, text });
+      const trait = Format.traitOfTags(p.tags);
+      written = yield* remember(operation, { ...p, text, trait });
+      if (trait) {
+        // Written after the render, as the receipt is, so the file's other lines stay the Python's.
+        const day = Format.formatDay(yield* today);
+        const kept = Format.setFrontmatterKey(yield* fs.readFileString(written), "trait", trait);
+        yield* fs.writeFileString(written, Format.setFrontmatterKey(kept, "accepted", day));
+      }
     } else if (p.kind === "contest") {
       written = yield* setStatus(operation, p.target, "contested", p.text);
     } else if (p.kind === "supersede") {
@@ -755,13 +767,14 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
             null,
           source: item.source || proposal?.source || "",
           commit: item.commit || proposal?.commit || null,
-          savedOn: (item.kind === "finding" ? item.accepted : "") || item.learned || null,
+          savedOn: item.accepted || item.learned || null,
           lastConfirmed: item.lastConfirmed || null,
           reviewBy,
           due: item.status !== "archived" && reviewBy <= Format.formatDay(day),
           injected: counts.total,
           injectedRecently: counts.recent,
           links: item.kind === "finding" ? item.links.filter((link) => link !== stem) : [],
+          ...traitField(item.kind === "preference" ? item.trait : null),
         });
       }
     }
