@@ -546,6 +546,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         stem,
         mtimeMs,
         name: item.name,
+        retired: item.status === "archived" || item.supersededBy !== null,
       })),
     });
   }).pipe(Effect.provideService(FileSystem.FileSystem, fs), Effect.withSpan("TareMemory.activity"));

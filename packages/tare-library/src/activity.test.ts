@@ -32,9 +32,20 @@ describe("tare's memory activity", () => {
           journal,
           nowMs: NOW,
           entries: [
-            { stem: "file-name", name: "Front Name", mtimeMs: NOW - 48 * 60 * MINUTE },
-            { stem: "old-read", name: "old-read", mtimeMs: NOW - 5 * MINUTE },
-            { stem: "untouched", name: "untouched", mtimeMs: NOW - 48 * 60 * MINUTE },
+            {
+              stem: "file-name",
+              name: "Front Name",
+              mtimeMs: NOW - 48 * 60 * MINUTE,
+              retired: false,
+            },
+            { stem: "old-read", name: "old-read", mtimeMs: NOW - 5 * MINUTE, retired: false },
+            {
+              stem: "untouched",
+              name: "untouched",
+              mtimeMs: NOW - 48 * 60 * MINUTE,
+              retired: false,
+            },
+            { stem: "archived", name: "archived", mtimeMs: NOW - MINUTE, retired: true },
           ],
         });
         expect(activity.entries).toEqual([
@@ -61,6 +72,7 @@ describe("tare's memory activity", () => {
           stem: name,
           name,
           mtimeMs: 0,
+          retired: false,
         }));
         const long = yield* Activity.read({ journal, nowMs: NOW, entries });
         expect(long.entries).toEqual([{ name: "latest", readAt: NOW, writtenAt: null }]);

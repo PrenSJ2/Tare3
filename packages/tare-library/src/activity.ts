@@ -59,6 +59,8 @@ export const read = Effect.fn("TareActivity.read")(function* (input: {
     readonly stem: string;
     readonly name: string;
     readonly mtimeMs: number;
+    /** Archived or superseded: that changed the file too, and it was not a save. */
+    readonly retired: boolean;
   }>;
 }) {
   const since = input.nowMs - WINDOW_MS;
@@ -69,7 +71,7 @@ export const read = Effect.fn("TareActivity.read")(function* (input: {
   const entries: Array<TareMemoryActivity["entries"][number]> = [];
   for (const entry of input.entries) {
     const readAt = reads.get(entry.name) ?? null;
-    const writtenAt = entry.mtimeMs >= since ? entry.mtimeMs : null;
+    const writtenAt = !entry.retired && entry.mtimeMs >= since ? entry.mtimeMs : null;
     if (readAt !== null || writtenAt !== null)
       entries.push({ name: entry.stem, readAt, writtenAt });
   }

@@ -119,7 +119,11 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     let held = tareMemoryUses(null);
     return Atom.make((get) => {
       const asked = get(activity({ environmentId, input: {} }));
-      held = tareMemoryUses(Option.getOrNull(AsyncResult.value(asked)), held);
+      // A failed ask still carries the last answer, whose ages nothing counts forward here.
+      held = tareMemoryUses(
+        AsyncResult.isFailure(asked) ? null : Option.getOrNull(AsyncResult.value(asked)),
+        held,
+      );
       return held;
     });
   });
