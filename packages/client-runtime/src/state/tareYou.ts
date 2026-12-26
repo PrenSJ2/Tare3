@@ -1,19 +1,22 @@
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   TARE_TRAIT_ORDER,
   tareTraitQuotes,
-  WS_METHODS,
-  type EnvironmentId,
+  type TareYouProfile,
+  type TareYouProject,
+  type TareYouStatus,
+} from "@t3tools/contracts/tare/you";
+import {
   type TareMemoryEntry,
   type TareMemoryList,
   type TareProposal,
   type TareTraitKind,
-  type TareYouProfile,
-  type TareYouProject,
-  type TareYouStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tareLibrary";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { Atom, AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural, type M } from "gt-i18n";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";

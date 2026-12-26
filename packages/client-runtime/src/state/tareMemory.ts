@@ -1,16 +1,17 @@
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
-  WS_METHODS,
-  type EnvironmentId,
-  type TareMemoryEntry,
   type TareMemoryLintEntry,
   type TareMemoryLintReport,
   type TareMemoryRecallInput,
   type TareMemoryRecalled,
   type TareMemoryRememberInput,
   type TareMemoryStaleEntry,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tare/memory";
+import { type TareMemoryEntry } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
-import { Atom, AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, type M } from "gt-i18n";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";

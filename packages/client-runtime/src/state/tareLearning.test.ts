@@ -1,5 +1,8 @@
-import type { EnvironmentId, TareLearningStatus, TareLesson } from "@t3tools/contracts";
-import { Atom, AsyncResult, AtomRegistry } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLearningStatus, TareLesson } from "@t3tools/contracts/tare/learning";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

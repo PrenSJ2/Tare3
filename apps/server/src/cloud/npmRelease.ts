@@ -5,15 +5,17 @@ import {
   ServerNpmReleaseError,
   ServerNpmReleaseInput,
   type ServerNpmRelease,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/server";
 import { cliReleaseIndexPageUrl, newestCliReleaseVersion } from "@t3tools/shared/cliRelease";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 const ReleaseIndex = Schema.Array(
   Schema.Struct({
@@ -73,10 +75,8 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
       Effect.mapError(() => malformed),
     );
   });
-  const cache = yield* Cache.make({
-    capacity: 32,
-    timeToLive: Duration.minutes(1),
-    lookup: Effect.fn("NpmRelease.lookup")(
+  const cache = yield* Cache.makeWith(
+    Effect.fn("NpmRelease.lookup")(
       function* (spec: string) {
         for (let page = 1; page <= RELEASE_INDEX_MAX_PAGES; page += 1) {
           const releases = yield* readPage(page);
@@ -91,7 +91,11 @@ export const make = Effect.fn("NpmRelease.make")(function* () {
         orElse: () => Effect.fail(unreachable),
       }),
     ),
-  });
+    {
+      capacity: 32,
+      timeToLive: (exit) => (Exit.isSuccess(exit) ? Duration.minutes(1) : Duration.zero),
+    },
+  );
   return NpmRelease.of({
     get: Effect.fn("NpmRelease.get")(function* (input) {
       const { spec } = yield* decodeInput(input).pipe(

@@ -1,4 +1,5 @@
-import type { TareMemoryEntry, TareMemoryRecalled, TareProposal } from "@t3tools/contracts";
+import type { TareMemoryRecalled } from "@t3tools/contracts/tare/memory";
+import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts/tareLibrary";
 import { describe, expect, it } from "vite-plus/test";
 
 import { tareMemoryRows } from "./tareLibrary.ts";

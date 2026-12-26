@@ -5,7 +5,8 @@ import {
   ticketConversationPrompt,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
-import { ThreadTag, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { ThreadTag } from "@t3tools/contracts/threadTags";
 import { msg } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";

@@ -11,9 +11,10 @@ import {
   type TareMemoryPage,
   type TareMemoryPageLine,
 } from "@t3tools/client-runtime/state/tare-pages";
-import type { EnvironmentId, TareProjectTitles } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { BookOpenIcon } from "lucide-react";
 import { T, useMessages } from "gt-react";
 import type { ReactNode } from "react";

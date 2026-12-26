@@ -33,11 +33,11 @@ runs signed out and local-only.
 
 Tare3 sends no product usage data, relay traces or agent feedback anywhere unless you set all of:
 
-| Variable                   | Value                                                      |
-| -------------------------- | ---------------------------------------------------------- |
-| `T3CODE_TELEMETRY_HOST`    | Origin of a PostHog-compatible ingest (it posts `/batch/`) |
-| `T3CODE_TELEMETRY_KEY`     | That ingest's project key                                  |
-| `T3CODE_TELEMETRY_ENABLED` | `true`                                                     |
+| Variable                   | Value                                                                 |
+| -------------------------- | --------------------------------------------------------------------- |
+| `T3CODE_TELEMETRY_HOST`    | Origin of an ingest that takes T3's v2 events (it posts `/v2/events`) |
+| `T3CODE_TELEMETRY_KEY`     | That ingest's project key                                             |
+| `T3CODE_TELEMETRY_ENABLED` | `true`                                                                |
 
 `DO_NOT_TRACK=1` and a managed policy with `"telemetry": false` still turn it off. Agent feedback
 rides on the same events, so it appears (Settings → Maintenance → Agent feedback) only once a

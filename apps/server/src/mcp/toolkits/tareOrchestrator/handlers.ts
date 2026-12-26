@@ -1,4 +1,5 @@
-import { OrchestratorMcpFailure, type TareLibraryError } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { type TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import { approachLine } from "@t3tools/tare-supervisor/approach";
 import * as Effect from "effect/Effect";
 

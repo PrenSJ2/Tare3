@@ -1,4 +1,4 @@
-import type { DesktopAppBranding } from "@t3tools/contracts";
+import type { DesktopAppBranding } from "@t3tools/contracts/ipc";
 import { TARE3_RELEASES_URL, tare3DocUrl } from "@t3tools/shared/tare3Project";
 import {
   formatAppDisplayName,

@@ -16,7 +16,7 @@ import {
   type IssueComment,
   type IssueLabel,
   type IssueState,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/issue";
 import {
   IssueTrackerError,
   type IssueTrackerApi,

@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, TareLesson } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLesson } from "@t3tools/contracts/tare/learning";
 import { T, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
 

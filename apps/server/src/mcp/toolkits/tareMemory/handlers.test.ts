@@ -3,11 +3,11 @@ import {
   EventId,
   MessageId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ThreadId,
-  type OrchestrationV2DomainEvent,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { type OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
@@ -18,7 +18,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
-import type { Tool } from "effect/ai";
+import type * as Tool from "effect/ai/Tool";
 
 import * as McpToolkitSupport from "../../../../testkit/McpToolkitSupport.ts";
 import * as EventSink from "../../../orchestration-v2/EventSink.ts";

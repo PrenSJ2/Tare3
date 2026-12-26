@@ -1,11 +1,10 @@
 import {
   EnvironmentId,
-  IssueTrackerKind,
   ProjectId,
   RuntimeRequestId,
   ThreadId,
-  type ThreadIssueLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind, type ThreadIssueLink } from "@t3tools/contracts/issue";
 import type { NeedsYouDecision, NeedsYouEntry } from "@t3tools/client-runtime/state/needs-you";
 import type {
   ThreadPendingApproval,

@@ -11,7 +11,8 @@ import {
   tareLearningStatusLine,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
-import type { EnvironmentId, TareLesson } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLesson } from "@t3tools/contracts/tare/learning";
 import { msg } from "gt-i18n";
 import { useContext, useState, type ReactNode } from "react";
 import { useRoute } from "nitro-ui-navigation";

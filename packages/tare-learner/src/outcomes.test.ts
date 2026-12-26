@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import { PYTHON_NOW_MS, run, tempHome, writeFile } from "../test/support.ts";
 import { observe, readOutcomes } from "./outcomes.ts";

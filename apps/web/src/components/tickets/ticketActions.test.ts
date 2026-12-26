@@ -1,11 +1,7 @@
 import { ORCHESTRATOR_THREAD_TAG } from "@t3tools/client-runtime/state/tickets";
-import {
-  EnvironmentId,
-  ProjectId,
-  ThreadId,
-  ThreadTag,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedProjectRef } from "@t3tools/contracts/environment";
+import { ThreadTag } from "@t3tools/contracts/threadTags";
 import { scopedProjectKey } from "@t3tools/client-runtime/environment";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 

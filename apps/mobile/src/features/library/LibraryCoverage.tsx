@@ -12,7 +12,7 @@ import {
   tareCoverageRowView,
 } from "@t3tools/client-runtime/state/tare-coverage";
 import type { TareMemoryView } from "@t3tools/client-runtime/state/tare-memory";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";

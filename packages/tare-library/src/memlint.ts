@@ -4,7 +4,7 @@
  * preferences. It reports rules repeated across projects, rules said twice in one place, and
  * pairs where one says not to. A list to read, never a verdict: nothing here changes a file.
  */
-import type { TareMemoryLintGroup, TareMemoryLintReport } from "@t3tools/contracts";
+import type { TareMemoryLintGroup, TareMemoryLintReport } from "@t3tools/contracts/tare/memory";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";

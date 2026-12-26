@@ -6,16 +6,18 @@
 import {
   CommandId,
   MessageId,
+  type ProjectId,
+  type RunId,
+  type ThreadId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   type OrchestrationV2Actor,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
-  type ProjectId,
-  type RunId,
-  type TareAutonomyLevel,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { type TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import {
   ENDING_PROMPT_SIGNATURE,
@@ -55,7 +57,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";

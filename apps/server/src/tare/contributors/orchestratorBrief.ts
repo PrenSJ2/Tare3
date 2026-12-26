@@ -4,7 +4,7 @@
  * Read at each message, so a ticket filed an hour into the conversation is in the next brief;
  * the adapters send it once and again when it changes.
  */
-import { isTareOrchestratorThread, tareMemoryAttention } from "@t3tools/contracts";
+import { isTareOrchestratorThread, tareMemoryAttention } from "@t3tools/contracts/tareLibrary";
 import * as LocalIssueTracker from "@t3tools/issue-tracker-local/server/LocalIssueTracker";
 import {
   buildOrchestratorBrief,

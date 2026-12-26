@@ -1,7 +1,8 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { ticketSourceName } from "@t3tools/client-runtime/state/tickets";
-import { EnvironmentId, IssueTrackerKind, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { IssueTrackerKind } from "@t3tools/contracts/issue";
 import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View } from "react-native";

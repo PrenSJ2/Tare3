@@ -1,4 +1,5 @@
-import { type EnvironmentId, SourceControlProviderKind } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import { TARE3_REPOSITORY, TARE3_REPOSITORY_URL } from "@t3tools/shared/tare3Project";
 
 // The GitHub star prompt's rules, shared by every client: when to ask, what counts as a

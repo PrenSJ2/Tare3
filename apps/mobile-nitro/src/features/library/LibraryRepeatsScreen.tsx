@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { tareLintPlace, tareMemoryLintIsClean } from "@t3tools/client-runtime/state/tare-memory";
-import type { EnvironmentId, TareMemoryLintGroup } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareMemoryLintGroup } from "@t3tools/contracts/tare/memory";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 import { useRoute } from "nitro-ui-navigation";

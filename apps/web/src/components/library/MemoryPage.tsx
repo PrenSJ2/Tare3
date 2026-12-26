@@ -28,16 +28,13 @@ import {
 } from "@t3tools/client-runtime/state/tare-memory";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type {
-  EditorId,
-  EnvironmentId,
-  TareMemoryEntry,
-  TareMemoryStaleEntry,
-  TareProposal,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EditorId } from "@t3tools/contracts/editor";
+import type { TareMemoryStaleEntry } from "@t3tools/contracts/tare/memory";
+import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts/tareLibrary";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BrainIcon, ChevronDownIcon, XIcon } from "lucide-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useState, type ReactNode } from "react";
 

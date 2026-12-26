@@ -3,7 +3,8 @@
  * kept, which the orchestrator and the supervisor are given, and the per-repository profiles
  * that win over it. Tare3's own; the Python tare has no such layer.
  */
-import { TARE_TRAIT_ORDER, TARE_YOU_PROFILE_BUDGET, type TareTraitKind } from "@t3tools/contracts";
+import { TARE_TRAIT_ORDER, TARE_YOU_PROFILE_BUDGET } from "@t3tools/contracts/tare/you";
+import { type TareTraitKind } from "@t3tools/contracts/tareLibrary";
 
 import * as Format from "./format.ts";
 

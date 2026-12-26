@@ -1,6 +1,7 @@
 import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
 import { tareStaleNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-memory";
-import { Atom, AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { part, plural, useGT } from "gt-react-native";
 import { useEffect } from "react";
 

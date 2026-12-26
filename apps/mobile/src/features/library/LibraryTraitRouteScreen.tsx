@@ -7,7 +7,9 @@ import {
   type TareTrait,
   type TareTraitProposal,
 } from "@t3tools/client-runtime/state/tare-you";
-import { AuthOrchestrationOperateScope, EDITORS, EnvironmentId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EDITORS } from "@t3tools/contracts/editor";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";

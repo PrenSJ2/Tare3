@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderInstanceId, tareTraitQuotes } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { tareTraitQuotes } from "@t3tools/contracts/tare/you";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import { YOU_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
@@ -11,7 +12,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";

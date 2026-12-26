@@ -9,7 +9,7 @@ import {
   needsYouDecisionKindLabel,
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { useGT, useMessages } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 

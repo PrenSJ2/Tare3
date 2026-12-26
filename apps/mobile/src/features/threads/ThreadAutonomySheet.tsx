@@ -6,8 +6,8 @@ import {
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 

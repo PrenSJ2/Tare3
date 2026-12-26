@@ -22,12 +22,10 @@ import {
   type TareTrait,
   type TareTraitProposal,
 } from "@t3tools/client-runtime/state/tare-you";
-import {
-  AuthOrchestrationOperateScope,
-  EDITORS,
-  tareTraitQuotes,
-  type EnvironmentId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EDITORS } from "@t3tools/contracts/editor";
+import { tareTraitQuotes } from "@t3tools/contracts/tare/you";
 import { msg } from "gt-i18n";
 import { useContext, useState, type ReactNode } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";

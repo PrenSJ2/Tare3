@@ -17,7 +17,8 @@ import {
   type TareTrait,
   type TareTraitProposal,
 } from "@t3tools/client-runtime/state/tare-you";
-import { EnvironmentId, tareTraitQuotes } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { tareTraitQuotes } from "@t3tools/contracts/tare/you";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useContext, useState } from "react";

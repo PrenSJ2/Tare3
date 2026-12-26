@@ -3,7 +3,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { TareAutonomyLevel } from "@t3tools/contracts";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 
 import type { DecisionEntry } from "../src/decisionLog.ts";
 import type { Verdict } from "../src/screen.ts";

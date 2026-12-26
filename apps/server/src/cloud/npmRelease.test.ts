@@ -1,8 +1,9 @@
 import { expect, it } from "@effect/vitest";
-import { ServerNpmReleaseError } from "@t3tools/contracts";
+import { ServerNpmReleaseError } from "@t3tools/contracts/server";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -96,6 +97,22 @@ it.effect("reports an unavailable lookup rather than an unpublished release", ()
       .pipe(Effect.result, Effect.forkChild);
     yield* TestClock.adjust("15 seconds");
     expect(Result.isFailure(yield* Fiber.join(stalled))).toBe(true);
+  }),
+);
+
+it.effect("retries a failed lookup instead of caching the failure", () =>
+  Effect.gen(function* () {
+    let calls = 0;
+    const { service } = yield* makeService(() => {
+      calls += 1;
+      return calls === 1
+        ? new Response("unavailable", { status: 503 })
+        : new Response(index([`v${stable}`]));
+    });
+    const first = yield* service.get({ spec: "latest" }).pipe(Effect.result);
+    expect(Result.isFailure(first)).toBe(true);
+    expect(yield* service.get({ spec: "latest" })).toEqual({ version: stable });
+    expect(calls).toBe(2);
   }),
 );
 

@@ -3,7 +3,8 @@
  * process, so a change there reaches the next process and never restarts a running one;
  * `turnContext` and `preToolUse` are asked each time and fan out to `TareContributors`.
  */
-import { isTareOrchestratorThread, ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isTareOrchestratorThread } from "@t3tools/contracts/tareLibrary";
 import { isDelegatedTaskThread } from "@t3tools/provider-core/server/IdAllocator";
 import { projectRole } from "@t3tools/tare-library/orchestratorBrief";
 import * as Context from "effect/Context";

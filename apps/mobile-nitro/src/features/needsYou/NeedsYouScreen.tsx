@@ -26,7 +26,8 @@ import {
   approvalTextParts,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { AuthOrchestrationOperateScope, type ProviderApprovalOption } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { msg, part, plural } from "gt-i18n";
 import { useState, type ReactNode } from "react";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";

@@ -3,12 +3,9 @@
  * main checkout's folder name and checks them against that repository's files, so a project, or a
  * conversation in one of its worktrees, has to be turned into a root and a name first.
  */
-import type {
-  ProjectId,
-  TareMemoryList,
-  TareMemoryStaleEntry,
-  TareProjectTitles,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { TareMemoryStaleEntry } from "@t3tools/contracts/tare/memory";
+import type { TareMemoryList, TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Coverage from "@t3tools/tare-library/coverage";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";

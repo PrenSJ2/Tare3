@@ -5,9 +5,9 @@
 import {
   type TareCapabilityChange,
   type TareCapabilityLookupResult,
-  TareLibraryError,
   type TareShelvePlan,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tare/capabilities";
+import { TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import type { ChangeResult } from "@t3tools/tare-capabilities/activate";
 import type { ShelveReport } from "@t3tools/tare-capabilities/shelve";
 import * as CapabilityGraph from "@t3tools/tare-capabilities/TareCapabilities";

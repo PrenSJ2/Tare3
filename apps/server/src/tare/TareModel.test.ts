@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderInstanceId, TextGenerationError } from "@t3tools/contracts";
+import { TextGenerationError } from "@t3tools/contracts/git";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import { isTarePrompt, REVIEW_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import * as Effect from "effect/Effect";

@@ -5,11 +5,11 @@
  */
 import {
   TARE_YOU_PROFILE_BUDGET,
-  type TareLibraryError,
   type TareYouProfile,
   type TareYouProject,
   type TareYouStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tare/you";
+import { type TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import { isThrowawayFolder, personaHeader, youProfile } from "@t3tools/tare-library/you";
 import * as Context from "effect/Context";

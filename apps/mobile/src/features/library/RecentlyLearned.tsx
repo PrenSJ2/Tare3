@@ -13,12 +13,9 @@ import {
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
-import type {
-  EnvironmentId,
-  TareLesson,
-  TareProjectTitles,
-  TareSkillDraftSummary,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLesson, TareSkillDraftSummary } from "@t3tools/contracts/tare/learning";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { useMessages } from "gt-react-native";
 import { Fragment, useState } from "react";

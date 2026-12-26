@@ -1,10 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
-import {
-  ProviderInstanceId,
-  tareMemoryAttention,
-  type TextGenerationError,
-} from "@t3tools/contracts";
+import { type TextGenerationError } from "@t3tools/contracts/git";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { tareMemoryAttention } from "@t3tools/contracts/tareLibrary";
 import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import * as TareCapabilities from "@t3tools/tare-capabilities/TareCapabilities";
 import * as Learner from "@t3tools/tare-learner/Learner";
@@ -22,7 +20,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";

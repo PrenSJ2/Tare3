@@ -1,4 +1,4 @@
-import type { TareMemoryEntry, TareMemoryList } from "@t3tools/contracts";
+import type { TareMemoryEntry, TareMemoryList } from "@t3tools/contracts/tareLibrary";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 

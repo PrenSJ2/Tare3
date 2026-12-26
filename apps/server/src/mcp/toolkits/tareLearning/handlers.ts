@@ -1,4 +1,5 @@
-import { OrchestratorMcpFailure, type TareLibraryError } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { type TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
 
 import * as TareLearner from "../../../tare/TareLearner.ts";

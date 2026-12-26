@@ -1,4 +1,4 @@
-import type { TareMemoryActivity } from "@t3tools/contracts";
+import type { TareMemoryActivity } from "@t3tools/contracts/tareLibrary";
 import { msg, type M } from "gt-i18n";
 
 /** Inside this, a read or a write happened "just now": a conversation is likely still on it. */

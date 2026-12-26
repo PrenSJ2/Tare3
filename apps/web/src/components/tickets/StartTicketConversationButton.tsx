@@ -1,8 +1,6 @@
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type IssueDetail,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type IssueDetail } from "@t3tools/contracts/issue";
 import { useRouter } from "@tanstack/react-router";
 import { MessageSquarePlusIcon } from "lucide-react";
 import { T, useGT } from "gt-react";

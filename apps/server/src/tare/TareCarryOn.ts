@@ -4,7 +4,7 @@
  * under a lock Node cannot take. Kept apart from the supervisor so the tool guard, which is built
  * below the runtime, can read it.
  */
-import type { TareAutonomyLevel } from "@t3tools/contracts";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

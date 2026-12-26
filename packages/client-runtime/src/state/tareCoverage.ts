@@ -2,7 +2,7 @@
  * The Library's coverage table: per project, what the brain holds and how much of it is read.
  * The server counts; this is how a row is ordered, named, worded and opened.
  */
-import type { TareCoverageRow, TareProjectTitles } from "@t3tools/contracts";
+import type { TareCoverageRow, TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import { msg, part, plural, type M } from "gt-i18n";
 
 import { tareProjectHint, tareProjectLabel } from "./tareLibrary.ts";

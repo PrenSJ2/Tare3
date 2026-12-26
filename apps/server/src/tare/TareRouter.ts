@@ -5,7 +5,8 @@
  */
 import * as NodeOS from "node:os";
 
-import { TareLibraryError, type ProjectId } from "@t3tools/contracts";
+import { type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as Format from "@t3tools/tare-library/format";
 import * as Injection from "@t3tools/tare-library/injection";
 import {

@@ -10,8 +10,10 @@ import {
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { ScopedThreadRef, TareAutonomyState } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TareAutonomyState } from "@t3tools/contracts/tareLibrary";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 
 import { useMessages } from "../../i18n/messages.ts";

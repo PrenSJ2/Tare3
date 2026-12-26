@@ -1,12 +1,11 @@
 // oxlint-disable effecttsgo/global-date -- relative labels default to the wall clock.
+import type { TareLesson, TareSkillDraftSummary } from "@t3tools/contracts/tare/learning";
 import type {
-  TareLesson,
   TareMemoryEntry,
   TareMemoryList,
   TareProjectTitles,
   TareProposal,
-  TareSkillDraftSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tareLibrary";
 import { msg, type M } from "gt-i18n";
 
 import { formatRelativeElapsed } from "../relativeTime.ts";

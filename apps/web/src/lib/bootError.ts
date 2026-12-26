@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 import { TARE3_NEW_ISSUE_URL, TARE3_RELEASES_URL } from "@t3tools/shared/tare3Project";
 
 const FALLBACK_TRIAGE_COMMAND = "tare3 triage";

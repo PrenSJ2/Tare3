@@ -1,4 +1,4 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -173,6 +173,8 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "tare3 thread send",
   "tare3 thread show",
   "tare3 thread configure",
+  "tare3 thread settle",
+  "tare3 thread unsettle",
   "tare3 usage",
   "tare3 usage limits",
   "tare3 usage tokens",
@@ -216,6 +218,7 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "tare3 policy check",
   "tare3 policy templates",
   "tare3 policy settings",
+  "tare3 policy sign",
   "tare3 triage",
   "tare3 connect",
   "tare3 connect link",

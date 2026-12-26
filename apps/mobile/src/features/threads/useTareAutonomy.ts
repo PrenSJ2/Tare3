@@ -3,8 +3,10 @@ import {
   tareAutonomyApplies,
   tareAutonomyChoiceChanges,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { ScopedThreadRef, TareAutonomyLevel, TareAutonomyState } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TareAutonomyLevel, TareAutonomyState } from "@t3tools/contracts/tareLibrary";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import { useQuietThreadShell } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";

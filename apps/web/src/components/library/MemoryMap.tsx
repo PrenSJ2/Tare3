@@ -1,5 +1,5 @@
 import type { TareMemoryRow } from "@t3tools/client-runtime/state/tare-library";
-import type { TareProjectTitles } from "@t3tools/contracts";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import {
   tareMemoryMap,
   tareMemoryMapAround,

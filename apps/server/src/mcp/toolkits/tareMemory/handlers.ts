@@ -1,8 +1,5 @@
-import {
-  OrchestratorMcpFailure,
-  isTareOrchestratorThread,
-  type TareProposalKind,
-} from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { isTareOrchestratorThread, type TareProposalKind } from "@t3tools/contracts/tareLibrary";
 import {
   compileTareMemoryPages,
   tareMemoryPageKey,

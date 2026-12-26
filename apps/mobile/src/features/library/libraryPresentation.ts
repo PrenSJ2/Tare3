@@ -7,7 +7,7 @@ import {
   type TareMemoryRow,
 } from "@t3tools/client-runtime/state/tare-library";
 import { tareSkillRowLine, tareSkillRunsLine } from "@t3tools/client-runtime/state/tare-skill-runs";
-import type { TareProjectTitles, TareSkill } from "@t3tools/contracts";
+import type { TareProjectTitles, TareSkill } from "@t3tools/contracts/tareLibrary";
 import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";

@@ -1,4 +1,5 @@
-import { AuthOrchestrationOperateScope, type ProviderApprovalDecision } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import {
   needsYouDecisionGroupTitle,
   needsYouDecisionNote,

@@ -2,7 +2,7 @@
  * The seam between the You page's wire and the pass that learns the developer's traits across
  * every project. `TareYou` asks only this; the pass is whichever layer provides it.
  */
-import { tareTraitExcerpt, type TareYouStatus } from "@t3tools/contracts";
+import { tareTraitExcerpt, type TareYouStatus } from "@t3tools/contracts/tare/you";
 import { YOU_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";

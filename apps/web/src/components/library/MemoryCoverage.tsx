@@ -15,8 +15,8 @@ import {
   tareCoverageRowView,
 } from "@t3tools/client-runtime/state/tare-coverage";
 import { tareMemoryViewKey } from "@t3tools/client-runtime/state/tare-memory";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { ChevronRightIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { useContext, useState } from "react";

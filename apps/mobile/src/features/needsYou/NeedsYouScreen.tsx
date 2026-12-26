@@ -24,10 +24,11 @@ import {
   approvalTextParts,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { AuthOrchestrationOperateScope, type ProviderApprovalOption } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 

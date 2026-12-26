@@ -1,13 +1,13 @@
 import * as NodeSqlite from "node:sqlite";
 
-import type { TareLibraryError } from "@t3tools/contracts";
+import type { TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as TareLibrary from "./TareLibrary.ts";
 

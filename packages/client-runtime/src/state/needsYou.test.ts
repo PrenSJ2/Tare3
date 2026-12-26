@@ -1,14 +1,14 @@
 import {
   EnvironmentId,
-  IssueTrackerKind,
   ProjectId,
   RuntimeRequestId,
   ThreadId,
-  type ScopedThreadRef,
-  type ThreadIssueLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { IssueTrackerKind, type ThreadIssueLink } from "@t3tools/contracts/issue";
 import * as DateTime from "effect/DateTime";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { threadKey } from "./entities.ts";

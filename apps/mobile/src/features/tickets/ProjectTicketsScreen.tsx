@@ -13,7 +13,7 @@ import {
   type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";

@@ -3,8 +3,12 @@
  * and forgetting a preference, noticing an entry whose files moved, search, and the cross-store
  * lint. It writes the Python tare's own files, so either can run beside the other.
  */
-import type { TareMemoryActivity, TareProposal, TareProposalKind } from "@t3tools/contracts";
-import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts";
+import type {
+  TareMemoryActivity,
+  TareProposal,
+  TareProposalKind,
+} from "@t3tools/contracts/tareLibrary";
+import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";

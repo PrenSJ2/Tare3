@@ -1,4 +1,7 @@
-import { TARE_CAPABILITY_ACTIVATE_TOOL, TARE_CAPABILITY_LOOKUP_TOOL } from "@t3tools/contracts";
+import {
+  TARE_CAPABILITY_ACTIVATE_TOOL,
+  TARE_CAPABILITY_LOOKUP_TOOL,
+} from "@t3tools/contracts/tare/capabilities";
 import type { ShelvedSummary } from "@t3tools/tare-capabilities/lookup";
 import * as CapabilityGraph from "@t3tools/tare-capabilities/TareCapabilities";
 import * as Effect from "effect/Effect";

@@ -2,7 +2,7 @@
  * Per place, what the brain holds and how much of it conversations read. The injection log is the
  * only record of a read, so a count it cannot answer is null: "not reported", never none.
  */
-import type { TareCoverageRow } from "@t3tools/contracts";
+import type { TareCoverageRow } from "@t3tools/contracts/tareLibrary";
 
 import * as Format from "./format.ts";
 

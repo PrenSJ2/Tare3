@@ -7,7 +7,7 @@ import {
   tareMemoryPageSectionTitle,
   tareMemoryPageTitle,
 } from "@t3tools/client-runtime/state/tare-pages";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";

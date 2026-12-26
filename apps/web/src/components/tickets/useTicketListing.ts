@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { IssueListTarget } from "@t3tools/client-runtime/state/issues";
 import { indexTicketListing } from "@t3tools/client-runtime/state/tickets";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 import { useEffect } from "react";
 
 import { useProjects } from "~/state/entities";

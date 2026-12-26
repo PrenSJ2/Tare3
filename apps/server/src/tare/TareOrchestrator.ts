@@ -3,12 +3,9 @@
  * (`orchestrator.note`) and the queue of issues ready for an agent (`refresh_ready`), both in the
  * Python's files under `<home>/tare/orchestrator`. The brief reads them at each message.
  */
-import {
-  isTareOrchestratorThread,
-  TareLibraryError,
-  type IssueListEntry,
-  type ProjectId,
-} from "@t3tools/contracts";
+import { type ProjectId } from "@t3tools/contracts/baseSchemas";
+import { type IssueListEntry } from "@t3tools/contracts/issue";
+import { isTareOrchestratorThread, TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as Format from "@t3tools/tare-library/format";
 import {
   migrateLegacyNotes,

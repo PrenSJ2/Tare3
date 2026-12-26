@@ -1,4 +1,4 @@
-import type { TareTraitKind } from "@t3tools/contracts";
+import type { TareTraitKind } from "@t3tools/contracts/tareLibrary";
 import { youProfile } from "@t3tools/tare-library/you";
 import type { Turn } from "@t3tools/tare-supervisor/conversation";
 

@@ -5,7 +5,7 @@ import {
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT, useMessages } from "gt-react-native";
 
 import type { AppBarMenuItem } from "../../components/ui/AppBar.types";

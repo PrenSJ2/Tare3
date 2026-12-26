@@ -1,10 +1,7 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- "today" is this device's calendar day, and the list rolls over at its midnight outside an Effect runtime.
-import {
-  isListedThreadLineage,
-  type ScopedProjectRef,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import { type ScopedProjectRef, type ScopedThreadRef } from "@t3tools/contracts/environment";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural, type M } from "gt-i18n";
 
 import { threadKey } from "./entities.ts";

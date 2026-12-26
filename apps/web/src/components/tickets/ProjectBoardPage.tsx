@@ -7,7 +7,7 @@ import {
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { useRouter } from "@tanstack/react-router";
 import { MessageSquarePlusIcon, PlusIcon, BotIcon } from "lucide-react";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";

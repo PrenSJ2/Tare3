@@ -3,19 +3,21 @@
  * the supervisor decided at its stops. The dial is tare's own file (`swarm/autonomy.json`), so the
  * Python reads the same levels; who acts on a level is `TareEngine`'s say.
  */
+import { type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   TARE_AUTONOMY_DECISIONS_MAX,
   TareAutonomyDecisionEvent,
-  TareLibraryError,
-  type ProviderInstanceId,
   type TareAutonomyDecision,
   type TareAutonomyDecisions,
   type TareAutonomyDecisionsInput,
+} from "@t3tools/contracts/tare/supervisor";
+import {
+  TareLibraryError,
   type TareAutonomyLevel,
   type TareAutonomySource,
   type TareAutonomyState,
-  type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tareLibrary";
 import { AUTONOMY_LEVELS } from "@t3tools/tare-library/autonomy";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import { RUNAWAY_LIMIT } from "@t3tools/tare-supervisor/decide";

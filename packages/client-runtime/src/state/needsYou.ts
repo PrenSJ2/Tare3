@@ -1,11 +1,9 @@
-import type {
-  ProviderUserInputAnswers,
-  ScopedProjectRef,
-  ScopedThreadRef,
-  ThreadIssueLink,
-} from "@t3tools/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadIssueLink } from "@t3tools/contracts/issue";
+import type { ProviderUserInputAnswers } from "@t3tools/contracts/providerPolicy";
 import * as DateTime from "effect/DateTime";
-import { Atom, type AtomRegistry } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { msg, type M } from "gt-i18n";
 
 import { threadKey } from "./entities.ts";

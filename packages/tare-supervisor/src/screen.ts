@@ -3,7 +3,7 @@
  * whatever the model said. A reprompt that would push, publish, destroy or reach production is
  * handed back instead of sent.
  */
-import type { TareAutonomyLevel } from "@t3tools/contracts";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 import { CARRY_ON_OPENING } from "@t3tools/tare-library/promptSignatures";
 
 import { instructionProductionHit, productionHit } from "./gate.ts";

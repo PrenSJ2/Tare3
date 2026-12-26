@@ -1,8 +1,6 @@
-import {
-  OrchestratorMcpFailure,
-  TARE_CAPABILITY_LOOKUP_TOOL,
-  type TareLibraryError,
-} from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { TARE_CAPABILITY_LOOKUP_TOOL } from "@t3tools/contracts/tare/capabilities";
+import { type TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
 
 import { threadWorkspaceRoot } from "../../../project/threadWorkspaceRoot.ts";

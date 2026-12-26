@@ -3,7 +3,7 @@
  * prompt was told; a write is the entry's own file changing, which is what saving, keeping,
  * confirming and editing all do. Search (`recall`) is not journalled, so it is not a read here.
  */
-import type { TareMemoryActivity } from "@t3tools/contracts";
+import type { TareMemoryActivity } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 

@@ -1,4 +1,4 @@
-import type { TareTraitKind } from "@t3tools/contracts";
+import type { TareTraitKind } from "@t3tools/contracts/tareLibrary";
 import type { BriefTicket, ReadyIssue } from "@t3tools/tare-library/orchestratorBrief";
 
 /** What stands in the project when a message arrives: what tare's brief is built from. */

@@ -5,7 +5,8 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, TareProposal } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareProposal } from "@t3tools/contracts/tareLibrary";
 import { T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 

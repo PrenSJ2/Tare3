@@ -12,8 +12,8 @@ import {
   type DraftThreadMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent } from "react";
 

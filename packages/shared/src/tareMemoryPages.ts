@@ -1,4 +1,4 @@
-import type { TareMemoryEntry } from "@t3tools/contracts";
+import type { TareMemoryEntry } from "@t3tools/contracts/tareLibrary";
 
 export type TareMemoryPageKind = "project" | "tool" | "everywhere" | "you";
 

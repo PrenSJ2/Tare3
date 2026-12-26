@@ -5,7 +5,7 @@ import {
   tareShelveOutcome,
   tareShelvePlanView,
 } from "@t3tools/client-runtime/state/tare-capabilities";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { msg, part, plural } from "gt-i18n";
 import { useState } from "react";
 import { View } from "nitro-ui-renderer";

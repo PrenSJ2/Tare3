@@ -2,7 +2,7 @@
  * The two prompts the supervisor sends a model, as `str.format` templates copied from the Python
  * (`supervisor.REVIEW_PROMPT`, `router.ENDING_PROMPT`): `{name}` is a field, `{{` a brace.
  */
-import type { TareAutonomyLevel } from "@t3tools/contracts";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 
 import { fitYouProfile } from "@t3tools/tare-library/you";
 

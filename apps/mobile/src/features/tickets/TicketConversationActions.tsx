@@ -1,12 +1,8 @@
 import { useNavigation } from "@react-navigation/native";
 import { ticketNextState } from "@t3tools/client-runtime/state/tickets";
-import {
-  AuthOrchestrationOperateScope,
-  EnvironmentId,
-  ProjectId,
-  type IssueDetail,
-  type IssueState,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import { type IssueDetail, type IssueState } from "@t3tools/contracts/issue";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";

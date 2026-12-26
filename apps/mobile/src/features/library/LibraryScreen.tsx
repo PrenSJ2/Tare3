@@ -22,9 +22,11 @@ import {
   type TareSkillSort,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
 import { withTareMemoryUse } from "@t3tools/client-runtime/state/tare-memory-activity";
-import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareSkill } from "@t3tools/contracts/tareLibrary";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import type { AsyncResult, Atom } from "effect/reactivity";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { useContext, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type TextInputInstance } from "react-native";

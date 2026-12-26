@@ -26,7 +26,8 @@ import {
   type TareSkillSort,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
 import { withTareMemoryUse } from "@t3tools/client-runtime/state/tare-memory-activity";
-import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareSkill } from "@t3tools/contracts/tareLibrary";
 import { msg, type Msg } from "gt-i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
@@ -46,12 +47,12 @@ import { NavigationBar } from "../../ui/NavigationBar.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { FilterChips, ListMessage } from "../forge/ForgeUI.tsx";
+import { ListMessage } from "../forge/ForgeUI.tsx";
 import { LibraryCoverage } from "./LibraryCoverage.tsx";
 import { LearningPage } from "./LibraryLearning.tsx";
 import { PagesPage } from "./LibraryPages.tsx";
 import { LibraryShelveUnused } from "./LibraryShelveUnused.tsx";
-import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
+import { FilterChips, LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
 import { YouPage } from "./LibraryYou.tsx";
 
 type LibraryView = "memory" | "pages" | "skills" | "learning" | "you";

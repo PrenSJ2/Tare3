@@ -1,4 +1,4 @@
-import type { TareMemoryList, TareProjectTitles } from "@t3tools/contracts";
+import type { TareMemoryList, TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import {
   compileTareMemoryPages,
   type TareMemoryPage,

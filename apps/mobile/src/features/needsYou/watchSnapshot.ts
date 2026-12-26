@@ -1,4 +1,7 @@
-import type { ProviderApprovalDecision, ProviderUserInputAnswers } from "@t3tools/contracts";
+import type {
+  ProviderApprovalDecision,
+  ProviderUserInputAnswers,
+} from "@t3tools/contracts/providerPolicy";
 import {
   needsYouQuickReply,
   needsYouQuickReplyAnswers,

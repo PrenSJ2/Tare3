@@ -5,22 +5,26 @@
  */
 import {
   EnvironmentId,
-  isListedThreadLineage,
-  isTareOrchestratorThread,
   ProjectId,
-  TARE_ORCHESTRATOR_THREAD_TAG,
   ThreadId,
-  ThreadIssueKey,
-  ThreadTag,
   TrimmedNonEmptyString,
+} from "@t3tools/contracts/baseSchemas";
+import { type ScopedProjectRef } from "@t3tools/contracts/environment";
+import {
+  ThreadIssueKey,
   threadIssueKeyOf,
   type IssueListEntry,
   type IssueListResult,
   type IssueScopeRef,
   type IssueState,
-  type ScopedProjectRef,
   type ThreadIssueLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/issue";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
+import {
+  isTareOrchestratorThread,
+  TARE_ORCHESTRATOR_THREAD_TAG,
+} from "@t3tools/contracts/tareLibrary";
+import { ThreadTag } from "@t3tools/contracts/threadTags";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 

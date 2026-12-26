@@ -7,8 +7,9 @@ import {
   tareAutonomyLevelCopy,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
-import type { ScopedThreadRef, TareAutonomyLevel } from "@t3tools/contracts";
-import { AsyncResult } from "effect/reactivity";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, InfinityIcon } from "lucide-react";
 

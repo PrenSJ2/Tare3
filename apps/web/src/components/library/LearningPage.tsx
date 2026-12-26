@@ -13,16 +13,16 @@ import {
   tareLessonState,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   TareLearningStatus,
   TareLesson,
   TareMemoryOutcome,
   TareSkillDraftSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tare/learning";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { GraduationCapIcon } from "lucide-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useContext, type ReactNode } from "react";
 

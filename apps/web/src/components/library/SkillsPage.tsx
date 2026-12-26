@@ -31,10 +31,11 @@ import {
   type TareSkillSort,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
-import type { EnvironmentId, TareSkill, TareSkillList } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareSkill, TareSkillList } from "@t3tools/contracts/tareLibrary";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { BlocksIcon } from "lucide-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useState, type ReactNode } from "react";
 

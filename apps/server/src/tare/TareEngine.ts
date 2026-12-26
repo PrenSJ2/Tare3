@@ -6,7 +6,7 @@
  */
 import * as NodeOS from "node:os";
 
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { settingsRegisterAutonomyHook } from "@t3tools/tare-library/autonomy";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";

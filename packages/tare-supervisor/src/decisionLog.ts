@@ -4,7 +4,7 @@
  * `O_APPEND` write, so it is safe beside the Python, which appends the same way. An entry with a
  * `level` was decided in front of the developer; the Python's detached runs write none.
  */
-import type { TareAutonomyLevel } from "@t3tools/contracts";
+import type { TareAutonomyLevel } from "@t3tools/contracts/tareLibrary";
 import { utcIsoSeconds } from "@t3tools/tare-library/format";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";

@@ -15,7 +15,8 @@ export type FolderPaths = Pick<
 >;
 
 const HEAD_BYTES = 64 * 1024;
-const PROBE_CONCURRENCY = 32;
+// As few as the transcript reads: more would queue the server's other file work behind libuv's four threads.
+const PROBE_CONCURRENCY = 2;
 // A JSON string value: an escaped `\"cwd\":` inside a message's text never matches.
 const CWD_FIELD = /"cwd"\s*:\s*("(?:[^"\\]|\\.)*")/;
 

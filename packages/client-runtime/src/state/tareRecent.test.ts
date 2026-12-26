@@ -1,9 +1,5 @@
-import type {
-  TareLesson,
-  TareMemoryEntry,
-  TareProposal,
-  TareSkillDraftSummary,
-} from "@t3tools/contracts";
+import type { TareLesson, TareSkillDraftSummary } from "@t3tools/contracts/tare/learning";
+import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts/tareLibrary";
 import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 

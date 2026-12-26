@@ -1,4 +1,4 @@
-import type { TareProjectTitles } from "@t3tools/contracts";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 
 import { tareMemoryRowState, tareProjectLabel, type TareMemoryRow } from "./tareLibrary.ts";
 import type { TareMemoryMark } from "./tareMemoryActivity.ts";

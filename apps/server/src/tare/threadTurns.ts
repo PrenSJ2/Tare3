@@ -2,7 +2,7 @@
  * A conversation as tare's supervisor reads one: what the agent was told, what it said and what it
  * ran, in order. Built from turn items, so it reads the same whichever provider ran the turn.
  */
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import {
   toolCallLine,
   toolResultLine,

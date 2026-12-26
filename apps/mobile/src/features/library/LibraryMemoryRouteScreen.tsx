@@ -16,15 +16,15 @@ import {
   tareMemoryUseDetail,
   type TareMemoryUse,
 } from "@t3tools/client-runtime/state/tare-memory-activity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EDITORS } from "@t3tools/contracts/editor";
+import { type TareMemoryStaleEntry } from "@t3tools/contracts/tare/memory";
 import {
-  AuthOrchestrationOperateScope,
-  EDITORS,
-  EnvironmentId,
   type TareMemoryEntry,
-  type TareMemoryStaleEntry,
   type TareProjectTitles,
   type TareProposal,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tareLibrary";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";

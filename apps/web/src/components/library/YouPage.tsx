@@ -18,16 +18,13 @@ import {
   type TareTrait,
   type TareTraitProposal,
 } from "@t3tools/client-runtime/state/tare-you";
-import {
-  tareTraitQuotes,
-  type EditorId,
-  type EnvironmentId,
-  type TareTraitKind,
-  type TareYouProfile,
-} from "@t3tools/contracts";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type EditorId } from "@t3tools/contracts/editor";
+import { tareTraitQuotes, type TareYouProfile } from "@t3tools/contracts/tare/you";
+import { type TareTraitKind } from "@t3tools/contracts/tareLibrary";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { UserRoundIcon } from "lucide-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { plural, part, T, useGT, useMessages, Var } from "gt-react";
 import { useContext, useState, type ReactNode } from "react";
 

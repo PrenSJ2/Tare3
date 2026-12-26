@@ -5,7 +5,8 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult, type Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useRef, useState, type ReactNode } from "react";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
@@ -28,6 +29,34 @@ export function useLibraryQuery<A, E>(atom: Atom.Atom<AsyncResult.AsyncResult<A,
     isPending: result.waiting,
     refresh,
   };
+}
+
+/** Wrapping single-choice chips, for filters whose option count varies. */
+export function FilterChips<Value extends string>(props: {
+  readonly options: ReadonlyArray<{ readonly value: Value; readonly label: string }>;
+  readonly selected: Value;
+  readonly onSelect: (value: Value) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {props.options.map((option) => {
+        const on = option.value === props.selected;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => props.onSelect(option.value)}
+            layout={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }}
+            style={{ background: on ? theme.foreground : theme.groupedCard, cornerRadius: 15 }}
+          >
+            <Text fontSize={14} fontWeight="semibold" color={on ? theme.screen : theme.foreground}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 /** A refused or failed decision says why; the server's reasons (a conflict, already decided) matter. */

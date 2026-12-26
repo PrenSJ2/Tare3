@@ -5,12 +5,12 @@
 import * as NodeOS from "node:os";
 
 import {
-  TareLibraryError,
   type TareLearningPass,
   type TareLearningStandDown,
   type TareLearningStatus,
   type TareLessonStatus,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/tare/learning";
+import { TareLibraryError } from "@t3tools/contracts/tareLibrary";
 import * as TareCapabilities from "@t3tools/tare-capabilities/TareCapabilities";
 import { TagReply } from "@t3tools/tare-capabilities/tag";
 import * as Learner from "@t3tools/tare-learner/Learner";

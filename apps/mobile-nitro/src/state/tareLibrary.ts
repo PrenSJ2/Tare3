@@ -1,8 +1,8 @@
 import { createTareCapabilitiesEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-capabilities";
 import { createTareLibraryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-library";
 import { createTareMemoryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-memory";
-import type { EnvironmentId } from "@t3tools/contracts";
-import { Atom } from "effect/reactivity";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as Atom from "effect/reactivity/Atom";
 
 import { connectionAtomRuntime } from "../connection/runtime.ts";
 import { environmentPresentations } from "./environments.ts";

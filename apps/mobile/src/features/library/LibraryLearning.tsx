@@ -16,7 +16,8 @@ import {
   tareLearningStatusLine,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
-import { EnvironmentId, type TareLesson } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type TareLesson } from "@t3tools/contracts/tare/learning";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useContext, useState } from "react";

@@ -8,14 +8,10 @@ import {
   type PendingThreadMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
-import {
-  ThreadTag,
-  threadIssueKeyOf,
-  type EnvironmentId,
-  type ScopedProjectRef,
-  type ThreadId,
-  type ThreadIssueKey,
-} from "@t3tools/contracts";
+import { type EnvironmentId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ScopedProjectRef } from "@t3tools/contracts/environment";
+import { threadIssueKeyOf, type ThreadIssueKey } from "@t3tools/contracts/issue";
+import { ThreadTag } from "@t3tools/contracts/threadTags";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 

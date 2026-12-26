@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { tareMemoryNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-library";
 import { tareStaleNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-memory";
-import { Atom, AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, part, plural } from "gt-i18n";
 import { useEffect } from "react";
 

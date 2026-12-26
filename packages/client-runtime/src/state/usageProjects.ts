@@ -1,11 +1,11 @@
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { type ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import {
   USAGE_CONTRACT_VERSION,
   UsageProviderKind,
-  type EnvironmentId,
-  type ServerProviderUsageWindow,
   type UsageBucket,
   type UsageSummary,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/usage";
 import { isSameOrInsideProjectPath } from "@t3tools/shared/path";
 import {
   mergeUsage,

@@ -13,12 +13,9 @@ import {
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
-import type {
-  EnvironmentId,
-  TareLesson,
-  TareProjectTitles,
-  TareSkillDraftSummary,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLesson, TareSkillDraftSummary } from "@t3tools/contracts/tare/learning";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import { useState } from "react";
 import { type StackNavigationProp, useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
@@ -29,8 +26,7 @@ import { tareLibraryEnvironment } from "../../state/tareLibrary.ts";
 import { Button } from "../../ui/Button.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
-import { FilterChips } from "../forge/ForgeUI.tsx";
-import { DetailText, useLibraryQuery } from "./LibraryUI.tsx";
+import { DetailText, FilterChips, useLibraryQuery } from "./LibraryUI.tsx";
 
 const ALL_PROJECTS = "";
 const ROW_LAYOUT = { gap: 4, paddingLeft: 20, paddingRight: 20, paddingTop: 8, paddingBottom: 8 };

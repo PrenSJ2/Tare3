@@ -9,7 +9,9 @@ import {
   tareSkillRunsLine,
   tareSkillRunsNote,
 } from "@t3tools/client-runtime/state/tare-skill-runs";
-import { AuthOrchestrationOperateScope, EDITORS, type EnvironmentId } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EDITORS } from "@t3tools/contracts/editor";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";

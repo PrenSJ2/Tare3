@@ -4,7 +4,7 @@
  * `TARE_PANEL_SCOPE` set, so its `SessionStart` hook puts it on the panel under its project, and
  * that project's level is the one the `Stop` hook honours for it.
  */
-import type { TareAutonomyLevel, TareAutonomySource } from "@t3tools/contracts";
+import type { TareAutonomyLevel, TareAutonomySource } from "@t3tools/contracts/tareLibrary";
 
 export const AUTONOMY_LEVELS: ReadonlyArray<TareAutonomyLevel> = ["normal", "medium", "high"];
 

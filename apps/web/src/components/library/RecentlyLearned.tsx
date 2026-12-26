@@ -14,14 +14,11 @@ import {
   type TareRecentRow,
 } from "@t3tools/client-runtime/state/tare-recent";
 import { tareProjectLabel } from "@t3tools/client-runtime/state/tare-library";
-import type {
-  EnvironmentId,
-  TareLesson,
-  TareProjectTitles,
-  TareSkillDraftSummary,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { TareLesson, TareSkillDraftSummary } from "@t3tools/contracts/tare/learning";
+import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import { Link } from "@tanstack/react-router";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react";
 import { Fragment, useState } from "react";
 
