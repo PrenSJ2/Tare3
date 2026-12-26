@@ -7677,6 +7677,7 @@
   "2cefaf4cee64a1a7": "Otwórz strony pamięci",
   "f271d72b56575a79": "Otwórz mapę pamięci",
   "d5d4ed152620e5f5": "Otwórz naukę",
+  "f2506900002bcd5f": "Otwórz „Ty”",
   "cb786d50180baabf": "Otwórz użycie",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "b67bb846c01caafa": "Przejdź do poprzedniego obszaru workspace",
@@ -21470,6 +21471,59 @@
   "970e1d950aadc928": "Zachowaj",
   "657935d7529b4d89": "Odrzuć",
   "e525238d97a31d35": "Przejrzyj",
+  "1ba6bf47d8af13c1": "Poprawka",
+  "cc38cd43d43a00d9": "Decyzja",
+  "7c49190a87ff7ad4": "Preferencja",
+  "2fe3689b20079c71": ["utworzono ", ["day"]],
+  "e0afa6fdf56d68ea": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["z ", ["count"], " Twojej odpowiedzi"],
+        "other": ["z ", ["count"], " Twoich odpowiedzi"],
+        "few": ["z ", ["count"], " Twoich odpowiedzi"],
+        "many": ["z ", ["count"], " Twoich odpowiedzi"]
+      }
+    ]
+  ],
+  "43a4168e78db491f": "zaproponowano",
+  "d9c9a14ee0977aba": "Jeszcze niczego się o Tobie nie nauczono",
+  "c66b87fb5f01d65f": "tare czyta to, co piszesz we wszystkich swoich projektach, i proponuje cechę, gdy ten sam nawyk pojawia się w więcej niż jednym. Każda czeka tutaj, z Twoimi własnymi słowami, aż ją zachowasz lub odrzucisz.",
+  "373d118cef3a097e": "Wszystkie",
+  "8932c14761f44f49": [
+    "Oczekujące ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "d1631c19e1ad1972": "Odczytywanie tego, co tare wie o Tobie…",
+  "cff4a0201d645503": "Żadna cecha na Ciebie nie czeka.",
+  "3f2b77dd08ccef2c": "Żadna cecha nie jest zarchiwizowana.",
+  "93a2efb149bb7281": "Nie zachowano jeszcze żadnej cechy, więc modele tare nie dostają żadnych informacji o Tobie.",
+  "d55519e9be434b7a": "Czeka na Ciebie",
+  "dcfc7ca0d7d73aa2": "Zarchiwizowane",
+  "717fddeb0f699340": "Nie masz uprawnień, aby uruchomić przebieg na tym komputerze.",
+  "783ce6cd3e52b000": "Na tym komputerze nie ma dostępnego modelu, więc przebieg nie może się odbyć.",
+  "224d239af168e0d2": "Co dostają orkiestrator i nadzorca",
+  "50556f70cb3a9059": "Jeszcze nic. To, co zachowasz powyżej, będzie im odtąd przekazywane.",
+  "ceb99404485d928b": "Dokładnie ten tekst trafia do opisu dla orkiestratora każdego projektu i do promptów nadzorcy autonomii.",
+  "6339b9f15bee1d80": "Projekty z własnym profilem",
+  "ecf4a6a059388cf7": "Żaden projekt nie ma jeszcze własnego profilu, więc nadzorca kieruje się tylko tym.",
+  "ac3c640b43063c50": "W tych projektach nadzorca kieruje się własnym profilem projektu wszędzie tam, gdzie różni się on od powyższego.",
+  "07b82ab5c720fd77": "Co napisano",
+  "f14403901ec7eebe": "Zachowanie przekazuje ją orkiestratorowi i nadzorcy każdego projektu. Odrzucenie sprawia, że tare nie zaproponuje jej ponownie.",
+  "e96e2d4cf4572c78": "Pełna treść",
+  "0ae132c160553def": "Nauczono się",
+  "bbd42610cb4ab1a4": [
+    "Zauważono w: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "6d5dd9e80ff21e2d": "tare nie zapisał, w których projektach ją zauważono.",
   "dc217497eddcf77c": "Zainstaluj skill",
   "efd9875d922120f9": "Odrzuć",
   "73351c5ac08cf8fc": "Instalacja przenosi go do Twoich skilli, gdzie Claude może z niego korzystać. Odrzucenie usuwa szkic, a tare nie naszkicuje tej procedury ponownie.",
@@ -24880,6 +24934,7 @@
   "fde44a615caab59b": "Strony",
   "4cd7adbe824a6854": "Skills",
   "8f7ff7a33a86d7a1": "Nauka",
+  "96d28a0dc310b488": "Ty",
   "13d3fca9c92aad0f": "Everywhere",
   "5a8c3e0f1c53f321": "Wherever its tools are used",
   "78fe01805ad3aaa1": "One project",

@@ -2214,6 +2214,30 @@ function OpenCommandPaletteDialog(props: {
         await navigate({ to: "/library/learning" });
       },
     },
+    {
+      kind: "action",
+      value: "action:library-you",
+      searchTerms: [
+        "library",
+        "you",
+        "me",
+        "profile",
+        "persona",
+        "traits",
+        "corrections",
+        "decisions",
+        "preferences",
+        "how i work",
+        "tare",
+      ],
+      title: gt({
+        context: "command, opens the page of what tare has learned about the developer",
+      })`Open You`,
+      icon: <LibraryIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/library/you" });
+      },
+    },
   );
 
   actionItems.push({

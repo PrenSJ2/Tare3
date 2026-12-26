@@ -61,7 +61,7 @@ export function TareProposalDecisions() {
           },
           review: (environmentId, proposal) =>
             router.navigate({
-              to: "/library/memory",
+              to: proposal.trait === undefined ? "/library/memory" : "/library/you",
               search: { env: environmentId, item: `proposal:${proposal.id}` },
             }),
         }),

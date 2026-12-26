@@ -1,36 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import {
-  isAtomCommandInterrupted,
-  squashAtomCommandFailure,
-  type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import { T } from "gt-react";
 
 import { Button } from "~/components/ui/button";
-import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { tareLearningEnvironment } from "~/state/tareLearning";
 import { useAtomCommand } from "~/state/use-atom-command";
 
-/** A refused or failed decision says why; the server's reasons (a conflict, a missing draft) matter. */
-export function useLearningOutcome() {
-  const gt = useGT();
-  const m = useMessages();
-  return (result: AtomCommandResult<unknown, unknown>) => {
-    if (result._tag === "Success") return true;
-    if (!isAtomCommandInterrupted(result)) {
-      toastManager.add(
-        stackedThreadToast({
-          type: "error",
-          title: gt`Action failed`,
-          description: thrownErrorMessage(squashAtomCommandFailure(result), m) ?? undefined,
-        }),
-      );
-    }
-    return false;
-  };
-}
+import { useDecisionOutcome } from "./libraryDetail";
 
 /** Install a skill tare drafted, or drop it for good. */
 export function SkillDraftActions({
@@ -42,7 +18,7 @@ export function SkillDraftActions({
 }) {
   const accept = useAtomCommand(tareLearningEnvironment.acceptDraft);
   const reject = useAtomCommand(tareLearningEnvironment.rejectDraft);
-  const settled = useLearningOutcome();
+  const settled = useDecisionOutcome();
   const canDecide = useAtomValue(tareLearningEnvironment.acceptDraft.permissionAtom(environmentId));
   return (
     <div className="flex flex-col gap-2">
