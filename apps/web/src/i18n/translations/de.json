@@ -14305,6 +14305,10 @@
     ]
   ],
   "a6fa52f68de9bf19": "Allgemein",
+  "3db911b52ef360d2": "Meistgenutzt",
+  "fe34dd8c73d49a43": "Zuletzt genutzt",
+  "5c23048331d3b35e": "Handlungsbedarf zuerst",
+  "59c401f49fd0f194": "Keine Läufe aufgezeichnet",
   "0a683cdb8ccea734": "Korrekturen",
   "636eb88f2f4341d5": "Entscheidungen",
   "f3047c2fe1ac7729": "Vorlieben",
@@ -19897,6 +19901,7 @@
   "2026b2d78c54346a": "Wenn ein Prompt Folgendes erwähnt",
   "4347e73a1aa91697": "Nur im Projekt (optional)",
   "0d2f4f77a381b4ef": "Merken",
+  "112178345efb8421": "Skills sortieren",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -19972,6 +19977,7 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "e6e571467df60e0d": "Läufe",
   "307b59dee779f744": "Weglegen nimmt ihn aus dem, was Claude bei jeder Anfrage liest. Agenten finden ihn weiterhin, wenn eine Aufgabe ihn braucht, und du kannst ihn hier zurückholen.",
   "d93e2a5d6f244ecb": "Weggelegt: Claude liest ihn erst, wenn eine Aufgabe ihn verlangt. Hole ihn zurück, damit er wieder in jeder Sitzung geladen wird.",
   "e31de9bde1a25428": [
@@ -19996,13 +20002,8 @@
   "84d13f8578e74c53": "Zuletzt korrigiert",
   "9edd7aa539fbba4e": "Im Gedächtnis öffnen",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
-  "4458778de65cabc2": [
-    "Last used ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "7b9a6d78340348f0": "Angebote",
+  "1f7e0a0fc78e5f3e": "Läufe",
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
   "cd5f1b9248f436b6": "Regel hinzufügen",
   "0d4e6bb72d0c92a5": "Skill installieren",
@@ -23345,6 +23346,9 @@
       }
     ]
   ],
+  "49559015745f84e8": ["letzter Lauf ", ["day"]],
+  "f6e2fbbd3740ce9f": "Kein Datum",
+  "cefec20b185ce6e9": "Gezählt aus den Claude-Code-Transkripten, die noch auf diesem Rechner liegen. tare hält fest, dass der Skill lief, nicht wie die Sitzung ausging.",
   "6e273cbecdaed47a": [["count"], " warten auf dich"],
   "eea200a1bede92b3": [["count"], " wartend"],
   "417e75621733422e": [["count"], " beantwortet"],

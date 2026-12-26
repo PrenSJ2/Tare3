@@ -11,6 +11,7 @@ import type {
   TareProposal,
   TareSkill,
   TareSkillList,
+  TareSkillRuns,
 } from "@t3tools/contracts";
 import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
@@ -26,7 +27,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Autonomy from "./autonomy.ts";
 import * as Format from "./format.ts";
 import * as Links from "./links.ts";
-import { readSkillUse, type SkillUse } from "./tareIndex.ts";
+import { readSkillRuns, readSkillUse, type SkillUse } from "./tareIndex.ts";
 
 const KINDS = ["finding", "preference", "supersede", "contest"] as const;
 const RECENT_MS = 30 * 24 * 60 * 60_000;
@@ -168,6 +169,8 @@ export class TareLibrary extends Context.Service<
     readonly listMemory: Effect.Effect<TareMemoryList, TareLibraryError>;
     readonly listProposals: Effect.Effect<ReadonlyArray<TareProposal>, TareLibraryError>;
     readonly listSkills: Effect.Effect<TareSkillList, TareLibraryError>;
+    /** The newest runs of the skill or agent with this `TareSkill.id`, newest first. */
+    readonly skillRuns: (id: string) => Effect.Effect<TareSkillRuns, TareLibraryError>;
     /** Still true: active again, dated, review pushed on, pin dropped (`lifecycle.confirm`). */
     readonly confirm: (name: string) => Effect.Effect<void, TareLibraryError>;
     readonly archive: (name: string, reason: string) => Effect.Effect<void, TareLibraryError>;
@@ -214,6 +217,12 @@ export class TareLibrary extends Context.Service<
 
 const fail = (operation: string, reason: TareLibraryError["reason"], detail: string) =>
   new TareLibraryError({ operation, reason, detail });
+
+/** How many of a skill's runs its detail shows. */
+const SKILL_RUNS_SHOWN = 5;
+
+/** How much of a transcript is read to find where its session ran. */
+const RUN_HEAD_BYTES = 64 * 1024;
 
 const io = (operation: string) => (cause: unknown) =>
   new TareLibraryError({
@@ -996,6 +1005,50 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     return (yield* fs.exists(old)) ? Option.some(old) : Option.none<string>();
   });
 
+  /**
+   * The name of the folder a run's session was in. Claude Code's name for it under `projects`
+   * cannot be turned back into a path, so the path is read from the transcript's first records;
+   * the folder's own name stands in when the transcript no longer says.
+   */
+  const runProject = Effect.fn("TareLibrary.runProject")(
+    function* (folder: string, session: string) {
+      const opened = yield* fs.open(path.join(home, "projects", folder, `${session}.jsonl`), {
+        flag: "r",
+      });
+      const bytes = yield* opened.readAlloc(RUN_HEAD_BYTES);
+      const head = new TextDecoder().decode(Option.getOrElse(bytes, () => new Uint8Array()));
+      for (const line of head.split("\n")) {
+        const cwd = str(Format.parseJsonObject(line)?.cwd);
+        // A session that changed directory records other paths too; only this folder's own counts.
+        if (cwd && cwd.replace(/[^A-Za-z0-9]/g, "-") === folder) return path.basename(cwd);
+      }
+      return folder;
+    },
+    Effect.scoped,
+    (effect, folder) => effect.pipe(Effect.orElseSucceed(() => folder)),
+  );
+
+  const skillRuns = Effect.fn("TareLibrary.skillRuns")(
+    function* (id: string) {
+      const dbPath = yield* indexPath;
+      if (Option.isNone(dbPath)) return { runs: [] };
+      const rows = yield* Effect.try({
+        try: () => readSkillRuns(dbPath.value, id, SKILL_RUNS_SHOWN),
+        catch: io("skillRuns"),
+      });
+      const names = new Map<string, string>();
+      const runs: Array<TareSkillRuns["runs"][number]> = [];
+      for (const row of rows) {
+        const known = names.get(row.project);
+        const project = known ?? (yield* runProject(row.project, row.session));
+        names.set(row.project, project);
+        runs.push({ at: row.ts || null, project });
+      }
+      return { runs };
+    },
+    Effect.mapError(io("skillRuns")),
+  );
+
   function readJsonObject(file: string) {
     return readIfPresent(file).pipe(
       Effect.map((text) => (Option.isSome(text) ? (Format.parseJsonObject(text.value) ?? {}) : {})),
@@ -1176,6 +1229,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       listMemory,
       listProposals,
       listSkills,
+      skillRuns,
       confirm,
       archive,
       link,

@@ -14177,6 +14177,10 @@
     ]
   ],
   "a6fa52f68de9bf19": "General",
+  "3db911b52ef360d2": "Más usadas",
+  "fe34dd8c73d49a43": "Último uso",
+  "5c23048331d3b35e": "Primero lo que requiere atención",
+  "59c401f49fd0f194": "Sin ejecuciones registradas",
   "0a683cdb8ccea734": "Correcciones",
   "636eb88f2f4341d5": "Decisiones",
   "f3047c2fe1ac7729": "Preferencias",
@@ -19835,6 +19839,7 @@
   "2026b2d78c54346a": "Cuando un prompt menciona",
   "4347e73a1aa91697": "Solo en el proyecto (opcional)",
   "0d2f4f77a381b4ef": "Recordar",
+  "112178345efb8421": "Ordenar skills",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -19910,6 +19915,7 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "e6e571467df60e0d": "Ejecuciones",
   "307b59dee779f744": "Archivarla la saca de lo que Claude lee en cada turno. Los agentes la siguen encontrando cuando una tarea la necesita, y puedes restaurarla aquí.",
   "d93e2a5d6f244ecb": "Archivada: Claude no la lee hasta que una tarea la pide. Restáurala para que vuelva a cargarse en cada sesión.",
   "e31de9bde1a25428": [
@@ -19934,13 +19940,8 @@
   "84d13f8578e74c53": "Última corrección",
   "9edd7aa539fbba4e": "Abrirla en Memoria",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
-  "4458778de65cabc2": [
-    "Last used ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "7b9a6d78340348f0": "Ofertas",
+  "1f7e0a0fc78e5f3e": "Ejecuciones",
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
   "cd5f1b9248f436b6": "Añadir regla",
   "0d4e6bb72d0c92a5": "Instalar skill",
@@ -23269,6 +23270,9 @@
       }
     ]
   ],
+  "49559015745f84e8": ["última ejecución ", ["day"]],
+  "f6e2fbbd3740ce9f": "Sin fecha",
+  "cefec20b185ce6e9": "Contado a partir de las transcripciones de Claude Code que siguen en este equipo. tare registra que se ejecutó, no cómo fue la sesión.",
   "6e273cbecdaed47a": [["count"], " esperan tu respuesta"],
   "eea200a1bede92b3": [["count"], " en espera"],
   "417e75621733422e": [["count"], " respondidas"],

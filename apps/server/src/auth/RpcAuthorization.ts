@@ -218,6 +218,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.agentSessionsImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.tareLibraryMemory]: AuthOrchestrationReadScope,
   [WS_METHODS.tareLibrarySkills]: AuthOrchestrationReadScope,
+  [WS_METHODS.tareLibrarySkillRuns]: AuthOrchestrationReadScope,
   [WS_METHODS.tareCapabilitiesLookup]: AuthOrchestrationReadScope,
   [WS_METHODS.tareCapabilitiesShelve]: AuthSettingsWriteScope,
   [WS_METHODS.tareCapabilitiesRestore]: AuthSettingsWriteScope,

@@ -456,6 +456,10 @@
       "types": "./src/state/tareLibrary.ts",
       "default": "./src/state/tareLibrary.ts"
     },
+    "./state/tare-skill-runs": {
+      "types": "./src/state/tareSkillRuns.ts",
+      "default": "./src/state/tareSkillRuns.ts"
+    },
     "./state/tare-pages": {
       "types": "./src/state/tarePages.ts",
       "default": "./src/state/tarePages.ts"

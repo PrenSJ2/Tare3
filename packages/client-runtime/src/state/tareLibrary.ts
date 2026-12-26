@@ -105,6 +105,12 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
     staleTimeMs: 30_000,
     idleTtlMs: 5 * 60_000,
   });
+  const skillRuns = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:tare-library:skill-runs",
+    tag: WS_METHODS.tareLibrarySkillRuns,
+    staleTimeMs: 30_000,
+    idleTtlMs: 60_000,
+  });
   // Counts only, so Needs you's badge can read it whenever the app runs.
   const attention = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:tare-library:attention",
@@ -147,6 +153,7 @@ export function createTareLibraryEnvironmentAtoms<R, E>(
   return {
     memory,
     skills,
+    skillRuns,
     attention,
     autonomy,
     autonomyDecisions,
@@ -511,25 +518,15 @@ export function tareSkillKind(skill: TareSkill, resolve: M): string {
           : resolve(msg({ context: "skill state, Claude can use it" })`live`);
 }
 
-/** How often lookup offered a skill and Claude then used it; empty when tare has no index. */
+/**
+ * How often lookup offered a skill and Claude then used it; empty when it was never offered or
+ * tare has no index. How often it ran at all is `tareSkillRunsLine`.
+ */
 export function tareSkillUse(skill: TareSkill, indexed: boolean, resolve: M): string {
-  if (!indexed) return "";
-  if (skill.offered > 0) {
-    return resolve(
-      msg`offered ${{ offered: skill.offered }} · used ${{ used: skill.usedAfterOffer }}`,
-    );
-  }
-  return skill.invocations > 0
-    ? resolve(
-        msg`${plural(
-          { count: skill.invocations },
-          {
-            one: part`used ${{ count: skill.invocations }} time`,
-            other: part`used ${{ count: skill.invocations }} times`,
-          },
-        )}`,
-      )
-    : resolve(msg("not used"));
+  if (!indexed || skill.offered <= 0) return "";
+  return resolve(
+    msg`offered ${{ offered: skill.offered }} · used ${{ used: skill.usedAfterOffer }}`,
+  );
 }
 
 const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];

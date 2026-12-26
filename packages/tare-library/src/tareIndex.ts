@@ -110,3 +110,44 @@ export function readSkillUse(dbPath: string): ReadonlyMap<string, SkillUse> | nu
     db.close();
   }
 }
+
+export interface SkillRunRow {
+  /** The transcript's own timestamp; empty when the record had none. */
+  readonly ts: string;
+  /** Claude Code's folder name for where the session ran, and the session's id. */
+  readonly project: string;
+  readonly session: string;
+}
+
+/**
+ * The newest `limit` calls of one skill or agent the transcripts show, newest first. A row says
+ * only that Claude called it: nothing in the index records how the session went afterwards.
+ */
+export function readSkillRuns(
+  dbPath: string,
+  nodeId: string,
+  limit: number,
+): ReadonlyArray<SkillRunRow> {
+  const db = new NodeSqlite.DatabaseSync(dbPath, { readOnly: true, allowExtension: false });
+  try {
+    const hasEvents = db
+      .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'events'")
+      .get();
+    if (hasEvents === undefined) return [];
+    return db
+      .prepare(
+        "SELECT ts, payload FROM events WHERE node_id = ? AND kind = 'invocation' ORDER BY ts DESC, id DESC LIMIT ?",
+      )
+      .all(nodeId, limit)
+      .map((row) => {
+        const payload = row.payload === null ? null : String(row.payload);
+        return {
+          ts: String(row.ts),
+          project: payloadField(payload, "project"),
+          session: payloadField(payload, "session"),
+        };
+      });
+  } finally {
+    db.close();
+  }
+}

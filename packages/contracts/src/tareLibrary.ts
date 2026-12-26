@@ -181,6 +181,28 @@ export const TareSkillList = Schema.Struct({
 });
 export type TareSkillList = typeof TareSkillList.Type;
 
+export const TareSkillRunsInput = Schema.Struct({
+  /** A `TareSkill.id`. */
+  id: Schema.String.check(Schema.isMaxLength(400)),
+});
+export type TareSkillRunsInput = typeof TareSkillRunsInput.Type;
+
+/**
+ * One call of a skill or agent that a Claude Code transcript shows. tare records that it was
+ * called and where, not how the session went afterwards, so a run carries no outcome.
+ */
+export const TareSkillRun = Schema.Struct({
+  /** The transcript's timestamp; null when the record had none. */
+  at: Schema.NullOr(Schema.String),
+  /** The folder the session ran in, by name. */
+  project: Schema.String,
+});
+export type TareSkillRun = typeof TareSkillRun.Type;
+
+/** The newest few runs of one skill; the count and the last run are on its `TareSkill`. */
+export const TareSkillRuns = Schema.Struct({ runs: Schema.Array(TareSkillRun) });
+export type TareSkillRuns = typeof TareSkillRuns.Type;
+
 export const TareLibraryListInput = Schema.Struct({});
 export type TareLibraryListInput = typeof TareLibraryListInput.Type;
 

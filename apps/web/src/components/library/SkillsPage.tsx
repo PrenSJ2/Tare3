@@ -15,8 +15,19 @@ import {
 import {
   filterTareSkills,
   tareSkillFilterFromKey,
+  tareSkillUse,
   type TareSkillFilter,
 } from "@t3tools/client-runtime/state/tare-library";
+import {
+  sortTareSkills,
+  TARE_SKILL_SORTS,
+  tareSkillRunRows,
+  tareSkillRunsLine,
+  tareSkillRunsNote,
+  tareSkillSortFromKey,
+  tareSkillSortLabel,
+  type TareSkillSort,
+} from "@t3tools/client-runtime/state/tare-skill-runs";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
 import type { EnvironmentId, TareSkill, TareSkillList } from "@t3tools/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
@@ -53,6 +64,13 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "~/components/ui/select";
 import { Spinner } from "~/components/ui/spinner";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { formatEnvironmentQueryError } from "~/state/query";
@@ -60,7 +78,6 @@ import { tareCapabilitiesEnvironment, tareLibraryEnvironment } from "~/state/tar
 import { useAtomCommand } from "~/state/use-atom-command";
 
 import { SkillDraftActions } from "./learningActions";
-import { formatLibraryDay } from "./libraryFormat";
 import {
   LibraryNoMatches,
   LibraryShell,
@@ -136,6 +153,7 @@ function SkillsLibrary({
   const result = useAtomValue(query);
   const list = AsyncResult.getOrElse(result, () => null);
   const filter = tareSkillFilterFromKey(search.filter);
+  const sort = tareSkillSortFromKey(search.order);
   // The words a search by what a skill does was asked for; typing other words ends it.
   const [asked, setAsked] = useState<string | null>(null);
   const words = (search.q ?? "").trim();
@@ -169,7 +187,8 @@ function SkillsLibrary({
     <SkillsView
       {...view}
       list={list}
-      shown={filterTareSkills(list.skills, filter, words)}
+      shown={sortTareSkills(filterTareSkills(list.skills, filter, words), sort)}
+      sort={sort}
       note={
         words === "" ? null : (
           <Button variant="outline" size="sm" onClick={() => setAsked(words)}>
@@ -256,14 +275,19 @@ function SkillsView({
   filter,
   list,
   shown,
+  sort,
   note = null,
   children = null,
 }: SkillsViewProps & {
   readonly list: TareSkillList | null;
   readonly shown: ReadonlyArray<TareSkill>;
+  /** The list's order, where the developer may change it; a search by need keeps its own. */
+  readonly sort?: TareSkillSort;
   readonly note?: ReactNode;
   readonly children?: ReactNode;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const [sweeping, setSweeping] = useState(false);
   const canChange = useAtomValue(tareCapabilitiesEnvironment.shelve.permissionAtom(environmentId));
   const skills = list?.skills ?? [];
@@ -328,6 +352,27 @@ function SkillsView({
             <div className="flex min-h-8 flex-wrap items-center gap-2">
               {note}
               <div className="flex-1" />
+              {sort === undefined ? null : (
+                <Select
+                  value={sort}
+                  onValueChange={(next) =>
+                    onSearchChange({
+                      order: next === null || next === "attention" ? undefined : next,
+                    })
+                  }
+                >
+                  <SelectTrigger size="sm" aria-label={gt`Sort skills`}>
+                    <SelectValue>{tareSkillSortLabel(sort, m)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {TARE_SKILL_SORTS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {tareSkillSortLabel(option, m)}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -565,25 +610,6 @@ function useSkillKind() {
             : gt({ context: "skill state, Claude can use it" })`live`;
 }
 
-function useSkillUse() {
-  const gt = useGT();
-  return (skill: TareSkill, indexed: boolean) => {
-    if (!indexed) return "";
-    if (skill.offered > 0) {
-      return gt`offered ${{ offered: skill.offered }} · used ${{ used: skill.usedAfterOffer }}`;
-    }
-    return skill.invocations > 0
-      ? gt`${plural(
-          { count: skill.invocations },
-          {
-            one: part`used ${{ count: skill.invocations }} time`,
-            other: part`used ${{ count: skill.invocations }} times`,
-          },
-        )}`
-      : gt`not used`;
-  };
-}
-
 function SkillStateBadge({ skill }: { readonly skill: TareSkill }) {
   if (skill.needsFix) {
     return (
@@ -618,7 +644,7 @@ function SkillsTable({
   readonly onSelect: (id: string) => void;
 }) {
   const kindLabel = useSkillKind();
-  const describeUse = useSkillUse();
+  const m = useMessages();
   return (
     <Table>
       <TableHeader>
@@ -629,8 +655,8 @@ function SkillsTable({
           <TableHead className="w-32">
             <T context="table column, live, plugin, shelved or draft">Kind</T>
           </TableHead>
-          <TableHead className="w-44">
-            <T context="table column, how often it was used">Use</T>
+          <TableHead className="w-60">
+            <T context="table column, how often a skill ran and when it last did">Runs</T>
           </TableHead>
           <TableHead className="w-40">
             <T context="table column">State</T>
@@ -661,7 +687,7 @@ function SkillsTable({
               <span className="text-muted-foreground">{kindLabel(skill)}</span>
             </TableCell>
             <TableCell>
-              <span className="text-muted-foreground">{describeUse(skill, indexed)}</span>
+              <span className="text-muted-foreground">{tareSkillRunsLine(skill, indexed, m)}</span>
             </TableCell>
             <TableCell>
               <SkillStateBadge skill={skill} />
@@ -727,6 +753,34 @@ function SkillChange({
   );
 }
 
+/** The last few times a skill ran: the day and the project. tare records no outcome for a run. */
+function SkillRunList({
+  environmentId,
+  id,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly id: string;
+}) {
+  const m = useMessages();
+  const result = useAtomValue(tareLibraryEnvironment.skillRuns({ environmentId, input: { id } }));
+  const runs = AsyncResult.getOrElse(result, () => null);
+  if (runs === null) {
+    return result._tag === "Failure" ? (
+      <p className="text-xs text-destructive">{formatEnvironmentQueryError(result.cause, m)}</p>
+    ) : null;
+  }
+  return (
+    <ul className="flex flex-col">
+      {tareSkillRunRows(runs.runs, m).map((run) => (
+        <li key={run.key} className="flex items-baseline gap-3 py-0.5">
+          <span className="w-28 shrink-0 text-muted-foreground tabular-nums">{run.day}</span>
+          <span className="min-w-0 truncate">{run.project}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SkillDetail({
   environmentId,
   skill,
@@ -737,7 +791,8 @@ function SkillDetail({
   readonly indexed: boolean;
 }) {
   const kindLabel = useSkillKind();
-  const describeUse = useSkillUse();
+  const m = useMessages();
+  const offers = tareSkillUse(skill, indexed, m);
   const draftName = tareSkillDraftName(skill);
   return (
     <div className="flex flex-col gap-4">
@@ -767,19 +822,26 @@ function SkillDetail({
         </p>
       ) : null}
       {indexed ? (
-        <section className="flex flex-col gap-1 text-sm">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            <T context="how often it was used">Use</T>
-          </h3>
-          <p>{describeUse(skill, indexed)}</p>
-          {skill.lastUsed ? (
-            <p className="text-xs text-muted-foreground">
-              <T>
-                Last used <Var>{formatLibraryDay(skill.lastUsed.slice(0, 10))}</Var>
-              </T>
-            </p>
-          ) : null}
-        </section>
+        <>
+          {offers === "" ? null : (
+            <section className="flex flex-col gap-1 text-sm">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                <T context="heading, how often a skill was offered to Claude">Offers</T>
+              </h3>
+              <p>{offers}</p>
+            </section>
+          )}
+          <section className="flex flex-col gap-1 text-sm">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              <T context="heading, the times a skill ran">Runs</T>
+            </h3>
+            <p>{tareSkillRunsLine(skill, indexed, m)}</p>
+            {skill.invocations > 0 ? (
+              <SkillRunList environmentId={environmentId} id={skill.id} />
+            ) : null}
+            <p className="text-xs text-muted-foreground">{tareSkillRunsNote(m)}</p>
+          </section>
+        </>
       ) : (
         <p className="text-xs text-muted-foreground">
           <T>tare has not indexed this machine yet, so use is unknown.</T>

@@ -1,13 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { tareSkillChange } from "@t3tools/client-runtime/state/tare-capabilities";
-import {
-  formatTareLibraryDay,
-  tareSkillKind,
-  tareSkillUse,
-} from "@t3tools/client-runtime/state/tare-library";
+import { tareSkillKind, tareSkillUse } from "@t3tools/client-runtime/state/tare-library";
 import { tareSkillDraftName } from "@t3tools/client-runtime/state/tare-learning";
-import { AuthOrchestrationOperateScope, EDITORS } from "@t3tools/contracts";
+import {
+  tareSkillRunRows,
+  tareSkillRunsLine,
+  tareSkillRunsNote,
+} from "@t3tools/client-runtime/state/tare-skill-runs";
+import { AuthOrchestrationOperateScope, EDITORS, type EnvironmentId } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
 import { useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
@@ -29,7 +30,43 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 import { SkillDraftActions } from "./LibraryLearning.tsx";
-import { DetailFacts, DetailText, useDecisionOutcome, useLibraryQuery } from "./LibraryUI.tsx";
+import {
+  DetailFacts,
+  DetailSection,
+  DetailText,
+  useDecisionOutcome,
+  useLibraryQuery,
+} from "./LibraryUI.tsx";
+
+/** The last few times a skill ran: the day and the project. tare records no outcome for a run. */
+function SkillRunList(props: { readonly environmentId: EnvironmentId; readonly id: string }) {
+  const theme = useTheme();
+  const m = useMessages();
+  const locale = useFormattingLocale();
+  const runs = useLibraryQuery(
+    tareLibraryEnvironment.skillRuns({
+      environmentId: props.environmentId,
+      input: { id: props.id },
+    }),
+  );
+  if (runs.data === null) {
+    return runs.error === null ? null : <DetailText tone="muted" text={runs.error} />;
+  }
+  return (
+    <View layout={{ gap: 4 }}>
+      {tareSkillRunRows(runs.data.runs, m, locale).map((run) => (
+        <View key={run.key} layout={{ flexDirection: "row", gap: 12 }}>
+          <Text fontSize={14} color={theme.muted} layout={{ width: 112 }}>
+            {run.day}
+          </Text>
+          <Text fontSize={14} color={theme.foreground} numberOfLines={1} layout={{ flex: 1 }}>
+            {run.project}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** apps/mobile's LibrarySkillRouteScreen: what a skill or agent is for and how Claude uses it. */
 export function LibrarySkillScreen() {
@@ -163,19 +200,20 @@ export function LibrarySkillScreen() {
                 label: m(msg({ context: "where a skill's file is" })`Where`),
                 value: skill.plugin ?? skill.path,
               },
-              ...(indexed
-                ? [
-                    {
-                      label: m(msg("Last used")),
-                      value: skill.lastUsed
-                        ? formatTareLibraryDay(skill.lastUsed.slice(0, 10), locale)
-                        : m(msg({ context: "a skill was last used" })`never`),
-                    },
-                  ]
-                : []),
             ]}
           />
-          {indexed ? null : (
+          {indexed ? (
+            <DetailSection
+              key="runs"
+              title={m(msg({ context: "heading, the times a skill ran" })`Runs`)}
+            >
+              <DetailText text={tareSkillRunsLine(skill, indexed, m, locale)} />
+              {skill.invocations > 0 ? (
+                <SkillRunList environmentId={environmentId} id={skill.id} />
+              ) : null}
+              <DetailText tone="muted" text={tareSkillRunsNote(m)} />
+            </DetailSection>
+          ) : (
             <DetailText
               key="unindexed"
               tone="muted"

@@ -13157,6 +13157,10 @@
     ]
   ],
   "a6fa52f68de9bf19": "通用",
+  "3db911b52ef360d2": "最常使用",
+  "fe34dd8c73d49a43": "最近使用",
+  "5c23048331d3b35e": "需要处理的优先",
+  "59c401f49fd0f194": "没有运行记录",
   "0a683cdb8ccea734": "纠正",
   "636eb88f2f4341d5": "决定",
   "f3047c2fe1ac7729": "偏好",
@@ -18500,6 +18504,7 @@
   "2026b2d78c54346a": "当提示词提到",
   "4347e73a1aa91697": "仅限项目（可选）",
   "0d2f4f77a381b4ef": "记住",
+  "112178345efb8421": "技能排序",
   "0115bdcddd1cb03b": [
     [
       "count",
@@ -18573,6 +18578,7 @@
   "40a7a9f9247890ac": "healthy",
   "593e709a100d0154": "Skill",
   "3d5507293dd6d086": "Kind",
+  "e6e571467df60e0d": "运行",
   "307b59dee779f744": "搁置会把它从 Claude 每轮读取的内容中移出。任务需要时，智能体仍能找到它，你也可以在这里恢复。",
   "d93e2a5d6f244ecb": "已搁置：在任务需要之前，Claude 不会读取它。恢复后，它会重新在每个会话中加载。",
   "e31de9bde1a25428": [
@@ -18597,13 +18603,8 @@
   "84d13f8578e74c53": "上次纠正",
   "9edd7aa539fbba4e": "在记忆中打开",
   "110edcf07c9e0eaf": "Claude is offered this and rarely opens it. Its description probably matches the wrong prompts; narrow it to when it really helps.",
-  "4458778de65cabc2": [
-    "Last used ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
+  "7b9a6d78340348f0": "推荐",
+  "1f7e0a0fc78e5f3e": "运行",
   "6bb18dc766f59396": "tare has not indexed this machine yet, so use is unknown.",
   "cd5f1b9248f436b6": "添加规则",
   "0d4e6bb72d0c92a5": "安装技能",
@@ -21719,6 +21720,9 @@
       }
     ]
   ],
+  "49559015745f84e8": ["上次运行 ", ["day"]],
+  "f6e2fbbd3740ce9f": "无日期",
+  "cefec20b185ce6e9": "根据这台机器上现存的 Claude Code 对话记录统计。tare 只记录它运行过，不记录会话的结果。",
   "6e273cbecdaed47a": [["count"], " 个等待你处理"],
   "eea200a1bede92b3": [["count"], " 个等待中"],
   "417e75621733422e": [["count"], " 个已回答"],

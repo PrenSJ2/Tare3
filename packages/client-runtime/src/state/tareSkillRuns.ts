@@ -1,0 +1,109 @@
+import type { TareSkill, TareSkillRun } from "@t3tools/contracts";
+import { msg, part, plural, type M } from "gt-i18n";
+
+import { formatTareLibraryDay } from "./tareLibrary.ts";
+
+/** The Skills list's order: what needs the developer first, or by how much each was run. */
+export type TareSkillSort = "attention" | "most-used" | "last-used";
+
+export const TARE_SKILL_SORTS: ReadonlyArray<TareSkillSort> = [
+  "attention",
+  "most-used",
+  "last-used",
+];
+
+export const tareSkillSortFromKey = (key: string | undefined): TareSkillSort =>
+  key === "most-used" || key === "last-used" ? key : "attention";
+
+export function tareSkillSortLabel(sort: TareSkillSort, resolve: M): string {
+  return sort === "most-used"
+    ? resolve(msg({ context: "sort order of a list of skills" })`Most used`)
+    : sort === "last-used"
+      ? resolve(msg({ context: "sort order of a list of skills" })`Last used`)
+      : resolve(msg({ context: "sort order of a list of skills" })`Needs attention first`);
+}
+
+const newestFirst = (a: string | null, b: string | null) =>
+  (b ?? "") > (a ?? "") ? 1 : (b ?? "") < (a ?? "") ? -1 : 0;
+
+/**
+ * `skills` in the order asked for; "attention" is the order they came in. A skill with no run on
+ * record goes after every one that has, by name.
+ */
+export function sortTareSkills(
+  skills: ReadonlyArray<TareSkill>,
+  sort: TareSkillSort,
+): ReadonlyArray<TareSkill> {
+  if (sort === "attention") return skills;
+  return [...skills].sort(
+    (a, b) =>
+      (sort === "most-used" ? b.invocations - a.invocations : 0) ||
+      newestFirst(a.lastUsed, b.lastUsed) ||
+      b.invocations - a.invocations ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+/**
+ * How often a skill ran and when it last did, for a list row and the head of its detail; empty
+ * when tare has no index. tare counts runs from the Claude Code transcripts still on the machine,
+ * so a skill with none is one with no run on record, which is not the same as never run.
+ */
+export function tareSkillRunsLine(
+  skill: TareSkill,
+  indexed: boolean,
+  resolve: M,
+  locale?: string,
+): string {
+  if (!indexed) return "";
+  if (skill.invocations <= 0) return resolve(msg("No runs recorded"));
+  const count = resolve(
+    msg`${plural(
+      { count: skill.invocations },
+      {
+        one: part`${{ count: skill.invocations }} run`,
+        other: part`${{ count: skill.invocations }} runs`,
+      },
+    )}`,
+  );
+  if (!skill.lastUsed) return count;
+  const day = formatTareLibraryDay(skill.lastUsed.slice(0, 10), locale);
+  return `${count} · ${resolve(msg`last run ${{ day }}`)}`;
+}
+
+/** How many of a skill's runs its detail lists. */
+export const TARE_SKILL_RUNS_SHOWN = 5;
+
+export interface TareSkillRunRow {
+  readonly key: string;
+  readonly day: string;
+  readonly project: string;
+}
+
+/** The newest few of `runs`, newest first, as the rows a skill's detail lists. */
+export function tareSkillRunRows(
+  runs: ReadonlyArray<TareSkillRun>,
+  resolve: M,
+  locale?: string,
+): ReadonlyArray<TareSkillRunRow> {
+  return [...runs]
+    .sort((a, b) => newestFirst(a.at, b.at))
+    .slice(0, TARE_SKILL_RUNS_SHOWN)
+    .map((run, index) => ({
+      key: `${index}:${run.at ?? ""}`,
+      day:
+        run.at === null
+          ? resolve(msg({ context: "a run whose date was not recorded" })`No date`)
+          : formatTareLibraryDay(run.at.slice(0, 10), locale),
+      project: run.project,
+    }));
+}
+
+/** What the run history is made from and leaves out, under a skill's runs. */
+export function tareSkillRunsNote(resolve: M): string {
+  return resolve(
+    msg(
+      "Counted from the Claude Code transcripts still on this machine. tare records that it ran, not how the session went.",
+    ),
+  );
+}

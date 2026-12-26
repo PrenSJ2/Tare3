@@ -13905,8 +13905,7 @@
   "20d49aa2edfbeecd": "Keine Beschreibung.",
   "65b3b5331b9add0f": "Claude bekommt das oft angeboten und öffnet es selten. Die Beschreibung passt wohl auf die falschen Prompts; grenze sie darauf ein, wann es wirklich hilft.",
   "ed1edc0969d12a95": "Ort",
-  "57d8044d716d2202": "Zuletzt genutzt",
-  "e221492ee6826dbe": "nie",
+  "4a40e17cbed4aacf": "Läufe",
   "e525238d97a31d35": "Prüfen",
   "13d3fca9c92aad0f": "Überall",
   "68d4307d65007f49": "Merken",
@@ -13947,17 +13946,6 @@
   "16f65b04510e54ac": "Agent",
   "bf74dd61edef6f58": "aktiv",
   "7680d6ef299361bc": [["offered"], "× angeboten · ", ["used"], "× genutzt"],
-  "aa22edee13991951": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], "-mal genutzt"],
-        "other": [["count"], "-mal genutzt"]
-      }
-    ]
-  ],
-  "80169c6962cf6fec": "nicht genutzt",
   "db1c97e0815b2093": "Claudes Memory, von tare geschrieben",
   "6ab79c635c623b4f": "Claudes Memory",
   "56aa4b92a724af07": "jedes Projekt",
@@ -13988,6 +13976,23 @@
     ]
   ],
   "a6fa52f68de9bf19": "Allgemein",
+  "3db911b52ef360d2": "Meistgenutzt",
+  "fe34dd8c73d49a43": "Zuletzt genutzt",
+  "5c23048331d3b35e": "Handlungsbedarf zuerst",
+  "59c401f49fd0f194": "Keine Läufe aufgezeichnet",
+  "53df0600313b6fc3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Lauf"],
+        "other": [["count"], " Läufe"]
+      }
+    ]
+  ],
+  "49559015745f84e8": ["letzter Lauf ", ["day"]],
+  "f6e2fbbd3740ce9f": "Kein Datum",
+  "cefec20b185ce6e9": "Gezählt aus den Claude-Code-Transkripten, die noch auf diesem Rechner liegen. tare hält fest, dass der Skill lief, nicht wie die Sitzung ausging.",
   "0a683cdb8ccea734": "Korrekturen",
   "636eb88f2f4341d5": "Entscheidungen",
   "f3047c2fe1ac7729": "Vorlieben",

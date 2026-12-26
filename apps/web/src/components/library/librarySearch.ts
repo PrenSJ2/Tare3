@@ -7,6 +7,8 @@ export interface LibrarySearch {
   readonly open?: LibraryOpen | undefined;
   /** Memory drawn as a map; absent for the list. */
   readonly view?: "map" | undefined;
+  /** The Skills list's order; absent for what needs attention first. */
+  readonly order?: string | undefined;
 }
 
 const OPENS = ["search", "remember", "repeats"] as const;
@@ -24,4 +26,5 @@ export const librarySearchFromUrl = (raw: Record<string, unknown>): LibrarySearc
   item: param(raw.item),
   open: OPENS.find((open) => open === raw.open),
   view: raw.view === "map" ? "map" : undefined,
+  order: param(raw.order),
 });

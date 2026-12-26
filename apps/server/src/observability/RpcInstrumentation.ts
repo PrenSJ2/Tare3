@@ -295,6 +295,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.subscribeAuthAccess]: "auth",
   [WS_METHODS.tareLibraryMemory]: "tareLibrary",
   [WS_METHODS.tareLibrarySkills]: "tareLibrary",
+  [WS_METHODS.tareLibrarySkillRuns]: "tareLibrary",
   [WS_METHODS.tareCapabilitiesLookup]: "tareCapabilities",
   [WS_METHODS.tareCapabilitiesShelve]: "tareCapabilities",
   [WS_METHODS.tareCapabilitiesRestore]: "tareCapabilities",
