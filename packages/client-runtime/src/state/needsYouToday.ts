@@ -95,9 +95,9 @@ function latestMerge(thread: EnvironmentThreadShell): { at: string; atMs: number
 
 /**
  * What ended a resting conversation's work on or after `dayStartMs`: its last turn completing,
- * or a linked pull request merging, whichever is later. A turn that failed or was stopped did
- * not finish anything, and settling alone has no place here: threads auto-settle days after
- * their work ended.
+ * or a linked pull request merging, whichever is later, and the outcome names the one `at`
+ * reports. A turn that failed or was stopped did not finish anything, and settling alone has no
+ * place here: threads auto-settle days after their work ended.
  */
 function doneSince(thread: EnvironmentThreadShell, dayStartMs: number): DoneTodayThread | null {
   const run = thread.latestRun;
@@ -114,8 +114,7 @@ function doneSince(thread: EnvironmentThreadShell, dayStartMs: number): DoneToda
   return {
     thread,
     at,
-    outcome:
-      merged !== null ? "merged" : thread.settledOverride === "settled" ? "settled" : "finished",
+    outcome: ended ? "merged" : thread.settledOverride === "settled" ? "settled" : "finished",
   };
 }
 
@@ -197,24 +196,33 @@ function reuseRows<Row extends TodayRowBase>(
 
 /**
  * Working now and Done today for the Needs you page, from thread shells alone: no traffic. It
- * derives once per shell change and once at this device's midnight, never per render.
+ * derives once per shell change, at this device's midnight and when `onWake` fires, never per
+ * render. `onWake` is the client's "the app is in front again" signal.
  */
 export function createNeedsYouTodayAtoms(input: {
   readonly threadShellsAtom: Atom.Atom<ReadonlyArray<EnvironmentThreadShell>>;
   readonly projectAtom: (ref: ScopedProjectRef) => Atom.Atom<{ readonly title: string } | null>;
+  readonly onWake?: (wake: () => void) => () => void;
   readonly now?: () => number;
 }) {
   const now = input.now ?? Date.now;
-  const dayStartAtom = Atom.make((get) => {
+  // Timers stand still while the device sleeps and know nothing of a time zone change, so this
+  // only wakes an idle page: the day itself is read from the clock on every derivation.
+  const dayWakeAtom = Atom.make((get) => {
     const at = now();
     const timer = setTimeout(() => get.refreshSelf(), startOfNextLocalDay(at) - at);
     get.addFinalizer(() => clearTimeout(timer));
-    return startOfLocalDay(at);
-  }).pipe(Atom.withLabel("needs-you-day-start"));
+    const stop = input.onWake?.(() => {
+      if (startOfLocalDay(now()) !== startOfLocalDay(at)) get.refreshSelf();
+    });
+    if (stop !== undefined) get.addFinalizer(stop);
+    return at;
+  }).pipe(Atom.withLabel("needs-you-day-wake"));
 
   let previous: NeedsYouToday = { working: [], done: [], doneCount: 0 };
   const todayAtom = Atom.make((get): NeedsYouToday => {
-    const activity = selectTodayActivity(get(input.threadShellsAtom), get(dayStartAtom));
+    get(dayWakeAtom);
+    const activity = selectTodayActivity(get(input.threadShellsAtom), startOfLocalDay(now()));
     const base = (thread: EnvironmentThreadShell): TodayRowBase => {
       const ref = { environmentId: thread.environmentId, threadId: thread.id };
       return {
@@ -292,7 +300,8 @@ export function needsYouPillLabels(
 
 /**
  * For a screen that cannot scroll to a list: a pill shows its list alone. The pick lapses when
- * that list empties, so the screen never shows nothing.
+ * that list empties, so the screen never shows nothing; the screen then drops the pick, so a
+ * list that refills does not bring an old filter back.
  */
 export function needsYouShownList(
   picked: NeedsYouList | null,

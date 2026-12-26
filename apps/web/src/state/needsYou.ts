@@ -29,4 +29,12 @@ export const needsYou = createNeedsYouAtoms({
 export const needsYouToday = createNeedsYouTodayAtoms({
   threadShellsAtom: environmentThreadShells.quietThreadShellsAtom,
   projectAtom: environmentProjects.projectAtom,
+  onWake: (wake) => {
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("focus", wake);
+    return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", wake);
+    };
+  },
 });

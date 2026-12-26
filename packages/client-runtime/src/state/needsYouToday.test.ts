@@ -153,6 +153,9 @@ describe("selectTodayActivity", () => {
         completed("merged", "2026-12-25T20:00:00Z", {
           pullRequests: [pullRequest("merged", "2026-12-26T10:00:00Z")],
         }),
+        completed("merged-then-more", "2026-12-26T11:00:00Z", {
+          pullRequests: [pullRequest("merged", "2026-12-26T10:30:00Z")],
+        }),
         completed("merged-last-week", "2026-12-26T07:00:00Z", {
           pullRequests: [pullRequest("merged", "2026-12-19T10:00:00Z")],
         }),
@@ -164,6 +167,7 @@ describe("selectTodayActivity", () => {
       dayStart,
     );
     expect(activity.done.map((row) => [row.thread.id, row.outcome, row.at])).toEqual([
+      ["merged-then-more", "finished", "2026-12-26T11:00:00.000Z"],
       ["merged", "merged", "2026-12-26T10:00:00Z"],
       ["settled", "settled", "2026-12-26T09:00:00.000Z"],
       ["finished", "finished", "2026-12-26T08:00:00.000Z"],
@@ -238,6 +242,36 @@ describe("this device's day", () => {
 
     vi.advanceTimersByTime(60_000);
     expect(registry.get(todayAtom)).toEqual({ working: [], done: [], doneCount: 0 });
+    unmount();
+    registry.dispose();
+  });
+
+  it("reads the day from the clock when the midnight timer never ran", () => {
+    process.env.TZ = "America/Los_Angeles";
+    vi.useFakeTimers({ now: Date.parse("2026-12-27T02:00:00Z") });
+    const yesterday = completed("yesterday", "2026-12-26T20:00:00Z");
+    const shells = Atom.make([yesterday]);
+    let wake = () => {};
+    const { todayAtom } = createNeedsYouTodayAtoms({
+      threadShellsAtom: shells,
+      projectAtom: () => Atom.make(null),
+      onWake: (listener) => {
+        wake = listener;
+        return () => {};
+      },
+    });
+    const registry = AtomRegistry.make();
+    const unmount = registry.mount(todayAtom);
+    expect(registry.get(todayAtom).doneCount).toBe(1);
+
+    // The device slept across midnight: the clock moved, the timer did not fire.
+    vi.setSystemTime(Date.parse("2026-12-27T16:00:00Z"));
+    wake();
+    expect(registry.get(todayAtom).doneCount).toBe(0);
+
+    vi.setSystemTime(Date.parse("2026-12-28T16:00:00Z"));
+    registry.set(shells, [yesterday, completed("today", "2026-12-28T15:00:00Z")]);
+    expect(registry.get(todayAtom).done.map((row) => row.title)).toEqual(["today"]);
     unmount();
     registry.dispose();
   });

@@ -348,6 +348,8 @@ export function NeedsYouScreen() {
   const [picked, setPicked] = useState<NeedsYouList | null>(null);
   const count = entries.length + decisions.length;
   const counts = { waiting: count, working: today.working.length, done: today.doneCount };
+  const shown = needsYouShownList(picked, counts);
+  if (picked !== null && shown === null) setPicked(null);
   if (count === 0 && counts.working === 0 && counts.done === 0) {
     return (
       <EmptyState
@@ -357,7 +359,6 @@ export function NeedsYouScreen() {
       />
     );
   }
-  const shown = needsYouShownList(picked, counts);
   const projects = new Set(
     entries.flatMap((entry) => (entry.projectTitle === null ? [] : [entry.projectTitle])),
   ).size;

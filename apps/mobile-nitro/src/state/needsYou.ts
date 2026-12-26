@@ -5,6 +5,7 @@ import {
 } from "@t3tools/client-runtime/state/needs-you";
 import { createNeedsYouTodayAtoms } from "@t3tools/client-runtime/state/needs-you-today";
 
+import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { appAtomRegistry } from "./registry.ts";
 import {
   environmentProjects,
@@ -29,4 +30,8 @@ export const needsYou = createNeedsYouAtoms({
 export const needsYouToday = createNeedsYouTodayAtoms({
   threadShellsAtom: environmentThreadShells.quietThreadShellsAtom,
   projectAtom: environmentProjects.projectAtom,
+  onWake: (wake) =>
+    onAppStateChange((state) => {
+      if (state === "active") wake();
+    }),
 });

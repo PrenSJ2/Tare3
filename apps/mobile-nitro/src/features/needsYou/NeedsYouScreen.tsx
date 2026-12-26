@@ -375,6 +375,7 @@ export function NeedsYouScreen() {
   const count = entries.length + decisions.length;
   const counts = { waiting: count, working: today.working.length, done: today.doneCount };
   const shown = needsYouShownList(picked, counts);
+  if (picked !== null && shown === null) setPicked(null);
   const waitingShown = count > 0 && (shown === null || shown === "waiting");
   const projects = new Set(
     entries.flatMap((entry) => (entry.projectTitle === null ? [] : [entry.projectTitle])),
