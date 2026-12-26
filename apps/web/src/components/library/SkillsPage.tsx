@@ -354,25 +354,27 @@ function SkillsView({
               {note}
               <div className="flex-1" />
               {sort === undefined ? null : (
-                <Select
-                  value={sort}
-                  onValueChange={(next) =>
-                    onSearchChange({
-                      order: next === null || next === "attention" ? undefined : next,
-                    })
-                  }
-                >
-                  <SelectTrigger size="sm" aria-label={gt`Sort skills`}>
-                    <SelectValue>{tareSkillSortLabel(sort, m)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectPopup>
-                    {TARE_SKILL_SORTS.map((option) => (
-                      <SelectItem key={option} value={option}>
-                        {tareSkillSortLabel(option, m)}
-                      </SelectItem>
-                    ))}
-                  </SelectPopup>
-                </Select>
+                <div className="w-48">
+                  <Select
+                    value={sort}
+                    onValueChange={(next) =>
+                      onSearchChange({
+                        order: next === null || next === "attention" ? undefined : next,
+                      })
+                    }
+                  >
+                    <SelectTrigger size="sm" aria-label={gt`Sort skills`}>
+                      <SelectValue>{tareSkillSortLabel(sort, m)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {TARE_SKILL_SORTS.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {tareSkillSortLabel(option, m)}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </div>
               )}
               <Button
                 variant="outline"

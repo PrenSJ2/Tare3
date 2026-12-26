@@ -75,24 +75,26 @@ export function RecentlyLearned({
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-medium">{tareRecentTitle(resolve)}</h2>
         {feed.projects.length === 0 ? null : (
-          <Select
-            value={shownProject}
-            onValueChange={(next) => {
-              if (typeof next === "string") setProject(next);
-            }}
-          >
-            <SelectTrigger size="sm" aria-label={gt`Project`}>
-              <SelectValue>{feed.project ?? allProjects}</SelectValue>
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value={ALL_PROJECTS}>{allProjects}</SelectItem>
-              {feed.projects.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+          <div className="w-48">
+            <Select
+              value={shownProject}
+              onValueChange={(next) => {
+                if (typeof next === "string") setProject(next);
+              }}
+            >
+              <SelectTrigger size="sm" aria-label={gt`Project`}>
+                <SelectValue>{feed.project ?? allProjects}</SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value={ALL_PROJECTS}>{allProjects}</SelectItem>
+                {feed.projects.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </div>
         )}
       </div>
       <ul className="flex flex-col">
