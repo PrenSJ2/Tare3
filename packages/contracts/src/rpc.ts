@@ -170,6 +170,7 @@ import {
   TareMemoryArchiveInput,
   TareMemoryLinkInput,
   TareMemoryAttention,
+  TareMemoryActivity,
   TareMemoryList,
   TareMemoryRef,
   TareProposalRef,
@@ -623,6 +624,7 @@ export const WS_METHODS = {
   tareCapabilitiesShelvePlan: "tareCapabilities.shelvePlan",
   tareCapabilitiesApplyShelvePlan: "tareCapabilities.applyShelvePlan",
   tareLibraryAttention: "tareLibrary.attention",
+  tareLibraryActivity: "tareLibrary.activity",
   tareLearningStatus: "tareLearning.status",
   tareLearningRunNow: "tareLearning.runNow",
   tareLearningLessons: "tareLearning.lessons",
@@ -2056,6 +2058,13 @@ const WsTareLibraryAttentionRpc = Rpc.make(WS_METHODS.tareLibraryAttention, {
   error: TareLibraryRpcError,
 });
 
+/** Which memory was read or written lately: names and times only, asked often. */
+const WsTareLibraryActivityRpc = Rpc.make(WS_METHODS.tareLibraryActivity, {
+  payload: TareLibraryListInput,
+  success: TareMemoryActivity,
+  error: TareLibraryRpcError,
+});
+
 /** tare's learner: its last pass, and whether Tare3 or the Python tare runs it. */
 const WsTareLearningStatusRpc = Rpc.make(WS_METHODS.tareLearningStatus, {
   payload: TareLearningInput,
@@ -3291,6 +3300,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareCapabilitiesShelvePlanRpc,
   WsTareCapabilitiesApplyShelvePlanRpc,
   WsTareLibraryAttentionRpc,
+  WsTareLibraryActivityRpc,
   WsTareLearningStatusRpc,
   WsTareLearningRunNowRpc,
   WsTareLearningLessonsRpc,

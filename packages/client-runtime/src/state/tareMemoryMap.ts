@@ -1,4 +1,5 @@
 import { tareMemoryRowState, type TareMemoryRow } from "./tareLibrary.ts";
+import type { TareMemoryMark } from "./tareMemoryActivity.ts";
 
 /** What a node's colour says; the list's states, folded to the four a legend can hold. */
 export type TareMemoryMapMark = "active" | "needs-a-look" | "due" | "archived";
@@ -27,6 +28,8 @@ export interface TareMemoryMapNode {
   /** Entries it links to or that link to it. */
   readonly links: number;
   readonly mark: TareMemoryMapMark;
+  /** Whether a conversation read it or it was written lately; null when neither. */
+  readonly activity: TareMemoryMark | null;
   /** The hub it is drawn around. */
   readonly hub: string;
   readonly x: number;
@@ -118,6 +121,7 @@ const cut = (text: string) => (text.length > LABEL_MAX ? `${text.slice(0, LABEL_
 export function tareMemoryMap(
   rows: ReadonlyArray<TareMemoryRow>,
   staleNames: ReadonlySet<string> = new Set(),
+  marks: ReadonlyMap<string, TareMemoryMark> = new Map(),
 ): TareMemoryMap {
   const drawn = rows.filter((row) => row.kind === "entry" || row.proposal.kind !== "link");
   const members = new Map<string, TareMemoryRow[]>();
@@ -182,6 +186,7 @@ export function tareMemoryMap(
         links: row.kind === "entry" ? row.entry.links.length + row.entry.backlinks.length : 0,
         summary: row.kind === "entry" ? row.entry.summary : row.proposal.text,
         mark: markOf(row, staleNames),
+        activity: row.kind === "entry" ? (marks.get(row.entry.name) ?? null) : null,
         hub: cluster.key,
         x: round(cx + distance * Math.cos(angle)),
         y: round(cy + distance * Math.sin(angle)),

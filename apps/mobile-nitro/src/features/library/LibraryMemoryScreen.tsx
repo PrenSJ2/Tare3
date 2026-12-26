@@ -13,6 +13,10 @@ import {
   tareMemoryStaleByName,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
+  tareMemoryUseDetail,
+  type TareMemoryUse,
+} from "@t3tools/client-runtime/state/tare-memory-activity";
+import {
   AuthOrchestrationOperateScope,
   EDITORS,
   type EnvironmentId,
@@ -196,6 +200,8 @@ function EntryDetail(props: {
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
+  /** When it was last read or written, if that was lately. */
+  readonly use: TareMemoryUse | undefined;
   readonly canForget: boolean;
   readonly onDecided: () => void;
 }) {
@@ -304,6 +310,7 @@ function EntryDetail(props: {
               )}`,
             ),
           },
+          ...tareMemoryUseDetail(props.use, m),
           {
             label: m(msg("Review")),
             value: props.due
@@ -588,6 +595,7 @@ export function LibraryMemoryScreen() {
     useLibraryQuery(tareMemoryEnvironment.stale({ environmentId, input: {} })).data?.entries ??
       null,
   );
+  const uses = useAtomValue(tareLibraryEnvironment.memoryUses(environmentId));
   const row =
     memory.data === null
       ? undefined
@@ -629,6 +637,7 @@ export function LibraryMemoryScreen() {
               }
               due={tareMemoryRowState(row) === "review-due"}
               stale={stale.get(row.entry.name) ?? null}
+              use={uses.get(row.entry.name)}
               canForget={tareMemoryCanForget(row)}
               onDecided={goBack}
             />

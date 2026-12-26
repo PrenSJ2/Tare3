@@ -13,6 +13,10 @@ import {
   tareMemoryStaleByName,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
+  tareMemoryUseDetail,
+  type TareMemoryUse,
+} from "@t3tools/client-runtime/state/tare-memory-activity";
+import {
   AuthOrchestrationOperateScope,
   EDITORS,
   EnvironmentId,
@@ -293,11 +297,14 @@ function EntryDetail(props: {
   readonly due: boolean;
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
+  /** When it was last read or written, if that was lately. */
+  readonly use: TareMemoryUse | undefined;
   readonly canForget: boolean;
   readonly onDecided: () => void;
 }) {
   const { environmentId, entry } = props;
   const gt = useGT();
+  const m = useMessages();
   const where = useWhere();
   const day = useLibraryDay();
   const [archiving, setArchiving] = useState(false);
@@ -384,6 +391,7 @@ function EntryDetail(props: {
               },
             )}`,
           },
+          ...tareMemoryUseDetail(props.use, m),
           {
             label: gt`Review`,
             value: props.due
@@ -678,6 +686,7 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
     useEnvironmentQuery(tareMemoryEnvironment.stale({ environmentId, input: {} })).data?.entries ??
       null,
   );
+  const uses = useAtomValue(tareLibraryEnvironment.memoryUses(environmentId));
   const row =
     memory.data === null
       ? undefined
@@ -728,6 +737,7 @@ export function LibraryMemoryRouteScreen({ route }: StaticScreenProps<LibraryMem
               }
               due={tareMemoryRowState(row) === "review-due"}
               stale={stale.get(row.entry.name) ?? null}
+              use={uses.get(row.entry.name)}
               canForget={tareMemoryCanForget(row)}
               onDecided={goBack}
             />

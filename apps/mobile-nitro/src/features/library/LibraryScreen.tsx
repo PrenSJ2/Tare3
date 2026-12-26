@@ -17,6 +17,7 @@ import {
   tareMemoryStaleByName,
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
+import { withTareMemoryUse } from "@t3tools/client-runtime/state/tare-memory-activity";
 import type { EnvironmentId, TareSkill } from "@t3tools/contracts";
 import { msg, type Msg } from "gt-i18n";
 import { useEffect, useState, type ReactNode } from "react";
@@ -149,6 +150,7 @@ function MemoryPage(props: {
     useLibraryQuery(tareMemoryEnvironment.stale({ environmentId: props.environmentId, input: {} }))
       .data?.entries ?? null,
   );
+  const uses = useAtomValue(tareLibraryEnvironment.memoryUses(props.environmentId));
   const settledQuery = useDebounced(props.query, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(props.environmentId, tareMemoryRecallInput(settledQuery, view)),
@@ -266,7 +268,15 @@ function MemoryPage(props: {
             <LibraryRow
               key={`${group.key}:${row.key}`}
               title={row.kind === "entry" ? row.entry.summary : row.proposal.text}
-              line={tareMemoryRowLine(row, m, locale)}
+              line={
+                row.kind === "entry"
+                  ? withTareMemoryUse(
+                      tareMemoryRowLine(row, m, locale),
+                      uses.get(row.entry.name),
+                      m,
+                    )
+                  : tareMemoryRowLine(row, m, locale)
+              }
               onPress={() =>
                 navigation.push("LibraryMemory", {
                   environmentId: props.environmentId,

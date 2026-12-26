@@ -9,6 +9,11 @@ import {
 } from "@t3tools/client-runtime/state/tare-library";
 import { tareMemoryMap } from "@t3tools/client-runtime/state/tare-memory-map";
 import {
+  tareMemoryUseDetail,
+  tareMemoryUseLabel,
+  type TareMemoryUse,
+} from "@t3tools/client-runtime/state/tare-memory-activity";
+import {
   searchTareMemoryRows,
   tareMemoryCanForget,
   tareMemoryCanLink,
@@ -175,6 +180,8 @@ function MemoryLibrary({
       () => null,
     )?.entries ?? null,
   );
+  const uses = useAtomValue(tareLibraryEnvironment.memoryUses(environmentId));
+  const marks = useAtomValue(tareLibraryEnvironment.memoryMarks(environmentId));
   const settledQuery = useDebouncedValue(search.q, RECALL_DEBOUNCE_MS);
   const recalled = useAtomValue(
     tareMemoryEnvironment.recalled(environmentId, tareMemoryRecallInput(settledQuery, view)),
@@ -248,7 +255,7 @@ function MemoryLibrary({
       )
     ) : search.view === "map" ? (
       <MemoryMap
-        map={tareMemoryMap(shown, new Set(stale.keys()))}
+        map={tareMemoryMap(shown, new Set(stale.keys()), marks)}
         selectedKey={selected?.key ?? null}
         onSelect={(key) => onSearchChange({ item: key })}
       />
@@ -256,6 +263,7 @@ function MemoryLibrary({
       <MemoryTable
         rows={shown}
         stale={stale}
+        uses={uses}
         selectedKey={selected?.key ?? null}
         onSelect={(key) => onSearchChange({ item: key })}
       />
@@ -332,6 +340,7 @@ function MemoryLibrary({
             entry={selected.entry}
             state={tareMemoryRowState(selected)}
             stale={stale.get(selected.entry.name) ?? null}
+            use={uses.get(selected.entry.name)}
             canForget={tareMemoryCanForget(selected)}
             entries={list?.entries ?? []}
             onOpen={openEntry}
@@ -410,15 +419,18 @@ function StateBadge({
 function MemoryTable({
   rows,
   stale,
+  uses,
   selectedKey,
   onSelect,
 }: {
   readonly rows: ReadonlyArray<TareMemoryRow>;
   readonly stale: ReadonlyMap<string, TareMemoryStaleEntry>;
+  readonly uses: ReadonlyMap<string, TareMemoryUse>;
   readonly selectedKey: string | null;
   readonly onSelect: (key: string) => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
   const where = useWhere();
   return (
     <Table>
@@ -443,6 +455,7 @@ function MemoryTable({
           const entry = row.kind === "entry" ? row.entry : null;
           const proposal = row.kind === "proposal" ? row.proposal : null;
           const raised = (proposal?.also.length ?? 0) + 1;
+          const lately = entry ? tareMemoryUseLabel(uses.get(entry.name), m) : null;
           return (
             <TableRow
               key={row.key}
@@ -501,6 +514,9 @@ function MemoryTable({
                         },
                       )}`}
                 </span>
+                {lately ? (
+                  <span className="block text-xs text-muted-foreground">{lately}</span>
+                ) : null}
               </TableCell>
               <TableCell>
                 {entry && stale.has(entry.name) && tareMemoryRowState(row) === "active" ? (
@@ -661,6 +677,7 @@ function EntryDetail({
   entry,
   state,
   stale,
+  use,
   canForget,
   entries,
   onOpen,
@@ -671,6 +688,8 @@ function EntryDetail({
   readonly state: TareMemoryState;
   /** The files it rests on that have changed since it was saved, when any have. */
   readonly stale: TareMemoryStaleEntry | null;
+  /** When it was last read or written, if that was lately. */
+  readonly use: TareMemoryUse | undefined;
   readonly canForget: boolean;
   /** Every saved entry, to link to and to tell a link that leads somewhere from one that does not. */
   readonly entries: ReadonlyArray<TareMemoryEntry>;
@@ -765,6 +784,11 @@ function EntryDetail({
             other: part`Put in front of ${{ count: entry.injected }} prompts`,
           },
         )}`}
+        {tareMemoryUseDetail(use, m).map((fact) => (
+          <p key={fact.label} className="text-xs text-muted-foreground">
+            {fact.label} · {fact.value}
+          </p>
+        ))}
       </DetailSection>
       <DetailSection title={<T>Review</T>}>
         {state === "review-due" ? (
