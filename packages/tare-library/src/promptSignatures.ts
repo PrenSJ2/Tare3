@@ -49,6 +49,10 @@ export const ENDING_PROMPT_SIGNATURE =
 /** The router's `APPROACH_PROMPT` (`@t3tools/tare-router/approach`); the Python registers none. */
 export const APPROACH_PROMPT_SIGNATURE = "A developer typed this prompt for a Claude Code session.";
 
+/** The You pass's prompt (`@t3tools/tare-learner/you`); the Python has no such pass. */
+export const YOU_PROMPT_SIGNATURE =
+  "You are reading what one developer typed in several projects to learn how they work.";
+
 export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
   TAG_PROMPT_SIGNATURE,
   HARVEST_PROMPT_SIGNATURE,
@@ -61,6 +65,7 @@ export const TARE_PROMPT_SIGNATURES: ReadonlyArray<string> = [
   PERSONA_PROMPT_SIGNATURE,
   ENDING_PROMPT_SIGNATURE,
   APPROACH_PROMPT_SIGNATURE,
+  YOU_PROMPT_SIGNATURE,
 ];
 
 /**

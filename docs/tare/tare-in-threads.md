@@ -373,3 +373,18 @@ What the pass leaves for the developer shows in Needs you through one more decis
 `tare-learning:decisions`: a row per lesson (a rule for the global `CLAUDE.md`) and per skill draft,
 each with an accept action and a Review action that opens Learning. Project feedback and findings
 harvested from fix commits are written without review, as the Python does.
+
+### The You pass
+
+The pass that learns the developer's traits across projects (`apps/server/src/tare/YouPass.ts`,
+`packages/tare-learner/src/you.ts`) is Tare3's own, so it does not stand down for the Python
+timer: the Python has no such pass and reads none of its files. It keeps its own state
+(`swarm/you.json`) and its own claim (`swarm/you.tare3.claim`), and is no part of the learn pass's
+record. A trait is proposed only when words the developer typed in two projects show it, each
+quote checked against that project's transcripts; a habit one project shows waits in the state
+file as a lead until a second shows it. Its first pass samples the newest sessions of as many
+projects as it can and leaves the rest of the past unread.
+
+The Python tare does not know the pass's prompt signature. While its hooks are registered it may
+put memory ahead of the pass's prompt and its miner counts the call as the developer's; its learner
+passes over it, as it does every one-message session.

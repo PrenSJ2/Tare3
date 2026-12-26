@@ -18,6 +18,10 @@
     "./reflect": {
       "types": "./src/reflect.ts",
       "import": "./src/reflect.ts"
+    },
+    "./you": {
+      "types": "./src/you.ts",
+      "import": "./src/you.ts"
     }
   },
   "scripts": {

@@ -72,3 +72,31 @@ export interface LearnerProject {
   /** When a conversation last ran there. */
   readonly lastActiveMs: number;
 }
+
+export type YouTraitKind = "correction" | "preference" | "decision";
+
+/** Words the developer typed, the project they typed them in, and the session that holds them. */
+export interface YouEvidence {
+  readonly project: string;
+  readonly quote: string;
+  readonly session: string;
+}
+
+/** One tool-less model call of the You pass: the reply's text, none when it could not be had. */
+export type YouAsk = (prompt: string) => Effect.Effect<Option.Option<string>>;
+
+export interface TraitRequest {
+  readonly kind: YouTraitKind;
+  readonly text: string;
+  /** Verified quotes from two projects or more. */
+  readonly evidence: ReadonlyArray<YouEvidence>;
+}
+
+/** File a trait proposal and return its id; none when it was not filed, which is not an error. */
+export type ProposeTrait = (request: TraitRequest) => Effect.Effect<Option.Option<string>>;
+
+/** What memory already says of the developer: kept, waiting and rejected, one text each. */
+export type KnownTraits = Effect.Effect<ReadonlyArray<string>>;
+
+/** The main checkout a working directory belongs to: a worktree's, or a subfolder's, repository. */
+export type RepositoryOf = (cwd: string) => Effect.Effect<string>;
