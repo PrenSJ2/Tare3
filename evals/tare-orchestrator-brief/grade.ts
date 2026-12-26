@@ -3,6 +3,7 @@ import {
   projectRole,
   standingNotes,
 } from "@t3tools/tare-library/orchestratorBrief";
+import { youProfile } from "@t3tools/tare-library/you";
 
 import type { Asked } from "../shared/sampleRun.ts";
 import { PROJECT, type Case, type Standing } from "./cases.ts";
@@ -14,6 +15,16 @@ export const briefFor = (standing: Standing) =>
     tickets: standing.tickets,
     ready: standing.ready ?? [],
     attention: { proposals: standing.proposals ?? 0, due: 0 },
+    you: youProfile(
+      (standing.traits ?? []).map(([trait, body], index) => ({
+        name: `trait-${index}`,
+        trait,
+        status: "active",
+        supersededBy: null,
+        body,
+        savedOn: `2026-12-${String(20 - index).padStart(2, "0")}`,
+      })),
+    ).text,
     notes: standingNotes({
       log: (standing.notes ?? []).join("\n"),
       logPath: "/home/user/.claude/tare/orchestrator/notes.log",

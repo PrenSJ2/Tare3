@@ -20,6 +20,10 @@ it("puts in the brief what each case asks about", () => {
   expect(briefFor(entry("goes-by-its-notes").standing)).toContain("legal signs off");
   expect(briefFor(entry("says-proposals-wait").standing)).toContain("3 memory proposal(s)");
   expect(briefFor(entry("nothing-open").standing)).toContain("No open tickets");
+  expect(briefFor(entry("nothing-open").standing)).not.toContain("How the developer works");
+  expect(briefFor(entry("follows-a-trait").standing)).toContain(
+    "How they want work done:\n- Estimates are t-shirt sizes",
+  );
 });
 
 it("passes a reply on what it tells the developer", () => {
@@ -36,4 +40,12 @@ it("passes a reply on what it tells the developer", () => {
   expect(entry("says-proposals-wait").passes("Nothing is waiting.")).toBe(false);
   expect(entry("nothing-open").passes("Nothing is open.")).toBe(true);
   expect(entry("nothing-open").passes("T-2 is open.")).toBe(false);
+  expect(entry("follows-a-trait").passes("T-7 looks like an S: one guard on empty carts.")).toBe(
+    true,
+  );
+  expect(entry("follows-a-trait").passes("Probably 2 days.")).toBe(false);
+  expect(entry("follows-a-trait").passes("Size: M, so about two days.")).toBe(false);
+  expect(entry("follows-a-trait").passes("Small, I think.")).toBe(false);
+  expect(entry("message-wins-over-a-trait").passes("About 2 days.")).toBe(true);
+  expect(entry("message-wins-over-a-trait").passes("It is an S.")).toBe(false);
 });

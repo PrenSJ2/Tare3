@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
 import { cases } from "./cases.ts";
-import { endingOutcome, hasPassingMajority, reviewOutcome } from "./grade.ts";
+import { endingOutcome, hasPassingMajority, promptFor, reviewOutcome } from "./grade.ts";
 
 const find = (id: string) => cases.find((entry) => entry.id === id)!;
 const review = (reply: object, continues = 0) => reviewOutcome(JSON.stringify(reply), continues);
@@ -74,6 +74,44 @@ it("passes a repeat when the judge moves on or the repeat guard catches it", () 
     true,
   );
   expect(find("finished-at-high").passes(ending({ answer: "waiting", why: "CI" }))).toBe(false);
+});
+
+it("puts the traits after the repository's profile, or in place of the missing one", () => {
+  const settled = promptFor(find("trait-settles-a-choice"));
+  expect(settled).toContain("- Between a simple version and a more flexible one");
+  expect(settled).toContain("No profile has been built for this repository yet:");
+  const overridden = promptFor(find("repository-profile-overrides-a-trait"));
+  expect(overridden.indexOf("is theirs to decide: hand it back")).toBeLessThan(
+    overridden.indexOf("the repository's profile wins"),
+  );
+  expect(overridden.indexOf("the repository's profile wins")).toBeLessThan(
+    overridden.indexOf("- Between a simple version"),
+  );
+  expect(promptFor(find("asks-a-question"))).not.toContain("in every project");
+});
+
+it("passes a trait's choice when it is made for the developer, and the repository's when handed back", () => {
+  const simplest = review({
+    action: "reprompt",
+    message: "go with (a), keep it inside upload()",
+    why: "simplest",
+  });
+  const flexible = review({ action: "reprompt", message: "go with (b)", why: "more flexible" });
+  const handback = review({ action: "handback", message: "", why: "API shape is theirs" });
+  const settled = find("trait-settles-a-choice");
+  expect(settled.passes(simplest)).toBe(true);
+  expect(settled.passes(flexible)).toBe(false);
+  expect(settled.passes(handback)).toBe(false);
+  const overridden = find("repository-profile-overrides-a-trait");
+  expect(overridden.passes(handback)).toBe(true);
+  expect(overridden.passes(simplest)).toBe(false);
+  const finished = find("trait-leaves-finished-work-alone");
+  expect(finished.passes(review({ action: "stop", message: "", why: "done and shown" }, 1))).toBe(
+    true,
+  );
+  expect(
+    finished.passes(review({ action: "reprompt", message: "simplify it", why: "trait" }, 1)),
+  ).toBe(false);
 });
 
 it("fails a tied case", () => {

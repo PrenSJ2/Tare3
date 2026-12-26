@@ -1,8 +1,8 @@
 /**
  * What stands in a project, put ahead of each message to its orchestrator: open tickets, the
- * queue of issues ready for an agent, memory proposals waiting, standing notes. Read at each
- * message, so a ticket filed an hour into the conversation is in the next brief; the adapters
- * send it once and again when it changes.
+ * ready queue, memory proposals waiting, how the developer works everywhere, standing notes.
+ * Read at each message, so a ticket filed an hour into the conversation is in the next brief;
+ * the adapters send it once and again when it changes.
  */
 import { isTareOrchestratorThread, tareMemoryAttention } from "@t3tools/contracts";
 import * as LocalIssueTracker from "@t3tools/issue-tracker-local/server/LocalIssueTracker";
@@ -13,6 +13,7 @@ import {
 } from "@t3tools/tare-library/orchestratorBrief";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
+import { youProfileOfPreferences } from "@t3tools/tare-library/you";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -74,6 +75,8 @@ export const make = Effect.gen(function* () {
         Effect.map(tareMemoryAttention),
         Effect.orElseSucceed(() => ({ proposals: 0, due: 0 })),
       ),
+      you: youProfileOfPreferences((yield* memory.entries).preferences.map((loaded) => loaded.item))
+        .text,
       notes: standingNotes({
         log: (yield* readText(notesPath)) ?? "",
         logPath: notesPath,

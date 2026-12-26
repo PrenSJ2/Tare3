@@ -71,6 +71,8 @@ const setup = Effect.fn("test.setup")(function* (options: {
   readonly replies: ReadonlyArray<object | null>;
   /** What happens while the model is asked. */
   readonly whileAsked?: (turnDial: (next: TareAutonomyLevel) => void) => void;
+  /** How the developer works in every project, as the traits they kept say it. */
+  readonly everywhere?: string;
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -148,6 +150,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
   const { supervisor, carryOn } = yield* Effect.all({
     supervisor: TareSupervisor.make({
       claudeHome,
+      everywhere: Effect.succeed(options.everywhere ?? ""),
       autonomy: () =>
         Effect.sync(() => ({
           level,
@@ -261,6 +264,30 @@ const provided = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 describe("TareSupervisor", () => {
+  it.effect("tells the reviewer and the judge how the developer works in every project", () =>
+    provided(
+      Effect.gen(function* () {
+        for (const level of ["medium", "high"] as const) {
+          const { stop, prompts } = yield* setup({
+            level,
+            everywhere:
+              "How they decide, and what is theirs to decide:\n- Pushing is theirs to decide.",
+            replies: [
+              level === "medium"
+                ? { action: "stop", message: "", why: "done" }
+                : { answer: "finished", why: "done" },
+            ],
+          });
+          yield* stop(1, { by: "user", says: "Done, and the tests pass." });
+          expect(prompts, level).toHaveLength(1);
+          expect(prompts[0], level).toContain(
+            "No profile has been built for this repository yet: act as a careful, terse senior engineer who reviews before accepting. This is how they work in every project, learned from all of them:\n\nHow they decide, and what is theirs to decide:\n- Pushing is theirs to decide.\n",
+          );
+        }
+      }),
+    ),
+  );
+
   it.effect("at medium sends what the developer would type, once, and counts it", () =>
     provided(
       Effect.gen(function* () {

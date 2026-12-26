@@ -4,6 +4,7 @@
  * brief is what changes, and goes ahead of each message.
  */
 import { collapse, formatDay, type Day } from "./format.ts";
+import { fitYouProfile } from "./you.ts";
 
 /** `orchestrator.NOTES_SHOWN`: the newest notes that come back with each prompt. */
 const NOTES_SHOWN = 20;
@@ -138,6 +139,10 @@ const oneLine = (text: string, limit: number) => {
   return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
 };
 
+/** Tare3's own: the Python's brief has no such section. */
+export const YOU_HEADING =
+  "How the developer works, in every project (what they kept under You in the Library):";
+
 /** What the orchestrator is, and the tools it works with: every one of them Tare3's own. */
 export function projectRole(project: string): string {
   return [
@@ -172,8 +177,11 @@ export function projectRole(project: string): string {
       "at once, list them and wait for a yes.",
     "",
     "What is open now (tickets, the queue of issues ready for an agent, memory proposals " +
-      "waiting, your notes) comes ahead of the developer's message as tare's brief. It is read " +
-      "again for each message: go by the newest one.",
+      "waiting, your notes) comes ahead of the developer's message as tare's brief, with how " +
+      "the developer works in every project when tare has learned it. It is read again for " +
+      "each message: go by the newest one. Plan, answer and report the way it says they work, " +
+      "and put what bears on a piece of work in the message that starts its conversation, " +
+      "which does not see the brief. What the developer says in their message wins over it.",
     "",
     "Keep working context that should outlive today with `tare_note`; the newest notes come " +
       "back in the brief. Something every conversation should know is proposed with " +
@@ -197,6 +205,8 @@ export function buildOrchestratorBrief(input: {
   readonly ready: ReadonlyArray<ReadyIssue>;
   readonly attention: { readonly proposals: number; readonly due: number };
   readonly notes: string;
+  /** `youProfile`'s text: the traits the developer kept, the same until one is kept or retired. */
+  readonly you?: string;
 }): string {
   const lines = [`tare's brief for ${input.project}: where things stand now.`, ""];
   if (input.tickets === null) {
@@ -226,6 +236,10 @@ export function buildOrchestratorBrief(input: {
     lines.push(
       `- ${input.attention.due} saved fact(s) due for the developer's review, in the Library`,
     );
+  }
+  const you = fitYouProfile(input.you ?? "");
+  if (you !== "") {
+    lines.push("", YOU_HEADING, "", you);
   }
   if (input.notes !== "") {
     lines.push("", "Your standing notes:", input.notes);

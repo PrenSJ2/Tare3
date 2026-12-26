@@ -1,7 +1,15 @@
+import { conversation } from "@t3tools/tare-supervisor/conversation";
 import { RUNAWAY_LIMIT } from "@t3tools/tare-supervisor/decide";
-import { endingVerdict, readEnding, withoutRepeat } from "@t3tools/tare-supervisor/ending";
-import type { historyLines } from "@t3tools/tare-supervisor/ending";
+import {
+  endingVerdict,
+  historyLines,
+  readEnding,
+  withoutRepeat,
+} from "@t3tools/tare-supervisor/ending";
+import { endingPrompt, reviewPrompt } from "@t3tools/tare-supervisor/prompts";
 import { keepsGoing, parse, screen } from "@t3tools/tare-supervisor/screen";
+
+import type { Case } from "./cases.ts";
 
 export type Told = Parameters<typeof historyLines>[0];
 
@@ -50,3 +58,32 @@ export function endingOutcome(reply: string, continues: number, told: Told): Out
 /** A case fails when half or more of its samples fail. */
 export const hasPassingMajority = (result: { readonly passed: number; readonly samples: number }) =>
   result.passed * 2 > result.samples;
+
+/** The prompt the server sends for this stop. The eval's model has no tools to check with. */
+export const promptFor = (entry: Case) => {
+  const { opening, tail } = conversation(entry.turns);
+  return entry.level === "medium"
+    ? reviewPrompt({
+        repo: "app",
+        level: "medium",
+        profile: entry.profile ?? "",
+        you: entry.you ?? "",
+        opening,
+        git: entry.git,
+        plan: "",
+        tail,
+        round: entry.continues,
+      })
+    : endingPrompt({
+        project: "app",
+        round: entry.continues + 1,
+        transcript: "",
+        profile: entry.profile ?? "",
+        you: entry.you ?? "",
+        opening,
+        state: entry.git,
+        tail,
+        history: historyLines(entry.told ?? []),
+        agenda: "",
+      });
+};

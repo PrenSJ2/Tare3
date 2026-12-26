@@ -78,6 +78,7 @@ describe("the orchestrator's role", () => {
     const role = projectRole("tare");
     expect(role).toContain("# You are the orchestrator of tare");
     expect(role).toContain("you do not change code in this conversation");
+    expect(role).toContain("how the developer works in every project");
     for (const tool of [
       "list_issues",
       "create_issue",
@@ -153,6 +154,42 @@ describe("buildOrchestratorBrief", () => {
     ).toBe(
       "tare's brief for tare: where things stand now.\n\n- This project's tickets live in its tracker: `list_issues` reads them.",
     );
+  });
+
+  it("puts how the developer works in every project ahead of the notes, the same text each time", () => {
+    const standing = {
+      project: "tare",
+      tickets: [],
+      ready: [],
+      attention: { proposals: 0, due: 0 },
+      notes: "- 2026-12-05  [tare] the console moved to Tauri",
+    };
+    const you = "What they keep correcting:\n- Run the tests before saying it works.";
+    const brief = buildOrchestratorBrief({ ...standing, you });
+    expect(brief).toBe(
+      [
+        "tare's brief for tare: where things stand now.",
+        "",
+        "- No open tickets.",
+        "",
+        "How the developer works, in every project (what they kept under You in the Library):",
+        "",
+        "What they keep correcting:",
+        "- Run the tests before saying it works.",
+        "",
+        "Your standing notes:",
+        "- 2026-12-05  [tare] the console moved to Tauri",
+      ].join("\n"),
+    );
+    expect(buildOrchestratorBrief({ ...standing, you: " " })).toBe(
+      buildOrchestratorBrief(standing),
+    );
+    const long = Array.from({ length: 60 }, (_, n) => `- trait ${n} ${"x".repeat(60)}`).join("\n");
+    const held = buildOrchestratorBrief({ ...standing, notes: "", you: long })
+      .split("\n\n")
+      .at(-1);
+    expect(held?.length).toBeLessThanOrEqual(2000);
+    expect(long.startsWith(held ?? "no")).toBe(true);
   });
 
   it("reads a ready queue that is missing or broken as empty and stale", () => {

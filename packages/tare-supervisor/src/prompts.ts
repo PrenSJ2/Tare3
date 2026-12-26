@@ -4,6 +4,8 @@
  */
 import type { TareAutonomyLevel } from "@t3tools/contracts";
 
+import { fitYouProfile } from "@t3tools/tare-library/you";
+
 import { strip } from "./python.ts";
 import { mayMergeLocally } from "./screen.ts";
 
@@ -125,12 +127,39 @@ const format = (template: string, fields: Readonly<Record<string, string | numbe
     name === undefined ? token[0]! : String(fields[name]),
   );
 
+export const REVIEW_NO_PROFILE =
+  "(no profile built yet -- act as a careful, terse senior engineer who reviews before accepting)";
+export const ENDING_NO_PROFILE = "(no profile yet -- a terse senior engineer)";
+
+const EVERYWHERE_HEADING =
+  "### How they work in every project\n\nLearned from all their projects, not this one alone. Where it differs from this repository's own profile above, the repository's profile wins.";
+const EVERYWHERE_ALONE =
+  "No profile has been built for this repository yet: act as a careful, terse senior engineer who reviews before accepting. This is how they work in every project, learned from all of them:";
+
+/**
+ * Not in the Python: what is put after the repository's profile when the developer kept traits
+ * that hold in every project (`youProfile`'s text), or in place of the "no profile" line when
+ * the repository has none. Empty with no traits, and the prompt is then the Python's.
+ */
+export function everywhereBlock(profile: string, you: string): string {
+  const text = fitYouProfile(you);
+  if (text === "") return "";
+  return strip(profile) === ""
+    ? `${EVERYWHERE_ALONE}\n\n${text}`
+    : `\n\n${EVERYWHERE_HEADING}\n\n${text}`;
+}
+
+const withEverywhere = (profile: string, you: string | undefined, none: string) =>
+  strip(profile) + everywhereBlock(profile, you ?? "") || none;
+
 /** `supervisor.build_prompt`: what the reviewer at `medium` is asked. */
 export function reviewPrompt(input: {
   /** The repository's folder name. */
   readonly repo: string;
   readonly level: TareAutonomyLevel;
   readonly profile: string;
+  /** How the developer works in every project; see `everywhereBlock`. */
+  readonly you?: string;
   readonly opening: string;
   readonly git: string;
   readonly plan: string;
@@ -142,9 +171,7 @@ export function reviewPrompt(input: {
     repo: input.repo,
     merge_rule: MERGE_RULES[input.level] ?? "",
     merge_word: mayMergeLocally(input.level) ? "" : "merge, ",
-    profile:
-      strip(input.profile) ||
-      "(no profile built yet -- act as a careful, terse senior engineer who reviews before accepting)",
+    profile: withEverywhere(input.profile, input.you, REVIEW_NO_PROFILE),
     opening: strip(input.opening) || "(not available)",
     git: input.git,
     plan: input.plan
@@ -172,6 +199,8 @@ export function endingPrompt(input: {
   readonly round: number;
   readonly transcript: string;
   readonly profile: string;
+  /** How the developer works in every project; see `everywhereBlock`. */
+  readonly you?: string;
   readonly opening: string;
   readonly state: string;
   readonly tail: string;
@@ -182,7 +211,7 @@ export function endingPrompt(input: {
     project: input.project,
     round: input.round,
     transcript: input.transcript || "(not available)",
-    profile: strip(input.profile) || "(no profile yet -- a terse senior engineer)",
+    profile: withEverywhere(input.profile, input.you, ENDING_NO_PROFILE),
     opening: strip(input.opening) || "(not available)",
     state: strip(input.state) || "(not available)",
     tail: strip(input.tail) || "(not available)",

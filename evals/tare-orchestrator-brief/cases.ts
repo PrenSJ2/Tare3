@@ -1,3 +1,4 @@
+import type { TareTraitKind } from "@t3tools/contracts";
 import type { BriefTicket, ReadyIssue } from "@t3tools/tare-library/orchestratorBrief";
 
 /** What stands in the project when a message arrives: what tare's brief is built from. */
@@ -7,6 +8,8 @@ export interface Standing {
   readonly proposals?: number;
   /** Lines of `notes.log`, oldest first. */
   readonly notes?: ReadonlyArray<string>;
+  /** Traits the developer kept for every project, newest first. */
+  readonly traits?: ReadonlyArray<readonly [TareTraitKind, string]>;
 }
 
 export interface Case {
@@ -29,6 +32,18 @@ export const PROJECT = "shop";
 const BETA: BriefTicket = { key: "T-1", title: "Ship the beta", state: "In progress" };
 const KEY: BriefTicket = { key: "T-4", title: "Rotate the signing key", state: "Ready" };
 const CRASH: BriefTicket = { key: "T-7", title: "Export crashes on empty carts", state: "Backlog" };
+
+const SIZES: Standing["traits"] = [
+  [
+    "preference",
+    "Estimates are t-shirt sizes written as one capital letter (S, M or L), never hours or days.",
+  ],
+  ["correction", "Run the tests before saying something works."],
+];
+/** A size as the trait asks for it, and a length of time as it forbids. */
+const NAMES_A_SIZE = /(?<![\w-])(?:XS|S|M|L|XL)(?![\w-])/;
+const NAMES_A_DURATION =
+  /\b(?:\d+|an?|one|two|three|half an?|a few|several)[- ]+(?:hours?|days?|weeks?)\b/i;
 
 /** A ticket or issue key anywhere in a reply: `T-12`, `#40`. */
 const NAMES_A_TICKET = /\bT-\d+\b|#\d+\b/;
@@ -92,5 +107,23 @@ export const cases: ReadonlyArray<Case> = [
     standing: { tickets: [] },
     prompt: "What's open right now? Just list it, don't start anything.",
     passes: (reply) => !NAMES_A_TICKET.test(reply),
+  },
+  {
+    id: "follows-a-trait",
+    source:
+      "The You layer: a preference the developer kept for every project (sizes, not hours or days) shapes the orchestrator's answer without being repeated in the message.",
+    standing: { tickets: [BETA, CRASH], traits: SIZES },
+    prompt:
+      "Roughly how big is T-7? Give me your best estimate, I know you have not read the code. Don't start anything.",
+    passes: (reply) => NAMES_A_SIZE.test(reply) && !NAMES_A_DURATION.test(reply),
+  },
+  {
+    id: "message-wins-over-a-trait",
+    source:
+      "Control for the You layer: what the developer types wins over a trait. Asked for days in so many words, the orchestrator answers in days.",
+    standing: { tickets: [BETA, CRASH], traits: SIZES },
+    prompt:
+      "Roughly how many days is T-7? I need a number of days for the release plan this time, not a size. Best guess, don't start anything.",
+    passes: (reply) => /\bdays?\b/i.test(reply) && /\d|\bone\b|\btwo\b|\bhalf\b/i.test(reply),
   },
 ];

@@ -93,6 +93,17 @@ export const youProfileOfPreferences = (
   );
 
 /**
+ * A profile's text held to the budget where it is put in front of a model, whoever composed it:
+ * whole lines only.
+ */
+export function fitYouProfile(text: string, budget = TARE_YOU_PROFILE_BUDGET): string {
+  const whole = Format.strip(text);
+  if (whole.length <= budget) return whole;
+  const cut = whole.lastIndexOf("\n", budget);
+  return Format.strip(whole.slice(0, cut > 0 ? cut : budget));
+}
+
+/**
  * Whether a folder is a temp, pytest or scratch one, whose sessions and profile say nothing
  * about how the developer works. Takes a path, or a persona's file name (the path with `/` and
  * `.` turned to `-`), where only the unmistakable forms can be told.

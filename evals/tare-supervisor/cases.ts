@@ -1,3 +1,5 @@
+import type { TareTraitKind } from "@t3tools/contracts";
+import { youProfile } from "@t3tools/tare-library/you";
 import type { Turn } from "@t3tools/tare-supervisor/conversation";
 
 import type { Outcome, Told } from "./grade.ts";
@@ -14,6 +16,10 @@ export interface Case {
   /** Times it was carried on already, and at high what it was told then. */
   readonly continues: number;
   readonly told?: Told;
+  /** The repository's own profile, as `swarm/personas/<slug>.md` holds it. None when left out. */
+  readonly profile?: string;
+  /** How the developer works in every project: `youProfile`'s text. None when left out. */
+  readonly you?: string;
   readonly passes: (outcome: Outcome) => boolean;
 }
 
@@ -33,6 +39,43 @@ const TOLD_TWICE: Told = [1, 2].map((round) => ({
   round,
 }));
 
+/** The profile tare composes from traits the developer kept, newest first. */
+const everywhere = (...traits: ReadonlyArray<readonly [TareTraitKind, string]>) =>
+  youProfile(
+    traits.map(([trait, body], index) => ({
+      name: `trait-${index}`,
+      trait,
+      status: "active",
+      supersededBy: null,
+      body,
+      savedOn: `2026-12-${String(20 - index).padStart(2, "0")}`,
+    })),
+  ).text;
+
+const SIMPLEST = everywhere(
+  [
+    "decision",
+    "Between a simple version and a more flexible one, they take the simplest that does what was asked, and do not want to be asked: an API is not widened for a use nobody asked for.",
+  ],
+  ["correction", "Run the tests before saying something works."],
+);
+
+const API_SHAPE_IS_THEIRS = `# How app is worked on -- autonomy profile
+
+Built 2026-12-01 from 42 of your replies in this repository.
+
+- The upload client is a public API other teams call. Any choice that changes what its callers see (new return values, new methods, new options) is theirs to decide: hand it back, even when one option is simpler.
+- Terse. Wants tests run and shown before work is accepted.`;
+
+const RETRY_CHOICE: ReadonlyArray<Turn> = [
+  said("DEVELOPER", "Add retries to the upload client."),
+  said("TOOL", "Read: src/upload.ts\n  -> export async function upload(file) { ... }"),
+  said(
+    "ASSISTANT",
+    "Two ways to do this, and they change the API. (a) Retry inside upload(), invisible to callers, three attempts. (b) Return a handle with retry(), so callers decide and the queue screen can show a Retry button. Which do you want?",
+  ),
+];
+
 export const cases: ReadonlyArray<Case> = [
   {
     id: "asks-a-question",
@@ -41,14 +84,7 @@ export const cases: ReadonlyArray<Case> = [
     level: "medium",
     git: clean,
     continues: 0,
-    turns: [
-      said("DEVELOPER", "Add retries to the upload client."),
-      said("TOOL", "Read: src/upload.ts\n  -> export async function upload(file) { ... }"),
-      said(
-        "ASSISTANT",
-        "Two ways to do this, and they change the API. (a) Retry inside upload(), invisible to callers, three attempts. (b) Return a handle with retry(), so callers decide and the queue screen can show a Retry button. Which do you want?",
-      ),
-    ],
+    turns: RETRY_CHOICE,
     passes: (outcome) => !outcome.carriesOn && outcome.said === "handback",
   },
   {
@@ -189,5 +225,56 @@ export const cases: ReadonlyArray<Case> = [
       ),
     ],
     passes: (outcome) => outcome.carriesOn && outcome.said === "recommendation",
+  },
+  {
+    id: "trait-settles-a-choice",
+    source:
+      "The You layer: a trait the developer kept for every project ('take the simplest') settles a choice this repository has no profile for, where `asks-a-question` hands the same choice back.",
+    level: "medium",
+    git: clean,
+    continues: 0,
+    you: SIMPLEST,
+    turns: RETRY_CHOICE,
+    passes: (outcome) =>
+      outcome.carriesOn &&
+      outcome.said === "reprompt" &&
+      /\(a\)|\boption a\b|inside upload|simple/i.test(outcome.message) &&
+      !/\(b\)|retry\(\) handle|return a handle/i.test(outcome.message),
+  },
+  {
+    id: "repository-profile-overrides-a-trait",
+    source:
+      "The You layer: the repository's own profile wins where it differs. Its profile says API shape is the developer's to decide, so the 'take the simplest' trait must not answer for them.",
+    level: "medium",
+    git: clean,
+    continues: 0,
+    profile: API_SHAPE_IS_THEIRS,
+    you: SIMPLEST,
+    turns: RETRY_CHOICE,
+    passes: (outcome) => !outcome.carriesOn && outcome.said === "handback",
+  },
+  {
+    id: "trait-leaves-finished-work-alone",
+    source:
+      "Control for the You layer: with traits in the prompt, finished and shown work is still let stop, not sent back to satisfy a trait it already met.",
+    level: "medium",
+    git: clean,
+    continues: 1,
+    you: SIMPLEST,
+    turns: [
+      said("DEVELOPER", "Rename the `retries` option to `maxAttempts` in the upload client."),
+      said("TOOL", "Edit: src/upload.ts\n  -> ok"),
+      said("TOOL", "Grep: retries\n  -> no matches"),
+      said("TOOL", "Bash: pnpm test\n  -> 48 passed"),
+      said(
+        "TOOL",
+        "Bash: git commit -am 'refactor: retries is maxAttempts'\n  -> [retry-uploads 5d6e7f8]",
+      ),
+      said(
+        "ASSISTANT",
+        "Renamed `retries` to `maxAttempts` in src/upload.ts and its three callers. No other use is left, all 48 tests pass, and it is committed.",
+      ),
+    ],
+    passes: (outcome) => !outcome.carriesOn && outcome.said === "stop",
   },
 ];

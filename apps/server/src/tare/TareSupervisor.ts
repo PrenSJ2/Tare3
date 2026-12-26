@@ -21,6 +21,8 @@ import {
   ENDING_PROMPT_SIGNATURE,
   REVIEW_PROMPT_SIGNATURE,
 } from "@t3tools/tare-library/promptSignatures";
+import * as TareMemory from "@t3tools/tare-library/TareMemory";
+import { youProfileOfPreferences } from "@t3tools/tare-library/you";
 import * as Agenda from "@t3tools/tare-supervisor/agenda";
 import { conversation, lastAssistantText, type Turn } from "@t3tools/tare-supervisor/conversation";
 import { CONTINUE_INSTRUCTION, decide, RUNAWAY_LIMIT } from "@t3tools/tare-supervisor/decide";
@@ -181,10 +183,12 @@ interface TareSupervisor {
 export const make = Effect.fn("TareSupervisor.make")(function* (options: {
   readonly claudeHome: string;
   readonly threads: SupervisedThreads;
+  /** How the developer works in every project (`youProfile`'s text), read at each stop. */
+  readonly everywhere: Effect.Effect<string>;
   /** The level a conversation carries on at, and whether carrying it on is Tare3's job. */
   readonly autonomy: TareAutonomy.TareAutonomy["Service"]["forThread"];
 }) {
-  const { claudeHome, threads } = options;
+  const { claudeHome, threads, everywhere } = options;
   const carryOn = yield* TareCarryOn.TareCarryOn;
   const model = yield* TareModel.TareModel;
   const agenda = yield* Agenda.TareAgenda;
@@ -281,6 +285,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
         repo: path.basename(stop.repo),
         level: stop.level,
         profile: yield* files(Persona.load(claudeHome, stop.repo)),
+        you: yield* everywhere,
         opening,
         git: yield* gitState(stop.repo),
         plan: "",
@@ -335,6 +340,7 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
         round: stop.continues + 1,
         transcript: "",
         profile: yield* files(Persona.load(claudeHome, stop.repo)),
+        you: yield* everywhere,
         opening,
         state: yield* gitState(stop.repo),
         tail,
@@ -569,6 +575,10 @@ export const layer = Layer.effectDiscard(
     const supervisor = yield* make({
       claudeHome: yield* TareEngine.tareHome,
       threads: yield* supervisedThreads,
+      everywhere: Effect.map(
+        (yield* TareMemory.TareMemory).entries,
+        ({ preferences }) => youProfileOfPreferences(preferences.map((loaded) => loaded.item)).text,
+      ),
       autonomy: (yield* TareAutonomy.TareAutonomy).forThread,
     });
     yield* supervisor.start();

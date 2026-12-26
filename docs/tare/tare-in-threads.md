@@ -159,7 +159,10 @@ supervisor (`apps/server/src/tare/TareSupervisor.ts`) acts on every provider. On
 Claude conversations on; other providers are then not carried on at all.
 
 The supervisor runs the same rules as the Python (`packages/tare-supervisor`) and asks the same two
-prompts through tare's model: a reviewer at `medium`, the ending judge at `high`. What differs is
+prompts through tare's model: a reviewer at `medium`, the ending judge at `high`. When the
+developer has kept traits, both prompts also carry how they work in every project
+(`everywhereBlock`), after the repository's own profile, which wins where the two differ; the
+Python's prompts have no such block. What differs is
 how the conversation hears the answer. The hook blocks the stop; the supervisor sends the next
 message into the thread as `system`, under the header
 `[autonomy -- speaking for the developer while they are away]`, queued behind anything running so
@@ -258,7 +261,8 @@ split by how often each changes:
   and `t3_thread_send` for the conversations that do the work, and the two below.
 - **The brief** (`buildOrchestratorBrief`, sent by the `orchestratorBrief` contributor as the
   app-context entry `tare_brief`) is what stands now: open local tickets, the ready queue, memory
-  proposals waiting, and the newest standing notes. It is read again at every message and sent
+  proposals waiting, how the developer works in every project (`youProfile` over the traits they
+  kept, the same text until one is kept or retired), and the newest standing notes. It is read again at every message and sent
   again when it changed, so a ticket filed an hour into a conversation is in the next message's
   brief. It carries no clock time: a brief that differed every turn would be resent every turn.
 

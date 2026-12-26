@@ -4,9 +4,6 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
-import { conversation } from "@t3tools/tare-supervisor/conversation";
-import { historyLines } from "@t3tools/tare-supervisor/ending";
-import { endingPrompt, reviewPrompt } from "@t3tools/tare-supervisor/prompts";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -14,7 +11,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { proxyConfig } from "../shared/proxy.ts";
 import { cases, type Case } from "./cases.ts";
-import { endingOutcome, hasPassingMajority, reviewOutcome } from "./grade.ts";
+import { endingOutcome, hasPassingMajority, promptFor, reviewOutcome } from "./grade.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -48,33 +45,6 @@ const decodeBaseline = Schema.decodeUnknownSync(
   ),
 );
 const encode = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
-
-/** The prompt the server sends for this stop. The eval's model has no tools to check with. */
-const promptFor = (entry: Case) => {
-  const { opening, tail } = conversation(entry.turns);
-  return entry.level === "medium"
-    ? reviewPrompt({
-        repo: "app",
-        level: "medium",
-        profile: "",
-        opening,
-        git: entry.git,
-        plan: "",
-        tail,
-        round: entry.continues,
-      })
-    : endingPrompt({
-        project: "app",
-        round: entry.continues + 1,
-        transcript: "",
-        profile: "",
-        opening,
-        state: entry.git,
-        tail,
-        history: historyLines(entry.told ?? []),
-        agenda: "",
-      });
-};
 
 const ask = Effect.fn("tareSupervisorEval.ask")(function* (model: string, prompt: string) {
   const client = (yield* HttpClient.HttpClient).pipe(
