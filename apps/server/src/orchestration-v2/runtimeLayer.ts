@@ -489,7 +489,14 @@ export const layerProduction = Layer.mergeAll(
   ),
   TareModel.layer,
   TareLearner.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
-  TareYou.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, YouPass.layerNeverRun))),
+  TareYou.layer.pipe(
+    Layer.provide(
+      Layer.merge(
+        TareHomeServices.layer,
+        YouPass.layer.pipe(Layer.provide(Layer.merge(TareHomeServices.layer, TareModel.layer))),
+      ),
+    ),
+  ),
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

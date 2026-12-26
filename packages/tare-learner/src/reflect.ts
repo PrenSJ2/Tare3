@@ -46,7 +46,7 @@ const DIGEST_CHARS = 16_000;
 const ASSISTANT_CHARS = 700;
 const TYPED_CHARS = 1500;
 const REFLECT_TIMEOUT_SECONDS = 150;
-const SAME_CLAIM = 0.6;
+export const SAME_CLAIM = 0.6;
 // Sessions in a row that get no answer before the model is taken to be out.
 const MODEL_OUT_AFTER = 2;
 
@@ -178,7 +178,7 @@ const quietSessions = Effect.fn("TareLearner.quietSessions")(function* (input: {
 const claimWords = (value: string) =>
   new Set(value.toLowerCase().match(/[a-z0-9][a-z0-9_./~-]{2,}/g));
 
-const similar = (a: string, b: string) => {
+export const similar = (a: string, b: string) => {
   const left = claimWords(a);
   const right = claimWords(b);
   if (!left.size || !right.size) return 0;
