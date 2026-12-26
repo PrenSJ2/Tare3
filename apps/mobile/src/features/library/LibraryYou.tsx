@@ -1,6 +1,8 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   searchTareYouSections,
+  tareContestedTraitsNote,
+  tareContestedTraitsTitle,
   tareTraitGroupTitle,
   tareTraitKey,
   tareTraitKindLabel,
@@ -310,6 +312,21 @@ export function YouList(props: { readonly environmentId: EnvironmentId; readonly
           ))}
         </View>
       ))}
+      {sections.contested.length === 0 ? null : (
+        <>
+          <GroupHeader
+            title={tareContestedTraitsTitle(m)}
+            count={sections.contested.length}
+            asking
+          />
+          <Text className="px-5 pb-1 text-xs text-foreground-muted">
+            {tareContestedTraitsNote(m)}
+          </Text>
+          {sections.contested.map((trait) => (
+            <TraitRow key={trait.name} trait={trait} onOpen={() => open(tareTraitKey(trait))} />
+          ))}
+        </>
+      )}
       {sections.retired.length === 0 ? null : (
         <>
           <GroupHeader title={gt`Archived and replaced`} count={sections.retired.length} />

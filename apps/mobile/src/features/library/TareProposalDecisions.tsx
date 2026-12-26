@@ -72,7 +72,7 @@ export function TareProposalDecisions() {
           review: async (environmentId, proposal) =>
             whenRootNavigationReady(() =>
               rootNavigationRef.dispatch(
-                StackActions.push("LibraryMemory", {
+                StackActions.push(proposal.trait === undefined ? "LibraryMemory" : "LibraryTrait", {
                   environmentId,
                   item: `proposal:${proposal.id}`,
                 }),

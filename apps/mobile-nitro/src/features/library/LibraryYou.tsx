@@ -3,12 +3,15 @@ import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { formatTareLibraryDay } from "@t3tools/client-runtime/state/tare-library";
 import {
   searchTareYouSections,
+  tareContestedTraitsNote,
+  tareContestedTraitsTitle,
   tareTraitGroupTitle,
   tareTraitKey,
   tareTraitKindLabel,
   tareTraitProjects,
   tareTraitProposalKey,
   tareTraitSeenLine,
+  tareTraitToldLine,
   tareYouItem,
   tareYouProfileSizeLine,
   tareYouProjectLine,
@@ -324,6 +327,23 @@ export function YouPage(props: {
             />,
             ...group.traits.map(traitRow),
           ]),
+          ...(sections.contested.length === 0
+            ? []
+            : [
+                <LibraryGroupHeader
+                  key="group:contested"
+                  title={tareContestedTraitsTitle(m)}
+                  count={sections.contested.length}
+                  asking
+                />,
+                <View
+                  key="contested-note"
+                  layout={{ paddingLeft: 20, paddingRight: 20, paddingBottom: 4 }}
+                >
+                  <DetailText tone="muted" text={tareContestedTraitsNote(m)} />
+                </View>,
+                ...sections.contested.map(traitRow),
+              ]),
           ...(sections.retired.length === 0
             ? []
             : [
@@ -458,10 +478,9 @@ function TraitDetail(props: {
   const editor =
     EDITORS.find((candidate) => machine?.availableEditors.includes(candidate.id))?.id ?? null;
   const archived = trait.status === "archived";
-  const told = !archived && trait.supersededBy === null;
   const projects = tareTraitProjects(trait.evidence);
   const more = trait.body.trim() === trait.summary.trim() ? "" : trait.body.trim();
-  const restoreLabel = m(msg("Restore"));
+  const restoreLabel = archived ? m(msg("Restore")) : m(msg("Still true"));
   const archiveLabel = m(msg("Archive"));
   const restore = async () => {
     if (restoring) return;
@@ -496,9 +515,7 @@ function TraitDetail(props: {
         facts={[
           {
             label: m(msg({ context: "who a trait of the developer is told to" })`Told to`),
-            value: told
-              ? m(msg("The orchestrator and the supervisor, in every project"))
-              : m(msg("Nobody while it is set aside")),
+            value: tareTraitToldLine(trait, m),
           },
           ...(projects.length > 0
             ? [
@@ -544,7 +561,7 @@ function TraitDetail(props: {
         />
       ) : (
         <View layout={{ gap: 8 }}>
-          {!canDecide ? null : archived ? (
+          {!canDecide || trait.status === "active" ? null : (
             <Button
               fullWidth
               tone="primary"
@@ -552,7 +569,8 @@ function TraitDetail(props: {
               disabled={restoring}
               onPress={() => void restore()}
             />
-          ) : (
+          )}
+          {!canDecide || archived ? null : (
             <Button
               fullWidth
               label={m(msg({ context: "verb" })`Archive`)}

@@ -2,6 +2,7 @@ import type { TareMemoryEntry, TareProposal, TareTraitKind } from "@t3tools/cont
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  isTareTraitTold,
   searchTareYouSections,
   tareTraitProjects,
   tareYouItem,
@@ -72,6 +73,11 @@ describe("tareYouSections", () => {
         entry("corrects", "correction"),
         entry("archived", "decision", { status: "archived" }),
         entry("replaced", "correction", { supersededBy: "corrects" }),
+        entry("disputed", "decision", { status: "contested" }),
+        entry("disputed-then-replaced", "decision", {
+          status: "contested",
+          supersededBy: "corrects",
+        }),
       ],
       proposals: [
         proposal("b", 20, "decision"),
@@ -84,7 +90,15 @@ describe("tareYouSections", () => {
       ["correction", ["corrects"]],
       ["preference", ["pref-new", "pref-old"]],
     ]);
-    expect(sections.retired.map((t) => t.name)).toEqual(["archived", "replaced"]);
+    // A contested trait is neither told nor put away: it waits to be settled.
+    expect(sections.contested.map((t) => t.name)).toEqual(["disputed"]);
+    expect(sections.retired.map((t) => t.name)).toEqual([
+      "archived",
+      "disputed-then-replaced",
+      "replaced",
+    ]);
+    expect([...sections.contested, ...sections.retired].some(isTareTraitTold)).toBe(false);
+    expect(sections.kept.flatMap((group) => group.traits).every(isTareTraitTold)).toBe(true);
   });
 });
 

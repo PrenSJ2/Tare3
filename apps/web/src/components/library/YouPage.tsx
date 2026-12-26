@@ -3,9 +3,16 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   searchTareYouSections,
+  tareContestedTraitsNote,
+  tareContestedTraitsTitle,
   tareTraitGroupTitle,
+  tareTraitKey,
+  tareTraitKindLabel,
+  tareTraitProjects,
+  tareTraitProposalKey,
   tareYouProfileSizeLine,
   tareYouSections,
+  tareYouSectionsEmpty,
   tareYouStatusLine,
   type TareTrait,
   type TareTraitProposal,
@@ -62,18 +69,6 @@ type YouFilter = "all" | "waiting" | "archived";
 
 const filterFromKey = (key: string | undefined): YouFilter =>
   key === "waiting" || key === "archived" ? key : "all";
-
-const proposalKey = (proposal: TareTraitProposal) => `proposal:${proposal.id}`;
-const traitKey = (trait: TareTrait) => `trait:${trait.name}`;
-
-/** The projects a trait's quotes were typed in, each once, in the order they are quoted. */
-const quotedProjects = (excerpt: string | null) => [
-  ...new Set(
-    tareTraitQuotes(excerpt)
-      .map((quote) => quote.project)
-      .filter(Boolean),
-  ),
-];
 
 export function YouPage() {
   const search = useSearch({ from: "/_chat/library/you" });
@@ -133,16 +128,6 @@ function YouEmpty({ children }: { readonly children?: ReactNode }) {
   );
 }
 
-function useTraitKindLabel() {
-  const gt = useGT();
-  return (kind: TareTraitKind) =>
-    kind === "correction"
-      ? gt({ context: "a kind of trait: something the developer keeps correcting" })`Correction`
-      : kind === "decision"
-        ? gt({ context: "a kind of trait: how the developer decides" })`Decision`
-        : gt({ context: "a kind of trait: how the developer wants work done" })`Preference`;
-}
-
 function YouLibrary({
   environmentId,
   environments,
@@ -165,18 +150,16 @@ function YouLibrary({
   const found = all ? searchTareYouSections(all, search.q ?? "") : null;
   const waiting = found === null || filter === "archived" ? [] : found.waiting;
   const kept = found === null || filter !== "all" ? [] : found.kept;
+  const contested = found === null || filter !== "all" ? [] : found.contested;
   const retired = found === null || filter !== "archived" ? [] : found.retired;
-  const shownKeys = [
-    ...waiting.map(proposalKey),
-    ...kept.flatMap((group) => group.traits.map(traitKey)),
-    ...retired.map(traitKey),
-  ];
+  const shownTraits = [...kept.flatMap((group) => group.traits), ...contested, ...retired];
+  const shownKeys = [...waiting.map(tareTraitProposalKey), ...shownTraits.map(tareTraitKey)];
   const selectedKey = shownKeys.find((key) => key === search.item) ?? shownKeys[0] ?? null;
-  const selectedProposal = waiting.find((proposal) => proposalKey(proposal) === selectedKey);
-  const selectedTrait = [...kept.flatMap((group) => group.traits), ...retired].find(
-    (trait) => traitKey(trait) === selectedKey,
+  const selectedProposal = waiting.find(
+    (proposal) => tareTraitProposalKey(proposal) === selectedKey,
   );
-  const hasAny = all !== null && all.waiting.length + all.kept.length + all.retired.length > 0;
+  const selectedTrait = shownTraits.find((trait) => tareTraitKey(trait) === selectedKey);
+  const hasAny = all !== null && !tareYouSectionsEmpty(all);
   const onSelect = (key: string) => onSearchChange({ item: key });
   const chips: LibraryChip[] = [
     { key: "all", label: <T context="filter chip, waiting and kept traits">All</T> },
@@ -237,8 +220,8 @@ function YouLibrary({
                 {waiting.map((proposal) => (
                   <TraitRow
                     key={proposal.id}
-                    rowKey={proposalKey(proposal)}
-                    selected={proposalKey(proposal) === selectedKey}
+                    rowKey={tareTraitProposalKey(proposal)}
+                    selected={tareTraitProposalKey(proposal) === selectedKey}
                     text={proposal.text}
                     kind={proposal.trait}
                     excerpt={proposal.excerpt}
@@ -256,8 +239,8 @@ function YouLibrary({
                 {group.traits.map((trait) => (
                   <TraitRow
                     key={trait.name}
-                    rowKey={traitKey(trait)}
-                    selected={traitKey(trait) === selectedKey}
+                    rowKey={tareTraitKey(trait)}
+                    selected={tareTraitKey(trait) === selectedKey}
                     text={trait.summary}
                     excerpt={trait.evidence}
                     onSelect={onSelect}
@@ -272,6 +255,26 @@ function YouLibrary({
             <T>You have kept no trait yet, so nothing about you is told to tare's models.</T>
           </p>
         ) : null}
+        {contested.length > 0 ? (
+          <PageSection title={tareContestedTraitsTitle(resolve)}>
+            <p className="text-xs text-muted-foreground">{tareContestedTraitsNote(resolve)}</p>
+            <Table>
+              <TableBody>
+                {contested.map((trait) => (
+                  <TraitRow
+                    key={trait.name}
+                    rowKey={tareTraitKey(trait)}
+                    selected={tareTraitKey(trait) === selectedKey}
+                    text={trait.summary}
+                    kind={trait.trait}
+                    excerpt={trait.evidence}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </PageSection>
+        ) : null}
         {retired.length > 0 ? (
           <PageSection title={<T context="heading, archived or replaced traits">Archived</T>}>
             <Table>
@@ -279,8 +282,8 @@ function YouLibrary({
                 {retired.map((trait) => (
                   <TraitRow
                     key={trait.name}
-                    rowKey={traitKey(trait)}
-                    selected={traitKey(trait) === selectedKey}
+                    rowKey={tareTraitKey(trait)}
+                    selected={tareTraitKey(trait) === selectedKey}
                     text={trait.summary}
                     kind={trait.trait}
                     excerpt={trait.evidence}
@@ -360,9 +363,9 @@ function TraitRow({
   readonly excerpt: string | null;
   readonly onSelect: (key: string) => void;
 }) {
-  const kindLabel = useTraitKindLabel();
+  const resolve = useMessages();
   const first = tareTraitQuotes(excerpt)[0];
-  const projects = quotedProjects(excerpt);
+  const projects = tareTraitProjects(excerpt);
   return (
     <TableRow
       data-state={selected ? "selected" : undefined}
@@ -389,7 +392,7 @@ function TraitRow({
       </TableCell>
       {kind ? (
         <TableCell className="w-28">
-          <Badge variant="outline">{kindLabel(kind)}</Badge>
+          <Badge variant="outline">{tareTraitKindLabel(kind, resolve)}</Badge>
         </TableCell>
       ) : null}
     </TableRow>
@@ -550,13 +553,13 @@ function TraitProposalDetail({
   readonly proposal: TareTraitProposal;
 }) {
   const gt = useGT();
-  const kindLabel = useTraitKindLabel();
+  const resolve = useMessages();
   return (
     <div className="flex flex-col gap-4">
       <DetailHeading
         kind={
           <>
-            {kindLabel(proposal.trait)} ·{" "}
+            {tareTraitKindLabel(proposal.trait, resolve)} ·{" "}
             {gt({ context: "memory state, waiting for the developer" })`proposed`}
           </>
         }
@@ -596,14 +599,13 @@ function TraitDetail({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const kindLabel = useTraitKindLabel();
   const [archiving, setArchiving] = useState(false);
   const confirm = useAtomCommand(tareLibraryEnvironment.confirm);
   const archive = useAtomCommand(tareLibraryEnvironment.archive);
   const decided = useDecisionOutcome();
   const canDecide = useAtomValue(tareLibraryEnvironment.archive.permissionAtom(environmentId));
   const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
-  const projects = quotedProjects(trait.evidence);
+  const projects = tareTraitProjects(trait.evidence);
   const learned = [trait.source, trait.savedOn ? formatLibraryDay(trait.savedOn) : null].filter(
     Boolean,
   );
@@ -613,7 +615,8 @@ function TraitDetail({
       <DetailHeading
         kind={
           <>
-            {kindLabel(trait.trait)} · {gt({ context: "applies in every project" })`Everywhere`}
+            {tareTraitKindLabel(trait.trait, m)} ·{" "}
+            {gt({ context: "applies in every project" })`Everywhere`}
           </>
         }
         title={trait.summary}
@@ -660,7 +663,7 @@ function TraitDetail({
         />
       ) : (
         <div className="flex flex-wrap gap-2">
-          {trait.status === "archived" ? (
+          {trait.status === "active" ? null : (
             <Button
               size="sm"
               disabled={!canDecide}
@@ -668,9 +671,10 @@ function TraitDetail({
                 decided(await confirm({ environmentId, input: { name: trait.name } }));
               }}
             >
-              <T>Restore</T>
+              {trait.status === "archived" ? <T>Restore</T> : <T>Still true</T>}
             </Button>
-          ) : (
+          )}
+          {trait.status === "archived" ? null : (
             <Button
               size="sm"
               variant="outline"

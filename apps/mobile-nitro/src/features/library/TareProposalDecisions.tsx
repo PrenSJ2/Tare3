@@ -68,10 +68,14 @@ export function TareProposalDecisions() {
             }
           },
           review: async (environmentId, proposal) =>
-            openTabDetail("SettingsTab", "LibraryMemory", {
-              environmentId,
-              item: `proposal:${proposal.id}`,
-            }),
+            openTabDetail(
+              "SettingsTab",
+              proposal.trait === undefined ? "LibraryMemory" : "LibraryTrait",
+              {
+                environmentId,
+                item: `proposal:${proposal.id}`,
+              },
+            ),
         }),
       ),
     [m],

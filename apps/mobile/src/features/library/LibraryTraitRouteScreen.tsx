@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   tareTraitKindLabel,
   tareTraitProjects,
+  tareTraitToldLine,
   tareYouItem,
   type TareTrait,
   type TareTraitProposal,
@@ -66,7 +67,7 @@ function TraitDetail(props: {
   const availableEditors = machine?.serverConfig?.availableEditors ?? [];
   const editor = EDITORS.find((candidate) => availableEditors.includes(candidate.id))?.id ?? null;
   const archived = trait.status === "archived";
-  const told = !archived && trait.supersededBy === null;
+  const confirmLabel = archived ? gt`Restore` : gt`Still true`;
   const projects = tareTraitProjects(trait.evidence);
   const more = trait.body.trim() === trait.summary.trim() ? "" : trait.body.trim();
   const restore = async () => {
@@ -74,7 +75,7 @@ function TraitDetail(props: {
     setRestoring(true);
     const result = await confirm({ environmentId, input: { name: trait.name } });
     setRestoring(false);
-    if (decided(gt`Restore`, result)) props.onDecided();
+    if (decided(confirmLabel, result)) props.onDecided();
   };
   return (
     <>
@@ -101,9 +102,7 @@ function TraitDetail(props: {
         facts={[
           {
             label: gt({ context: "who a trait of the developer is told to" })`Told to`,
-            value: told
-              ? gt`The orchestrator and the supervisor, in every project`
-              : gt`Nobody while it is set aside`,
+            value: tareTraitToldLine(trait, m),
           },
           ...(projects.length > 0
             ? [
@@ -145,16 +144,17 @@ function TraitDetail(props: {
         />
       ) : (
         <View className="gap-2">
-          {archived ? (
+          {trait.status === "active" ? null : (
             <Button
               fullWidth
               tone="primary"
-              label={gt`Restore`}
+              label={confirmLabel}
               disabled={!canDecide}
               loading={restoring}
               onPress={() => void restore()}
             />
-          ) : (
+          )}
+          {archived ? null : (
             <Button
               fullWidth
               label={gt({ context: "verb" })`Archive`}

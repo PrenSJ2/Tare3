@@ -117,6 +117,8 @@ export interface TareYouSections {
   readonly waiting: ReadonlyArray<TareTraitProposal>;
   /** The traits the profile is composed from, by kind, newest first; kinds with none left out. */
   readonly kept: ReadonlyArray<TareTraitGroup>;
+  /** Kept traits since spoken against: out of the profile until the developer settles each. */
+  readonly contested: ReadonlyArray<TareTrait>;
   /** Traits archived or replaced: no longer in the profile, still there to bring back. */
   readonly retired: ReadonlyArray<TareTrait>;
 }
@@ -131,19 +133,29 @@ const newestFirst = (a: TareTrait, b: TareTrait) => {
   return left < right ? 1 : -1;
 };
 
+/** Whether a trait is in the profile, so told to the orchestrator and the supervisor. */
+export const isTareTraitTold = (trait: Pick<TareTrait, "status" | "supersededBy">) =>
+  trait.status === "active" && trait.supersededBy === null;
+
+const isContested = (trait: Pick<TareTrait, "status" | "supersededBy">) =>
+  trait.status === "contested" && trait.supersededBy === null;
+
 /** The You page's sections, from the memory list the Library already holds. */
 export function tareYouSections(
   list: Pick<TareMemoryList, "entries" | "proposals">,
 ): TareYouSections {
   const traits = list.entries.filter(isTrait);
-  const live = traits.filter((entry) => entry.status === "active" && entry.supersededBy === null);
+  const live = traits.filter(isTareTraitTold);
   return {
     waiting: list.proposals.filter(isTraitProposal).sort((a, b) => a.at - b.at),
     kept: TARE_TRAIT_ORDER.map((kind) => ({
       kind,
       traits: live.filter((entry) => entry.trait === kind).sort(newestFirst),
     })).filter((group) => group.traits.length > 0),
-    retired: traits.filter((entry) => !live.includes(entry)).sort(newestFirst),
+    contested: traits.filter(isContested).sort(newestFirst),
+    retired: traits
+      .filter((entry) => !isTareTraitTold(entry) && !isContested(entry))
+      .sort(newestFirst),
   };
 }
 
@@ -161,6 +173,7 @@ export function searchTareYouSections(sections: TareYouSections, query: string):
     kept: sections.kept
       .map((group) => ({ kind: group.kind, traits: group.traits.filter(trait) }))
       .filter((group) => group.traits.length > 0),
+    contested: sections.contested.filter(trait),
     retired: sections.retired.filter(trait),
   };
 }
@@ -175,6 +188,25 @@ export function tareTraitGroupTitle(kind: TareTraitKind, resolve: M): string {
     case "preference":
       return resolve(msg({ context: "heading: how the developer wants work done" })`Preferences`);
   }
+}
+
+/** The heading over contested traits, and the line under it saying what that means. */
+export const tareContestedTraitsTitle = (resolve: M) =>
+  resolve(msg({ context: "heading: kept traits something has since spoken against" })`Contested`);
+export const tareContestedTraitsNote = (resolve: M) =>
+  resolve(msg("Not told to tare's models until you settle them."));
+
+/** Who a kept trait is told to now. */
+export function tareTraitToldLine(
+  trait: Pick<TareTrait, "status" | "supersededBy">,
+  resolve: M,
+): string {
+  if (isTareTraitTold(trait)) {
+    return resolve(msg("The orchestrator and the supervisor, in every project"));
+  }
+  return isContested(trait)
+    ? resolve(msg("Nobody until you settle it"))
+    : resolve(msg("Nobody while it is set aside"));
 }
 
 /** What one trait is, beside its words. */
@@ -275,7 +307,10 @@ export function tareYouItem(
 }
 
 export const tareYouSectionsEmpty = (sections: TareYouSections) =>
-  sections.waiting.length === 0 && sections.kept.length === 0 && sections.retired.length === 0;
+  sections.waiting.length === 0 &&
+  sections.kept.length === 0 &&
+  sections.contested.length === 0 &&
+  sections.retired.length === 0;
 
 /** The projects a trait's quotes were typed in, each once, in the order they are quoted. */
 export function tareTraitProjects(excerpt: string | null | undefined): ReadonlyArray<string> {
