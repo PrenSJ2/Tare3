@@ -131,11 +131,28 @@ export interface NeedsYouDecision {
   readonly actions: ReadonlyArray<NeedsYouDecisionAction>;
 }
 
+/** A line the developer types in the row before an action runs. Copy arrives translated. */
+export interface NeedsYouDecisionPrompt {
+  readonly label: string;
+  readonly placeholder: string;
+  /** A blank line still runs the action. */
+  readonly optional: boolean;
+}
+
 export interface NeedsYouDecisionAction {
   readonly id: string;
   readonly label: string;
   readonly primary?: boolean;
-  readonly run: () => Promise<unknown>;
+  /** Set when pressing the action opens a field first; `run` then gets what was typed. */
+  readonly prompt?: NeedsYouDecisionPrompt;
+  /** A surface with no field, such as the watch, runs a prompting action with no text. */
+  readonly run: (text?: string) => Promise<unknown>;
+}
+
+/** What to hand `run` for a typed line, or null while the prompt still needs an answer. */
+export function needsYouPromptText(prompt: NeedsYouDecisionPrompt, typed: string): string | null {
+  const text = typed.trim();
+  return text === "" && !prompt.optional ? null : text;
 }
 
 /** The badge reads `decisionsAtom` whenever the app runs, so it must not open a subscription of its own. */

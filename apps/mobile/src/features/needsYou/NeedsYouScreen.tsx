@@ -1,9 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   needsYouWhere,
   type NeedsYouDecision,
+  type NeedsYouDecisionAction,
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
@@ -19,7 +21,7 @@ import { AuthOrchestrationOperateScope, type ProviderApprovalOption } from "@t3t
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
 import { Atom } from "effect/reactivity";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RelativeTime } from "../../components/RelativeTime";
@@ -297,6 +299,30 @@ function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
   const gt = useGT();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [askingId, setAskingId] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const asking = decision.actions.find((action) => action.id === askingId);
+  const prompt = asking?.prompt;
+  const text = prompt === undefined ? null : needsYouPromptText(prompt, typed);
+  const run = (action: NeedsYouDecisionAction, line?: string) => {
+    if (running) return;
+    setRunning(true);
+    setError(null);
+    action
+      .run(line)
+      .then(() => {
+        setAskingId(null);
+        setTyped("");
+      })
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : gt`That did not go through.`),
+      )
+      .finally(() => setRunning(false));
+  };
+  const cancel = () => {
+    setAskingId(null);
+    setTyped("");
+  };
   const kind =
     decision.kind === "memory"
       ? gt({ context: "kind of decision, a fact proposed for memory" })`Memory`
@@ -307,27 +333,60 @@ function NeedsYouDecisionRow({ decision }: { decision: NeedsYouDecision }) {
       tone="decision"
       since={decision.raisedAt}
       error={error}
-      actions={decision.actions.map((action) => (
-        <Button
-          key={action.id}
-          size="compact"
-          tone={action.primary ? "contrast" : "secondary"}
-          label={action.label}
-          disabled={running}
-          onPress={() => {
-            setRunning(true);
-            setError(null);
-            action
-              .run()
-              .catch((cause: unknown) =>
-                setError(cause instanceof Error ? cause.message : gt`That did not go through.`),
-              )
-              .finally(() => setRunning(false));
-          }}
-        />
-      ))}
+      actions={
+        asking === undefined || prompt === undefined ? (
+          decision.actions.map((action) => (
+            <Button
+              key={action.id}
+              size="compact"
+              tone={action.primary ? "contrast" : "secondary"}
+              label={action.label}
+              disabled={running}
+              onPress={() => {
+                if (action.prompt === undefined) return run(action);
+                setError(null);
+                setAskingId(action.id);
+              }}
+            />
+          ))
+        ) : (
+          <>
+            <Button
+              size="compact"
+              tone="contrast"
+              label={asking.label}
+              loading={running}
+              disabled={text === null}
+              onPress={() => {
+                if (text !== null) run(asking, text);
+              }}
+            />
+            <Button
+              size="compact"
+              tone="text"
+              label={gt({ context: "verb, closes the answer field" })`Cancel`}
+              disabled={running}
+              onPress={cancel}
+            />
+          </>
+        )
+      }
     >
       <Text className="text-base leading-snug text-foreground">{decision.text}</Text>
+      {asking !== undefined && prompt !== undefined ? (
+        <TextInput
+          autoFocus
+          accessibilityLabel={prompt.label}
+          placeholder={prompt.placeholder}
+          value={typed}
+          onChangeText={setTyped}
+          editable={!running}
+          returnKeyType="done"
+          onSubmitEditing={() => {
+            if (text !== null) run(asking, text);
+          }}
+        />
+      ) : null}
     </RowFrame>
   );
 }
@@ -355,6 +414,9 @@ export function NeedsYouScreen() {
   return (
     <ScreenScrollView
       contentInsetAdjustmentBehavior="automatic"
+      // The rows at the end of the list open a text field, which the keyboard would cover.
+      automaticallyAdjustKeyboardInsets={Platform.OS === "ios"}
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
     >
       <Text className="px-5 pb-1 pt-3 text-sm text-foreground-muted">

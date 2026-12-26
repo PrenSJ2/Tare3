@@ -1,10 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 import {
+  needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   needsYouWhere,
   type NeedsYouDecision,
+  type NeedsYouDecisionAction,
   type NeedsYouEntry,
 } from "@t3tools/client-runtime/state/needs-you";
 import {
@@ -319,6 +321,31 @@ function NeedsYouDecisionRow({ decision }: { readonly decision: NeedsYouDecision
   const m = useMessages();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [askingId, setAskingId] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const asking = decision.actions.find((action) => action.id === askingId);
+  const prompt = asking?.prompt;
+  const text = prompt === undefined ? null : needsYouPromptText(prompt, typed);
+  const run = (action: NeedsYouDecisionAction, line?: string) => {
+    if (running) return;
+    dismissKeyboard();
+    setRunning(true);
+    setError(null);
+    action
+      .run(line)
+      .then(() => {
+        setAskingId(null);
+        setTyped("");
+      })
+      .catch((cause: unknown) =>
+        setError(cause instanceof Error ? cause.message : m(msg("That did not go through."))),
+      )
+      .finally(() => setRunning(false));
+  };
+  const cancel = () => {
+    setAskingId(null);
+    setTyped("");
+  };
   const kind =
     decision.kind === "memory"
       ? m(msg({ context: "kind of decision, a fact proposed for memory" })`Memory`)
@@ -329,31 +356,61 @@ function NeedsYouDecisionRow({ decision }: { readonly decision: NeedsYouDecision
       tone="decision"
       since={decision.raisedAt}
       error={error}
-      actions={decision.actions.map((action) => (
-        <Button
-          key={action.id}
-          compact
-          tone={action.primary ? "contrast" : "secondary"}
-          label={action.label}
-          disabled={running}
-          onPress={() => {
-            setRunning(true);
-            setError(null);
-            action
-              .run()
-              .catch((cause: unknown) =>
-                setError(
-                  cause instanceof Error ? cause.message : m(msg("That did not go through.")),
-                ),
-              )
-              .finally(() => setRunning(false));
-          }}
-        />
-      ))}
+      actions={
+        asking === undefined || prompt === undefined ? (
+          decision.actions.map((action) => (
+            <Button
+              key={action.id}
+              compact
+              tone={action.primary ? "contrast" : "secondary"}
+              label={action.label}
+              disabled={running}
+              onPress={() => {
+                if (action.prompt === undefined) return run(action);
+                setError(null);
+                setAskingId(action.id);
+              }}
+            />
+          ))
+        ) : (
+          <>
+            <Button
+              compact
+              tone="contrast"
+              label={asking.label}
+              disabled={running || text === null}
+              onPress={() => {
+                if (text !== null) run(asking, text);
+              }}
+            />
+            <Button
+              compact
+              tone="text"
+              label={m(msg({ context: "verb, closes the answer field" })`Cancel`)}
+              disabled={running}
+              onPress={cancel}
+            />
+          </>
+        )
+      }
     >
       <Text fontSize={16} color={theme.foreground} numberOfLines={0}>
         {decision.text}
       </Text>
+      {prompt === undefined ? null : (
+        <View
+          layout={{ paddingLeft: 12, paddingRight: 12 }}
+          style={{ background: theme.groupedCard, cornerRadius: 12 }}
+        >
+          <TextInput
+            defaultValue=""
+            placeholder={prompt.placeholder}
+            onTextChanged={(change) => setTyped(change.text)}
+            ref={focusOnMount}
+            layout={{ height: 44 }}
+          />
+        </View>
+      )}
     </RowFrame>
   );
 }

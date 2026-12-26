@@ -534,12 +534,14 @@ export function tareSkillUse(skill: TareSkill, indexed: boolean, resolve: M): st
 
 const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];
 
-/** What a one-click reject records: tare requires a reason, and shows it if the same thing is proposed again. */
+/** What a reject with no reason typed records: tare requires one, and shows it if the same thing is proposed again. */
 export const TARE_QUICK_REJECT_REASON = "Rejected in Needs you without a reason.";
+// The longest reason the reject RPC accepts.
+const TARE_REJECT_REASON_MAX = 2000;
 
 /**
- * Memory proposals waiting on the developer, for Needs you: keep or reject one there, or open it
- * in the Library to edit it or reject it with a reason. Labels arrive translated from the app.
+ * Memory proposals waiting on the developer, for Needs you: keep one there, reject it with a line
+ * on why not, or open it in the Library to edit it. Labels arrive translated from the app.
  */
 export function createTareProposalDecisionSource(input: {
   /** The machine whose tare the Library shows by default; null while none is connected. */
@@ -548,9 +550,20 @@ export function createTareProposalDecisionSource(input: {
     environmentId: EnvironmentId,
   ) => Atom.Atom<AsyncResult.AsyncResult<TareMemoryList, unknown>>;
   readonly canDecideAtom: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
-  readonly labels: { readonly keep: string; readonly reject: string; readonly review: string };
+  readonly labels: {
+    readonly keep: string;
+    readonly reject: string;
+    readonly review: string;
+    /** Names the reason field Reject opens, and hints that it may stay empty. */
+    readonly rejectReason: string;
+    readonly rejectReasonHint: string;
+  };
   readonly keep: (environmentId: EnvironmentId, proposal: TareProposal) => Promise<unknown>;
-  readonly reject: (environmentId: EnvironmentId, proposal: TareProposal) => Promise<unknown>;
+  readonly reject: (
+    environmentId: EnvironmentId,
+    proposal: TareProposal,
+    reason: string,
+  ) => Promise<unknown>;
   readonly review: (environmentId: EnvironmentId, proposal: TareProposal) => Promise<unknown>;
 }): NeedsYouDecisionSource {
   const decisionsAtom = Atom.make((get): ReadonlyArray<NeedsYouDecision> => {
@@ -582,7 +595,17 @@ export function createTareProposalDecisionSource(input: {
               {
                 id: "reject",
                 label: input.labels.reject,
-                run: () => input.reject(environmentId, proposal),
+                prompt: {
+                  label: input.labels.rejectReason,
+                  placeholder: input.labels.rejectReasonHint,
+                  optional: true,
+                },
+                run: (text?: string) =>
+                  input.reject(
+                    environmentId,
+                    proposal,
+                    text?.trim().slice(0, TARE_REJECT_REASON_MAX) || TARE_QUICK_REJECT_REASON,
+                  ),
               },
             ]
           : []),

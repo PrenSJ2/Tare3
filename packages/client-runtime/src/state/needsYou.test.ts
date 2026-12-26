@@ -16,6 +16,7 @@ import { presentThreadShell } from "./models.ts";
 import {
   createNeedsYouAtoms,
   createNeedsYouDecisions,
+  needsYouPromptText,
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   selectNeedsYouThreads,
@@ -189,4 +190,11 @@ it("answers a single question from a pick or a typed line", () => {
   expect(
     needsYouQuickReply({ ...request, questions: [request.questions[0]!, request.questions[0]!] }),
   ).toBeNull();
+});
+
+it("runs an optional prompt on a blank line and holds a required one until something is typed", () => {
+  const prompt = { label: "Why not?", placeholder: "Why not?" };
+  expect(needsYouPromptText({ ...prompt, optional: true }, "  ")).toBe("");
+  expect(needsYouPromptText({ ...prompt, optional: false }, "  ")).toBeNull();
+  expect(needsYouPromptText({ ...prompt, optional: false }, " stale ")).toBe("stale");
 });
