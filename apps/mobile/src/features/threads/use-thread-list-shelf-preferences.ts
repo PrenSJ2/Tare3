@@ -1,6 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { toggleThreadGroupCollapse } from "@t3tools/client-runtime/state/thread-groups";
+import {
+  setThreadGroupsCollapsed,
+  toggleThreadGroupCollapse,
+} from "@t3tools/client-runtime/state/thread-groups";
 import type { ThreadListGroupHeading } from "@t3tools/client-runtime/state/thread-list";
+import {
+  COLLAPSED_THREAD_TREES,
+  EXPANDED_THREAD_TREES,
+} from "@t3tools/client-runtime/state/thread-tree";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMemo } from "react";
 
@@ -78,6 +85,35 @@ export function useThreadListShelfPreferences() {
     });
   };
 
+  /** Opens or closes every shelf, thread tree, and the given groups and project folders. */
+  const setAllExpanded = (
+    expanded: boolean,
+    listed: { readonly groupIds: Iterable<string>; readonly folderKeys: ReadonlyArray<string> },
+  ) => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => {
+        const folders = new Set(current.threadListCollapsedProjectFolders ?? []);
+        for (const key of listed.folderKeys) {
+          if (expanded) folders.delete(key);
+          else folders.add(key);
+        }
+        return {
+          threadListSettledShelfExpanded: expanded,
+          threadListSnoozedShelfExpanded: expanded,
+          threadListWorkingShelfExpanded: expanded,
+          threadListCollapsedProjectFolders: [...folders],
+          threadListToggledGroups: setThreadGroupsCollapsed(
+            current.threadListToggledGroups ?? [],
+            listed.groupIds,
+            !expanded,
+          ),
+          threadListTrees: expanded ? EXPANDED_THREAD_TREES : COLLAPSED_THREAD_TREES,
+        };
+      },
+    });
+  };
+
   return {
     loaded,
     settledShelfExpanded,
@@ -92,5 +128,6 @@ export function useThreadListShelfPreferences() {
     toggleSnoozedShelf,
     toggleWorkingShelf,
     toggleProjectFolder,
+    setAllExpanded,
   } as const;
 }

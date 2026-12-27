@@ -45,6 +45,17 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+### Side chats and subagents under a thread
+
+A thread with side chats or subagents has a chevron. Open it to list them under the thread: side chats first, then subagents under the agent that started them, each with its status. Finished subagents and settled side chats wait behind a count, such as **3 finished**.
+
+- **Open one**: Click or tap it. On web and desktop it opens where **Settings → Chat → Open subagents and side chats in** says.
+- **Settle a side chat**: Use the check that shows when you point at its row, or long press the row on mobile. **Settle all side chats** in the thread's menu settles every open one.
+- **Fold the list**: **Collapse all** and **Expand all** cover sections, groups, project folders, and these lists. They sit beside Search on web and desktop, and in the thread list's menu or filter row on mobile. Each device remembers what you opened.
+- **Keyboard** (web/desktop): `→` opens a thread's list and moves into it; `←` goes back up and closes it.
+
+On an older server, a thread whose subagents have all finished shows no chevron until you update the server.
+
 ### Working section (beta)
 
 Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
@@ -120,7 +131,7 @@ An agent can also designate a PR for review when it launches a dedicated thread.
 ## Usage limits, subagents, and thread details
 
 - **Usage limits**: When a provider hits a rate/usage limit (**Limited**), press **Resume** in an empty composer after reset (or send a message). If the provider reports a reset time, choose **Resume at reset** or **Snooze until reset**—or enable defaults in **Settings → Threads** (**Resume after usage limits** / **Snooze until limits reset**). If the provider refuses a scheduled resume without giving a new reset time, Tare3 retries after 2, 5, and 15 minutes. Choose **Cancel auto-resume** or stop the thread to cancel the next retry.
-- **Subagents**: Follow delegated work in the conversation or tap the agent count beside the collapsed work duration on mobile. On web and desktop, you can also use **Lineage** or the right panel's **Subagents** tab. With proactive panels enabled, the tab opens automatically when a new subagent starts. After you dismiss it, it stays closed until another subagent starts or you reopen it. Stopping a parent thread also stops its delegated subagents. Subagents started internally by the provider are read-only. Message the parent thread instead.
+- **Subagents**: Open [the chevron on the thread's row](#side-chats-and-subagents-under-a-thread), follow delegated work in the conversation, or tap the agent count beside the collapsed work duration on mobile. On web and desktop, you can also use **Lineage** or the right panel's **Subagents** tab. With proactive panels enabled, the tab opens automatically when a new subagent starts. After you dismiss it, it stays closed until another subagent starts or you reopen it. Stopping a parent thread also stops its delegated subagents. Subagents started internally by the provider are read-only. Message the parent thread instead.
 - **Running dev servers** (web/desktop): The thread details card lists local servers started by the thread's terminals or Claude agent with their ports. Click one to open it in the browser panel, or **Stop** to end it (macOS/Linux only).
 - **Customize thread details**: Right-click the thread details card or open **Settings → Appearance → Thread details** to show or hide rows. [Git actions](./source-control.md#show-git-actions) is hidden by default on web and desktop.
 
@@ -153,6 +164,6 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Start** (web/desktop): Send `/side <question>` or `/btw <question>`, or choose **Side chat** from the right panel's **+** menu.
 - **Ask about a passage** (web/desktop): Select text in an assistant message or an HTML preview in the chat and click **Ask in side chat**. A new side chat opens with the selection quoted in its composer. Nothing is sent until you send it, and the parent thread's draft stays as it is. The action shows once the thread's worktree is set up, and needs a server that supports side chats.
 - Side chats stay in their original project. To continue in another project, choose **Fork from this response** under a reply, then move the new thread. On web and desktop, **Context from** links back to the thread that supplied the side chat's context.
-- **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
+- **Find later**: Listed [under the parent thread](#side-chats-and-subagents-under-a-thread) in the thread list, under **Side chats** in thread details (web/desktop), or above the composer (mobile).
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.

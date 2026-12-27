@@ -24,8 +24,13 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import {
   createThreadGroupDestinationsCache,
+  setThreadGroupsCollapsed,
   toggleThreadGroupCollapse,
 } from "@t3tools/client-runtime/state/thread-groups";
+import {
+  COLLAPSED_THREAD_TREES,
+  EXPANDED_THREAD_TREES,
+} from "@t3tools/client-runtime/state/thread-tree";
 import { threadJumpHintLabels } from "@t3tools/client-runtime/thread-jump-hints";
 import { computeThreadMoveAvailability } from "@t3tools/client-runtime/state/thread-order";
 import {
@@ -204,6 +209,7 @@ import {
   type ThreadRowContext,
   type ThreadRowData,
 } from "./ThreadListRow.tsx";
+import { ThreadTreeResizeContext } from "./ThreadTree.tsx";
 import { useBottomInset, useListBottomPadding } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 
@@ -358,7 +364,9 @@ function measureChatRows(
           };
         }}
       >
-        {chatRenderers[type]({ item, index })}
+        <ThreadTreeResizeContext value={schedule}>
+          {chatRenderers[type]({ item, index })}
+        </ThreadTreeResizeContext>
       </View>
     );
   }
@@ -1313,6 +1321,8 @@ function ChatsContent() {
         titleQuery: searchQuery,
         rowLayout: threadRowLayout,
         selected: selectedThreadKey === `${environmentId}:${thread.id}`,
+        openThreadKey:
+          selectedThreadKey === `${environmentId}:${thread.id}` ? openSplitThreadKey : null,
         selectionMode,
         multiSelected: selectedThreadKeys?.has(`${environmentId}:${thread.id}`) ?? false,
         onStartMultiSelect: startMultiSelect,
@@ -1342,6 +1352,7 @@ function ChatsContent() {
       threadRowLayout,
       preferences.threadSwipes,
       selectedThreadKey,
+      openSplitThreadKey,
       selectionMode,
       selectedThreadKeys,
       startMultiSelect,
@@ -1368,6 +1379,26 @@ function ChatsContent() {
       ),
     });
   }, []);
+  const expandAll = (expanded: boolean) => {
+    const saved = readPreferences();
+    const collapsedFolders = new Set(saved.threadListCollapsedProjectFolders);
+    for (const key of folderScopeByKey.keys()) {
+      if (expanded) collapsedFolders.delete(key);
+      else collapsedFolders.add(key);
+    }
+    void savePreferences({
+      threadListWorkingShelfExpanded: expanded,
+      threadListSnoozedShelfExpanded: expanded,
+      threadListSettledShelfExpanded: expanded,
+      threadListCollapsedProjectFolders: [...collapsedFolders],
+      threadListToggledGroups: setThreadGroupsCollapsed(
+        saved.threadListToggledGroups,
+        threads.flatMap((thread) => thread.group?.id ?? []),
+        !expanded,
+      ),
+      threadListTrees: expanded ? EXPANDED_THREAD_TREES : COLLAPSED_THREAD_TREES,
+    });
+  };
   const toggleProjectFolderShowAll = useCallback((folderKey: string) => {
     setShowAllFolderKeys((current) => {
       const next = new Set(current);
@@ -1878,16 +1909,33 @@ function ChatsContent() {
           field: searchField,
         }}
         {...(headerFilterGroups.length > 0 ? { filters: filterMenu(headerFilterGroups) } : {})}
-        {...(Platform.OS === "android" && hasVisibleThreads && !selectionMode
+        {...(hasAnyThreads && !selectionMode
           ? {
               menu: {
                 title: m(msg("More actions")),
                 items: [
+                  // iOS keeps Select in the chips above the list.
+                  ...(Platform.OS === "android" && hasVisibleThreads
+                    ? [
+                        {
+                          id: "select-threads",
+                          title: m(msg("Select threads")),
+                          icon: "checkmark.circle",
+                          onPress: () => startMultiSelect(),
+                        },
+                      ]
+                    : []),
                   {
-                    id: "select-threads",
-                    title: m(msg("Select threads")),
-                    icon: "checkmark.circle",
-                    onPress: () => startMultiSelect(),
+                    id: "collapse-all",
+                    title: m(msg("Collapse all")),
+                    icon: "arrow.down.right.and.arrow.up.left",
+                    onPress: () => expandAll(false),
+                  },
+                  {
+                    id: "expand-all",
+                    title: m(msg("Expand all")),
+                    icon: "arrow.up.left.and.arrow.down.right",
+                    onPress: () => expandAll(true),
                   },
                 ],
               },

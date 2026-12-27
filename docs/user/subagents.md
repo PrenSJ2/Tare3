@@ -13,6 +13,7 @@ Tare3 supports running parallel agents—either spawned natively by a provider o
 
 ## Follow and manage subagents
 
+- In the thread list, open the chevron on a thread to see its subagents, each under the agent that started it. See [Side chats and subagents under a thread](./thread-sidebar.md#side-chats-and-subagents-under-a-thread).
 - Expand the work duration and select a subagent to see its timeline. Use **Show more** to reveal the remaining agents in place and **Show less** to shorten the list. On mobile, tap the agent count beside the collapsed duration to open **Agents**.
 - **Side panel vs. main view**: On web and desktop, subagents open as a tab in the right panel by default (`Cmd`/`Ctrl`-click or middle-click opens in the main view). Change the default in **Settings → Chat → Open subagents and side chats in**.
 - **Stopping & archiving**: Pressing **Stop** on a parent thread also stops its delegated subagents. Wait for or cancel active delegated tasks before archiving the parent thread.

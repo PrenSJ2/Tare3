@@ -48,6 +48,7 @@ import {
 } from "./homeThreadList";
 import { usePendingTaskListActions } from "./usePendingTaskListActions";
 import { useThreadListActions } from "./useThreadListActions";
+import { useThreadListShelfPreferences } from "../threads/use-thread-list-shelf-preferences";
 import {
   useWorkspaceTabControls,
   useWorkspaceTabsSelector,
@@ -188,6 +189,15 @@ export function HomeRouteScreen() {
       })),
     [projectScopes, threads],
   );
+  const { setAllExpanded } = useThreadListShelfPreferences();
+  // Search results have nothing to fold.
+  const handleExpandAll = searching
+    ? undefined
+    : (expanded: boolean) =>
+        setAllExpanded(expanded, {
+          groupIds: threads.flatMap((thread) => (thread.group ? [thread.group.id] : [])),
+          folderKeys: projectScopes.map((scope) => scope.key),
+        });
   const selectedProjectKey =
     resolveHomeProjectFilterScope(projectScopes, projects, listOptions)?.key ?? null;
   const selectionResetKey = `${selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${searchQuery.trim()}`;
@@ -237,6 +247,7 @@ export function HomeRouteScreen() {
               ...(hasSelectableThreads && !effectiveSelection.active
                 ? { onSelectThreads: () => setSelection(enterThreadSelection()) }
                 : {}),
+              ...(handleExpandAll && !ticketsHome ? { onExpandAll: handleExpandAll } : {}),
             },
             m,
           ),
@@ -277,6 +288,7 @@ export function HomeRouteScreen() {
           onRenameThread={renameThread}
           onRegenerateThreadTitle={regenerateThreadTitle}
           onEnvironmentChange={setSelectedEnvironmentId}
+          onExpandAll={handleExpandAll}
           onProjectChange={setSelectedProjectKey}
           onOpenSettings={() => selectTab("settings")}
           onOpenThread={selectThreadRoute}

@@ -1,4 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { deriveReportedModelSelection } from "@t3tools/client-runtime/state/thread-execution";
 
 import { appAtomRegistry } from "./atom-registry";
@@ -12,7 +12,7 @@ import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/envir
 import { allowsPreviewTunnel } from "@t3tools/contracts/managedPolicy";
 import type { ServerConfig } from "@t3tools/contracts/server";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { quietThreadShellList } from "@t3tools/client-runtime/state/threads";
+import { quietThreadShellList, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
 import {
   guessThreadLinkRef,
   hasThreadLinks,
@@ -29,7 +29,7 @@ import { msg, useGT, useMessages } from "gt-react-native";
 import { orchestrationEnvironment } from "./orchestration";
 import { environmentProjects } from "./projects";
 import { environmentServerConfigsAtom, serverEnvironment } from "./server";
-import { environmentThreadDetails, environmentThreadShells } from "./threads";
+import { environmentThreadDetails, environmentThreadShells, threadFamilies } from "./threads";
 
 const EMPTY_PROJECT_ATOM = Atom.make<EnvironmentProject | null>(null).pipe(
   Atom.withLabel("mobile-project:empty"),
@@ -199,6 +199,26 @@ const EMPTY_SIDE_CHATS = Atom.make<ReadonlyArray<EnvironmentThreadShell>>([]);
 
 export function useSideChats(ref: ScopedThreadRef | null) {
   return useAtomValue(ref === null ? EMPTY_SIDE_CHATS : environmentThreadShells.sideChatsAtom(ref));
+}
+
+export function useHasChildThreads(ref: ScopedThreadRef): boolean {
+  return useAtomValue(environmentThreadShells.hasChildThreadsAtom(ref));
+}
+
+/**
+ * A thread's side chats and subagents. Requests the thread's family once per connection, because
+ * the shell leaves finished subagents out, so only an open tree on screen may mount this.
+ */
+export function useChildThreadTree(ref: ScopedThreadRef) {
+  useAtomMount(threadFamilies.mountAtom(ref.environmentId, ref.threadId, "thread-tree"));
+  return {
+    nodes: useAtomValue(environmentThreadShells.childThreadTreeAtom(ref)),
+    read: useAtomValue(
+      threadFamilies.familyAtom(ref.environmentId, ref.threadId),
+      threadFamilyRead,
+    ),
+    retry: () => threadFamilies.refresh(appAtomRegistry, ref.environmentId, ref.threadId),
+  };
 }
 
 const NO_LINKED_ENVIRONMENTS: ReadonlyMap<EnvironmentId, string> = new Map();

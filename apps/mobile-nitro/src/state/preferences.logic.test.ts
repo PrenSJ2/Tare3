@@ -129,6 +129,7 @@ describe("decodePreferences", () => {
       threadListWorkingShelfExpanded: true,
       threadListCollapsedProjectFolders: ["repo:github.com/t3/code"],
       threadListToggledGroups: ["group-1", "settled:group-2"],
+      threadListTrees: { all: true, byKey: { "env-1:thread-1": false } },
       threadListSnoozedShelfExpanded: true,
       threadListSettledShelfExpanded: false,
       connectOnboardingOptOutAccounts: ["user_1"],

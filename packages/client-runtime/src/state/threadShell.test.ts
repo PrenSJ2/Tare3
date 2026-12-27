@@ -1330,6 +1330,51 @@ describe("filterVisibleThreadListThreads", () => {
   });
 });
 
+describe("child threads", () => {
+  it("marks parents from the shell alone and keeps their rows through streaming ticks", () => {
+    const { registry, threads, snapshotAtom } = makeHarness();
+    const ref = (id: string) => ({ environmentId, threadId: ThreadId.make(id) });
+    const thread = (id: string, over: Partial<OrchestrationV2ThreadShell> = {}) => ({
+      ...v2ThreadShell,
+      id: ThreadId.make(id),
+      ...over,
+    });
+    const chat = thread("chat", {
+      activityRunStatus: "running",
+      latestRunId: RunId.make("run-chat"),
+      status: "running",
+      lineage: {
+        rootThreadId: ThreadId.make("with-chat"),
+        parentThreadId: ThreadId.make("with-chat"),
+        relationshipToParent: "fork",
+        sideChat: true,
+      },
+    });
+    const show = (rows: ReadonlyArray<OrchestrationV2ThreadShell>) =>
+      registry.set(snapshotAtom(environmentId), { ...v2ShellSnapshot, threads: [...rows] });
+    // The shell leaves the finished subagents of `with-agents` out and sends only the mark.
+    const parents = [
+      thread("with-chat"),
+      thread("with-agents", { hasSubagents: true }),
+      thread("alone"),
+    ];
+    show([...parents, chat]);
+    const marked = () =>
+      parents.map(({ id }) => registry.get(threads.hasChildThreadsAtom(ref(id))));
+    expect(marked()).toEqual([true, true, false]);
+
+    const tree = threads.childThreadTreeAtom(ref("with-chat"));
+    registry.mount(tree);
+    const before = registry.get(tree);
+    expect(before.map(({ shell }) => shell.id)).toEqual(["chat"]);
+    show([...parents, { ...chat, itemCount: 0, updatedAt: DateTime.add(v2Now, { seconds: 5 }) }]);
+    expect(registry.get(tree)).toBe(before);
+
+    show(parents);
+    expect(marked()).toEqual([false, true, false]);
+  });
+});
+
 describe("runningSubagentCount", () => {
   it("propagates live count changes while streaming and falls back for older servers", () => {
     const { registry, snapshotAtom, threads } = makeHarness();

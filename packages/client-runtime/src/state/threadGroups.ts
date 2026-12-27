@@ -306,6 +306,24 @@ export function toggleThreadGroupCollapse(
     : [...toggled, key].slice(-MAX_TOGGLED_THREAD_GROUPS);
 }
 
+/** Collapses or expands groups in every section, closed sections included. */
+export function setThreadGroupsCollapsed(
+  toggled: readonly string[],
+  groupIds: Iterable<string>,
+  collapsed: boolean,
+): string[] {
+  let next = [...toggled];
+  for (const groupId of new Set(groupIds)) {
+    // One section for each saved key: Pinned, Active and Working share the bare group id.
+    for (const section of ["active", "snoozed", "settled"] as const) {
+      if (threadGroupCollapsed(section, groupId, new Set(next)) !== collapsed) {
+        next = toggleThreadGroupCollapse(next, section, groupId);
+      }
+    }
+  }
+  return next;
+}
+
 type Listed = Grouped & {
   readonly archivedAt: string | null;
   readonly settledOverride: "settled" | "active" | null;

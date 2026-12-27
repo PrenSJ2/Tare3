@@ -54,9 +54,12 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** Opens or closes every shelf, group, project folder and thread tree. */
+    readonly onExpandAll?: (expanded: boolean) => void;
   },
   resolve: MessageResolver = mSource,
 ): AppBarMenuItem[] {
+  const { onExpandAll } = props;
   const items: AppBarMenuItem[] = [
     ...(props.onSelectThreads
       ? [
@@ -65,6 +68,22 @@ export function buildHomeListFilterMenuItems(
             title: resolve(msg("Select threads")),
             icon: "checkmark.circle",
             onPress: props.onSelectThreads,
+          },
+        ]
+      : []),
+    ...(onExpandAll
+      ? [
+          {
+            id: "collapse-all",
+            title: resolve(msg("Collapse all")),
+            icon: "chevron.up",
+            onPress: () => onExpandAll(false),
+          },
+          {
+            id: "expand-all",
+            title: resolve(msg("Expand all")),
+            icon: "chevron.down",
+            onPress: () => onExpandAll(true),
           },
         ]
       : []),
