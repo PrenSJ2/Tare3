@@ -161,6 +161,7 @@ import {
   usePrimaryEnvironmentId,
 } from "../state/environments";
 import {
+  readOpenSideChats,
   readThreadShell,
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
@@ -278,6 +279,11 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import {
+  COLLAPSED_THREAD_TREES,
+  EXPANDED_THREAD_TREES,
+} from "@t3tools/client-runtime/state/thread-tree";
+import { updateThreadTrees } from "../threadTreeStore";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -728,6 +734,15 @@ function useSidebarThreads(input: {
     toggleSnoozedShelf: () => setSnoozedShelfExpanded((value) => !value),
     workingShelfExpanded,
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
+    setSectionsExpanded: (expanded: boolean) => {
+      setSettledShelfExpanded(expanded);
+      setSnoozedShelfExpanded(expanded);
+      setWorkingShelfExpanded(expanded);
+      setProjectExpanded(
+        (projectFolders ?? []).flatMap((folder) => sidebarFolderExpansionKeys(folder.group)),
+        expanded,
+      );
+    },
     projectFolders,
     toggleProjectFolder: (group: SidebarProjectSnapshot) => {
       const keys = sidebarFolderExpansionKeys(group);
@@ -1510,6 +1525,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleSnoozedShelf,
     workingShelfExpanded,
     toggleWorkingShelf,
+    setSectionsExpanded,
     projectFolders,
     toggleProjectFolder,
     toggleProjectFolderShowAll,
@@ -1546,20 +1562,35 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
 
   const setThreadGroups = useSetThreadGroups();
-  const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
-    useSidebarOutlines({
-      sections: [
-        ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
-        ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
-        ["settled", settledShelfExpanded ? renderedSettledThreads : []],
-      ],
-      routeKey: routeRowThreadKey,
-      threadKeys: allOrderedThreadKeys,
-      settledThreads,
-      loadedThreads: threads,
-    });
+  const {
+    outlines,
+    groupOutlines,
+    groupOutlinesByGroup,
+    toggleGroup,
+    setGroupsCollapsed,
+    orderedThreadKeys,
+  } = useSidebarOutlines({
+    sections: [
+      ["pinned", pinnedThreads],
+      ["active", projectFolders === null ? activeThreads : []],
+      ["working", workingShelfExpanded ? visibleWorkingThreads : []],
+      ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+      ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+    ],
+    routeKey: routeRowThreadKey,
+    threadKeys: allOrderedThreadKeys,
+    settledThreads,
+    loadedThreads: threads,
+  });
+  const handleExpandAll = (expanded: boolean) => {
+    setSectionsExpanded(expanded);
+    // Groups in closed sections too, so opening a section later shows the same choice.
+    setGroupsCollapsed(
+      new Set(searchableThreads.flatMap((thread) => (thread.group ? [thread.group.id] : []))),
+      !expanded,
+    );
+    updateThreadTrees(() => (expanded ? EXPANDED_THREAD_TREES : COLLAPSED_THREAD_TREES));
+  };
   const pinnedByGroup = pinnedThreadsByGroup(threads);
   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
     threadGroupPinTargets(
@@ -3441,6 +3472,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           thread.environmentId,
           messages,
         );
+        const sideChats = readOpenSideChats(threadRef);
         // The menu item the user reads decides the action, also when the pop-out closes meanwhile.
         const wasPoppedOut = isThreadPoppedOut(threadRef);
         const clicked = await settlePromise(() =>
@@ -3485,6 +3517,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   titleRegeneration: configLoaded,
                 },
                 snoozePresets,
+                openSideChatCount: sideChats.length,
                 confirmsDelete: confirmThreadDelete,
               },
               messages,
@@ -3530,6 +3563,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unsettle":
             attemptUnsettle(threadRef);
+            return;
+          case "settle-side-chats":
+            for (const chat of sideChats)
+              attemptSettle(scopeThreadRef(chat.environmentId, chat.id));
             return;
           case "unsnooze":
             attemptUnsnooze(threadRef);
@@ -3852,6 +3889,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onOpenAddProject={openAddProjectCommandPalette}
                 />
               }
+              onExpandAll={handleExpandAll}
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
               newThreadShortcutLabel={newThreadShortcutLabel}

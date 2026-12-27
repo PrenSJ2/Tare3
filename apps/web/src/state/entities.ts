@@ -52,6 +52,7 @@ import {
   hasSettledDelegatedChild,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import { quietThreadShellList, threadFamilyRead } from "@t3tools/client-runtime/state/threads";
+import { openSideChats } from "@t3tools/client-runtime/state/thread-tree";
 
 const EMPTY_THREAD_REFS: ReadonlyArray<ScopedThreadRef> = Object.freeze([]);
 const EMPTY_VISIBLE_TURN_ITEMS: ReadonlyArray<OrchestrationV2ProjectedTurnItem> = Object.freeze([]);
@@ -211,6 +212,32 @@ export function useAllEnvironmentShellsBootstrapped(): boolean {
 
 export function useAllEnvironmentProjectSnapshotsReady(): boolean {
   return useAtomValue(allEnvironmentProjectSnapshotsReadyAtom);
+}
+
+/** Whether side chats or subagents sit under a thread. Costs no request, so every row may ask. */
+export function useHasChildThreads(ref: ScopedThreadRef): boolean {
+  return useAtomValue(environmentThreadShells.hasChildThreadsAtom(ref));
+}
+
+/**
+ * A thread's side chats and subagents. Requests the thread's family once per connection, because
+ * the shell leaves finished subagents out, so only an open tree may mount this.
+ */
+export function useChildThreadTree(ref: ScopedThreadRef) {
+  useAtomMount(threadFamilies.mountAtom(ref.environmentId, ref.threadId, "thread-tree"));
+  return {
+    nodes: useAtomValue(environmentThreadShells.childThreadTreeAtom(ref)),
+    read: useAtomValue(
+      threadFamilies.familyAtom(ref.environmentId, ref.threadId),
+      threadFamilyRead,
+    ),
+    retry: () => threadFamilies.refresh(appAtomRegistry, ref.environmentId, ref.threadId),
+  };
+}
+
+/** The side chats under a thread that are not settled. The shell always holds side chats. */
+export function readOpenSideChats(ref: ScopedThreadRef): ReadonlyArray<EnvironmentThreadShell> {
+  return openSideChats(appAtomRegistry.get(environmentThreadShells.childThreadTreeAtom(ref)));
 }
 
 /** Tasks linked environments run for a listed thread, by thread key; lists show them under it. */

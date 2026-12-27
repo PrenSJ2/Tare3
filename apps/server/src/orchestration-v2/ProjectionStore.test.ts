@@ -3584,6 +3584,42 @@ it.effect("SQL shells read a subagent family and a worktree's threads", () =>
     assert.sameMembers([...(yield* family(id("grandchild")))], tree);
     assert.deepEqual([...(yield* family(id("missing")))], []);
 
+    // Clients show a row's children from this mark alone, so it must not name an archived child.
+    for (const [parent, child] of [
+      ["root", "child"],
+      ["cased", "archived-child"],
+    ] as const) {
+      yield* store.apply({
+        id: EventId.make(`event:family:task:${child}`),
+        type: "subagent.updated",
+        threadId: id(parent),
+        occurredAt: now,
+        payload: {
+          id: NodeId.make(`node:family:${child}`),
+          threadId: id(parent),
+          runId: null,
+          parentNodeId: NodeId.make(`node:family:${parent}`),
+          origin: "app_owned",
+          createdBy: "agent",
+          driver,
+          providerInstanceId,
+          providerThreadId: null,
+          childThreadId: id(child),
+          nativeTaskRef: null,
+          prompt: child,
+          title: child,
+          model: null,
+          status: "completed",
+          result: "done",
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+        },
+      });
+    }
+    assert.isTrue((yield* store.getThreadShell(id("root")))?.hasSubagents);
+    assert.isUndefined((yield* store.getThreadShell(id("cased")))?.hasSubagents);
+
     const discovery = yield* store.getPullRequestSnapshot({});
     const sweep = yield* store.getPullRequestSnapshot({
       excludeSubagents: true,

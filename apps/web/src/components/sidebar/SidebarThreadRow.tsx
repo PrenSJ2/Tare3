@@ -31,6 +31,8 @@ import {
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useThreadTreeOpen } from "~/threadTreeStore";
+import { SidebarThreadTree, SidebarThreadTreeToggle } from "./SidebarThreadTree";
 import { secondTick, toServerClock } from "@t3tools/client-runtime/clock";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
@@ -141,7 +143,7 @@ import {
   snoozeWakeLabel,
   type SnoozePreset,
 } from "../Sidebar.snooze";
-import { useQuietThreadShell } from "../../state/entities";
+import { useHasChildThreads, useQuietThreadShell } from "../../state/entities";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
@@ -1069,6 +1071,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       releaseLease?.();
     };
   };
+  // A preview's sample thread has no children to list.
+  const hasTree = useHasChildThreads(threadRef) && !props.preview;
+  const treeOpen = useThreadTreeOpen(threadKey) && hasTree;
+  // An open tree loads once its row comes near the screen, so Expand all does not load every
+  // thread's family at once. It stays after that: unmounting would shift the list.
+  const [treeSeen, setTreeSeen] = useState(leaseLiveStatus);
+  if (leaseLiveStatus && !treeSeen) setTreeSeen(true);
   const isRegeneratingTitle = thread.titleRegeneration != null;
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const lastVisitedAt = resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt);
@@ -1513,6 +1522,30 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       <SquarePenIcon aria-hidden className={draftPenClassName} />
     </SharedTooltipTrigger>
   ) : null;
+  const treeToggle = hasTree ? (
+    <SidebarThreadTreeToggle
+      threadRef={threadRef}
+      title={thread.title}
+      open={treeOpen}
+      // Folder rows have a wide gutter. The others leave the width of their padding, beside an icon.
+      className={cn(
+        variant === "card" ? "inset-y-0" : "top-1.5 h-6",
+        variant.startsWith("folder") ? "start-5 w-4" : "start-0 w-2.5",
+      )}
+    />
+  ) : null;
+  const tree =
+    treeOpen && treeSeen ? (
+      <SidebarThreadTree
+        threadRef={threadRef}
+        className={variant.startsWith("folder") ? "ps-5" : undefined}
+        onSetSettled={
+          props.settlementSupported && canTriageThread
+            ? (childRef, settled) => (settled ? onSettle : onUnsettle)(childRef)
+            : undefined
+        }
+      />
+    ) : null;
   const showPin =
     props.isPinned && (!sortable?.isDragging || (props.dragOverPinned && props.dropVerb === null));
   const pinIndicator = showPin ? (
@@ -1994,6 +2027,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
+          {treeToggle}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
             {inFolder || !shows("projectIcon") ? null : (
@@ -2177,6 +2211,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
+        {tree}
       </li>
     );
   }
@@ -2221,6 +2256,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           />
         }
       >
+        {treeToggle}
         {/* Set through a class, not an inline height: without app CSS (browser tests), the
             unstyled contents would overflow a fixed height onto the next card. */}
         <div
@@ -2367,6 +2403,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {metaLine}
         </div>
       </ThreadHoverCardTrigger>
+      {tree}
     </li>
   );
 });

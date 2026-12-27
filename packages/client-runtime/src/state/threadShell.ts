@@ -15,6 +15,7 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { scopedThreadKey } from "../environment/scoped.ts";
 import { sameData, sameDataIgnoring } from "./sameData.ts";
 import { getShellArrayReplacementIndex } from "./shellReducer.ts";
 
@@ -28,6 +29,7 @@ import {
 } from "./models.ts";
 import { createListedThreadGroupsCache } from "./threadGroups.ts";
 import { hiddenThreadKeys, NO_HIDDEN_THREADS } from "./threadTagFilter.ts";
+import { type ThreadTreeNode, threadTree, threadTreeParent } from "./threadTree.ts";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 import type { EnvironmentShellState } from "./shell.ts";
@@ -978,19 +980,74 @@ export function createEnvironmentThreadShellAtoms(input: {
     };
     for (const environmentId of enabledEnvironmentIds(get(input.catalogValueAtom))) {
       for (const thread of get(environmentThreadsAtom(environmentId))) {
-        const parent = thread.lineage.parentThreadId;
-        if (
-          parent !== null &&
-          (thread.lineage.relationshipToParent === "subagent" || thread.lineage.sideChat === true)
-        ) {
-          addChild({ environmentId, threadId: parent }, environmentId, thread);
-        } else if (thread.delegatedFrom !== undefined) {
-          addChild(thread.delegatedFrom, environmentId, thread);
-        }
+        const parent = threadTreeParent(environmentId, thread);
+        if (parent !== null) addChild(parent, environmentId, thread);
       }
     }
     return children;
   }).pipe(Atom.withLabel("environment-children-by-parent-key"));
+
+  // Every list row reads this, so it changes only when a thread gains its first child or loses
+  // its last one, not with each streaming tick.
+  let previousParentKeys: ReadonlySet<string> = new Set();
+  const parentThreadKeysAtom = Atom.make((get) => {
+    const next = new Set<string>();
+    for (const environmentId of enabledEnvironmentIds(get(input.catalogValueAtom))) {
+      for (const thread of get(environmentThreadsAtom(environmentId))) {
+        const parent = threadTreeParent(environmentId, thread);
+        if (parent !== null && thread.archivedAt === null) next.add(threadKey(parent));
+      }
+    }
+    if (
+      next.size !== previousParentKeys.size ||
+      [...next].some((key) => !previousParentKeys.has(key))
+    ) {
+      previousParentKeys = next;
+    }
+    return previousParentKeys;
+  }).pipe(Atom.withLabel("environment-parent-thread-keys"));
+
+  const hasChildThreadsAtomFamily = Atom.family((key: string) =>
+    Atom.make(
+      (get) =>
+        get(parentThreadKeysAtom).has(key) ||
+        get(quietThreadShellAtomFamily(key))?.source.hasSubagents === true,
+    ).pipe(Atom.withLabel(`environment-has-child-threads:${key}`)),
+  );
+
+  // The children the shell holds, which includes finished subagents only while the thread's family
+  // is mounted. Rows hold through streaming ticks, as in quietThreadShellAtom.
+  const childThreadTreeAtomFamily = Atom.family((key: string) => {
+    let rows: ReadonlyMap<string, EnvironmentThreadShell> = new Map();
+    let previous: ReadonlyArray<ThreadTreeNode> = [];
+    return Atom.make((get) => {
+      const children = get(childrenByParentKeyAtom);
+      const next = new Map<string, EnvironmentThreadShell>();
+      const pending = [key];
+      for (const parent of pending) {
+        for (const { environmentId, thread } of children.get(parent) ?? []) {
+          const childKey = threadKey({ environmentId, threadId: thread.id });
+          if (childKey === key || next.has(childKey) || thread.archivedAt !== null) continue;
+          const row = scopedThread(
+            environmentId,
+            thread,
+            get(pendingSubagentRequestsAtom(environmentId)),
+            get(input.connectionPhaseAtom(environmentId)),
+            get(remoteWorkAtom),
+          );
+          const held = rows.get(childKey);
+          next.set(childKey, held !== undefined && sameQuietThreadShell(held, row) ? held : row);
+          pending.push(childKey);
+        }
+      }
+      if (next.size === rows.size && [...next].every(([id, row]) => rows.get(id) === row)) {
+        return previous;
+      }
+      rows = next;
+      previous = threadTree(scopedThreadKey(parseThreadKey(key)), [...next.values()]);
+      return previous;
+    }).pipe(Atom.withLabel(`environment-child-thread-tree:${key}`));
+  });
 
   // Child approvals and questions are hidden with their sidebar rows. Read their
   // shell summaries, without subscribing to every child transcript. A task
@@ -1418,5 +1475,8 @@ export function createEnvironmentThreadShellAtoms(input: {
     descendantSubagentsAtom: (ref: ScopedThreadRef) =>
       descendantSubagentsAtomFamily(threadKey(ref)),
     sideChatsAtom: (ref: ScopedThreadRef) => sideChatsAtomFamily(threadKey(ref)),
+    /** Whether side chats or subagents sit under a thread, answered without a family read. */
+    hasChildThreadsAtom: (ref: ScopedThreadRef) => hasChildThreadsAtomFamily(threadKey(ref)),
+    childThreadTreeAtom: (ref: ScopedThreadRef) => childThreadTreeAtomFamily(threadKey(ref)),
   };
 }
