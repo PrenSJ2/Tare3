@@ -29,17 +29,14 @@ export function useTareAutonomyMenuItem(
   const copy = tareAutonomyLevelCopy(m);
   const fit = tareAutonomyFit({
     level,
-    runtimeMode: thread.runtimeMode,
     interactionMode: thread.interactionMode,
   });
   const note =
     state.thread?.from === "own"
       ? gt`This conversation set its own level with /autonomy.`
-      : fit === "waits-for-approvals"
-        ? gt`It asks before commands, so High waits for your approvals.`
-        : fit === "plans-only"
-          ? gt`In plan mode, carrying on only adds to the plan.`
-          : null;
+      : fit === "plans-only"
+        ? gt`In plan mode, carrying on only adds to the plan.`
+        : null;
   const deciding = tareAutonomyDeciding(autonomy, m);
   const item: AppBarMenuItem = {
     id: `tare-autonomy:${level}:${state.dial}:${deciding === null ? "idle" : "deciding"}`,

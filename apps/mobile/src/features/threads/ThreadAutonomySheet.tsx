@@ -44,7 +44,6 @@ export function ThreadAutonomySheet({
             own: autonomy.state.thread?.from === "own",
             fit: tareAutonomyFit({
               level: autonomy.level,
-              runtimeMode: autonomy.thread.runtimeMode,
               interactionMode: autonomy.thread.interactionMode,
             }),
           },

@@ -9220,7 +9220,6 @@
     ]
   ],
   "48edcfc488572811": "This conversation set its own level with /autonomy.",
-  "690d87ef702180be": "It asks before commands, so High waits for your approvals.",
   "6c95d6eb8040743b": "In plan mode, carrying on only adds to the plan.",
   "4c187366a646bbf2": "Co zrobił nadzorca",
   "820c9266db6981c4": "Jeszcze nic. Decyduje za każdym razem, gdy ta rozmowa się zatrzyma.",
@@ -9320,7 +9319,6 @@
   "bf74dd61edef6f58": "aktywny",
   "7680d6ef299361bc": ["proponowany ", ["offered"], " · użyty ", ["used"]],
   "e831a6ab760112c0": "Ta rozmowa ustawiła własny poziom poleceniem /autonomy. Wpisz w niej /autonomy normal, aby znów podążała za pokrętłem.",
-  "b560a46d23f50c85": "Ta rozmowa pyta przed wykonaniem poleceń, więc High będzie czekać na Twoje zatwierdzenia. Wybierz Auto lub Pełny dostęp w sekcji Uprawnienia, aby kontynuowała samodzielnie.",
   "db1c97e0815b2093": "Pamięć Claude'a, zapisana przez tare",
   "6ab79c635c623b4f": "Pamięć Claude'a",
   "56aa4b92a724af07": "każdy projekt",

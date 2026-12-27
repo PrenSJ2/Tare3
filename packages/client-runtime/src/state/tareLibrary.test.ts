@@ -340,19 +340,14 @@ describe("tare memory in Needs you", () => {
 });
 
 describe("tareAutonomyFit", () => {
-  it("flags high under a mode that asks before commands, and any carrying on in plan mode", () => {
+  it("flags any carrying on in plan mode", () => {
     const fitOf = (
       level: "normal" | "medium" | "high",
-      runtimeMode: "approval-required" | "auto-accept-edits" | "auto" | "full-access",
       interactionMode: "default" | "plan" = "default",
-    ) => tareAutonomyFit({ level, runtimeMode, interactionMode });
-    expect(fitOf("normal", "approval-required", "plan")).toBe("fits");
-    expect(fitOf("medium", "approval-required")).toBe("fits");
-    expect(fitOf("high", "approval-required")).toBe("waits-for-approvals");
-    expect(fitOf("high", "auto-accept-edits")).toBe("waits-for-approvals");
-    expect(fitOf("high", "auto")).toBe("fits");
-    expect(fitOf("high", "full-access")).toBe("fits");
-    expect(fitOf("medium", "full-access", "plan")).toBe("plans-only");
+    ) => tareAutonomyFit({ level, interactionMode });
+    expect(fitOf("normal", "plan")).toBe("fits");
+    expect(fitOf("high")).toBe("fits");
+    expect(fitOf("medium", "plan")).toBe("plans-only");
   });
 });
 

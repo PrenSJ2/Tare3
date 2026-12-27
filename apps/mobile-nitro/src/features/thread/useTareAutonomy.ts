@@ -61,7 +61,6 @@ export function useTareAutonomy(
   const deciding = tareAutonomyDeciding({ state, thread }, m);
   const fit = tareAutonomyFit({
     level,
-    runtimeMode: thread.runtimeMode,
     interactionMode: thread.interactionMode,
   });
   const notes = tareAutonomyNotes({ own: state.thread?.from === "own", fit }, m);

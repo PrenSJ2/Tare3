@@ -230,17 +230,13 @@ the dial-based (in-tab) `high`, no supervisor is involved.
 
 ### Mapping onto T3's runtime mode
 
-T3's runtime mode (approvals) and interaction mode (plan/build) remain T3's settings. tare's level
-does not change them, and they do not change tare's level. Where they overlap, the control shows a
-hint (`tareAutonomyFit` in `packages/client-runtime/src/state/tareLibrary.ts`):
-
-| tare level  | T3 runtime mode                          | Fit                 | Shown                                                                                       |
-| ----------- | ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------- |
-| normal      | any                                      | fits                | nothing                                                                                     |
-| medium      | any                                      | fits                | nothing (a supervisor reviews each stop. Approvals still ask, which is fine for a reviewer) |
-| high        | `auto`, `full-access`                    | fits                | nothing                                                                                     |
-| high        | `approval-required`, `auto-accept-edits` | waits for approvals | "High will wait for your approvals. Choose Auto or Full access …"                           |
-| medium/high | interaction mode `plan`                  | plans only          | "In plan mode, carrying on only adds to the plan."                                          |
+T3's runtime mode (approvals) and interaction mode (plan/build) remain T3's settings, and tare's
+level does not change them. At `high` the supervisor accepts each approval request itself
+(`TareSupervisor.approve`), so the conversation never waits on the developer for one; questions and
+forms are still theirs to answer. At `medium` and `normal` approvals ask as the runtime mode says.
+In plan mode the control shows a hint (`tareAutonomyFit` in
+`packages/client-runtime/src/state/tareLibrary.ts`): "In plan mode, carrying on only adds to the
+plan."
 
 T3's runtime mode maps to Claude permission modes as follows: `approval-required`→`default`,
 `auto-accept-edits`→`acceptEdits`, `auto`→`auto`, `full-access`→`bypassPermissions`, and plan

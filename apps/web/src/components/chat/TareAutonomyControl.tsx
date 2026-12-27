@@ -31,7 +31,6 @@ const selectModes = (thread: EnvironmentThreadStructure | null) =>
   thread === null
     ? null
     : {
-        runtimeMode: thread.projection.thread.runtimeMode,
         interactionMode: thread.projection.thread.interactionMode,
       };
 
@@ -89,7 +88,6 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
       ? "fits"
       : tareAutonomyFit({
           level,
-          runtimeMode: modes.runtimeMode,
           interactionMode: modes.interactionMode,
         });
 
@@ -154,14 +152,7 @@ export function TareAutonomyControl({ threadRef }: { readonly threadRef: ScopedT
             </T>
           </p>
         ) : null}
-        {fit === "waits-for-approvals" ? (
-          <p className="px-2 py-1.5 text-warning-foreground text-xs">
-            <T>
-              This conversation asks before commands, so High will wait for your approvals. Choose
-              Auto or Full access under Permissions for it to carry on alone.
-            </T>
-          </p>
-        ) : fit === "plans-only" ? (
+        {fit === "plans-only" ? (
           <p className="px-2 py-1.5 text-warning-foreground text-xs">
             <T>In plan mode, carrying on only adds to the plan.</T>
           </p>

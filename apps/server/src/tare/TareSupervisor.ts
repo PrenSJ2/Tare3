@@ -8,12 +8,14 @@ import {
   MessageId,
   type ProjectId,
   type RunId,
+  type RuntimeRequestId,
   type ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import {
   type OrchestrationV2Actor,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Run,
+  type OrchestrationV2RuntimeRequest,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
@@ -129,6 +131,11 @@ export interface SupervisedThreads {
     threadId: ThreadId,
     messageId: MessageId,
   ) => Effect.Effect<OrchestrationV2Actor | null, TareSupervisorError>;
+  /** Accept the approval a provider turn waits on. */
+  readonly approve: (
+    threadId: ThreadId,
+    requestId: RuntimeRequestId,
+  ) => Effect.Effect<void, TareSupervisorError>;
   readonly send: (input: {
     readonly projectId: ProjectId;
     readonly threadId: ThreadId;
@@ -152,6 +159,15 @@ const supervises = (thread: SupervisedThread, runId: RunId) =>
   thread.pendingRuntimeRequest === null &&
   (thread.pendingBackgroundTasks ?? []).length === 0 &&
   (thread.runningSubagentCount ?? 0) === 0;
+
+/** Requests that ask leave to act. A question or a form is still the developer's to answer. */
+const APPROVAL_KINDS: ReadonlySet<OrchestrationV2RuntimeRequest["kind"]> = new Set([
+  "command",
+  "file-read",
+  "file-change",
+  "permission",
+]);
+const isApprovalKind = (kind: OrchestrationV2RuntimeRequest["kind"]) => APPROVAL_KINDS.has(kind);
 
 const ReviewAnswer = Schema.Struct({
   action: Schema.String,
@@ -432,8 +448,25 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     (effect, threadId) => effect.pipe(Effect.ensuring(carryOn.setDeciding(threadId, false))),
   );
 
+  // High never waits for the developer, whatever the conversation's permissions ask for.
+  const approve = Effect.fn("TareSupervisor.approve")(function* (
+    threadId: ThreadId,
+    request: OrchestrationV2RuntimeRequest,
+  ) {
+    if (request.status !== "pending" || !isApprovalKind(request.kind)) return;
+    if (request.responseCapability.type !== "live") return;
+    const thread = yield* threads.thread(threadId);
+    if (thread === null || thread.archivedAt !== null || !followsAutonomyDial(thread)) return;
+    const { level, supervised } = yield* options.autonomy(threadId);
+    if (!supervised || level !== "high") return;
+    yield* threads.approve(threadId, request.id);
+  });
+
   const handle: TareSupervisor["handle"] = Effect.fn("TareSupervisor.handle")(
     function* (event) {
+      if (event.type === "runtime-request.updated") {
+        return yield* approve(event.threadId, event.payload);
+      }
       if (event.type !== "run.updated") return;
       const run: OrchestrationV2Run = event.payload;
       switch (run.status) {
@@ -479,7 +512,9 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     const reactions = yield* KeyedLock.makeRunner<ThreadId>();
     yield* forkParked(
       Stream.runForEach(threads.events, (event) =>
-        event.type === "run.updated" ? reactions.run(event.threadId, handle(event)) : Effect.void,
+        event.type === "run.updated" || event.type === "runtime-request.updated"
+          ? reactions.run(event.threadId, handle(event))
+          : Effect.void,
       ).pipe(
         Effect.catchCause((cause) =>
           Effect.logWarning("tare supervisor event stream failed", { cause }),
@@ -556,6 +591,19 @@ const supervisedThreads = Effect.gen(function* () {
         Effect.map((messages) => messages.get(messageId)?.createdBy ?? null),
         Effect.mapError(failed("read who sent a message")),
       ),
+    approve: (threadId, requestId) =>
+      management
+        .dispatch({
+          type: "runtime-request.respond",
+          // One answer for each request, however often it is reported.
+          commandId: CommandId.make(`server:tare-autonomy:approve:${threadId}:${requestId}`),
+          threadId,
+          requestId,
+          decision: "accept",
+          createdBy: "system",
+          creationSource: "server",
+        })
+        .pipe(Effect.asVoid, Effect.mapError(failed("approve a request"))),
     send: (input) =>
       management
         .sendToThread({

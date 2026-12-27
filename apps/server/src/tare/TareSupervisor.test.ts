@@ -3,7 +3,9 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   EventId,
   MessageId,
+  NodeId,
   ProjectId,
+  ProviderSessionId,
   RunId,
   RuntimeRequestId,
   ThreadId,
@@ -86,6 +88,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
   const replies = [...options.replies];
   const prompts: Array<string> = [];
   const sent: Array<{ readonly runId: RunId; readonly text: string }> = [];
+  const approved: Array<string> = [];
   const items: Array<OrchestrationV2TurnItem> = [];
   const authors = new Map<MessageId, OrchestrationV2Actor>();
   let level = options.level;
@@ -166,6 +169,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
         thread: () => Effect.sync(() => thread),
         history: () => Effect.sync(() => ({ items, opening: null, typedAtSeconds: 0 })),
         author: (_, messageId) => Effect.sync(() => authors.get(messageId) ?? null),
+        approve: (_, requestId) => Effect.sync(() => void approved.push(requestId)),
         send: (input) => Effect.sync(() => void sent.push(input)),
       },
     }),
@@ -248,6 +252,7 @@ const setup = Effect.fn("test.setup")(function* (options: {
     stop,
     event,
     sent,
+    approved,
     prompts,
     log,
     continues: Effect.map(carryOn.get(THREAD), (carried) => carried.continues),
@@ -266,6 +271,46 @@ const provided = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
 describe("TareSupervisor", () => {
+  it.effect(
+    "accepts an approval at high, and leaves questions and lower levels to the developer",
+    () =>
+      provided(
+        Effect.gen(function* () {
+          const asked = (
+            id: string,
+            kind: "command" | "user_input",
+          ): OrchestrationV2DomainEvent => ({
+            id: EventId.make(`event-${id}`),
+            type: "runtime-request.updated",
+            threadId: THREAD,
+            occurredAt: at,
+            payload: {
+              id: RuntimeRequestId.make(id),
+              nodeId: NodeId.make("node-1"),
+              providerTurnId: null,
+              nativeRequestRef: null,
+              kind,
+              status: "pending",
+              responseCapability: {
+                type: "live",
+                providerSessionId: ProviderSessionId.make("session-1"),
+              },
+              createdAt: at,
+              resolvedAt: null,
+            },
+          });
+          const high = yield* setup({ level: "high", replies: [] });
+          yield* high.supervisor.handle(asked("command-1", "command"));
+          yield* high.supervisor.handle(asked("question-1", "user_input"));
+          expect(high.approved).toEqual(["command-1"]);
+
+          const medium = yield* setup({ level: "medium", replies: [] });
+          yield* medium.supervisor.handle(asked("command-2", "command"));
+          expect(medium.approved).toEqual([]);
+        }),
+      ),
+  );
+
   it.effect("tells the reviewer and the judge how the developer works in every project", () =>
     provided(
       Effect.gen(function* () {

@@ -1,6 +1,6 @@
 import { type EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { type ScopedThreadRef } from "@t3tools/contracts/environment";
-import { type ProviderInteractionMode, type RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { type ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
 import { WS_METHODS } from "@t3tools/contracts/rpc";
 import {
   type TareAutonomyDecisionEvent,
@@ -753,32 +753,21 @@ export function tareMemoryNeedsYouDecisions(input: {
 }
 
 /**
- * Where tare's autonomy meets T3 Code's permission mode on one conversation. Autonomy decides
- * whether a stop is carried on; the permission mode decides whether each step asks first. They
- * stay two settings, each stored once, and this names the combinations that undercut the dial.
+ * Where tare's autonomy meets a conversation's modes. Autonomy decides whether a stop is carried
+ * on, and at `high` the supervisor answers approvals itself, so only plan mode undercuts the dial.
  */
 export type TareAutonomyFit =
   /** Nothing in the way: what the dial carries on, the permission mode lets run. */
   | "fits"
-  /** `high` carries on as you while you are away, but each command will wait for an approval. */
-  | "waits-for-approvals"
   /** In plan mode the agent only plans; carrying on adds plans, not work. */
   | "plans-only";
 
 export function tareAutonomyFit(input: {
   readonly level: TareAutonomyLevel;
-  readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
 }): TareAutonomyFit {
   if (input.level === "normal") return "fits";
-  if (input.interactionMode === "plan") return "plans-only";
-  if (
-    input.level === "high" &&
-    (input.runtimeMode === "approval-required" || input.runtimeMode === "auto-accept-edits")
-  ) {
-    return "waits-for-approvals";
-  }
-  return "fits";
+  return input.interactionMode === "plan" ? "plans-only" : "fits";
 }
 
 /** Why the level shown may not be what happens: the conversation set its own, or its modes hold it back. */
@@ -796,17 +785,9 @@ export function tareAutonomyNotes(
           ),
         ]
       : []),
-    ...(input.fit === "waits-for-approvals"
-      ? [
-          resolve(
-            msg(
-              "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
-            ),
-          ),
-        ]
-      : input.fit === "plans-only"
-        ? [resolve(msg("In plan mode, carrying on only adds to the plan."))]
-        : []),
+    ...(input.fit === "plans-only"
+      ? [resolve(msg("In plan mode, carrying on only adds to the plan."))]
+      : []),
   ];
 }
 
