@@ -5,7 +5,8 @@ import SwiftUI
 /// already translated, most urgent first, cut to fit.
 struct NeedsYouSnapshot: Codable, Equatable {
   static let version = 1
-  static let empty = NeedsYouSnapshot(v: version, count: 0, items: [], handled: nil, sentAt: nil)
+  static let empty = NeedsYouSnapshot(
+    v: version, count: 0, items: [], handled: nil, sentAt: nil, conversations: nil, talk: nil)
 
   let v: Int
   /// Everything waiting, including what did not fit in `items`.
@@ -14,6 +15,10 @@ struct NeedsYouSnapshot: Codable, Equatable {
   /// The watch's latest replies the phone has finished with, whatever came of them.
   let handled: [String]?
   let sentAt: String?
+  /// Conversations to talk to. Nil from a phone app too old to take a spoken message.
+  let conversations: [TalkConversation]?
+  /// Where the last spoken message stands.
+  let talk: TalkStatus?
 
   var sentDate: Date? { sentAt.flatMap(Self.parseDate) }
 
@@ -58,7 +63,37 @@ struct NeedsYouAction: Codable, Equatable, Identifiable, Hashable {
   var isText: Bool { id == "text" }
 }
 
-/// The answer the watch sends the phone, under `WatchKeys.reply`.
+/// A conversation the watch can talk to.
+struct TalkConversation: Codable, Equatable, Identifiable, Hashable {
+  let id: String
+  let project: String?
+  let title: String
+  /// The project's general conversation.
+  let general: Bool
+}
+
+/// Where a spoken message stands, as the phone knows it.
+struct TalkStatus: Codable, Equatable {
+  enum State: String { case queued, working, waiting, done, failed }
+
+  /// The `replyId` the message was sent with.
+  let id: String
+  let conversationId: String
+  let state: String
+  /// Translated: the reply when done, what it waits on, or a status.
+  let text: String
+  /// The reply was cut to fit.
+  let more: Bool
+  /// The Needs you item to answer while waiting.
+  let itemId: String?
+
+  /// A state this version does not know is still under way.
+  var known: State { State(rawValue: state) ?? .working }
+  var isFinished: Bool { known == .done || known == .failed }
+}
+
+/// The answer the watch sends the phone, under `WatchKeys.reply`. For a conversation, `itemId` is
+/// its id and `actionId` is `talk` (with `text`) or `follow` (asks where message `replyId` stands).
 struct NeedsYouReply: Codable {
   let v: Int
   /// Names this reply; the phone lists it in `handled` once it is done with it.

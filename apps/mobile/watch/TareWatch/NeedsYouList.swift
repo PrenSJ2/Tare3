@@ -3,19 +3,38 @@ import SwiftUI
 /// The count, then each thing waiting: its project, its title and the question, or that it is
 /// waiting for you.
 struct NeedsYouList: View {
+  private enum Screen: Hashable {
+    case item(String)
+    case conversations
+    case conversation(TalkConversation)
+  }
+
   @EnvironmentObject private var session: WatchSession
-  @State private var path: [NeedsYouItem] = []
+  @State private var path: [Screen] = []
 
   var body: some View {
     NavigationStack(path: $path) {
       Group {
         if session.snapshot.items.isEmpty {
-          EmptyNeedsYou(updated: session.snapshot.sentDate)
+          if canTalk {
+            ScrollView {
+              EmptyNeedsYou(updated: session.snapshot.sentDate)
+              NavigationLink(value: Screen.conversations) { talkLabel }
+                .buttonStyle(TareButtonStyle(primary: true))
+            }
+          } else {
+            EmptyNeedsYou(updated: session.snapshot.sentDate)
+          }
         } else {
           List {
+            if canTalk {
+              NavigationLink(value: Screen.conversations) { talkLabel }
+                .listRowBackground(
+                  RoundedRectangle(cornerRadius: 14, style: .continuous).fill(TareColors.slate))
+            }
             Section {
               ForEach(session.snapshot.items) { item in
-                NavigationLink(value: item) {
+                NavigationLink(value: Screen.item(item.id)) {
                   NeedsYouRow(item: item, sent: session.sent.contains(item.id))
                 }
                 .listRowBackground(
@@ -29,9 +48,18 @@ struct NeedsYouList: View {
               }
             }
           }
-          .navigationDestination(for: NeedsYouItem.self) { item in
-            NeedsYouDetail(itemId: item.id)
-          }
+        }
+      }
+      .navigationDestination(for: Screen.self) { screen in
+        switch screen {
+        case .item(let id):
+          NeedsYouDetail(itemId: id)
+        case .conversations:
+          ConversationList(
+            conversations: session.snapshot.conversations ?? [],
+            open: { path.append(.conversation($0)) })
+        case .conversation(let conversation):
+          TalkView(conversation: conversation, openItem: { path.append(.item($0)) })
         }
       }
       .navigationTitle("Needs you")
@@ -43,10 +71,17 @@ struct NeedsYouList: View {
         if let id = UserDefaults.standard.string(forKey: "TareWatchOpenItem"),
           let item = session.snapshot.items.first(where: { $0.id == id })
         {
-          path = [item]
+          path = [.item(item.id)]
         }
       }
     #endif
+  }
+
+  private var canTalk: Bool { session.snapshot.conversations?.isEmpty == false }
+
+  private var talkLabel: some View {
+    Label("Talk", systemImage: "waveform")
+      .frame(maxWidth: .infinity)
   }
 }
 

@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WatchConnectivity
 
 /// The phone's end of the link to the Tare3 watch app. Activated at launch, so a reply the watch
@@ -17,6 +18,8 @@ final class T3WatchSessionHub: NSObject, WCSessionDelegate {
   private var replyHandler: ((String) -> Void)?
   private var stateHandler: (() -> Void)?
   private var lastComplicationCount: Int?
+  @MainActor private var awakeTask = UIBackgroundTaskIdentifier.invalid
+  @MainActor private var awakeEnd: Task<Void, Never>?
 
   func activate() {
     guard WCSession.isSupported() else { return }
@@ -84,11 +87,36 @@ final class T3WatchSessionHub: NSObject, WCSessionDelegate {
 
   private func deliver(_ payload: [String: Any]) {
     guard let reply = payload[Self.replyKey] as? String else { return }
+    stayAwake()
     lock.lock()
     let handler = replyHandler
     if handler == nil { pendingReplies.append(reply) }
     lock.unlock()
     handler?(reply)
+  }
+
+  /// The system wakes a suspended app for the watch only briefly. This holds it long enough to
+  /// connect and send; a later message starts the time again.
+  private func stayAwake() {
+    Task { @MainActor in
+      let previous = awakeTask
+      awakeEnd?.cancel()
+      awakeTask = UIApplication.shared.beginBackgroundTask(withName: "Watch message") {
+        [weak self] in self?.endAwake()
+      }
+      if previous != .invalid { UIApplication.shared.endBackgroundTask(previous) }
+      awakeEnd = Task {
+        try? await Task.sleep(for: .seconds(25))
+        if !Task.isCancelled { endAwake() }
+      }
+    }
+  }
+
+  @MainActor private func endAwake() {
+    awakeEnd?.cancel()
+    guard awakeTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(awakeTask)
+    awakeTask = .invalid
   }
 
   private func stateChanged() {

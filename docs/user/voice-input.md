@@ -56,3 +56,11 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 - **Microphone priority**: Rank built-in, wired, Bluetooth, and CarPlay (iOS) devices—Tare3 uses the first connected device in the list. On web and desktop the list is in **Settings → Voice → Advanced → Microphone**; on mobile it is in **Settings → Voice**.
 - **Test**: Use **Test microphone** (local 10-second loopback, no transcription) to verify input, and **Test model** to preview raw transcription without cleanup.
 - Browser recording requires **HTTPS** or `localhost`—for plain-HTTP remote servers, use the desktop app.
+
+## Talk from an Apple Watch
+
+With the Tare3 app on a paired Apple Watch, open **Talk**, pick a recent conversation or a project's general conversation, and tap **Talk**. What you say is sent as soon as you finish dictating, with the conversation's own permission mode. The watch then reads a short version of the reply aloud; the full reply is on your phone.
+
+- Tap **Talk** again, or **Stop**, to stop the reading. **Mute** keeps replies on screen only.
+- When the agent asks for approval, you answer with a button. Nothing you say can approve anything.
+- The watch works through your phone. If the phone is out of reach, your message is queued on the watch and sent when it is back.

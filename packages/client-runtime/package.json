@@ -175,6 +175,7 @@
     "./state/needs-you": "./src/state/needsYou.ts",
     "./state/needs-you-today": "./src/state/needsYouToday.ts",
     "./state/watch-needs-you": "./src/state/watchNeedsYou.ts",
+    "./state/watch-talk": "./src/state/watchTalk.ts",
     "./state/provider-instance-display": "./src/state/providerInstanceDisplay.ts",
     "./state/issues": "./src/state/issues.ts",
     "./state/tickets": "./src/state/tickets.ts",

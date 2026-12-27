@@ -16,11 +16,13 @@ import {
   type AtomCommandResult,
 } from "./runtime.ts";
 import { approvalTextParts } from "./threadRequests.ts";
+import type { WatchConversation, WatchTalk } from "./watchTalk.ts";
 
 /**
  * What the phone sends the Apple Watch: Needs you, already translated and cut to fit. The watch
  * app (apps/mobile/watch/Shared/NeedsYouSnapshot.swift), which both mobile clients embed, decodes
- * this shape; bump `v` on any change it could not read.
+ * this shape; bump `v` on any change it could not read. A field either end may leave out needs no
+ * bump: an older watch ignores it, and the watch hides what an older phone does not send.
  */
 const WATCH_SNAPSHOT_VERSION = 1;
 
@@ -68,6 +70,10 @@ export interface WatchSnapshot {
    * shows an answered row as sent until its reply is listed here or the row drops out.
    */
   readonly handled: ReadonlyArray<string>;
+  /** What the watch may talk to; see watchTalk.ts. */
+  readonly conversations?: ReadonlyArray<WatchConversation>;
+  /** Where the last spoken message stands. */
+  readonly talk?: WatchTalk;
 }
 
 /** Copy the snapshot needs, translated by the caller. */
@@ -94,9 +100,10 @@ export interface WatchSnapshotInput {
   readonly failures?: ReadonlyMap<string, string>;
   /** Reply ids the phone has finished with, oldest first. */
   readonly handled?: ReadonlyArray<string>;
+  readonly conversations?: ReadonlyArray<WatchConversation>;
 }
 
-const clip = (text: string, max: number) => {
+export const clipWatchText = (text: string, max: number) => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`;
 };
@@ -127,7 +134,7 @@ function approvalItem(
     live && canRespond
       ? options.map((option) => ({
           id: `approve:${option.decision}`,
-          label: clip(option.label, WATCH_MAX_LABEL),
+          label: clipWatchText(option.label, WATCH_MAX_LABEL),
           tone: option.decision === "accept" ? "primary" : "secondary",
         }))
       : [];
@@ -148,7 +155,7 @@ function questionItem(
       quick.options.forEach((option, index) =>
         actions.push({
           id: `option:${index}`,
-          label: clip(option.label, WATCH_MAX_LABEL),
+          label: clipWatchText(option.label, WATCH_MAX_LABEL),
           tone: "secondary",
         }),
       );
@@ -178,11 +185,11 @@ function entryItem(
     id: entry.key,
     kind: entry.kind,
     project: entry.projectTitle,
-    title: clip(entryTitle(entry), WATCH_MAX_TITLE),
+    title: clipWatchText(entryTitle(entry), WATCH_MAX_TITLE),
     since: entry.waitingSince,
     urgent: entry.urgency === 0,
     ...body,
-    text: clip(body.text, WATCH_MAX_TEXT),
+    text: clipWatchText(body.text, WATCH_MAX_TEXT),
   };
 }
 
@@ -192,12 +199,12 @@ function decisionItem(decision: NeedsYouDecision, labels: WatchSnapshotLabels) {
     kind: "decision" as const,
     project: decision.where,
     title: labels.decisionKind(decision.kind),
-    text: clip(decision.text, WATCH_MAX_TEXT),
+    text: clipWatchText(decision.text, WATCH_MAX_TEXT),
     since: decision.raisedAt,
     urgent: false,
     actions: decision.actions.map((action): WatchAction => ({
       id: `decide:${action.id}`,
-      label: clip(action.label, WATCH_MAX_LABEL),
+      label: clipWatchText(action.label, WATCH_MAX_LABEL),
       tone: action.primary ? "primary" : "secondary",
     })),
     note: null,
@@ -215,9 +222,12 @@ export function encodeWatchSnapshot(input: WatchSnapshotInput): WatchSnapshot {
     count: all.length,
     items: all.slice(0, WATCH_MAX_ITEMS).map((item) => {
       const failure = input.failures?.get(item.id);
-      return failure === undefined ? item : { ...item, note: clip(failure, WATCH_MAX_TEXT) };
+      return failure === undefined
+        ? item
+        : { ...item, note: clipWatchText(failure, WATCH_MAX_TEXT) };
     }),
     handled: (input.handled ?? []).slice(-WATCH_MAX_HANDLED),
+    ...(input.conversations === undefined ? {} : { conversations: input.conversations }),
   };
 }
 
@@ -347,6 +357,12 @@ export interface WatchReplyRunnerOptions {
   readonly answerFailed: string;
   readonly decisionFailed: string;
   readonly update: (change: (ledger: WatchReplyLedger) => WatchReplyLedger) => void;
+  /**
+   * Takes a reply that is something said to a conversation rather than an answer to Needs you, and
+   * reports whether it took it. Runs before the reply-id check, because the watch repeats its ask
+   * for where a spoken message stands.
+   */
+  readonly onSpoken?: (reply: WatchReply) => boolean;
 }
 
 /**
@@ -376,6 +392,7 @@ export function createWatchReplyRunner(options: WatchReplyRunnerOptions): (raw: 
   return (raw) => {
     const reply = decodeWatchReply(raw);
     if (reply === null) return;
+    if (options.onSpoken?.(reply) === true) return;
     if (reply.replyId !== undefined) {
       if (seen.has(reply.replyId)) return;
       seen.add(reply.replyId);
