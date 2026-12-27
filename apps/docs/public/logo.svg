@@ -3,15 +3,5 @@
     <path d="M312 206C312 197.2 319.2 190 328 190H441C449.8 190 457 197.2 457 206V640C457 692 479 722 522 722C540 722 556 717.5 572 710L608 814C575 838 528 856 476 856C372 856 312 792 312 688Z"/>
     <rect x="236" y="362" width="330" height="108" rx="16"/>
   </g>
-  <g stroke="currentColor" stroke-width="46">
-    <path d="M540 408L595 291"/>
-    <path d="M548 414L684 367"/>
-    <path d="M548 420L687 491"/>
-  </g>
-  <g fill="currentColor">
-    <circle cx="620" cy="236" r="48"/>
-    <circle cx="740" cy="346" r="48"/>
-    <circle cx="740" cy="520" r="48"/>
-  </g>
-  <path d="M792 138C800 117 820 106 843 106C871 106 890 122 890 146C890 168 872 184 846 184H834M846 184C875 184 895 201 895 226C895 253 872 270 843 270C817 270 797 259 788 237" stroke="currentColor" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M677 216C691 179 726 160 766 160C815 160 849 188 849 230C849 269 817 297 772 297H751M772 297C822 297 857 326 857 370C857 417 817 447 766 447C721 447 686 428 670 389" stroke="currentColor" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

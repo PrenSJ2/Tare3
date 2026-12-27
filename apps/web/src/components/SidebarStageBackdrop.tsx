@@ -72,7 +72,7 @@ export function StageBackdropButtonArt({ variant }: { variant: SidebarStageBackd
   return <Tare3StageArt variant={variant} compact />;
 }
 
-// The fan of three branches and dots from the t³ mark (assets/tare3/mark.svg), in mark units,
+// A fan of three branches and dots, in the t³ mark's units (assets/tare3/mark.svg),
 // drawn from the end of the crossbar.
 const MARK_FAN_ORIGIN = { x: 548, y: 414 } as const;
 const MARK_FAN_BRANCHES = "M540 408L595 291M548 414L684 367M548 420L687 491";

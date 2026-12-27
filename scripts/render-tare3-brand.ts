@@ -27,6 +27,28 @@ const wordmarkSource = await NodeFSP.readFile(at("assets/tare3/wordmark.svg"), "
 const MARK_VIEW = { x: 180, y: 90, size: 780 };
 const markBody = markSource.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 
+// The wordmark's box: 444 × 172, starting 38 down in its own drawing.
+const WORDMARK_VIEW = { y: 38, width: 444, height: 172 };
+const wordmarkBody = wordmarkSource.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+
+/** The tare³ wordmark `fraction` of the canvas wide, centered, its letters in `letters`. */
+const wordmarkOnCanvas = (input: {
+  readonly width: number;
+  readonly height?: number;
+  readonly fraction: number;
+  readonly letters: string;
+  readonly background?: string;
+}) => {
+  const height = input.height ?? input.width;
+  const scale = (input.width * input.fraction) / WORDMARK_VIEW.width;
+  const tx = (input.width - WORDMARK_VIEW.width * scale) / 2;
+  const ty = (height - WORDMARK_VIEW.height * scale) / 2 - WORDMARK_VIEW.y * scale;
+  const background = input.background
+    ? `<rect width="${input.width}" height="${height}" fill="${input.background}"/>`
+    : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${input.width}" height="${height}" viewBox="0 0 ${input.width} ${height}" fill="none">${background}<g transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(5)})">${wordmarkBody.replaceAll(NAVY, input.letters)}</g></svg>`;
+};
+
 const recolor = (body: string, colors: { readonly t: string; readonly dots: string }) =>
   body.replaceAll(TEAL, colors.t).replaceAll(WHITE, colors.dots);
 
@@ -64,16 +86,16 @@ for (const [variant, background] of Object.entries(VARIANT_BACKGROUNDS)) {
     <defs><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter></defs>
     <rect x="100" y="112" width="824" height="824" rx="185" fill="#000" opacity="0.35" filter="url(#s)"/>
     <rect x="100" y="100" width="824" height="824" rx="185" fill="${background}"/>
-    <g transform="translate(100 100)">${markOnCanvas({ size: 824, fraction: 0.74 }).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g>
+    <g transform="translate(100 100)">${wordmarkOnCanvas({ width: 824, fraction: 0.7, letters: WHITE }).replace(/^<svg[^>]*>|<\/svg>$/g, "")}</g>
   </svg>`;
   await write(MAC_ICON_PATHS[variant as keyof typeof MAC_ICON_PATHS], await png(svg, 1024));
 }
 
-// Android adaptive icons keep the mark inside the central 66% safe zone of a 108dp canvas.
+// Android adaptive icons keep the wordmark inside the central 66% safe zone of a 108dp canvas.
 const ANDROID = 432;
 await write(
   "apps/mobile/assets/android-icon-foreground.png",
-  await png(markOnCanvas({ size: ANDROID, fraction: 0.5 }), ANDROID),
+  await png(wordmarkOnCanvas({ width: ANDROID, fraction: 0.56, letters: WHITE }), ANDROID),
 );
 await write(
   "apps/mobile/assets/android-icon-mark.png",
@@ -102,10 +124,15 @@ await write(
   `<svg width="${MARK_VIEW.size}" height="${MARK_VIEW.size}" viewBox="${MARK_VIEW.x} ${MARK_VIEW.y} ${MARK_VIEW.size} ${MARK_VIEW.size}" fill="none" xmlns="http://www.w3.org/2000/svg">${recolor(markBody, { t: "#000000", dots: "#000000" })}</svg>\n`,
 );
 
-// Apple Watch: one opaque 1024 icon the system masks to a circle, so the mark keeps clear of the rim.
+// Apple Watch: one opaque 1024 icon the system masks to a circle, so the wordmark keeps clear of the rim.
 await write(
   "apps/mobile/watch/TareWatch/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
-  await sharp(await png(markOnCanvas({ size: 1024, fraction: 0.6, background: NAVY }), 1024))
+  await sharp(
+    await png(
+      wordmarkOnCanvas({ width: 1024, fraction: 0.62, letters: WHITE, background: NAVY }),
+      1024,
+    ),
+  )
     .removeAlpha()
     .png()
     .toBuffer(),
@@ -137,10 +164,11 @@ const horizonSvg = (scheme: "dark" | "light") => {
   </svg>`;
 };
 const welcomeMark = (scheme: "dark" | "light") =>
-  markOnCanvas({
-    size: 324,
-    fraction: 1,
-    colors: scheme === "dark" ? { t: TEAL, dots: WHITE } : { t: TEAL, dots: NAVY },
+  wordmarkOnCanvas({
+    width: 420,
+    height: 324,
+    fraction: 0.94,
+    letters: scheme === "dark" ? WHITE : NAVY,
   });
 
 for (const scheme of ["dark", "light"] as const) {
@@ -151,13 +179,7 @@ for (const scheme of ["dark", "light"] as const) {
   const horizon = await sharp(Buffer.from(horizonSvg(scheme)))
     .jpeg({ quality: 90 })
     .toBuffer();
-  const markSquare = await png(welcomeMark(scheme), 324);
-  const mark = await sharp({
-    create: { width: 420, height: 324, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
-  })
-    .composite([{ input: markSquare, left: 48, top: 0 }])
-    .png()
-    .toBuffer();
+  const mark = await png(welcomeMark(scheme), 420, 324);
   await write(`${dir}/horizon.jpg`, horizon);
   await write(`${dir}/mark.png`, mark);
 

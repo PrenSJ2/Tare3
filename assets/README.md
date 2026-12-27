@@ -6,7 +6,7 @@ The three Icon Composer projects are the source of truth for full application ic
 - `nightly/app-icon.icon`
 - `prod/app-icon.icon`
 
-Each project has one layer, `text.svg`, the Tare3 t³ mark copied from `tare3/mark.svg`, over a solid fill: navy for production, slate blue for development and indigo for nightly.
+Each project has one layer, `text.svg`, the tare³ wordmark from `tare3/wordmark.svg` in white, over a solid fill: navy for production, slate blue for development and indigo for nightly.
 
 Run `vp run icons:export` from the repository root to regenerate the tracked iOS, Linux, Windows, and web assets. The development web exports are also copied to `apps/web/public` for the browser favicon, web app manifest icons, and splash screen. Run `vp run icons:check` to verify that the generated assets and public copies match their sources without changing files.
 
