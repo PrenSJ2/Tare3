@@ -11,6 +11,9 @@ export const TARE3_NEW_ISSUE_URL = `${TARE3_REPOSITORY_URL}/issues/new`;
 export const tare3DocUrl = (path: string): string =>
   `${TARE3_REPOSITORY_URL}/blob/${TARE3_DEFAULT_BRANCH}/${path.replace(/^\/+/, "")}`;
 
+// Tare3 is not covered by T3's privacy policy; this explains what it sends, and where.
+export const TARE3_PRIVACY_URL = `${tare3DocUrl("docs/tare/services.md")}#analytics-and-feedback`;
+
 /** The raw bytes of a file in the Tare3 repository's default branch. */
 export const tare3RawFileUrl = (path: string): string =>
   `https://raw.githubusercontent.com/${TARE3_REPOSITORY}/${TARE3_DEFAULT_BRANCH}/${path.replace(/^\/+/, "")}`;

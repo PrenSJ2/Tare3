@@ -3,7 +3,9 @@ import { useNavigation, type StaticScreenProps } from "@react-navigation/native"
 import {
   tareAutonomyActivity,
   tareAutonomyDeciding,
+  tareAutonomyFit,
   tareAutonomyLevelCopy,
+  tareAutonomyNotes,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
@@ -34,6 +36,21 @@ export function ThreadAutonomySheet({
   );
   const copy = tareAutonomyLevelCopy(m);
   const deciding = autonomy === null ? null : tareAutonomyDeciding(autonomy, m);
+  const notes =
+    autonomy === null
+      ? []
+      : tareAutonomyNotes(
+          {
+            own: autonomy.state.thread?.from === "own",
+            fit: tareAutonomyFit({
+              level: autonomy.level,
+              runtimeMode: autonomy.thread.runtimeMode,
+              interactionMode: autonomy.thread.interactionMode,
+            }),
+          },
+          m,
+        );
+  const dialFooter = [deciding?.detail, ...notes].filter(Boolean).join("\n\n");
   const activity = tareAutonomyActivity(
     AsyncResult.getOrElse(decisions, () => null),
     m,
@@ -51,7 +68,7 @@ export function ThreadAutonomySheet({
           ) : (
             <ListSection
               title={gt`tare autonomy, for this project`}
-              {...(deciding === null ? {} : { footer: deciding.detail })}
+              {...(dialFooter === "" ? {} : { footer: dialFooter })}
             >
               {TARE_AUTONOMY_LEVELS.map((level) => (
                 <ListActionRow

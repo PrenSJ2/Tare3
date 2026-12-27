@@ -3,18 +3,22 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import { tareMemoryProjects, tareMemoryRows } from "@t3tools/client-runtime/state/tare-library";
 import { tareRememberInput } from "@t3tools/client-runtime/state/tare-memory";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { Chip } from "../../components/ui/Chip";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
+import { useEnvironmentQuery } from "../../state/query";
+import { tareLibraryEnvironment } from "../../state/tareLibrary";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { LibraryEnvironmentParams } from "./libraryPresentation";
@@ -29,6 +33,9 @@ export function LibraryRememberRouteScreen({ route }: StaticScreenProps<LibraryE
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const remember = useAtomCommand(tareMemoryEnvironment.remember, { reportFailure: false });
+  // Project names memory already knows, offered for the "only in" field.
+  const memory = useEnvironmentQuery(tareLibraryEnvironment.memory({ environmentId, input: {} }));
+  const projects = memory.data === null ? [] : tareMemoryProjects(tareMemoryRows(memory.data));
   const [text, setText] = useState("");
   const [terms, setTerms] = useState("");
   const [project, setProject] = useState("");
@@ -131,6 +138,26 @@ export function LibraryRememberRouteScreen({ route }: StaticScreenProps<LibraryE
             onChangeText={setProject}
             className={FIELD}
           />
+          {projects.length === 0 ? null : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              className="-mx-5"
+              contentContainerClassName="gap-2 px-5 pt-1"
+            >
+              {projects.map((name) => (
+                <Chip
+                  key={name}
+                  size="small"
+                  label={name}
+                  selected={name === project.trim()}
+                  disabled={busy}
+                  onPress={() => setProject(name === project.trim() ? "" : name)}
+                />
+              ))}
+            </ScrollView>
+          )}
         </View>
         {error === null ? null : (
           <Text accessibilityRole="alert" className="text-sm text-danger-foreground">

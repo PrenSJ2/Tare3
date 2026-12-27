@@ -1,18 +1,24 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { RegistryContext, useAtom, useAtomValue } from "@effect/atom-react";
 import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
 import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
 import {
   filterTareSkills,
   groupTareMemoryRows,
   groupTareSkills,
+  tareMemoryNeedsALook,
+  tareMemoryProjects,
   tareMemoryRows,
+  tareProjectLabel,
   type TareMemoryGroupKey,
+  type TareSkillFilter,
   type TareSkillGroupKey,
 } from "@t3tools/client-runtime/state/tare-library";
 import {
   searchTareMemoryRows,
   tareMemoryRecallInput,
+  tareMemoryRowOutOfDate,
   tareMemoryStaleByName,
+  tareMemoryViewKey,
   type TareMemoryView,
 } from "@t3tools/client-runtime/state/tare-memory";
 import {
@@ -28,7 +34,7 @@ import { StackActions, useNavigation } from "@react-navigation/native";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { msg, useGT, useMessages, type Msg } from "gt-react-native";
-import { useContext, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View, type TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -54,6 +60,8 @@ import { PagesList } from "./LibraryPages";
 import { LibraryShelveUnused } from "./LibraryShelveUnused";
 import { YouList } from "./LibraryYou";
 import {
+  libraryMemoryViewAtom,
+  libraryPlaceAtom,
   useMemoryRowLine,
   useSkillKind,
   useSkillRowLine,
@@ -97,6 +105,7 @@ const SKILL_GROUP_TITLES: Readonly<Record<TareSkillGroupKey, string | Msg>> = {
 
 const MEMORY_VIEWS = [
   { kind: "all", label: msg({ context: "filter chip, everything in memory" })`All` },
+  { kind: "needs-a-look", label: msg("Needs a look") },
   {
     kind: "out-of-date",
     label: msg({
@@ -105,10 +114,28 @@ const MEMORY_VIEWS = [
   },
   { kind: "due", label: msg({ context: "filter chip, entries due for review" })`Due` },
   { kind: "archived", label: msg({ context: "filter chip, archived entries" })`Archived` },
+  {
+    kind: "everywhere",
+    label: msg({ context: "filter chip, entries for every project" })`Everywhere`,
+  },
 ] as const satisfies ReadonlyArray<{
   readonly kind: TareMemoryView["kind"];
   readonly label: string | Msg;
 }>;
+
+const SKILL_FILTERS = [
+  { key: "all", label: msg({ context: "filter chip, every skill" })`All` },
+  { key: "needs-a-fix", label: msg("Needs a fix") },
+  { key: "live", label: msg({ context: "filter chip, skills Claude can use now" })`Live` },
+  { key: "shelved", label: msg({ context: "filter chip, skills put away" })`Shelved` },
+  { key: "drafts", label: msg({ context: "filter chip, skills tare drafted" })`Drafts` },
+] as const satisfies ReadonlyArray<{
+  readonly key: TareSkillFilter;
+  readonly label: string | Msg;
+}>;
+
+/** A chip's label with how many it holds, when it holds any. */
+const counted = (label: string, count: number) => (count > 0 ? `${label} ${count}` : label);
 
 /** Long enough that a search is sent for a word, not for each letter of it. */
 const RECALL_DEBOUNCE_MS = 250;
@@ -120,12 +147,14 @@ function LibraryRow(props: {
   readonly title: string;
   readonly line: string;
   readonly tone?: "warning";
+  /** A state that asks for a look, said under the line in the warning colour. */
+  readonly badge?: string;
   readonly onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${props.title}, ${props.line}`}
+      accessibilityLabel={[props.title, props.line, props.badge].filter(Boolean).join(", ")}
       className="gap-1 border-b border-border-subtle px-5 py-3 active:bg-subtle"
       onPress={props.onPress}
     >
@@ -142,6 +171,9 @@ function LibraryRow(props: {
         >
           {props.line}
         </Text>
+      )}
+      {props.badge === undefined ? null : (
+        <Text className="text-xs text-warning-foreground">{props.badge}</Text>
       )}
     </Pressable>
   );
@@ -183,8 +215,8 @@ function MemoryList(props: {
   const navigation = useNavigation();
   const gt = useGT();
   const m = useMessages();
-  const [view, setView] = useState<TareMemoryView>({ kind: "all" });
-  const { kind } = view;
+  const [view, setView] = useAtom(libraryMemoryViewAtom);
+  const viewKey = tareMemoryViewKey(view);
   const { counting, onCountingChange: setCounting } = props;
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
   const memory = useEnvironmentQuery(
@@ -232,16 +264,28 @@ function MemoryList(props: {
       />
     );
   }
+  const rows = tareMemoryRows(memory.data);
+  const projects = tareMemoryProjects(rows);
+  const counts: Partial<Record<TareMemoryView["kind"], number>> = {
+    "needs-a-look": rows.filter(tareMemoryNeedsALook).length,
+    "out-of-date": stale.size,
+  };
+  const hasChip =
+    MEMORY_VIEWS.some((option) => option.kind === viewKey) ||
+    (view.kind === "project" && projects.includes(view.project));
+  const outOfDate = gt({
+    context: "memory state, its files changed since it was saved",
+  })`out of date`;
   const groups = groupTareMemoryRows(
     searchTareMemoryRows({
-      rows: tareMemoryRows(memory.data),
+      rows,
       view,
       query: props.query,
       stale,
       recalled,
     }),
   );
-  const open = (name: "LibraryRemember" | "LibraryRepeats") =>
+  const open = (name: "LibraryRemember" | "LibraryRepeats" | "LibraryMap") =>
     navigation.dispatch(StackActions.push(name, { environmentId: props.environmentId }));
   return (
     <>
@@ -254,16 +298,21 @@ function MemoryList(props: {
           <Chip
             key={option.kind}
             size="small"
-            label={
-              option.kind === "out-of-date" && stale.size > 0
-                ? `${m(option.label)} ${stale.size}`
-                : m(option.label)
-            }
-            selected={option.kind === kind}
+            label={counted(m(option.label), counts[option.kind] ?? 0)}
+            selected={option.kind === viewKey}
             onPress={() => setView({ kind: option.kind })}
           />
         ))}
-        {coverageLabel === null ? null : (
+        {projects.map((project) => (
+          <Chip
+            key={project}
+            size="small"
+            label={tareProjectLabel(project, titles).label}
+            selected={view.kind === "project" && view.project === project}
+            onPress={() => setView({ kind: "project", project })}
+          />
+        ))}
+        {coverageLabel === null || hasChip ? null : (
           <Chip size="small" label={coverageLabel} selected onPress={() => {}} />
         )}
       </ScrollView>
@@ -286,13 +335,18 @@ function MemoryList(props: {
         line={gt`What is held for each project, and how much of it is read.`}
         onPress={() => setCounting(true)}
       />
+      <LibraryRow
+        title={gt({ context: "view switch, memory drawn as hubs and links" })`Map`}
+        line={gt`Memory drawn around its projects and tools, with what links to what.`}
+        onPress={() => open("LibraryMap")}
+      />
       {groups.length > 0 ? null : props.query.trim() !== "" ? (
         <EmptyState
           variant="plain"
           title={gt`No matches`}
           detail={gt`Nothing in memory mentions that.`}
         />
-      ) : kind === "all" ? (
+      ) : view.kind === "all" ? (
         <EmptyState
           variant="plain"
           title={gt`Nothing in memory yet`}
@@ -321,6 +375,7 @@ function MemoryList(props: {
                   ? withTareMemoryUse(line(row), uses.get(row.entry.name), m)
                   : line(row)
               }
+              {...(tareMemoryRowOutOfDate(row, stale) ? { badge: outOfDate } : {})}
               onPress={() =>
                 navigation.dispatch(
                   StackActions.push("LibraryMemory", {
@@ -344,6 +399,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const kindLabel = useSkillKind();
   const describeRuns = useSkillRowLine();
   const [sort, setSort] = useState<TareSkillSort>("attention");
+  const [filter, setFilter] = useState<TareSkillFilter>("all");
   const [showShelved, setShowShelved] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   // The words a search by what a skill does was asked for; typing other words ends it.
@@ -379,8 +435,33 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   }
   const { indexed } = skills.data;
   const searching = words !== "";
-  const found = filterTareSkills(skills.data.skills, "all", props.query);
+  const found = filterTareSkills(skills.data.skills, filter, props.query);
   const groups = groupTareSkills(found);
+  const counts: Partial<Record<TareSkillFilter, number>> = {
+    "needs-a-fix": skills.data.skills.filter((skill) => skill.needsFix).length,
+    drafts: skills.data.skills.filter((skill) => skill.state === "draft").length,
+  };
+  const filterChips = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerClassName="gap-2 px-5 pt-3"
+    >
+      {SKILL_FILTERS.filter(
+        (option) => option.key !== "drafts" || option.key === filter || (counts.drafts ?? 0) > 0,
+      ).map((option) => (
+        <Chip
+          key={option.key}
+          size="small"
+          label={counted(m(option.label), counts[option.key] ?? 0)}
+          selected={option.key === filter}
+          onPress={() => setFilter(option.key)}
+        />
+      ))}
+    </ScrollView>
+  );
+  // Asking for the shelved ones is asking to see them.
+  const shelvedShown = searching || showShelved || filter === "shelved";
   const searchByIntent = (
     <LibraryRow
       title={gt`Search by what it does`}
@@ -391,12 +472,22 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   if (groups.length === 0 && !byIntent) {
     return searching ? (
       <>
+        {filterChips}
         <EmptyState
           variant="plain"
           title={gt`No matches`}
           detail={gt`No skill or agent mentions that.`}
         />
         {searchByIntent}
+      </>
+    ) : filter !== "all" ? (
+      <>
+        {filterChips}
+        <EmptyState
+          variant="plain"
+          title={gt`Nothing matches`}
+          detail={gt`No entry fits this filter and search.`}
+        />
       </>
     ) : (
       <EmptyState
@@ -417,7 +508,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
   const sorted =
     sort === "attention"
       ? { skills: [], shelved: 0 }
-      : tareSkillsInOrder(found, sort, searching || showShelved);
+      : tareSkillsInOrder(found, sort, shelvedShown);
   const openSkill = (skill: TareSkill) =>
     navigation.dispatch(
       StackActions.push("LibrarySkill", {
@@ -426,8 +517,10 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
       }),
     );
   if (byIntent) {
-    const matched =
-      lookup.data === null ? [] : tareSkillsMatching(skills.data.skills, lookup.data.matches);
+    // The chip still narrows the list; the order stays the search's.
+    const matched = (
+      lookup.data === null ? [] : tareSkillsMatching(skills.data.skills, lookup.data.matches)
+    ).filter((skill) => filterTareSkills([skill], filter, "").length > 0);
     return (
       <>
         <LibraryRow
@@ -435,6 +528,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
           line={gt`Best fits first, shelved skills included.`}
           onPress={() => setAsked(null)}
         />
+        {filterChips}
         {lookup.data === null ? (
           <EmptyState
             variant="plain"
@@ -469,6 +563,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
         </Text>
       )}
       {searching ? searchByIntent : null}
+      {filterChips}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -502,7 +597,7 @@ function SkillsList(props: { readonly environmentId: EnvironmentId; readonly que
       ) : null}
       {(sort === "attention" ? groups : []).map((group) => {
         // Shelved skills are many and rarely wanted; a search still finds them.
-        const folded = group.key === "shelved" && !searching && !showShelved;
+        const folded = group.key === "shelved" && !shelvedShown;
         return (
           <Group
             key={group.key}
@@ -547,7 +642,10 @@ export function LibraryScreen() {
   const m = useMessages();
   const insets = useSafeAreaInsets();
   const { environments, isReady } = useEnvironments();
-  const [view, setView] = useState<LibraryView>("memory");
+  const [place, setPlace] = useAtom(libraryPlaceAtom);
+  const { view, coverage: counting } = place;
+  const setView = (next: LibraryView) => setPlace({ ...place, view: next });
+  const setCounting = (coverage: boolean) => setPlace({ ...place, coverage });
   const [queries, setQueries] = useState<Readonly<Record<LibraryView, string>>>({
     memory: "",
     pages: "",
@@ -556,8 +654,13 @@ export function LibraryScreen() {
     you: "",
   });
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
-  const [counting, setCounting] = useState(false);
   const searchRef = useRef<TextInputInstance>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- focuses the native search field a command asked for, once
+  useEffect(() => {
+    if (!place.searchFocus) return;
+    searchRef.current?.focus();
+    setPlace({ ...place, searchFocus: false });
+  }, [place, setPlace]);
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
   const refreshTarget: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>> | null = environment

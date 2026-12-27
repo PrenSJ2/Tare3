@@ -527,6 +527,25 @@ export function indexTicketListing(
 }
 
 /**
+ * The listed environments' projects the listing has no tracker for, as one key, empty when it
+ * covers them all. A project added after the listing was read is one, until it is read again.
+ */
+export function unlistedTicketProjects(
+  index: TicketListingIndex,
+  projects: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: ProjectId }>,
+  environmentIds: ReadonlyArray<string>,
+): string {
+  return projects
+    .filter(
+      (project) =>
+        environmentIds.includes(project.environmentId) &&
+        index.scopeFor([{ environmentId: project.environmentId, projectId: project.id }]) === null,
+    )
+    .map((project) => `${project.environmentId}:${project.id}`)
+    .join("\n");
+}
+
+/**
  * The state a ticket moves to next along the board: Backlog to Ready, Ready to In progress, In
  * progress to Review, Review to a completed state, skipping columns the tracker has no state for.
  * Null once the ticket is done.
@@ -659,6 +678,34 @@ export function bindDraftThreadMark(
     return mark.environmentId === thread.environmentId && mark.projectId === thread.projectId
       ? [{ ...mark, threadId: thread.threadId }]
       : [];
+  });
+}
+
+/** Whether two references name one ticket. */
+export function isSameTicket(
+  a: Omit<TicketRef, "url" | "displayKey" | "title">,
+  b: Omit<TicketRef, "url" | "displayKey" | "title">,
+): boolean {
+  return ticketIdentity(a) === ticketIdentity(b);
+}
+
+type ProjectMark = Pick<PendingThreadMark, "environmentId" | "projectId" | "issue">;
+
+/**
+ * The marks of ticket drafts still waiting to be sent. `draftProject` says where a mark's draft
+ * sits now, or null once it is sent or gone. A draft moved to another project is no longer its
+ * ticket's.
+ */
+export function waitingTicketDrafts<M extends ProjectMark>(
+  marks: ReadonlyArray<M>,
+  draftProject: (
+    mark: M,
+  ) => { readonly environmentId: string; readonly projectId: string } | null | undefined,
+): ReadonlyArray<M & { readonly issue: NonNullable<M["issue"]> }> {
+  return marks.filter((mark): mark is M & { readonly issue: NonNullable<M["issue"]> } => {
+    if (mark.issue === undefined) return false;
+    const project = draftProject(mark);
+    return project?.environmentId === mark.environmentId && project.projectId === mark.projectId;
   });
 }
 

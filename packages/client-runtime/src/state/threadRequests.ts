@@ -293,6 +293,22 @@ export const PUSH_HOOKS_APPROVAL_LABEL = msg("Push hooks approval");
 export const PROJECT_APPROVAL_LABEL = msg("Always allow in this project");
 export const PUSH_HOOKS_APPROVAL_QUESTION = msg("Run this repository's push hooks?");
 
+/**
+ * The choices an approval offers on this connection. Remembering one for the whole project saves
+ * a setting, so only a connection that may write settings is offered it, under the app's own label.
+ */
+export function offeredApprovalOptions(
+  options: ReadonlyArray<ProviderApprovalOption>,
+  canRememberApproval: boolean,
+  resolve: M = mSource,
+): ReadonlyArray<ProviderApprovalOption> {
+  return options
+    .filter((option) => option.scope !== "project" || canRememberApproval)
+    .map((option) =>
+      option.scope === "project" ? { ...option, label: resolve(PROJECT_APPROVAL_LABEL) } : option,
+    );
+}
+
 export interface ApprovalDetailRow {
   readonly label: string;
   /** Plain text ahead of the code: a configured hook's name. */

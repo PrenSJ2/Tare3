@@ -7,26 +7,30 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   filterTareLearningRows,
+  formatTareLearningTime,
   groupTareLearningRows,
   tareLearningGroupTitle,
+  tareLearningNeedsDeciding,
   tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
   tareLearningRowTitle,
   tareLearningStatusLine,
+  type TareLearningFilter,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { type TareLesson } from "@t3tools/contracts/tare/learning";
-import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
+import { type TareLesson, type TareMemoryOutcome } from "@t3tools/contracts/tare/learning";
+import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { useContext, useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { Chip } from "../../components/ui/Chip";
 import * as Dialog from "../../components/ui/Dialog";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { RefreshControl } from "../../components/ui/RefreshControl";
@@ -239,6 +243,60 @@ function DraftContent(props: { readonly environmentId: EnvironmentId; readonly n
   );
 }
 
+const LEARNING_FILTERS = [
+  { key: "all", label: msg({ context: "filter chip, everything tare learned" })`All` },
+  { key: "to-decide", label: msg("To decide") },
+  { key: "lessons", label: msg({ context: "filter chip, rules for CLAUDE.md" })`Lessons` },
+  { key: "drafts", label: msg({ context: "filter chip, skills tare drafted" })`Skill drafts` },
+  {
+    key: "outcomes",
+    label: msg({ context: "filter chip, how injected memory fared in sessions" })`Outcomes`,
+  },
+] as const satisfies ReadonlyArray<{
+  readonly key: TareLearningFilter;
+  readonly label: string | Msg;
+}>;
+
+/** When a saved entry was last given and last corrected, and the way to it in Memory. */
+function OutcomeDetails(props: {
+  readonly environmentId: EnvironmentId;
+  readonly outcome: TareMemoryOutcome;
+}) {
+  const { outcome } = props;
+  const gt = useGT();
+  const locale = useFormattingLocale();
+  const navigation = useNavigation();
+  return (
+    <>
+      {outcome.lastUsed ? (
+        <Text className="text-xs text-foreground-muted">
+          {gt`Last given`} {formatTareLearningTime(outcome.lastUsed, locale)}
+        </Text>
+      ) : null}
+      {outcome.lastDisputed ? (
+        <Text className="text-xs text-foreground-muted">
+          {gt`Last corrected`} {formatTareLearningTime(outcome.lastDisputed, locale)}
+        </Text>
+      ) : null}
+      <View className="-ms-5 flex-row">
+        <Button
+          tone="text"
+          size="compact"
+          label={gt`Open it in Memory`}
+          onPress={() =>
+            navigation.dispatch(
+              StackActions.push("LibraryMemory", {
+                environmentId: props.environmentId,
+                item: `entry:${outcome.name}`,
+              }),
+            )
+          }
+        />
+      </View>
+    </>
+  );
+}
+
 function LearningRow(props: {
   readonly environmentId: EnvironmentId;
   readonly row: TareLearningRow;
@@ -266,6 +324,9 @@ function LearningRow(props: {
         ) : null}
         {row.kind === "draft" ? (
           <DraftContent environmentId={environmentId} name={row.draft.name} />
+        ) : null}
+        {row.kind === "outcome" ? (
+          <OutcomeDetails environmentId={environmentId} outcome={row.outcome} />
         ) : null}
       </View>
       {row.kind === "lesson" ? (
@@ -328,10 +389,14 @@ function LearningStatusCard(props: { readonly environmentId: EnvironmentId }) {
 export function LearningList(props: {
   readonly environmentId: EnvironmentId;
   readonly query: string;
+  /** The row Needs you sent the reader to; it is drawn first, ahead of the last pass. */
+  readonly item?: string;
 }) {
   const { environmentId } = props;
   const gt = useGT();
   const m = useMessages();
+  const registry = useContext(RegistryContext);
+  const [filter, setFilter] = useState<TareLearningFilter>("all");
   const lessons = useEnvironmentQuery(tareLearningEnvironment.lessons(environmentId));
   const drafts = useEnvironmentQuery(tareLearningEnvironment.drafts(environmentId));
   const outcomes = useEnvironmentQuery(
@@ -348,23 +413,49 @@ export function LearningList(props: {
             error === null ? gt`Reading what tare learned…` : gt`Could not read what tare learned`
           }
           detail={error ?? gt`One moment.`}
+          {...(error === null
+            ? {}
+            : {
+                actionLabel: gt`Retry`,
+                onAction: () => tareLearningEnvironment.reread(environmentId, registry),
+              })}
         />
       </>
     );
   }
-  const groups = groupTareLearningRows(
-    filterTareLearningRows(
-      tareLearningRows({
-        lessons: lessons.data.lessons,
-        drafts: drafts.data.drafts,
-        outcomes: outcomes.data.outcomes,
-      }),
-      "all",
-      props.query,
-    ),
-  );
+  const learned = tareLearningRows({
+    lessons: lessons.data.lessons,
+    drafts: drafts.data.drafts,
+    outcomes: outcomes.data.outcomes,
+  });
+  const toDecide = learned.filter(tareLearningNeedsDeciding).length;
+  const rows = filterTareLearningRows(learned, filter, props.query);
+  const opened = rows.find((row) => row.key === props.item);
+  const groups = groupTareLearningRows(rows.filter((row) => row !== opened));
   return (
     <>
+      {opened === undefined ? null : <LearningRow environmentId={environmentId} row={opened} />}
+      {learned.length === 0 ? null : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-5 pt-3"
+        >
+          {LEARNING_FILTERS.map((option) => (
+            <Chip
+              key={option.key}
+              size="small"
+              label={
+                option.key === "to-decide" && toDecide > 0
+                  ? `${m(option.label)} ${toDecide}`
+                  : m(option.label)
+              }
+              selected={option.key === filter}
+              onPress={() => setFilter(option.key)}
+            />
+          ))}
+        </ScrollView>
+      )}
       <LearningStatusCard environmentId={environmentId} />
       {props.query.trim() === "" ? (
         <RecentlyLearned
@@ -374,17 +465,23 @@ export function LearningList(props: {
         />
       ) : null}
       {groups.length === 0 ? (
-        props.query.trim() === "" ? (
-          <EmptyState
-            variant="plain"
-            title={gt`Nothing learned yet`}
-            detail={gt`tare reads your Claude Code conversations once they go quiet. Rules it would add to CLAUDE.md and skills it drafts wait here for you to decide.`}
-          />
-        ) : (
+        opened !== undefined ? null : props.query.trim() !== "" ? (
           <EmptyState
             variant="plain"
             title={gt`No matches`}
             detail={gt`Nothing tare learned mentions that.`}
+          />
+        ) : filter !== "all" ? (
+          <EmptyState
+            variant="plain"
+            title={gt`Nothing matches`}
+            detail={gt`No entry fits this filter and search.`}
+          />
+        ) : (
+          <EmptyState
+            variant="plain"
+            title={gt`Nothing learned yet`}
+            detail={gt`tare reads your Claude Code conversations once they go quiet. Rules it would add to CLAUDE.md and skills it drafts wait here for you to decide.`}
           />
         )
       ) : (
@@ -441,7 +538,11 @@ export function LibraryLearningRouteScreen({ route }: StaticScreenProps<LibraryL
           />
         }
       >
-        <LearningList environmentId={environmentId} query="" />
+        <LearningList
+          environmentId={environmentId}
+          query=""
+          {...(route.params.item === undefined ? {} : { item: route.params.item })}
+        />
       </ScreenScrollView>
     </View>
   );

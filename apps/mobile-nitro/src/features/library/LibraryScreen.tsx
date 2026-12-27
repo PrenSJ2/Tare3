@@ -1,4 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { tareSkillsMatching } from "@t3tools/client-runtime/state/tare-capabilities";
 import { tareCoverageViewLabel } from "@t3tools/client-runtime/state/tare-coverage";
 import {
@@ -37,6 +37,8 @@ import { useFormattingLocale, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import {
   libraryEnvironmentsAtom,
+  libraryMemoryViewAtom,
+  libraryPlaceAtom,
   tareCapabilitiesEnvironment,
   tareLibraryEnvironment,
   tareMemoryEnvironment,
@@ -180,7 +182,7 @@ function MemoryPage(props: {
   const navigation = useNavigation<Navigation>();
   const m = useMessages();
   const locale = useFormattingLocale();
-  const [view, setView] = useState<TareMemoryView>({ kind: "all" });
+  const [view, setView] = useAtom(libraryMemoryViewAtom);
   const { kind } = view;
   const { counting, onCountingChange: setCounting } = props;
   // A filter the coverage table set has no chip of its own, so it is given one while it is on.
@@ -603,10 +605,12 @@ export function LibraryScreen() {
   const theme = useTheme();
   const m = useMessages();
   const environments = useAtomValue(libraryEnvironmentsAtom);
-  const [view, setView] = useState<LibraryView>("memory");
+  const [place, setPlace] = useAtom(libraryPlaceAtom);
+  const { view, coverage: counting } = place;
+  const setView = (next: LibraryView) => setPlace({ ...place, view: next });
+  const setCounting = (coverage: boolean) => setPlace({ ...place, coverage });
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
-  const [counting, setCounting] = useState(false);
   const environment =
     environments.find((candidate) => candidate.environmentId === picked) ?? environments[0];
   const title = { text: m(msg({ context: "navigation tab, tare's memory and skills" })`Library`) };

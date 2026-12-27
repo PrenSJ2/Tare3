@@ -8,12 +8,14 @@ import {
 import {
   applyThreadMark,
   bindDraftThreadMark,
+  waitingTicketDrafts,
   withDraftThreadMark,
   type DraftThreadMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { msg, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent } from "react";
 
@@ -25,6 +27,11 @@ import { useQuietThreadShellSelector } from "../../state/entities";
 import { issueEnvironment, refreshIssueLists } from "../../state/issues";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { threadEnvironment } from "../../state/threads";
+import {
+  clearComposerDraft,
+  composerDraftsAtom,
+  ensureComposerDraftsLoaded,
+} from "../../state/use-composer-drafts";
 
 const NO_MARKS: ReadonlyArray<DraftThreadMark> = [];
 
@@ -69,6 +76,54 @@ export function bindTicketThreadMark(
 ) {
   if (!readTicketThreadMarks().some((mark) => mark.draftId === draftId)) return;
   void updateTicketThreadMarks((marks) => bindDraftThreadMark(marks, draftId, thread));
+}
+
+/** An unsent draft started on a ticket, still in the project it was started in. */
+export type TicketDraft = DraftThreadMark & {
+  readonly issue: NonNullable<DraftThreadMark["issue"]>;
+};
+
+const NO_TICKET_DRAFTS: ReadonlyArray<TicketDraft> = [];
+
+// Compared by mark, so typing in a draft does not redraw the screens that list it. A draft
+// emptied by hand or discarded from the thread list keeps its project, so one with nothing in it
+// is not waiting.
+const ticketDraftsAtom = Atom.make((get): ReadonlyArray<TicketDraft> => {
+  const drafts = get(composerDraftsAtom);
+  const waiting = waitingTicketDrafts(marksOf(get(mobilePreferencesAtom)), (mark) => {
+    const draft = mark.threadId === undefined ? drafts[mark.draftId] : undefined;
+    return draft !== undefined && (draft.text.trim().length > 0 || draft.attachments.length > 0)
+      ? draft.project
+      : null;
+  });
+  return waiting.length === 0 ? NO_TICKET_DRAFTS : waiting;
+}).pipe(
+  Atom.withEquality(
+    (a: ReadonlyArray<TicketDraft>, b: ReadonlyArray<TicketDraft>) =>
+      a.length === b.length && a.every((mark, index) => mark === b[index]),
+  ),
+  Atom.withLabel("mobile:ticket-drafts"),
+);
+
+/** Read once the composer drafts have loaded; before that it finds none. */
+export function readTicketDrafts(): ReadonlyArray<TicketDraft> {
+  return appAtomRegistry.get(ticketDraftsAtom);
+}
+
+/** The drafts started on tickets that are still drafts, each listed under its ticket. */
+export function useTicketDrafts(): ReadonlyArray<TicketDraft> {
+  const drafts = useAtomValue(ticketDraftsAtom);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts loading persisted composer drafts from native storage on first use
+  useEffect(() => {
+    ensureComposerDraftsLoaded();
+  }, []);
+  return drafts;
+}
+
+/** Drops a ticket's unsent draft and its tie to the ticket. */
+export function discardTicketDraft(draft: TicketDraft) {
+  clearComposerDraft(draft.draftId);
+  return removeTicketThreadMark(draft);
 }
 
 function removeTicketThreadMark(mark: DraftThreadMark) {

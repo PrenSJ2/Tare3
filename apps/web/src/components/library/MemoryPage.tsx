@@ -22,6 +22,7 @@ import {
   tareMemoryCanLink,
   tareMemoryLinkChoices,
   tareMemoryRecallInput,
+  tareMemoryRowOutOfDate,
   tareMemoryStaleByName,
   tareMemoryViewFromKey,
   tareMemoryViewKey,
@@ -592,7 +593,7 @@ function MemoryTable({
                 ) : null}
               </TableCell>
               <TableCell>
-                {entry && stale.has(entry.name) && tareMemoryRowState(row) === "active" ? (
+                {tareMemoryRowOutOfDate(row, stale) ? (
                   <Badge variant="warning">
                     <T context="memory state, its files changed since it was saved">out of date</T>
                   </Badge>

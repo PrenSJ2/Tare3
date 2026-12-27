@@ -6,13 +6,31 @@ import {
   tareWhere,
   type TareMemoryRow,
 } from "@t3tools/client-runtime/state/tare-library";
+import type { TareMemoryView } from "@t3tools/client-runtime/state/tare-memory";
 import { tareSkillRowLine, tareSkillRunsLine } from "@t3tools/client-runtime/state/tare-skill-runs";
 import type { TareProjectTitles, TareSkill } from "@t3tools/contracts/tareLibrary";
+import * as Atom from "effect/reactivity/Atom";
 import { useMessages } from "gt-react-native";
 
 import { useFormattingLocale } from "../../i18n/formattingLocale";
 
 export type LibraryView = "memory" | "pages" | "skills" | "learning" | "you";
+
+/**
+ * Where the Library tab is, kept outside the screen so a command can open the tab on a view.
+ * `coverage` shows the coverage table in the memory list's place; `searchFocus` asks the screen
+ * to put the caret in its search field, once.
+ */
+export const libraryPlaceAtom = Atom.make<{
+  readonly view: LibraryView;
+  readonly coverage: boolean;
+  readonly searchFocus: boolean;
+}>({ view: "memory", coverage: false, searchFocus: false }).pipe(Atom.keepAlive);
+
+/** The Memory view's filter, kept outside the screen so Needs you can open the tab on one. */
+export const libraryMemoryViewAtom = Atom.make<TareMemoryView>({ kind: "all" }).pipe(
+  Atom.keepAlive,
+);
 
 export type LibraryPageParams = {
   readonly environmentId: string;
@@ -20,7 +38,11 @@ export type LibraryPageParams = {
   readonly page: string;
 };
 
-export type LibraryLearningParams = { readonly environmentId: string };
+export type LibraryLearningParams = {
+  readonly environmentId: string;
+  /** A row key from `tareLearningRows`, `lesson:<number>` or `draft:<name>`: the row read first. */
+  readonly item?: string;
+};
 
 export type LibraryMemoryParams = {
   readonly environmentId: string;

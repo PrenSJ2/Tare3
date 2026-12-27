@@ -105,6 +105,124 @@ export function tareMemoryMapDetail(
   return detail;
 }
 
+export const TARE_MEMORY_MAP_ZOOM_MIN = 0.5;
+export const TARE_MEMORY_MAP_ZOOM_MAX = 12;
+
+/** Where the map is moved and zoomed to, in the drawing's own units, and how much a node shows. */
+export interface TareMemoryMapView {
+  readonly x: number;
+  readonly y: number;
+  readonly k: number;
+  readonly detail: TareMemoryMapDetail;
+}
+
+export interface TareMemoryMapPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+export const TARE_MEMORY_MAP_HOME: TareMemoryMapView = { x: 0, y: 0, k: 1, detail: 0 };
+
+/** With this few entries there is room for every name from the start. */
+const LABEL_FEW = 24;
+/** Past this zoom a dot stops growing on screen, which leaves the room for what is written. */
+const DOT_ZOOM = 2;
+const SUMMARY_MAX = 64;
+
+/** The drawing's own units to a screen pixel: 1 when the map fits the room it was laid out for. */
+export const tareMemoryMapFit = (map: TareMemoryMap, pane: TareMemoryMapPane | null) =>
+  pane === null ? 1 : Math.max(map.width / pane.width, map.height / pane.height);
+
+/** A place in the pane, in screen pixels from its top left, as a place in the unzoomed drawing. */
+export const tareMemoryMapPoint = (
+  map: TareMemoryMap,
+  pane: TareMemoryMapPane,
+  at: TareMemoryMapPoint,
+): TareMemoryMapPoint => {
+  const fit = tareMemoryMapFit(map, pane);
+  return {
+    x: (at.x - pane.width / 2) * fit + map.width / 2,
+    y: (at.y - pane.height / 2) * fit + map.height / 2,
+  };
+};
+
+/** The view zoomed by a factor, inside the zoom's limits, with `origin` staying where it is. */
+export function tareMemoryMapZoomed(
+  view: TareMemoryMapView,
+  factor: number,
+  origin: TareMemoryMapPoint,
+): TareMemoryMapView {
+  const k = Math.min(TARE_MEMORY_MAP_ZOOM_MAX, Math.max(TARE_MEMORY_MAP_ZOOM_MIN, view.k * factor));
+  return {
+    k,
+    detail: tareMemoryMapDetail(k, view.detail),
+    x: origin.x - ((origin.x - view.x) / view.k) * k,
+    y: origin.y - ((origin.y - view.y) / view.k) * k,
+  };
+}
+
+/** The detail a map is drawn at: a small one has its names written whatever the zoom. */
+export const tareMemoryMapDetailShown = (
+  map: TareMemoryMap,
+  detail: TareMemoryMapDetail,
+): TareMemoryMapDetail => (map.nodes.length <= LABEL_FEW && detail === 0 ? 1 : detail);
+
+/**
+ * What a dot's radius is multiplied by at a zoom: it stops growing on screen past `DOT_ZOOM`, and
+ * is never under a size that can be chosen, whatever the picture was shrunk by to fit. `px` is a
+ * screen pixel in the units drawn inside the zoomed group.
+ */
+export const tareMemoryMapDotScale = (r: number, zoom: number, px: number) =>
+  Math.max(Math.min(1, DOT_ZOOM / zoom), (DOT_MIN * px) / r);
+
+/** Whether a node is on screen, with a margin for what is half in view. */
+export function tareMemoryMapInView(
+  map: TareMemoryMap,
+  view: TareMemoryMapView,
+  node: TareMemoryMapPoint,
+) {
+  const pad = Math.max(map.width, map.height) / view.k;
+  const x = (node.x * view.k + view.x - map.width / 2) / view.k;
+  const y = (node.y * view.k + view.y - map.height / 2) / view.k;
+  return Math.abs(x) < pad && Math.abs(y) < pad;
+}
+
+/** What a node says, cut to the one line there is room for beside it. */
+export const tareMemoryMapSummaryLine = (node: TareMemoryMapNode) => cut(node.summary, SUMMARY_MAX);
+
+/**
+ * The row a touch chooses: the nearest dot within `reach` of it, else a suggested link that close.
+ * `at` and `reach` are in the units drawn inside the zoomed group.
+ */
+export function tareMemoryMapHit(
+  map: TareMemoryMap,
+  at: TareMemoryMapPoint,
+  reach: number,
+): string | null {
+  let chosen: string | null = null;
+  let nearest = reach;
+  for (const node of map.nodes) {
+    const distance = Math.hypot(node.x - at.x, node.y - at.y);
+    if (distance <= nearest) [chosen, nearest] = [node.key, distance];
+  }
+  if (chosen !== null) return chosen;
+  const byKey = new Map(map.nodes.map((node) => [node.key, node]));
+  for (const edge of map.edges) {
+    const from = byKey.get(edge.from);
+    const to = byKey.get(edge.to);
+    if (edge.row === undefined || from === undefined || to === undefined) continue;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const along = Math.min(
+      1,
+      Math.max(0, ((at.x - from.x) * dx + (at.y - from.y) * dy) / (dx * dx + dy * dy || 1)),
+    );
+    const distance = Math.hypot(from.x + along * dx - at.x, from.y + along * dy - at.y);
+    if (distance <= nearest) [chosen, nearest] = [edge.row, distance];
+  }
+  return chosen;
+}
+
 const byText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 const round = (value: number) => Math.round(value * 10) / 10;
 

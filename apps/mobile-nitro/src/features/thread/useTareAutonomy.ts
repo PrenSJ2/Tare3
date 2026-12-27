@@ -8,6 +8,7 @@ import {
   tareAutonomyDeciding,
   tareAutonomyFit,
   tareAutonomyLevelCopy,
+  tareAutonomyNotes,
   TARE_AUTONOMY_LEVELS,
 } from "@t3tools/client-runtime/state/tare-library";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
@@ -63,14 +64,7 @@ export function useTareAutonomy(
     runtimeMode: thread.runtimeMode,
     interactionMode: thread.interactionMode,
   });
-  const note =
-    state.thread?.from === "own"
-      ? m(msg("This conversation set its own level with /autonomy."))
-      : fit === "waits-for-approvals"
-        ? m(msg("It asks before commands, so High waits for your approvals."))
-        : fit === "plans-only"
-          ? m(msg("In plan mode, carrying on only adds to the plan."))
-          : null;
+  const notes = tareAutonomyNotes({ own: state.thread?.from === "own", fit }, m);
   // Read when asked for: the supervisor adds a decision each time the conversation stops, long
   // after this menu was built.
   const showActivity = async () => {
@@ -90,7 +84,7 @@ export function useTareAutonomy(
       m(msg("What the supervisor did")),
       [
         deciding?.detail ?? null,
-        note,
+        ...notes,
         activity.carriedOn,
         ...activity.rows.map((row) => (row.why === "" ? row.title : `${row.title}: ${row.why}`)),
       ]

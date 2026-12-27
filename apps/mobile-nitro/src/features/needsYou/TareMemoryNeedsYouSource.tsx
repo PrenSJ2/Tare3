@@ -9,8 +9,11 @@ import { useEffect } from "react";
 import { useMessages } from "../../i18n/messages.ts";
 import { openTabDetail } from "../../navigation/rootNavigation.ts";
 import { registerNeedsYouDecisionSource } from "../../state/needsYou.ts";
+import { appAtomRegistry } from "../../state/registry.ts";
 import {
   libraryEnvironmentsAtom,
+  libraryMemoryViewAtom,
+  libraryPlaceAtom,
   tareLibraryEnvironment,
   tareMemoryEnvironment,
 } from "../../state/tareLibrary.ts";
@@ -29,7 +32,11 @@ export function TareMemoryNeedsYouSource() {
     if (environmentId === null) return;
     const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
     const stale = tareMemoryEnvironment.stale({ environmentId, input: {} });
-    const open = async () => openTabDetail("SettingsTab", "Library");
+    const open = async (kind: "due" | "out-of-date") => {
+      appAtomRegistry.set(libraryMemoryViewAtom, { kind });
+      appAtomRegistry.set(libraryPlaceAtom, { view: "memory", coverage: false });
+      openTabDetail("SettingsTab", "Library");
+    };
     const decisionsAtom = Atom.make((get) => [
       ...tareMemoryNeedsYouDecisions({
         // Each waiting proposal has its own row (TareProposalDecisions); this source adds only
@@ -56,7 +63,7 @@ export function TareMemoryNeedsYouSource() {
             )}`,
           ),
         openLabel: m(msg({ context: "button, opens memory in the Library" })`Review`),
-        open,
+        open: () => open("due"),
       }),
       ...tareStaleNeedsYouDecisions({
         stale: AsyncResult.getOrElse(get(stale), () => null)?.entries ?? null,
@@ -71,7 +78,7 @@ export function TareMemoryNeedsYouSource() {
             )}`,
           ),
         openLabel: m(msg({ context: "button, opens memory in the Library" })`Review`),
-        open,
+        open: () => open("out-of-date"),
       }),
     ]);
     return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });

@@ -33,7 +33,8 @@ import { steadyNavigationThreadShellsAtom } from "../../state/threads";
 import { useAdaptiveWorkspaceLayout } from "../layout/AdaptiveWorkspaceLayout";
 import { useAndroidWorkspaceBack } from "../layout/workspace/useAndroidWorkspaceNavigation";
 import { useOpenThread } from "../threads/thread-inspector-navigation";
-import { openProjectOrchestrator } from "./ticketActions";
+import { confirmDiscardTicketDraft, openDraft, openProjectOrchestrator } from "./ticketActions";
+import { useTicketDrafts, type TicketDraft } from "./ticketThreadMarks";
 import { useTicketListing } from "./useTicketListing";
 
 export type ProjectTicketsParams = {
@@ -104,13 +105,15 @@ function ActivityLine(props: {
 }
 
 function TicketRow(props: {
-  readonly ticket: TicketGroup<EnvironmentThreadShell>;
+  readonly ticket: TicketGroup<EnvironmentThreadShell, TicketDraft>;
   readonly column: TicketColumn;
   readonly onPress: () => void;
+  readonly onOpenDraft: (draft: TicketDraft) => void;
+  readonly onDiscardDraft: (draft: TicketDraft) => void;
 }) {
   const gt = useGT();
   const { ticket } = props;
-  return (
+  const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={gt`Ticket ${{ key: ticket.ticket.displayKey }}, ${{ title: ticket.ticket.title }}`}
@@ -134,6 +137,39 @@ function TicketRow(props: {
       <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
     </Pressable>
   );
+  if (ticket.drafts.length === 0) return row;
+  return (
+    <View className="gap-1">
+      {row}
+      {ticket.drafts.map((draft) => (
+        <View
+          key={draft.draftId}
+          className="ms-4 flex-row items-center rounded-2xl bg-grouped-card"
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Unsent draft on ${{ ticket: ticket.ticket.displayKey }}`}
+            onPress={() => props.onOpenDraft(draft)}
+            className="min-w-0 flex-1 flex-row items-center gap-2 py-3 ps-3 active:opacity-70"
+          >
+            <SymbolView name="square.and.pencil" size={14} tintColorClassName="accent-icon-muted" />
+            <Text className="min-w-0 flex-1 text-sm text-foreground-muted" numberOfLines={1}>
+              {gt`Unsent draft`}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={gt`Discard draft`}
+            hitSlop={8}
+            onPress={() => props.onDiscardDraft(draft)}
+            className="p-3 active:opacity-70"
+          >
+            <SymbolView name="xmark" size={12} tintColorClassName="accent-icon-muted" />
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 /** A project as its orchestrator and its tickets by state, with a way to file the next ticket. */
@@ -150,6 +186,7 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
   const project = useProject(projectRef);
   const listing = useTicketListing();
   const threads = useAtomValue(steadyNavigationThreadShellsAtom);
+  const ticketDrafts = useTicketDrafts();
   const grouped = groupProjectBoard({
     entries: listing.entriesFor([projectRef]),
     threads: threads.filter(
@@ -157,6 +194,9 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
         thread.environmentId === environmentId &&
         thread.projectId === projectId &&
         thread.archivedAt === null,
+    ),
+    drafts: ticketDrafts.filter(
+      (draft) => draft.environmentId === environmentId && draft.projectId === projectId,
     ),
     columns: PILL_COLUMNS,
   });
@@ -198,7 +238,7 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
               threadId: String(grouped.orchestrator.id),
             },
     });
-  const openTicket = (ticket: TicketGroup<EnvironmentThreadShell>) =>
+  const openTicket = (ticket: TicketGroup<EnvironmentThreadShell, TicketDraft>) =>
     navigation.dispatch(
       StackActions.push("Issue", {
         environmentId: String(environmentId),
@@ -392,6 +432,14 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
                     ticket={ticket}
                     column={column}
                     onPress={() => openTicket(ticket)}
+                    onOpenDraft={(draft) =>
+                      openDraft(
+                        navigation,
+                        { environmentId, projectId, title: projectTitle },
+                        draft.draftId,
+                      )
+                    }
+                    onDiscardDraft={(draft) => confirmDiscardTicketDraft(m, draft)}
                   />
                 ))}
               </View>

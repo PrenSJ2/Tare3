@@ -1,5 +1,5 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import { useAtomValue } from "@effect/atom-react";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { uuidv4 } from "../../lib/uuid";
 import { useNavigation } from "@react-navigation/native";
 import {
@@ -73,6 +73,7 @@ import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
+import { libraryPlaceAtom, type LibraryView } from "../library/libraryPresentation";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
@@ -333,6 +334,7 @@ export function CommandPalette(props: {
   const canRememberMemory = useAtomValue(
     tareMemoryEnvironment.remember.permissionAtom(memoryEnvironmentId ?? null),
   );
+  const setLibraryPlace = useAtomSet(libraryPlaceAtom);
   const canShareWithGuest = useCanShareWithGuest(activeThreadRef?.environmentId ?? null);
   const canSetAutonomy = useTareAutonomy(activeThreadRef)?.canSet === true;
   const canMoveThreads = useCanMoveThreads(activeThreadRef?.environmentId ?? null);
@@ -348,6 +350,17 @@ export function CommandPalette(props: {
     [search.matches],
   );
   const items = useMemo(() => {
+    const openLibrary = (
+      view: LibraryView,
+      at: { readonly coverage?: boolean; readonly searchFocus?: boolean } = {},
+    ) => {
+      setLibraryPlace({
+        view,
+        coverage: at.coverage === true,
+        searchFocus: at.searchFocus === true,
+      });
+      selectTab("library");
+    };
     const actions: CommandPaletteItem[] = [
       {
         key: "newTask",
@@ -440,11 +453,62 @@ export function CommandPalette(props: {
         kind: "action",
         title: gt`Search memory`,
         searchTerms: ["recall", "tare", "findings", "find"],
-        run: () => selectTab("library"),
+        run: () => openLibrary("memory", { searchFocus: true }),
+      },
+      {
+        key: "library-skills",
+        kind: "action",
+        title: gt`Open skills`,
+        searchTerms: ["library", "agents", "plugins", "shelved", "tare"],
+        run: () => openLibrary("skills"),
+      },
+      {
+        key: "library-pages",
+        kind: "action",
+        title: gt`Open memory pages`,
+        searchTerms: ["library", "wiki", "project", "tool", "tare", "read"],
+        run: () => openLibrary("pages"),
+      },
+      {
+        key: "library-memory-coverage",
+        kind: "action",
+        title: gt`Open memory coverage`,
+        searchTerms: ["library", "projects", "unused", "never read", "tare"],
+        run: () => openLibrary("memory", { coverage: true }),
+      },
+      {
+        key: "library-learning",
+        kind: "action",
+        title: gt`Open learning`,
+        searchTerms: ["library", "learner", "lessons", "drafts", "tare", "learn pass"],
+        run: () => openLibrary("learning"),
+      },
+      {
+        key: "needs-you",
+        kind: "action",
+        title: gt`Open Needs you`,
+        searchTerms: ["waiting", "approvals", "questions", "inbox", "decide"],
+        run: () => selectTab("needsYou"),
       },
       ...(memoryEnvironmentId === undefined
         ? []
         : [
+            {
+              key: "library-memory-map",
+              kind: "action" as const,
+              title: gt`Open memory map`,
+              searchTerms: [
+                "library",
+                "memory",
+                "map",
+                "graph",
+                "brain",
+                "visualise",
+                "links",
+                "tare",
+              ],
+              run: () => navigation.navigate("LibraryMap", { environmentId: memoryEnvironmentId }),
+            },
             {
               key: "library-you",
               kind: "action" as const,
@@ -670,6 +734,7 @@ export function CommandPalette(props: {
     return [...actions, ...projectItems, ...threadItems];
   }, [
     selectTab,
+    setLibraryPlace,
     activeThread,
     activeThreadRef,
     boringSidebarEnabled,

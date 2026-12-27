@@ -111,6 +111,12 @@ export function tareCoverageEmptyLine(
 export const tareCoverageNeverReadShare = (row: TareCoverageRow) =>
   row.neverRead === null || row.held === 0 ? null : Math.min(1, row.neverRead / row.held);
 
+/** From this share up, a row's never-read count is drawn as the thing to look at. */
+const MOSTLY_UNREAD = 0.5;
+
+export const tareCoverageMostlyUnread = (row: TareCoverageRow) =>
+  (tareCoverageNeverReadShare(row) ?? 0) >= MOSTLY_UNREAD;
+
 const KIND_ORDER: ReadonlyArray<TareCoverageRow["kind"]> = ["everywhere", "tools", "project"];
 
 /** Most held first, so what is thin sinks to the end; then the two that are not projects. */

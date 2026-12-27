@@ -91,9 +91,11 @@ export function TareLearningDecisions() {
               { reportFailure: false },
             ),
           ),
-        review: async (environmentId) =>
+        review: async (environmentId, item) =>
           whenRootNavigationReady(() =>
-            rootNavigationRef.dispatch(StackActions.push("LibraryLearning", { environmentId })),
+            rootNavigationRef.dispatch(
+              StackActions.push("LibraryLearning", { environmentId, item }),
+            ),
           ),
       }),
     );

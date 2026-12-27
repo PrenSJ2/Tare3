@@ -6,6 +6,7 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
+import { TARE3_PRIVACY_URL, TARE3_REPOSITORY_URL } from "@t3tools/shared/tare3Project";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,12 +40,30 @@ export function SettingsAboutRouteScreen() {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
       >
         <AppSettingsSection />
-        <Text className="px-1 text-xs text-foreground-muted">
-          <T>
-            Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with,
-            endorsed by, or maintained by T3 Tools, Inc.
-          </T>
-        </Text>
+        <View className="gap-2 px-1">
+          <Text className="text-xs text-foreground-muted">
+            <T>
+              Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated
+              with, endorsed by, or maintained by T3 Tools, Inc.
+            </T>
+          </Text>
+          <Text className="text-xs text-foreground-muted">
+            <T>
+              Tare3 sends no product usage data to T3 or anyone else unless you set up your own
+              destination.
+            </T>
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={12}
+            className="self-start"
+            onPress={() => void tryOpenExternalUrl(TARE3_REPOSITORY_URL)}
+          >
+            <Text className="text-xs text-foreground-secondary underline">
+              <T>View source</T>
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SettingsScreen>
   );
@@ -159,7 +178,11 @@ function AppSettingsSection() {
         label={gt`Open source licenses`}
         target="SettingsOpenSourceLicenses"
       />
-      <SettingsRow icon="doc.text" label={gt`Legal`} fullScreenTarget="SettingsLegal" />
+      <SettingsRow
+        icon="doc.text"
+        label={gt`Privacy policy`}
+        onPress={() => void tryOpenExternalUrl(TARE3_PRIVACY_URL)}
+      />
       {updateCheckAvailable ? (
         <Pressable
           accessibilityLabel={gt`Version ${{ version: versionLabel }}`}

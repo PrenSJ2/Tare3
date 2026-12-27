@@ -10,7 +10,7 @@ import {
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
-  PROJECT_APPROVAL_LABEL,
+  offeredApprovalOptions,
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
 } from "@t3tools/client-runtime/state/thread-requests";
@@ -34,19 +34,33 @@ export interface PendingApprovalCardProps {
   ) => Promise<unknown>;
 }
 
+/** The choices an approval offers, in the conversation and in Needs you. */
+export function useApprovalOptions(
+  environmentId: EnvironmentId,
+  approval: Pick<PendingApproval, "options">,
+): ReadonlyArray<ProviderApprovalOption> {
+  const gt = useGT();
+  const m = useMessages();
+  const canRememberApproval = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  return offeredApprovalOptions(
+    approval.options ?? [
+      { decision: "accept", label: gt`Allow once` },
+      { decision: "acceptForSession", label: gt`Allow session` },
+      {
+        decision: "decline",
+        label: gt({ context: "verb, rejects the approval request" })`Decline`,
+      },
+    ],
+    canRememberApproval,
+    m,
+  );
+}
+
 export function PendingApprovalCard(props: PendingApprovalCardProps) {
   const gt = useGT();
   const m = useMessages();
-  const canRememberApproval = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const locale = useFormattingLocale();
-  const options: ReadonlyArray<ProviderApprovalOption> = props.approval.options ?? [
-    { decision: "accept", label: gt`Allow once` },
-    { decision: "acceptForSession", label: gt`Allow session` },
-    {
-      decision: "decline",
-      label: gt({ context: "verb, rejects the approval request" })`Decline`,
-    },
-  ];
+  const options = useApprovalOptions(props.environmentId, props.approval);
   const warning = options.find((option) => option.warning)?.warning;
   const canRespond = props.approval.responseCapability === "live";
   const disabled = !canRespond || props.respondingApprovalId === props.approval.requestId;
@@ -130,24 +144,22 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
         <Text className="font-sans text-xs leading-normal text-warning-foreground">{warning}</Text>
       ) : null}
       <View className="gap-2">
-        {options
-          .filter((option) => option.scope !== "project" || canRememberApproval)
-          .map((option) => (
-            <Button
-              key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
-              tone={
-                option.decision === "accept"
-                  ? "primary"
-                  : option.decision === "decline"
-                    ? "danger"
-                    : "secondary"
-              }
-              disabled={disabled || !props.canOperateThread}
-              onPress={() => void props.onRespond(props.approval.requestId, option.decision)}
-              fullWidth
-            />
-          ))}
+        {options.map((option) => (
+          <Button
+            key={option.decision}
+            label={option.label}
+            tone={
+              option.decision === "accept"
+                ? "primary"
+                : option.decision === "decline"
+                  ? "danger"
+                  : "secondary"
+            }
+            disabled={disabled || !props.canOperateThread}
+            onPress={() => void props.onRespond(props.approval.requestId, option.decision)}
+            fullWidth
+          />
+        ))}
       </View>
       {!props.canOperateThread ? (
         <Text className="font-sans text-xs text-foreground-muted">

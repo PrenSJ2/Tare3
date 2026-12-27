@@ -43,9 +43,17 @@ function titleMenu(items: ReadonlyArray<AppBarMenuItem>, id: string): StackHeade
     children: items.map((item) => {
       const childId = `${id}:${item.id}`;
       const icon = item.icon ? { type: "sfSymbol" as const, name: item.icon } : undefined;
-      return "items" in item
-        ? { ...titleMenu(item.items, childId), title: item.title, icon }
-        : { ...item, id: childId, type: "menuItem", itemType: "action", icon };
+      if ("items" in item) return { ...titleMenu(item.items, childId), title: item.title, icon };
+      // The native menu rejects keys it does not know, `selected` among them.
+      const { selected, iconColor: _iconColor, ...rest } = item;
+      return {
+        ...rest,
+        id: childId,
+        type: "menuItem",
+        itemType: "action",
+        icon,
+        ...(selected ? { state: "on" as const } : {}),
+      };
     }),
   };
 }

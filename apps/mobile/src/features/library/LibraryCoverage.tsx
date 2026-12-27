@@ -5,6 +5,8 @@ import {
   TARE_COVERAGE_COLUMNS,
   tareCoverageCount,
   tareCoverageEmptyLine,
+  tareCoverageMostlyUnread,
+  tareCoverageNeverReadShare,
   tareCoverageNeverReadView,
   tareCoverageRowKey,
   tareCoverageRowLabel,
@@ -19,6 +21,7 @@ import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { cn } from "../../lib/cn";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { useEnvironmentQuery } from "../../state/query";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
@@ -89,6 +92,7 @@ export function LibraryCoverage(props: {
         const label = tareCoverageRowLabel(row, m, titles);
         const view = tareCoverageRowView(row);
         const neverRead = tareCoverageNeverReadView(row);
+        const share = tareCoverageNeverReadShare(row);
         const columns = neverRead === null ? ALL_COLUMNS : OTHER_COLUMNS;
         const line = tareCoverageRowLine(row, columns, m);
         return (
@@ -105,12 +109,17 @@ export function LibraryCoverage(props: {
               <Text className="text-base text-foreground" numberOfLines={2}>
                 {label}
               </Text>
+              {row.names.length > 1 ? (
+                <Text className="text-xs text-foreground-muted" numberOfLines={2}>
+                  {row.names.slice(1).join(", ")}
+                </Text>
+              ) : null}
               <Text className="text-xs text-foreground-muted" numberOfLines={3}>
                 {line}
               </Text>
             </Pressable>
             {neverRead === null ? null : (
-              <View className="px-1 pb-2">
+              <View className="flex-row items-center px-1 pb-2">
                 <Button
                   tone="text"
                   size="compact"
@@ -118,6 +127,21 @@ export function LibraryCoverage(props: {
                   accessibilityLabel={gt`Show what was never read in ${{ label }}`}
                   onPress={() => props.onOpen(neverRead)}
                 />
+                {share === null ? null : (
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    className="h-1 w-12 overflow-hidden rounded-full bg-subtle-strong"
+                  >
+                    <View
+                      className={cn(
+                        "h-full rounded-full",
+                        tareCoverageMostlyUnread(row) ? "bg-foreground" : "bg-foreground-muted",
+                      )}
+                      style={{ width: `${Math.round(share * 100)}%` }}
+                    />
+                  </View>
+                )}
               </View>
             )}
           </View>

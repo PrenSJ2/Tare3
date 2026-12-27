@@ -6,21 +6,33 @@ import {
   tareMemoryPages,
   tareMemoryPageSectionTitle,
   tareMemoryPageTitle,
+  type TareMemoryPageFilter,
 } from "@t3tools/client-runtime/state/tare-pages";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
-import { Pressable, View } from "react-native";
+import { msg, useGT, useMessages, type Msg } from "gt-react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBar } from "../../components/ui/AppBar";
 import { AppText as Text } from "../../components/ui/AppText";
+import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { useEnvironmentQuery } from "../../state/query";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
 import type { LibraryPageParams } from "./libraryPresentation";
+
+const PAGE_FILTERS = [
+  { key: "all", label: msg({ context: "filter chip, every memory page" })`All` },
+  { key: "projects", label: msg({ context: "filter chip, one page per project" })`Projects` },
+  { key: "tools", label: msg({ context: "filter chip, one page per tool" })`Tools` },
+] as const satisfies ReadonlyArray<{
+  readonly key: TareMemoryPageFilter;
+  readonly label: string | Msg;
+}>;
 
 /** tare's memory as pages to read: one row per project and tool, opening the page. */
 export function PagesList(props: {
@@ -30,6 +42,7 @@ export function PagesList(props: {
   const navigation = useNavigation();
   const gt = useGT();
   const m = useMessages();
+  const [filter, setFilter] = useState<TareMemoryPageFilter>("all");
   const memory = useEnvironmentQuery(
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
@@ -47,20 +60,42 @@ export function PagesList(props: {
   }
   const pages = tareMemoryPages(memory.data);
   const titles = memory.data.projectTitles;
-  const shown = filterTareMemoryPages(pages, "all", props.query);
-  if (shown.length === 0) {
-    return pages.length === 0 ? (
+  if (pages.length === 0) {
+    return (
       <EmptyState
         variant="plain"
         title={gt`No pages yet`}
         detail={gt`Each project and tool gets a page here once tare has a finding about it that you kept.`}
       />
-    ) : (
-      <EmptyState variant="plain" title={gt`Nothing matches`} detail={gt`Try another search.`} />
     );
   }
+  const shown = filterTareMemoryPages(pages, filter, props.query);
   return (
-    <View className="pt-3">
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-2 px-5 pb-1 pt-3"
+      >
+        {PAGE_FILTERS.map((option) => (
+          <Chip
+            key={option.key}
+            size="small"
+            label={m(option.label)}
+            selected={option.key === filter}
+            onPress={() => setFilter(option.key)}
+          />
+        ))}
+      </ScrollView>
+      {shown.length > 0 ? null : props.query.trim() === "" ? (
+        <EmptyState
+          variant="plain"
+          title={gt`Nothing matches`}
+          detail={gt`No entry fits this filter and search.`}
+        />
+      ) : (
+        <EmptyState variant="plain" title={gt`Nothing matches`} detail={gt`Try another search.`} />
+      )}
       {shown.map((page) => {
         const title = tareMemoryPageTitle(page, m, titles);
         const line = `${tareMemoryPageKind(page, m)} · ${tareMemoryPageCount(page, m)}`;
@@ -181,10 +216,25 @@ export function LibraryPageRouteScreen({ route }: StaticScreenProps<LibraryPageP
                     )}
                     <Text className="text-xs text-foreground-muted">{line.name}</Text>
                     {line.seeAlso.length === 0 ? null : (
-                      <Text className="text-xs text-foreground-muted">
-                        {gt({ context: "links to related memory entries follow" })`See also`}{" "}
-                        {line.seeAlso.join(", ")}
-                      </Text>
+                      <View className="flex-row flex-wrap items-center gap-x-3">
+                        <Text className="text-xs text-foreground-muted">
+                          {gt({ context: "links to related memory entries follow" })`See also`}
+                        </Text>
+                        {line.seeAlso.map((name) => (
+                          <Pressable
+                            key={name}
+                            accessibilityRole="link"
+                            accessibilityHint={gt`Opens this entry in Memory`}
+                            hitSlop={8}
+                            className="py-1 active:opacity-60"
+                            onPress={() => openEntry(name)}
+                          >
+                            <Text className="text-xs text-foreground-secondary underline">
+                              {name}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
                     )}
                   </Pressable>
                 ))}

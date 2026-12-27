@@ -6,6 +6,7 @@ import {
   TARE_COVERAGE_COLUMNS,
   tareCoverageCount,
   tareCoverageEmptyLine,
+  tareCoverageMostlyUnread,
   tareCoverageNeverReadShare,
   tareCoverageNeverReadView,
   tareCoverageNotReported,
@@ -36,9 +37,6 @@ import { formatEnvironmentQueryError } from "~/state/query";
 import { tareMemoryEnvironment } from "~/state/tareMemory";
 
 import { LibraryNoMatches } from "./LibraryShell";
-
-/** Half or more of what a project holds never reached a conversation: the number is set strong. */
-const MOSTLY_UNREAD = 0.5;
 
 /** Per project, what tare holds and how much of it conversations read. */
 export function MemoryCoverage({
@@ -167,7 +165,7 @@ export function MemoryCoverage({
                               type="button"
                               className={cn(
                                 "min-w-[2ch] text-left underline-offset-2 outline-none hover:underline focus-visible:underline",
-                                share !== null && share >= MOSTLY_UNREAD && "font-semibold",
+                                tareCoverageMostlyUnread(row) && "font-semibold",
                               )}
                               aria-label={gt`Show what was never read in ${{ label }}`}
                               onClick={(event) => {

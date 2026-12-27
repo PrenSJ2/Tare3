@@ -135,7 +135,9 @@ export function WorkspaceTabsProvider(props: {
   };
   return (
     <WorkspaceTabsContext value={context}>
-      <TareMemoryNeedsYouSource />
+      <TareMemoryNeedsYouSource
+        onOpenLibrary={() => dispatch({ type: "select", tab: "library" })}
+      />
       <WatchNeedsYouBridge />
       {props.children}
     </WorkspaceTabsContext>

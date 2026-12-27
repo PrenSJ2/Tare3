@@ -781,6 +781,35 @@ export function tareAutonomyFit(input: {
   return "fits";
 }
 
+/** Why the level shown may not be what happens: the conversation set its own, or its modes hold it back. */
+export function tareAutonomyNotes(
+  input: { readonly own: boolean; readonly fit: TareAutonomyFit },
+  resolve: M,
+): ReadonlyArray<string> {
+  return [
+    ...(input.own
+      ? [
+          resolve(
+            msg(
+              "This conversation set its own level with /autonomy. Type /autonomy normal in it to follow the dial again.",
+            ),
+          ),
+        ]
+      : []),
+    ...(input.fit === "waits-for-approvals"
+      ? [
+          resolve(
+            msg(
+              "This conversation asks before commands, so High will wait for your approvals. Choose Auto or Full access under Permissions for it to carry on alone.",
+            ),
+          ),
+        ]
+      : input.fit === "plans-only"
+        ? [resolve(msg("In plan mode, carrying on only adds to the plan."))]
+        : []),
+  ];
+}
+
 const CLAUDE_DRIVER = "claudeAgent";
 
 /**

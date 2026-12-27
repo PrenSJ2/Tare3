@@ -4,7 +4,7 @@ import {
   approvalTextParts,
   FULL_ACCESS_OVERRIDE_QUESTION,
   fullAccessOverrideExplanation,
-  PROJECT_APPROVAL_LABEL,
+  offeredApprovalOptions,
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
   type ThreadPendingApproval,
@@ -12,6 +12,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-requests";
 import { buildPendingUserInputAnswers } from "@t3tools/client-runtime/state/pending-user-input";
 import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { textDirection, withTextDirectionMark } from "@t3tools/shared/textDirection";
@@ -179,6 +180,27 @@ export function RequestField(props: {
   );
 }
 
+/** The choices an approval offers, in the conversation and in Needs you. */
+export function useApprovalOptions(
+  environmentId: EnvironmentId,
+  approval: Pick<ThreadPendingApproval, "options">,
+): ReadonlyArray<ProviderApprovalOption> {
+  const m = useMessages();
+  const canRememberApproval = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  return offeredApprovalOptions(
+    approval.options ?? [
+      { decision: "accept", label: m(msg("Allow once")) },
+      { decision: "acceptForSession", label: m(msg("Allow session")) },
+      {
+        decision: "decline",
+        label: m(msg({ context: "verb, rejects the approval request" })`Decline`),
+      },
+    ],
+    canRememberApproval,
+    m,
+  );
+}
+
 /** apps/mobile's PendingApprovalCard: what the agent asks to do and the provider's choices. */
 export function PendingApprovalCard(props: {
   readonly threadRef: ScopedThreadRef;
@@ -189,20 +211,9 @@ export function PendingApprovalCard(props: {
   const m = useMessages();
   const locale = useFormattingLocale();
   const { approval } = props;
-  const canRememberApproval = useEnvironmentScope(
-    props.threadRef.environmentId,
-    AuthSettingsWriteScope,
-  );
   const responding = useAtomValue(respondingRequestsAtom)[approval.requestId] === true;
   const [explanationOpen, setExplanationOpen] = useState(false);
-  const options: ReadonlyArray<ProviderApprovalOption> = approval.options ?? [
-    { decision: "accept", label: m(msg("Allow once")) },
-    { decision: "acceptForSession", label: m(msg("Allow session")) },
-    {
-      decision: "decline",
-      label: m(msg({ context: "verb, rejects the approval request" })`Decline`),
-    },
-  ];
+  const options = useApprovalOptions(props.threadRef.environmentId, approval);
   const warning = options.find((option) => option.warning)?.warning;
   const canRespond = approval.responseCapability === "live";
   const { pushHooks } = approval;
@@ -271,26 +282,24 @@ export function PendingApprovalCard(props: {
         </Text>
       ) : null}
       <View layout={{ gap: 8 }}>
-        {options
-          .filter((option) => option.scope !== "project" || canRememberApproval)
-          .map((option) => (
-            <Button
-              key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
-              tone={
-                option.decision === "accept"
-                  ? "primary"
-                  : option.decision === "decline"
-                    ? "danger"
-                    : "secondary"
-              }
-              disabled={!canRespond || responding || !props.canOperate}
-              onPress={() =>
-                void respondToApproval(props.threadRef, approval.requestId, option.decision)
-              }
-              fullWidth
-            />
-          ))}
+        {options.map((option) => (
+          <Button
+            key={option.decision}
+            label={option.label}
+            tone={
+              option.decision === "accept"
+                ? "primary"
+                : option.decision === "decline"
+                  ? "danger"
+                  : "secondary"
+            }
+            disabled={!canRespond || responding || !props.canOperate}
+            onPress={() =>
+              void respondToApproval(props.threadRef, approval.requestId, option.decision)
+            }
+            fullWidth
+          />
+        ))}
       </View>
       {props.canOperate ? null : (
         <Text fontSize={12} color={theme.muted}>

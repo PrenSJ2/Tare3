@@ -27,7 +27,6 @@ import {
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { type ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { msg, part, plural } from "gt-i18n";
 import { useState, type ReactNode } from "react";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
@@ -48,6 +47,7 @@ import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
+import { useApprovalOptions } from "../thread/RequestCards.tsx";
 import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday.tsx";
 
 // More picks than this read better in the conversation itself.
@@ -119,6 +119,10 @@ function NeedsYouRow({ entry }: { readonly entry: NeedsYouEntry }) {
   const [error, setError] = useState<string | null>(null);
   const [replying, setReplying] = useState(false);
   const [reply, setReply] = useState("");
+  const approvalOptions = useApprovalOptions(
+    entry.thread.environmentId,
+    entry.kind === "approval" ? entry.approval : {},
+  );
 
   const respond = async (run: () => Promise<AtomCommandResult<unknown, unknown>>) => {
     if (!canRespond || responding) return;
@@ -147,16 +151,7 @@ function NeedsYouRow({ entry }: { readonly entry: NeedsYouEntry }) {
   if (entry.kind === "approval") {
     const { approval } = entry;
     const live = approval.responseCapability === "live";
-    const options: ReadonlyArray<ProviderApprovalOption> = approval.options ?? [
-      { decision: "accept", label: m(msg("Allow once")) },
-      {
-        decision: "decline",
-        label: m(msg({ context: "verb, rejects the approval request" })`Decline`),
-      },
-    ];
-    const shown = options.filter(
-      (option) => option.decision === "accept" || option.decision === "decline",
-    );
+    const warning = approvalOptions.find((option) => option.warning)?.warning;
     const text = approval.pushHooks
       ? m(PUSH_HOOKS_APPROVAL_QUESTION)
       : approvalTextParts(approval.detail || approval.requestKind)
@@ -170,7 +165,7 @@ function NeedsYouRow({ entry }: { readonly entry: NeedsYouEntry }) {
         error={error}
         actions={
           <>
-            {shown.map((option) => (
+            {approvalOptions.map((option) => (
               <Button
                 key={option.decision}
                 compact
@@ -208,6 +203,11 @@ function NeedsYouRow({ entry }: { readonly entry: NeedsYouEntry }) {
         >
           {text}
         </Text>
+        {warning ? (
+          <Text fontSize={12} color={theme.warningForeground} numberOfLines={0}>
+            {warning}
+          </Text>
+        ) : null}
         {live ? null : (
           <Text fontSize={12} color={theme.warningForeground} numberOfLines={0}>
             {m(msg("The agent stopped before you answered. Open the conversation to carry on."))}

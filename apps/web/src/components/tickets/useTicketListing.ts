@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { IssueListTarget } from "@t3tools/client-runtime/state/issues";
-import { indexTicketListing } from "@t3tools/client-runtime/state/tickets";
+import { indexTicketListing, unlistedTicketProjects } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import { useEffect } from "react";
@@ -40,14 +40,7 @@ export function useTicketListing() {
   const list = useIssueList(targets);
   const index = indexTicketListing(list.answers);
   // A project added after the listing was read has no tracker in it yet, so New ticket stays off.
-  const unlisted = useProjects()
-    .filter(
-      (project) =>
-        environments.split("\n").includes(project.environmentId) &&
-        index.scopeFor([{ environmentId: project.environmentId, projectId: project.id }]) === null,
-    )
-    .map((project) => `${project.environmentId}:${project.id}`)
-    .join("\n");
+  const unlisted = unlistedTicketProjects(index, useProjects(), environments.split("\n"));
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the listing is the server's answer for the projects it knew; a project added since needs it read again, once
   useEffect(() => {
     if (unlisted === "" || list.isPending || reloadedFor === unlisted) return;

@@ -302,7 +302,8 @@ export type DetailRoutes = AddProjectRoutes & {
   /** `item` is a row key from `tareMemoryRows`: `entry:<name>` or `proposal:<id>`. */
   LibraryMemory: { readonly environmentId: EnvironmentId; readonly item: string };
   LibrarySkill: { readonly environmentId: EnvironmentId; readonly skillId: string };
-  LibraryLearning: { readonly environmentId: EnvironmentId };
+  /** `item` is a row key from `tareLearningRows`, `lesson:<number>` or `draft:<name>`: the row read first. */
+  LibraryLearning: { readonly environmentId: EnvironmentId; readonly item?: string };
   /** What tare learned about the developer across every project. */
   LibraryYou: { readonly environmentId: EnvironmentId };
   /** One trait or trait proposal; `item` is its `tareMemoryRows` key, as for LibraryMemory. */

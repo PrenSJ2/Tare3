@@ -627,6 +627,16 @@ function TraitProposalDetail(props: {
       <DetailSection title={m(msg("What you said"))}>
         <TraitQuotes excerpt={proposal.excerpt} />
       </DetailSection>
+      {proposal.why ? (
+        <DetailSection title={m(msg("Why it matters"))}>
+          <DetailText text={proposal.why} />
+        </DetailSection>
+      ) : null}
+      {proposal.how ? (
+        <DetailSection title={m(msg("How to apply it"))}>
+          <DetailText text={proposal.how} />
+        </DetailSection>
+      ) : null}
       {projects.length > 0 ? (
         <DetailFacts
           facts={[

@@ -1,4 +1,4 @@
-import type { PendingThreadMark } from "@t3tools/client-runtime/state/tickets";
+import { waitingTicketDrafts, type PendingThreadMark } from "@t3tools/client-runtime/state/tickets";
 import { useShallow } from "zustand/react/shallow";
 
 import { useComposerDraftStore, type DraftId } from "~/composerDraftStore";
@@ -20,16 +20,10 @@ export function useTicketDrafts(): ReadonlyArray<TicketDraft> {
   const marks = usePendingThreadMarks();
   const live = useComposerDraftStore(
     useShallow((store) => {
-      const ids = marks.flatMap((mark) => {
+      const ids = waitingTicketDrafts(marks, (mark) => {
         const session = store.draftThreadsByThreadKey[mark.draftId];
-        return mark.issue !== undefined &&
-          session !== undefined &&
-          session.promotedTo == null &&
-          session.environmentId === mark.environmentId &&
-          session.projectId === mark.projectId
-          ? [mark.draftId]
-          : [];
-      });
+        return session?.promotedTo == null ? session : null;
+      }).map((mark) => mark.draftId);
       return ids.length === 0 ? NO_DRAFT_IDS : ids;
     }),
   );

@@ -1,11 +1,17 @@
 import type { TareMemoryRow } from "@t3tools/client-runtime/state/tare-library";
 import type { TareProjectTitles } from "@t3tools/contracts/tareLibrary";
 import {
+  TARE_MEMORY_MAP_HOME as HOME,
   tareMemoryMap,
   tareMemoryMapAround,
-  tareMemoryMapDetail,
+  tareMemoryMapDetailShown,
+  tareMemoryMapDotScale,
+  tareMemoryMapFit,
+  tareMemoryMapInView,
+  tareMemoryMapPoint,
+  tareMemoryMapSummaryLine,
+  tareMemoryMapZoomed,
   type TareMemoryMap,
-  type TareMemoryMapDetail,
   type TareMemoryMapEdge,
   type TareMemoryMapMark,
   type TareMemoryMapPane,
@@ -30,16 +36,8 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 12;
-/** With this few entries there is room for every name from the start. */
-const LABEL_FEW = 24;
-/** Past this zoom a dot stops growing on screen, which leaves the room for what is written. */
-const DOT_ZOOM = 2;
-/** On screen, whatever the zoom: a dot big enough to click and a hub's name big enough to read. */
-const DOT_MIN_PX = 4;
+/** On screen, whatever the zoom: a hub's name big enough to read. */
 const HUB_LABEL_PX = 12;
-const SUMMARY_MAX = 64;
 const CARD_WIDTH = 220;
 const CARD_HEIGHT = 96;
 
@@ -65,18 +63,7 @@ const RING_STROKE: Record<TareMemoryRecency, string> = {
 const RING_WIDTH: Record<TareMemoryRecency, number> = { now: 1.75, recent: 1 };
 const writeDash = (scale: number) => `${2.5 * scale} ${2 * scale}`;
 
-interface View {
-  readonly x: number;
-  readonly y: number;
-  readonly k: number;
-  readonly detail: TareMemoryMapDetail;
-}
-
-const HOME: View = { x: 0, y: 0, k: 1, detail: 0 };
 const NOTHING: TareMemoryMap = { width: 1, height: 1, hubs: [], nodes: [], edges: [] };
-
-const cut = (text: string, max: number) =>
-  text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 function LegendItem({
   swatch,
@@ -157,7 +144,7 @@ export function MemoryMap({
   readonly onSelect: (key: string) => void;
 }) {
   const gt = useGT();
-  const [view, setView] = useState<View>(HOME);
+  const [view, setView] = useState(HOME);
   const [around, setAround] = useState(false);
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const [pane, setPane] = useState<TareMemoryMapPane | null>(null);
@@ -180,8 +167,7 @@ export function MemoryMap({
   const linked = selectedKey === null ? null : tareMemoryMapAround(whole, selectedKey);
   const ringed = around && linked !== null;
   const map = ringed ? linked : whole;
-  /** The drawing's own units to a screen pixel: 1 when the map fits the room it was laid out for. */
-  const fit = pane === null ? 1 : Math.max(map.width / pane.width, map.height / pane.height);
+  const fit = tareMemoryMapFit(map, pane);
   /** A screen pixel in the units drawn inside the zoomed group. */
   const px = fit / view.k;
   const svg = useRef<SVGSVGElement>(null);
@@ -190,37 +176,22 @@ export function MemoryMap({
     ...map.hubs.map((hub) => [hub.key, hub] as const),
     ...map.nodes.map((node) => [node.key, node] as const),
   ]);
-  const detail = map.nodes.length <= LABEL_FEW ? Math.max(1, view.detail) : view.detail;
-  // What is written is only drawn for what is on screen, with a margin for what is half in view.
-  const inView = (node: { x: number; y: number }) => {
-    const pad = Math.max(map.width, map.height) / view.k;
-    const x = (node.x * view.k + view.x - map.width / 2) / view.k;
-    const y = (node.y * view.k + view.y - map.height / 2) / view.k;
-    return Math.abs(x) < pad && Math.abs(y) < pad;
-  };
+  const detail = tareMemoryMapDetailShown(map, view.detail);
 
   const zoomBy = (factor: number, origin?: { x: number; y: number }) =>
     setView((current) => {
-      const k = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, current.k * factor));
       // The buttons zoom in on the chosen entry, so getting closer does not lose it.
       const chosen = selectedKey === null ? undefined : at.get(selectedKey);
-      const cx = origin?.x ?? (chosen ? chosen.x * current.k + current.x : map.width / 2);
-      const cy = origin?.y ?? (chosen ? chosen.y * current.k + current.y : map.height / 2);
       // Keep that point (under the pointer, the chosen entry, or the middle) where it is.
-      return {
-        k,
-        detail: tareMemoryMapDetail(k, current.detail),
-        x: cx - ((cx - current.x) / current.k) * k,
-        y: cy - ((cy - current.y) / current.k) * k,
-      };
+      return tareMemoryMapZoomed(current, factor, {
+        x: origin?.x ?? (chosen ? chosen.x * current.k + current.x : map.width / 2),
+        y: origin?.y ?? (chosen ? chosen.y * current.k + current.y : map.height / 2),
+      });
     });
   const pointIn = (clientX: number, clientY: number) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return undefined;
-    return {
-      x: (clientX - box.left - box.width / 2) * fit + map.width / 2,
-      y: (clientY - box.top - box.height / 2) * fit + map.height / 2,
-    };
+    return tareMemoryMapPoint(map, box, { x: clientX - box.left, y: clientY - box.top });
   };
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
@@ -417,12 +388,13 @@ export function MemoryMap({
             })}
             {map.nodes.map((node) => {
               const selected = node.key === selectedKey;
-              // Never under a clickable size, whatever the picture was shrunk by to fit.
-              const shrink = Math.max(Math.min(1, DOT_ZOOM / view.k), (DOT_MIN_PX * px) / node.r);
+              const shrink = tareMemoryMapDotScale(node.r, view.k, px);
               const r = node.r * shrink;
               const read = node.activity?.read ?? null;
               const saved = node.activity?.written ?? null;
-              const written = selected || (detail >= 1 && (detail === 1 || inView(node)));
+              // What is written is only drawn for what is on screen.
+              const written =
+                selected || (detail >= 1 && (detail === 1 || tareMemoryMapInView(map, view, node)));
               const card = written && detail === 3;
               // Around one entry, names are written away from the middle so they do not cross it.
               const above = ringed && selected;
@@ -514,7 +486,7 @@ export function MemoryMap({
                           fontSize={11 * px}
                           className="fill-muted-foreground/80 font-normal"
                         >
-                          {cut(node.summary, SUMMARY_MAX)}
+                          {tareMemoryMapSummaryLine(node)}
                         </tspan>
                       ) : null}
                     </text>

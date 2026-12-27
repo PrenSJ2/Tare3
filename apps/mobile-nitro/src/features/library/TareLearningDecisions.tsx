@@ -94,8 +94,8 @@ export function TareLearningDecisions() {
               { reportFailure: false },
             ),
           ),
-        review: async (environmentId) =>
-          openTabDetail("SettingsTab", "LibraryLearning", { environmentId }),
+        review: async (environmentId, item) =>
+          openTabDetail("SettingsTab", "LibraryLearning", { environmentId, item }),
       }),
     );
   }, [m]);

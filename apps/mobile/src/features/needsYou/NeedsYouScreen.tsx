@@ -25,7 +25,6 @@ import {
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { type ProviderApprovalOption } from "@t3tools/contracts/providerPolicy";
 import { part, plural, T, useGT, useMessages } from "gt-react-native";
 import { use, useState, type ReactNode } from "react";
 import * as Atom from "effect/reactivity/Atom";
@@ -45,6 +44,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+import { useApprovalOptions } from "../threads/PendingApprovalCard";
 import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
 
 // More picks than this read better in the conversation itself.
@@ -114,6 +114,10 @@ function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
   const [error, setError] = useState<string | null>(null);
   const [replying, setReplying] = useState(false);
   const [reply, setReply] = useState("");
+  const approvalOptions = useApprovalOptions(
+    entry.thread.environmentId,
+    entry.kind === "approval" ? entry.approval : {},
+  );
 
   const respond = async (run: () => Promise<AtomCommandResult<unknown, unknown>>) => {
     if (!canRespond || responding) return;
@@ -144,16 +148,7 @@ function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
   if (entry.kind === "approval") {
     const { approval } = entry;
     const live = approval.responseCapability === "live";
-    const options: ReadonlyArray<ProviderApprovalOption> = approval.options ?? [
-      { decision: "accept", label: gt`Allow once` },
-      {
-        decision: "decline",
-        label: gt({ context: "verb, rejects the approval request" })`Decline`,
-      },
-    ];
-    const shown = options.filter(
-      (option) => option.decision === "accept" || option.decision === "decline",
-    );
+    const warning = approvalOptions.find((option) => option.warning)?.warning;
     const text = approval.pushHooks
       ? m(PUSH_HOOKS_APPROVAL_QUESTION)
       : approvalTextParts(approval.detail || approval.requestKind)
@@ -167,7 +162,7 @@ function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
         error={error}
         actions={
           <>
-            {shown.map((option) => (
+            {approvalOptions.map((option) => (
               <Button
                 key={option.decision}
                 size="compact"
@@ -195,6 +190,7 @@ function NeedsYouRow({ entry }: { entry: NeedsYouEntry }) {
         <Text numberOfLines={4} className="font-mono text-sm text-foreground">
           {text}
         </Text>
+        {warning ? <Text className="text-xs text-warning-foreground">{warning}</Text> : null}
         {!live ? (
           <Text className="text-xs text-warning-foreground">
             <T>The agent stopped before you answered. Open the conversation to carry on.</T>

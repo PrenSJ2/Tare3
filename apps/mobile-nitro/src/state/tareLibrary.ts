@@ -1,6 +1,9 @@
 import { createTareCapabilitiesEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-capabilities";
 import { createTareLibraryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-library";
-import { createTareMemoryEnvironmentAtoms } from "@t3tools/client-runtime/state/tare-memory";
+import {
+  createTareMemoryEnvironmentAtoms,
+  type TareMemoryView,
+} from "@t3tools/client-runtime/state/tare-memory";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -20,6 +23,20 @@ export const tareCapabilitiesEnvironment = createTareCapabilitiesEnvironmentAtom
 export const tareMemoryEnvironment = createTareMemoryEnvironmentAtoms(
   connectionAtomRuntime,
   tareLibraryEnvironment,
+);
+
+/**
+ * Where the Library is, kept outside the screen so Needs you can open it on a view. `coverage`
+ * shows the coverage table in the memory list's place.
+ */
+export const libraryPlaceAtom = Atom.make<{
+  readonly view: "memory" | "pages" | "skills" | "learning" | "you";
+  readonly coverage: boolean;
+}>({ view: "memory", coverage: false }).pipe(Atom.keepAlive);
+
+/** The Memory view's filter, beside `libraryPlaceAtom` for the same reason. */
+export const libraryMemoryViewAtom = Atom.make<TareMemoryView>({ kind: "all" }).pipe(
+  Atom.keepAlive,
 );
 
 export interface LibraryEnvironment {

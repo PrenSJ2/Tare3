@@ -201,6 +201,15 @@ export const tareMemoryStaleByName = (
 ): ReadonlyMap<string, TareMemoryStaleEntry> =>
   new Map((entries ?? []).map((entry) => [entry.name, entry]));
 
+/**
+ * Whether a row is marked out of date: an entry in force whose files changed since it was saved.
+ * One that needs a decision or was set aside shows that state instead.
+ */
+export const tareMemoryRowOutOfDate = (
+  row: TareMemoryRow,
+  stale: ReadonlyMap<string, TareMemoryStaleEntry>,
+) => row.kind === "entry" && stale.has(row.entry.name) && tareMemoryRowState(row) === "active";
+
 function inView(
   row: TareMemoryRow,
   view: TareMemoryView,

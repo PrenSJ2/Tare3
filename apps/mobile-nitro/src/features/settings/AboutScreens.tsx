@@ -3,6 +3,7 @@ import { storeReviewUrl } from "@t3tools/client-runtime/app-store";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatBytes } from "@t3tools/shared/formatBytes";
+import { TARE3_PRIVACY_URL, TARE3_REPOSITORY_URL } from "@t3tools/shared/tare3Project";
 import { msg } from "gt-i18n";
 import { useEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -48,10 +49,10 @@ export function AboutScreen() {
         footer={
           isAndroid
             ? m(
-                msg`${{ product: "T3 Code" }} for Android, built on NitroUI. It shares ${{ package: "@t3tools/client-runtime" }} with the other clients.`,
+                msg`${{ product: "Tare3" }} for Android, built on NitroUI. It shares ${{ package: "@t3tools/client-runtime" }} with the other clients.`,
               )
             : m(
-                msg`${{ product: "T3 Code" }} for iOS, built on NitroUI. It shares ${{ package: "@t3tools/client-runtime" }} with the other clients.`,
+                msg`${{ product: "Tare3" }} for iOS, built on NitroUI. It shares ${{ package: "@t3tools/client-runtime" }} with the other clients.`,
               )
         }
       >
@@ -70,7 +71,7 @@ export function AboutScreen() {
         )}
         <GroupedRow
           icon="star.fill"
-          title={m(msg("Rate T3 Code"))}
+          title={m(msg("Rate Tare3"))}
           chevron
           onPress={() => openUrl(storeReviewUrl(storePlatform))}
         />
@@ -106,9 +107,29 @@ export function AboutScreen() {
         />
         <GroupedRow
           icon="doc.text"
-          title={m(msg("Legal"))}
+          title={m(msg("Privacy policy"))}
+          subtitle={m(
+            msg(
+              "Tare3 sends no product usage data to T3 or anyone else unless you set up your own destination.",
+            ),
+          )}
+          subtitleLines={0}
           chevron
-          onPress={() => navigation.push("Legal", undefined)}
+          onPress={() => openUrl(TARE3_PRIVACY_URL)}
+        />
+      </GroupedSection>
+      <GroupedSection
+        title={m(msg("Unofficial fork"))}
+        footer={m(
+          msg(
+            "Tare3 is an unofficial fork based on the T3 Code source code. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.",
+          ),
+        )}
+      >
+        <GroupedRow
+          icon="arrow.up.right"
+          title={m(msg("View source"))}
+          onPress={() => openUrl(TARE3_REPOSITORY_URL)}
         />
       </GroupedSection>
       {presentations.size === 0 ? null : (
@@ -121,7 +142,7 @@ export function AboutScreen() {
               detail={
                 presentation.serverConfig === null
                   ? m(msg("Not connected"))
-                  : `T3 Code ${presentation.serverConfig.environment.serverVersion}`
+                  : `Tare3 ${presentation.serverConfig.environment.serverVersion}`
               }
             />
           ))}

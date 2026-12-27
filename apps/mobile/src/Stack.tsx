@@ -172,6 +172,7 @@ import { SettingsProjectOverviewRouteScreen } from "./features/settings/Settings
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
+import { LibraryMapRouteScreen } from "./features/library/LibraryMapRouteScreen";
 import { LibraryMemoryRouteScreen } from "./features/library/LibraryMemoryRouteScreen";
 import { LibraryRememberRouteScreen } from "./features/library/LibraryRememberRouteScreen";
 import { LibraryRepeatsRouteScreen } from "./features/library/LibraryRepeatsRouteScreen";
@@ -938,6 +939,11 @@ const RootStackConfig = createWorkspaceStackNavigator({
       screen: LibraryRepeatsRouteScreen,
       linking: { path: "library/repeats/:environmentId" },
       options: pageRoute(),
+    }),
+    LibraryMap: createNativeStackScreen({
+      screen: LibraryMapRouteScreen,
+      linking: { path: "library/map/:environmentId" },
+      options: pageRoute({ header: "solid" }),
     }),
     LibrarySkill: createNativeStackScreen({
       screen: LibrarySkillRouteScreen,

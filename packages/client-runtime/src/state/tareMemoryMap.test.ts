@@ -2,7 +2,14 @@ import type { TareMemoryEntry, TareProposal } from "@t3tools/contracts/tareLibra
 import { describe, expect, it } from "vite-plus/test";
 
 import { tareMemoryRows } from "./tareLibrary.ts";
-import { tareMemoryMap, tareMemoryMapAround, tareMemoryMapDetail } from "./tareMemoryMap.ts";
+import {
+  TARE_MEMORY_MAP_HOME,
+  tareMemoryMap,
+  tareMemoryMapAround,
+  tareMemoryMapDetail,
+  tareMemoryMapHit,
+  tareMemoryMapZoomed,
+} from "./tareMemoryMap.ts";
 
 const entry = (name: string, patch: Partial<TareMemoryEntry> = {}): TareMemoryEntry => ({
   name,
@@ -210,6 +217,27 @@ describe("tareMemoryMap", () => {
     expect(tareMemoryMapDetail(7.5, 3)).toBe(3);
     expect(tareMemoryMapDetail(7.5, 2)).toBe(2);
     expect(tareMemoryMapDetail(7, 3)).toBe(2);
+  });
+
+  it("zooms about a point inside its limits, and a touch chooses the nearest dot or suggestion", () => {
+    const zoomed = tareMemoryMapZoomed(TARE_MEMORY_MAP_HOME, 4, { x: 100, y: 50 });
+    expect(zoomed).toEqual({ k: 4, detail: 2, x: -300, y: -150 });
+    // The point zoomed about is drawn where it was.
+    expect(100 * zoomed.k + zoomed.x).toBe(100);
+    expect(tareMemoryMapZoomed(zoomed, 100, { x: 0, y: 0 }).k).toBe(12);
+    expect(tareMemoryMapZoomed(zoomed, 0.001, { x: 0, y: 0 }).k).toBe(0.5);
+
+    const a = map.nodes.find((node) => node.key === "entry:a")!;
+    expect(tareMemoryMapHit(map, { x: a.x + 3, y: a.y }, 10)).toBe("entry:a");
+    expect(tareMemoryMapHit(map, { x: -500, y: -500 }, 10)).toBeNull();
+    // Half way along a suggested link, away from any dot, is the proposal that suggests it.
+    const dotFree = tareMemoryMap(
+      rows.filter((row) => /^(entry:(a|uv)|proposal:l1)$/.test(row.key)),
+    );
+    const [from, to] = [dotFree.nodes[0]!, dotFree.nodes[1]!];
+    expect(tareMemoryMapHit(dotFree, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, 6)).toBe(
+      "proposal:l1",
+    );
   });
 
   it("draws one entry with what it links to around it, two steps out and no further", () => {

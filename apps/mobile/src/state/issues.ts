@@ -27,6 +27,7 @@ export function useIssueList(targets: ReadonlyArray<IssueListTarget>) {
     error: failure === null ? null : formatEnvironmentQueryError(failure, m),
     readAnswers: () => appAtomRegistry.get(list).answers,
     refresh: () => mergedIssueLists.refresh(appAtomRegistry, targets, "manual"),
+    reload: () => mergedIssueLists.refresh(appAtomRegistry, targets, "background"),
   };
 }
 

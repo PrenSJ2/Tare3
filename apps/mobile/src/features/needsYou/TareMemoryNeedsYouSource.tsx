@@ -3,10 +3,11 @@ import { tareStaleNeedsYouDecisions } from "@t3tools/client-runtime/state/tare-m
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { part, plural, useGT } from "gt-react-native";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
+import { appAtomRegistry } from "../../state/atom-registry";
 import { useEnvironments } from "../../state/environments";
-import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContext";
+import { libraryMemoryViewAtom, libraryPlaceAtom } from "../library/libraryPresentation";
 import { registerNeedsYouDecisionSource } from "../../state/needsYou";
 import { tareLibraryEnvironment } from "../../state/tareLibrary";
 import { tareMemoryEnvironment } from "../../state/tareMemory";
@@ -15,17 +16,29 @@ import { tareMemoryEnvironment } from "../../state/tareMemory";
  * tare's `tare memory: …` line in Needs you's "To decide", for the first environment, as the
  * Library opens on. Mounted with the tabs, so the badge counts it.
  */
-export function TareMemoryNeedsYouSource() {
+export function TareMemoryNeedsYouSource({
+  onOpenLibrary,
+}: {
+  readonly onOpenLibrary: () => void;
+}) {
   const gt = useGT();
   const { environments } = useEnvironments();
   const environmentId = environments[0]?.environmentId ?? null;
-  const controls = useWorkspaceTabControls();
+  const openLibrary = useEffectEvent(onOpenLibrary);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers with the app-wide Needs you registry, and removes itself
   useEffect(() => {
     if (environmentId === null) return;
     const attention = tareLibraryEnvironment.attention({ environmentId, input: {} });
     const stale = tareMemoryEnvironment.stale({ environmentId, input: {} });
-    const open = async () => controls?.dispatch({ type: "select", tab: "library" });
+    const open = async (kind: "due" | "out-of-date") => {
+      appAtomRegistry.set(libraryMemoryViewAtom, { kind });
+      appAtomRegistry.set(libraryPlaceAtom, {
+        view: "memory",
+        coverage: false,
+        searchFocus: false,
+      });
+      openLibrary();
+    };
     const decisionsAtom = Atom.make((get) => [
       ...tareMemoryNeedsYouDecisions({
         // Each waiting proposal has its own row (TareProposalDecisions); this source adds only
@@ -48,7 +61,7 @@ export function TareMemoryNeedsYouSource() {
             },
           )}`,
         openLabel: gt({ context: "button, opens memory in the Library" })`Review`,
-        open,
+        open: () => open("due"),
       }),
       ...tareStaleNeedsYouDecisions({
         stale: AsyncResult.getOrElse(get(stale), () => null)?.entries ?? null,
@@ -61,11 +74,11 @@ export function TareMemoryNeedsYouSource() {
             },
           )}`,
         openLabel: gt({ context: "button, opens memory in the Library" })`Review`,
-        open,
+        open: () => open("out-of-date"),
       }),
     ]);
     return registerNeedsYouDecisionSource({ id: "tare-memory", decisionsAtom });
-  }, [environmentId, gt, controls]);
+  }, [environmentId, gt]);
   return null;
 }
 

@@ -347,6 +347,8 @@ export function LearningPage(props: {
   readonly environmentId: EnvironmentId;
   readonly query: string;
   readonly header?: ReactNode;
+  /** The row Needs you sent the reader to; it is drawn first, ahead of the last pass. */
+  readonly item?: string;
 }) {
   const { environmentId } = props;
   const m = useMessages();
@@ -358,26 +360,29 @@ export function LearningPage(props: {
   const outcomes = useLibraryQuery(tareLearningEnvironment.outcomes({ environmentId, input: {} }));
   const error = lessons.error ?? drafts.error ?? outcomes.error;
   const reread = () => tareLearningEnvironment.reread(environmentId, registry);
-  const groups =
+  const rows =
     lessons.data === null || drafts.data === null || outcomes.data === null
       ? null
-      : groupTareLearningRows(
-          filterTareLearningRows(
-            tareLearningRows({
-              lessons: lessons.data.lessons,
-              drafts: drafts.data.drafts,
-              outcomes: outcomes.data.outcomes,
-            }),
-            "all",
-            props.query,
-          ),
+      : filterTareLearningRows(
+          tareLearningRows({
+            lessons: lessons.data.lessons,
+            drafts: drafts.data.drafts,
+            outcomes: outcomes.data.outcomes,
+          }),
+          "all",
+          props.query,
         );
+  const opened = rows?.find((row) => row.key === props.item);
+  const groups = rows === null ? null : groupTareLearningRows(rows.filter((row) => row !== opened));
   return (
     <ScrollPage
       paddingBottom={paddingBottom}
       refreshControl={{ refreshing: status.isPending && status.data !== null, onRefresh: reread }}
     >
       {props.header}
+      {opened === undefined ? null : (
+        <LearningRow key={opened.key} environmentId={environmentId} row={opened} />
+      )}
       <LearningStatusCard key="status" environmentId={environmentId} />
       {lessons.data === null || drafts.data === null || props.query.trim() !== "" ? null : (
         <RecentlyLearned
@@ -400,7 +405,7 @@ export function LearningPage(props: {
           {...(error === null ? {} : { actionLabel: m(msg("Retry")), onAction: reread })}
         />
       ) : groups.length === 0 ? (
-        props.query.trim() === "" ? (
+        opened !== undefined ? null : props.query.trim() === "" ? (
           <ListMessage
             key="state"
             icon="brain"
@@ -440,7 +445,7 @@ export function LearningPage(props: {
 export function LibraryLearningScreen() {
   const theme = useTheme();
   const m = useMessages();
-  const { environmentId } = useRoute().params as DetailRoutes["LibraryLearning"];
+  const { environmentId, item } = useRoute().params as DetailRoutes["LibraryLearning"];
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.screen }}>
       <NavigationBar
@@ -450,7 +455,11 @@ export function LibraryLearningScreen() {
           ),
         }}
       />
-      <LearningPage environmentId={environmentId} query="" />
+      <LearningPage
+        environmentId={environmentId}
+        query=""
+        {...(item === undefined ? {} : { item })}
+      />
     </View>
   );
 }

@@ -1,6 +1,7 @@
 import { StackActions, type StackActionType } from "@react-navigation/native";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
+  isSameTicket,
   ORCHESTRATOR_THREAD_TAG,
   ticketConversationPrompt,
   type TicketRef,
@@ -20,7 +21,13 @@ import {
   setComposerDraftText,
   waitForComposerDraftsLoaded,
 } from "../../state/use-composer-drafts";
-import { addTicketThreadMark, readTicketThreadMarks } from "./ticketThreadMarks";
+import {
+  addTicketThreadMark,
+  discardTicketDraft,
+  readTicketDrafts,
+  readTicketThreadMarks,
+  type TicketDraft,
+} from "./ticketThreadMarks";
 
 type Navigation = { readonly dispatch: (action: StackActionType) => void };
 
@@ -32,7 +39,7 @@ interface ProjectRef {
   readonly title: string;
 }
 
-function openDraft(navigation: Navigation, project: ProjectRef, draftKey: string) {
+export function openDraft(navigation: Navigation, project: ProjectRef, draftKey: string) {
   navigation.dispatch(
     StackActions.push("Thread", {
       draft: {
@@ -46,17 +53,21 @@ function openDraft(navigation: Navigation, project: ProjectRef, draftKey: string
   );
 }
 
-async function newDraft(messages: MessageResolver, project: ProjectRef) {
+async function draftsLoaded(messages: MessageResolver) {
   try {
     await waitForComposerDraftsLoaded();
+    return true;
   } catch {
     Dialog.alert(
       messages(msg("Could not start the conversation")),
       messages(msg("Drafts could not be loaded.")),
     );
-    return null;
+    return false;
   }
-  return createNewTaskDraft(project);
+}
+
+async function newDraft(messages: MessageResolver, project: ProjectRef) {
+  return (await draftsLoaded(messages)) ? createNewTaskDraft(project) : null;
 }
 
 /**
@@ -100,9 +111,10 @@ export async function openProjectOrchestrator(input: {
 }
 
 /**
- * Starts a conversation on a ticket: a new draft in the ticket's project holding the ticket's
- * title and brief, linked to the ticket once it is sent. The ticket moves to In progress on that
- * first send (`TicketThreadMarks`), not now: opening a draft starts nothing.
+ * Starts a conversation on a ticket: the ticket's unsent draft when one is waiting, and otherwise
+ * a new draft in the ticket's project holding the ticket's title and brief, linked to the ticket
+ * once it is sent. The ticket moves to In progress on that first send (`TicketThreadMarks`), not
+ * now: opening a draft starts nothing.
  */
 export async function startTicketConversation(input: {
   readonly navigation: Navigation;
@@ -119,15 +131,22 @@ export async function startTicketConversation(input: {
     scope: ticket.scope,
     key: ticket.key,
   };
+  const project = { environmentId, projectId: ticket.projectId, title: input.projectTitle };
+  if (!(await draftsLoaded(messages))) return;
+  const waiting = readTicketDrafts().find(
+    (draft) => draft.environmentId === environmentId && isSameTicket(draft.issue, ticket),
+  );
+  if (waiting) {
+    openDraft(input.navigation, project, waiting.draftId);
+    return;
+  }
   const detailResult = await executeAtomQuery(
     appAtomRegistry,
     issueEnvironment.detail({ environmentId, input: reference }),
     { reportFailure: false },
   );
   const detail = detailResult._tag === "Success" ? detailResult.value : null;
-  const project = { environmentId, projectId: ticket.projectId, title: input.projectTitle };
-  const draftKey = await newDraft(messages, project);
-  if (draftKey === null) return;
+  const draftKey = createNewTaskDraft(project);
   setComposerDraftText(draftKey, ticketConversationPrompt({ ...ticket, body: detail?.body }));
   await addTicketThreadMark({
     environmentId,
@@ -146,4 +165,22 @@ export async function startTicketConversation(input: {
     },
   });
   openDraft(input.navigation, project, draftKey);
+}
+
+/** Asks before dropping a ticket's unsent draft, as the thread list does for its drafts. */
+export function confirmDiscardTicketDraft(messages: MessageResolver, draft: TicketDraft) {
+  Dialog.alert(
+    messages(msg("Discard draft?")),
+    messages(
+      msg`“${{ title: `${draft.issue.displayKey} ${draft.issue.title}` }}” will be removed.`,
+    ),
+    [
+      { text: messages(msg("Cancel")), style: "cancel" },
+      {
+        text: messages(msg({ context: "verb, discards a draft" })`Discard`),
+        style: "destructive",
+        onPress: () => void discardTicketDraft(draft),
+      },
+    ],
+  );
 }
