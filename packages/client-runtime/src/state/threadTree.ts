@@ -47,7 +47,7 @@ export interface ThreadTreeNode<T extends TreeShell = EnvironmentThreadShell> {
   readonly key: string;
   readonly shell: T;
   readonly children: ReadonlyArray<ThreadTreeNode<T>>;
-  /** It and everything under it is settled or done, so lists keep it behind their finished row. */
+  /** It and everything under it is finished, so lists keep it behind their finished row. */
   readonly finished: boolean;
 }
 
@@ -63,10 +63,12 @@ export function threadTreeParent(
     : (delegatedFrom ?? null);
 }
 
-// A side chat is a conversation: it stays until the user settles it. An agent is done with its run.
+// A side chat is a conversation, so it stays until the user settles it. An agent is finished once
+// it neither works nor waits on anyone, whether or not the server has settled it yet.
 const isFinished = (shell: TreeShell) =>
-  shell.settledOverride === "settled" ||
-  (shell.lineage.sideChat !== true && !isLiveSubagentShell(shell.source));
+  shell.lineage.sideChat === true
+    ? shell.settledOverride === "settled"
+    : !isLiveSubagentShell(shell.source);
 
 /** The side chats and subagents under a thread, nested: side chats first, each kind newest first. */
 export function threadTree<T extends TreeShell>(

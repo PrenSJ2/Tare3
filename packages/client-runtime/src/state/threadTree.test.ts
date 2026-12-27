@@ -43,7 +43,7 @@ const child = (
 const family = [
   child("chat", "root", 1, { sideChat: true }),
   child("settled chat", "root", 2, { sideChat: true, settled: true }),
-  child("agent", "root", 3, { working: true }),
+  child("agent", "root", 3, { working: true, settled: true }),
   child("lead", "root", 4),
   child("lead's agent", "lead", 5, { working: true }),
   child("done", "root", 6),
