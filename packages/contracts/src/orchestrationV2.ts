@@ -2380,6 +2380,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       monitor: Schema.optional(Schema.Boolean),
       /** The provider wakes the agent when this command finishes after its turn. */
       completionWake: Schema.optional(Schema.Literal("always")),
+      /** The person ran this with `! command`; no agent did. Clients show its output unasked. */
+      ranBy: Schema.optional(Schema.Literal("user")),
     }),
     Schema.Struct({
       ...base,

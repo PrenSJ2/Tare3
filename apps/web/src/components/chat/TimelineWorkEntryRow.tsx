@@ -22,6 +22,7 @@ import {
   resolveWorkEntryToolPresentation,
   toolGroupAction,
   workEntryViewedImageDimensions,
+  isUserRunCommand,
   workEntryViewedImagePath,
 } from "@t3tools/client-runtime/work-log/presentation";
 import { t3ToolResultIndicatesFailure } from "@t3tools/client-runtime/t3ToolSummary";
@@ -434,7 +435,10 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const groupView = use(WorkGroupViewCtx);
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  // What the person ran themselves is read at once; they never asked an agent to sum it up.
+  const [expanded, setExpanded] = useState(
+    () => expandedEntries.has(workEntry.id) || isUserRunCommand(workEntry.structuredPayload),
+  );
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);

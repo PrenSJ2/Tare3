@@ -253,6 +253,15 @@ export function isClearComposerCommand(text: string): boolean {
   return /^\/clear\s*$/i.test(text.trim());
 }
 
+/**
+ * `! <command>` as the whole message runs a shell command in the thread's folder instead of
+ * asking the agent. The space keeps `!important` and `![image](…)` ordinary messages.
+ */
+export function parseShellComposerCommand(text: string): string | null {
+  const match = /^![^\S\n]+(\S[\s\S]*)$/u.exec(text.trim());
+  return match?.[1] ?? null;
+}
+
 export function isForkComposerCommand(text: string): boolean {
   return text.trim().toLowerCase() === "/fork";
 }

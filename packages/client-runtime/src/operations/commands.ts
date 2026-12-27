@@ -1,6 +1,7 @@
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
 import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
+import { parseShellComposerCommand } from "@t3tools/shared/composerTrigger";
 import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
 import {
   CommandId,
@@ -970,7 +971,14 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
     return yield* resend ? resendAfterSocketLoss(launch) : launch;
   }
 
-  const requestedMode = input.dispatchMode ?? "auto";
+  // A `! command` is the server's to run, never the agent's to read: with a turn running it
+  // waits for that turn instead of steering or restarting it.
+  const requestedMode =
+    input.dispatchMode !== "start" &&
+    attachments.length === 0 &&
+    parseShellComposerCommand(input.message.text) !== null
+      ? "queue"
+      : (input.dispatchMode ?? "auto");
   if (requestedMode === "start") {
     return yield* dispatchMessage(
       {

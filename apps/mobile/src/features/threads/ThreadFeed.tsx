@@ -153,6 +153,7 @@ import { outlineReply } from "@t3tools/client-runtime/reply-outline";
 import { markdownImageSizeKey, viewedImageMarkdownSource } from "@t3tools/shared/markdownLinks";
 import {
   contextCompactionTokenCounts,
+  isUserRunCommand,
   resolveViewedImageAsset,
 } from "@t3tools/client-runtime/work-log/presentation";
 import {
@@ -3681,6 +3682,18 @@ type DisclosureLayout = {
   list: LegendListRef;
   playing: boolean;
 };
+/** Joined so the key keeps its identity while the feed changes around the same commands. */
+function userRunCommandRowsKey(feed: ReadonlyArray<ThreadFeedEntry>): string {
+  const ids: string[] = [];
+  for (const entry of feed) {
+    if (entry.type !== "activity-group") continue;
+    for (const activity of entry.activities) {
+      if (isUserRunCommand(activity.projectedItem.item)) ids.push(activity.id);
+    }
+  }
+  return ids.join("\n");
+}
+
 const DISCLOSURE_DETAIL_DELAY_MS = 135;
 const DISCLOSURE_DETAIL_FADE_MS = 70;
 const unsubscribeNothing = () => {};
@@ -3861,8 +3874,20 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     runFolds: INITIAL_RUN_FOLDS,
     revealedMessageId: null,
   });
-  const { copiedRowId, expandedWorkGroups, expandedWorkRows, runFolds, revealedMessageId } =
-    interactionState;
+  const { copiedRowId, expandedWorkGroups, runFolds, revealedMessageId } = interactionState;
+  const toggledWorkRows = interactionState.expandedWorkRows;
+  const userRunCommandRows = userRunCommandRowsKey(props.feed);
+  // What the person ran themselves starts open; their own toggle still wins.
+  const expandedWorkRows = useMemo(
+    () =>
+      userRunCommandRows === ""
+        ? toggledWorkRows
+        : {
+            ...Object.fromEntries(userRunCommandRows.split("\n").map((id) => [id, true])),
+            ...toggledWorkRows,
+          },
+    [userRunCommandRows, toggledWorkRows],
+  );
   const expandedTurnIds = runFolds.expandedRunIds;
   const markdownLinkRequest = useRef<AbortController | null>(null);
   const onInlinePlaybackStart = () => {
@@ -5326,7 +5351,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // Lone rows share their group's disclosure state so opened details survive a second call joining.
   const toggleWorkRow = (rowId: string, groupId?: string) => {
     setInteractionState((current) => {
-      const expanded = !(current.expandedWorkRows[rowId] ?? false);
+      const expanded = !(current.expandedWorkRows[rowId] ?? expandedWorkRows[rowId] ?? false);
       return {
         ...current,
         expandedWorkRows: { ...current.expandedWorkRows, [rowId]: expanded },

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   detectComposerTrigger,
+  parseShellComposerCommand,
   parseSideChatCommand,
   serializeComposerFileLink,
 } from "./composerTrigger.ts";
@@ -245,6 +246,18 @@ describe("serializeComposerFileLink", () => {
       expect(parsedLinkLabel(serializeComposerFileLink(path))).toBe(basename);
     },
   );
+});
+
+describe("parseShellComposerCommand", () => {
+  it("reads a command after `! ` and leaves other messages that open with `!` alone", () => {
+    expect(parseShellComposerCommand("! git status")).toBe("git status");
+    expect(parseShellComposerCommand("  !\tnpm test \\\n  --watch\n")).toBe(
+      "npm test \\\n  --watch",
+    );
+    for (const text of ["!important fix", "![shot](a.png)", "!", "! ", "!\nls", "why ! ls"]) {
+      expect(parseShellComposerCommand(text)).toBeNull();
+    }
+  });
 });
 
 describe("parseSideChatCommand", () => {

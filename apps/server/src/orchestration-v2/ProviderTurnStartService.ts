@@ -60,6 +60,16 @@ import { projectFolders } from "../workspace/WorkspaceFolders.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import type * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
+import * as ProcessRunner from "../processRunner.ts";
+import {
+  runsSinceLastToldTurn,
+  runUserShellCommand,
+  type UserShellCommandResult,
+  userShellCommands,
+  userShellCommandsNote,
+  USER_SHELL_COMMAND_SIGNAL,
+} from "./UserShellCommand.ts";
+import { parseShellComposerCommand } from "@t3tools/shared/composerTrigger";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -506,6 +516,7 @@ export const layer: Layer.Layer<
     // Optional so the orchestration core keeps running without the provider registry in tests.
     const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
     const providerAuth = yield* ProviderAuthService.ProviderAuthService;
+    const processRunner = yield* Effect.serviceOption(ProcessRunner.ProcessRunner);
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
     const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
     const runExecution = yield* RunExecutionService.RunExecutionServiceV2;
@@ -751,7 +762,7 @@ export const layer: Layer.Layer<
             >
           | Pick<
               Extract<OrchestrationV2TurnItem, { type: "command_execution" }>,
-              "type" | "title" | "input" | "output" | "exitCode"
+              "type" | "title" | "input" | "output" | "exitCode" | "ranBy"
             >;
         readonly providerThreadUpdate?: OrchestrationV2ProviderThread;
         /** Checked right before the write; false leaves the run as it is. */
@@ -1399,6 +1410,52 @@ export const layer: Layer.Layer<
               class: "validation_error",
               message: `Message exceeds ${PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString("en-US")} characters after expanding quotes. Shorten it and try again.`,
             }),
+          },
+        });
+        return;
+      }
+      // Only what the person typed: a scheduled task or another agent never runs a command here.
+      const shellCommand =
+        providerMessage.attachments.length === 0 &&
+        providerMessage.createdBy === "user" &&
+        providerMessage.scheduledTaskId === undefined
+          ? parseShellComposerCommand(providerMessage.text)
+          : null;
+      if (shellCommand !== null) {
+        const startedAt = yield* DateTime.now;
+        const project =
+          projection.thread.worktreePath === null
+            ? yield* projects
+                .get(projection.thread.projectId, { includeDeleted: true })
+                .pipe(Effect.map(Option.getOrUndefined))
+            : undefined;
+        const cwd = projection.thread.worktreePath ?? project?.workspaceRoot;
+        const result: UserShellCommandResult =
+          cwd === undefined || Option.isNone(processRunner)
+            ? { output: "This thread has no folder to run commands in.", exitCode: 1 }
+            : yield* runUserShellCommand({
+                processRunner: processRunner.value,
+                command: shellCommand,
+                cwd,
+              });
+        yield* writeBeforeStart({
+          run,
+          rootNode,
+          attempt,
+          turnItems: projection.turnItems,
+          signal: USER_SHELL_COMMAND_SIGNAL,
+          status: "completed",
+          now: yield* DateTime.now,
+          startedAt,
+          providerInstanceId: run.providerInstanceId,
+          itemProviderThreadId: providerThread.id,
+          item: {
+            type: "command_execution",
+            title: null,
+            input: shellCommand,
+            ranBy: "user",
+            output: result.output,
+            exitCode: result.exitCode,
           },
         });
         return;
@@ -2226,6 +2283,21 @@ export const layer: Layer.Layer<
             pullRequests: projection.thread.pullRequests,
             compactionMessageIds: compactionMessageIds(),
           });
+      const shellRunIds = compactionMessageIds().has(run.userMessageId)
+        ? []
+        : runsSinceLastToldTurn({
+            currentRunId: run.id,
+            ...(yield* fullTurnRecords),
+            compactionMessageIds: compactionMessageIds(),
+          });
+      const ranShellCommands =
+        shellRunIds.length === 0
+          ? []
+          : userShellCommands(
+              (yield* projectionStore.getThreadRecords(projection.thread.id, ["turnItems"], {
+                turnItemRunIds: shellRunIds,
+              })).turnItems,
+            );
       const turnContext = [
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
@@ -2238,6 +2310,7 @@ export const layer: Layer.Layer<
         stoppedPullRequestWatches.length === 0
           ? ""
           : stoppedPullRequestWatchesNote(stoppedPullRequestWatches),
+        ranShellCommands.length === 0 ? "" : userShellCommandsNote(ranShellCommands),
         scheduledContext,
       ]
         .filter((part) => part !== "")

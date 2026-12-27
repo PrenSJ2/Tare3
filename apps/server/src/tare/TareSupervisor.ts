@@ -71,7 +71,7 @@ import * as TareCarryOn from "./TareCarryOn.ts";
 import * as TareEngine from "./TareEngine.ts";
 import * as TareModel from "./TareModel.ts";
 import { followsAutonomyDial, isOrchestratorThread } from "./TareThreads.ts";
-import { developerTyped, threadTurns } from "./threadTurns.ts";
+import { developerTyped, ranShellCommand, threadTurns } from "./threadTurns.ts";
 
 /** Runs whose turns the supervisor reads back; the reviewer's own budget is far smaller. */
 const RUNS_READ = 12;
@@ -391,7 +391,10 @@ export const make = Effect.fn("TareSupervisor.make")(function* (options: {
     answered.set(threadId, runId);
 
     const history = yield* threads.history(threadId);
-    if (developerTyped(history.items.filter((item) => item.runId === runId))) {
+    const told = history.items.filter((item) => item.runId === runId);
+    // A `!` command is the developer's own; the agent did nothing to judge.
+    if (ranShellCommand(told)) return yield* carryOn.reset(threadId);
+    if (developerTyped(told)) {
       yield* carryOn.reset(threadId);
     }
     const held = yield* carryOn.get(threadId);

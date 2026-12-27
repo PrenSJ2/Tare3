@@ -50,6 +50,7 @@ import {
   type ViewedImage,
   type WorkLogPresentationEntry,
   type WorkLogToolLifecycleStatus,
+  isUserRunCommand,
   workEntryHiddenByToolCallVisibility,
 } from "./presentation.ts";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
@@ -2050,6 +2051,7 @@ function staysOutOfFold(entry: ThreadFeedEntry): boolean {
       entry.activities.some(
         (activity) =>
           activity.prominent ||
+          isUserRunCommand(activity.projectedItem.item) ||
           activity.workEntry.questionAnswer !== undefined ||
           (activity.projectedItem.item.type === "notification" && entry.activities.length === 1) ||
           activity.projectedItem.item.type === "handoff" ||
@@ -2129,6 +2131,7 @@ function zenKeepsActivity(activity: ThreadFeedActivity): boolean {
   const item = activity.projectedItem.item;
   return (
     activity.prominent ||
+    isUserRunCommand(item) ||
     activity.workEntry.questionAnswer !== undefined ||
     item.type === "compaction" ||
     item.type === "handoff" ||

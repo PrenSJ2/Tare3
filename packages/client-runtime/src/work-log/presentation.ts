@@ -359,6 +359,11 @@ export function liveActivityToolStatus(status: string | undefined, presentTense:
   return "completed";
 }
 
+/** A `! command` the person ran themselves: clients keep it out of folds and show its output. */
+export function isUserRunCommand(item: OrchestrationV2TurnItem | undefined): boolean {
+  return item?.type === "command_execution" && item.ranBy === "user";
+}
+
 export function workEntryCommandDescription(entry: WorkLogPresentationEntry, resolve: M) {
   const item = entry.structuredPayload;
   if (item?.type !== "command_execution") return undefined;
@@ -532,6 +537,7 @@ export function workEntryHiddenByToolCallVisibility(
   visibility: ToolCallVisibility,
 ): boolean {
   if (visibility === "showAll" || !HIDEABLE_TOOL_CALL_ITEM_TYPES.has(entry.itemType)) return false;
+  if (isUserRunCommand(entry.structuredPayload)) return false;
   if (visibility !== "hideSuccessful") return true;
   return entry.toolLifecycleStatus === "completed" && !workEntryDisplayIndicatesToolFailure(entry);
 }

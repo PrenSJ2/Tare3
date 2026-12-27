@@ -49,6 +49,7 @@ import {
   threadErrorText,
 } from "@t3tools/client-runtime/state/threads";
 import { workspacePreparationRetryRunIds } from "@t3tools/client-runtime/state/turn-item-presentation";
+import { isUserRunCommand } from "@t3tools/client-runtime/work-log/presentation";
 import {
   buildThreadFeed,
   createThreadFeedCache,
@@ -413,7 +414,6 @@ function expandedIdsForEntry(
   entry: ThreadFeedEntry,
   expandedRows: ReadonlySet<string>,
 ): ReadonlyArray<string> {
-  if (expandedRows.size === 0) return NO_EXPANDED_ROWS;
   if (entry.type === "message") {
     const rowId = automationRowId(entry.message.id);
     return expandedRows.has(rowId) ? [rowId] : NO_EXPANDED_ROWS;
@@ -422,7 +422,10 @@ function expandedIdsForEntry(
   let matchingIds: Array<string> | undefined;
   if (expandedRows.has(entry.id)) matchingIds = [entry.id];
   for (const activity of entry.activities) {
-    if (expandedRows.has(activity.id)) (matchingIds ??= []).push(activity.id);
+    // A command the person ran starts open, so toggling it closes it.
+    if (expandedRows.has(activity.id) !== isUserRunCommand(activity.projectedItem.item)) {
+      (matchingIds ??= []).push(activity.id);
+    }
   }
   return matchingIds ?? NO_EXPANDED_ROWS;
 }

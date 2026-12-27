@@ -41,6 +41,7 @@ import {
   resolveSelectableModel,
   withLegacyUltracodeEffort,
 } from "@t3tools/shared/model";
+import { parseShellComposerCommand } from "@t3tools/shared/composerTrigger";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import * as DateTime from "effect/DateTime";
@@ -219,6 +220,21 @@ function runHasProviderOutput(projection: ThreadStructure, runId: RunId) {
   );
 }
 
+const RUNNING_SHELL_COMMAND = msg`Running your command`;
+
+// A `! command` run never opens a provider: the server runs the command itself.
+function runsShellCommand(
+  projection: ThreadStructure,
+  run: OrchestrationV2ThreadProjection["runs"][number],
+) {
+  const message = projection.messages.find((candidate) => candidate.id === run.userMessageId);
+  return (
+    message?.role === "user" &&
+    message.createdBy === "user" &&
+    parseShellComposerCommand(message.text) !== null
+  );
+}
+
 function summarizeThreadRun(
   projection: ThreadStructure,
   run: OrchestrationV2ThreadProjection["runs"][number],
@@ -245,9 +261,15 @@ function summarizeThreadRun(
     // session reaches its turn at once unless it reports a slow step, and some providers
     // keep reporting that step after their turn opens, until the first output.
     ...(turnStatus === undefined
-      ? PROVIDER_STARTING_RUN_STATUSES.has(run.status) &&
-        (phase !== undefined || sessionNeedsLaunch(session))
-        ? providerStarting(run, session, phase, providers)
+      ? PROVIDER_STARTING_RUN_STATUSES.has(run.status)
+        ? runsShellCommand(projection, run)
+          ? {
+              providerStartingLabel: markedTextEnglish([RUNNING_SHELL_COMMAND]),
+              providerStartingLabelMsg: RUNNING_SHELL_COMMAND,
+            }
+          : phase !== undefined || sessionNeedsLaunch(session)
+            ? providerStarting(run, session, phase, providers)
+            : {}
         : {}
       : turnStatus === "pending" || turnStatus === "running"
         ? phase === undefined || runHasProviderOutput(projection, run.id)

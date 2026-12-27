@@ -9,6 +9,7 @@ import {
   withToolResult,
   type Turn,
 } from "@t3tools/tare-supervisor/conversation";
+import { parseShellComposerCommand } from "@t3tools/shared/composerTrigger";
 import * as DateTime from "effect/DateTime";
 
 const settled = (item: OrchestrationV2TurnItem) =>
@@ -84,3 +85,12 @@ export const threadTurns = (items: ReadonlyArray<OrchestrationV2TurnItem>): Turn
 /** Whether the developer wrote any of what `items` were told, as against tare or another agent. */
 export const developerTyped = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
   items.some((item) => item.type === "user_message" && item.createdBy === "user");
+
+/** Whether the run was a `! command` the developer ran themselves, with no agent turn. */
+export const ranShellCommand = (items: ReadonlyArray<OrchestrationV2TurnItem>) =>
+  items.some(
+    (item) =>
+      item.type === "user_message" &&
+      item.createdBy === "user" &&
+      parseShellComposerCommand(item.text) !== null,
+  );
