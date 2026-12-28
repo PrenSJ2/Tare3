@@ -2,6 +2,7 @@ import { tareProposalNeedsYou } from "@t3tools/contracts/tareLibrary";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as Format from "./format.ts";
 import * as Receipts from "./receipts.ts";
@@ -387,6 +388,161 @@ describe("TareMemory keeps what three conversations raise", () => {
             .map((card) => [card.sightings, tareProposalNeedsYou(card)]),
         ).toEqual([[4, true]]);
         expect(yield* library.keepRepeated).toEqual([]);
+      }),
+    ),
+  );
+});
+
+const PYTHON_NOW_S = 1797845400.25;
+const DAY_S = 24 * 60 * 60;
+
+/** A finding three conversations raised, as a row the Python filed: no duplicate was looked for. */
+const raisedThrice = (id: string, text: string, excerpt = "") =>
+  JSON.stringify({
+    id: id.padEnd(32, "0"),
+    kind: "finding",
+    text,
+    at: PYTHON_NOW_S,
+    scope: "universal",
+    source: `${id}-1`,
+    seen: [`${id}-2`, `${id}-3`],
+    excerpt,
+    by: "session",
+  });
+
+describe("TareMemory tidies what it saved unasked", () => {
+  it.effect("merges a duplicate into the more used entry and leaves the developer's alone", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home } = yield* pythonHome;
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        const finding = (name: string) => `${home}/brain/findings/${name}.md`;
+        const filed = (rows: ReadonlyArray<string>) =>
+          fs.writeFileString(`${home}/brain/proposals.jsonl`, `${rows.join("\n")}\n`, {
+            flag: "a",
+          });
+        const written = (names: ReadonlyArray<string>, at = PYTHON_NOW_S) =>
+          Effect.forEach(names, (name) => fs.utimes(finding(name), at, at));
+        const statusOf = (name: string) =>
+          library.listMemory.pipe(
+            Effect.map(({ entries }) => entries.find((entry) => entry.name === name)?.status),
+          );
+
+        const older = "the-nightly-export-writes-its-archive-to-the-scratch-volume";
+        const used = "every-nightly-export-writes-its-archive-to-the-scratch-volum";
+        const theirs = "deploys-to-the-staging-cluster-need-the-flag-file-checked-in";
+        const repeat = "all-deploys-to-the-staging-cluster-need-the-flag-file-checke";
+        const edited = "the-billing-worker-retries-a-failed-charge-four-times-then-s";
+        const editedTwin = "our-billing-worker-retries-a-failed-charge-four-times-then-s";
+        yield* filed([
+          raisedThrice(
+            "a1",
+            "The nightly export writes its archive to the scratch volume before upload.",
+            "it lands on scratch first",
+          ),
+          raisedThrice(
+            "a2",
+            "Every nightly export writes its archive to the scratch volume before upload.",
+          ),
+          raisedThrice("b1", "Deploys to the staging cluster need the flag file checked in first."),
+          raisedThrice("c1", "The billing worker retries a failed charge four times then stops."),
+          raisedThrice("c2", "Our billing worker retries a failed charge four times then stops."),
+        ]);
+        // The developer keeps one by hand; the rest are kept with nobody asked.
+        yield* library.keep("b1".padEnd(32, "0"));
+        expect(yield* library.keepRepeated).toHaveLength(4);
+        yield* filed([
+          raisedThrice(
+            "b2",
+            "All deploys to the staging cluster need the flag file checked in first.",
+          ),
+        ]);
+        expect(yield* library.keepRepeated).toHaveLength(1);
+        yield* written([older, used, theirs, repeat]);
+        // Written an hour after tare saved them: somebody edited these two.
+        yield* written([edited, editedTwin], PYTHON_NOW_S + 3600);
+        yield* fs.writeFileString(
+          `${home}/tare/injections.jsonl`,
+          `${JSON.stringify({ at: "2026-12-20T10:00:00Z", names: [used] })}\n`,
+          { flag: "a" },
+        );
+        const before = yield* fs.readFileString(finding(theirs));
+
+        const merges = yield* library.tidy;
+        expect(merges.map(({ keep, drop }) => [keep.name, drop.name]).toSorted()).toEqual([
+          [theirs, repeat],
+          [used, older],
+        ]);
+        // The one that stays keeps its words and gains the other's evidence.
+        const kept = yield* fs.readFileString(finding(used));
+        expect(kept).toContain("Every nightly export writes its archive");
+        expect(kept).toContain("> Evidence: it lands on scratch first");
+        expect(yield* statusOf(used)).toBe("active");
+        const archived = (yield* library.listMemory).entries.find((entry) => entry.name === older);
+        expect([archived?.status, archived?.statusNote]).toEqual([
+          "archived",
+          `Tidied up: it says the same as ${used}, which is kept.`,
+        ]);
+        // The developer's own entry takes the duplicate and is not written.
+        expect(yield* fs.readFileString(finding(theirs))).toBe(before);
+        expect([yield* statusOf(edited), yield* statusOf(editedTwin)]).toEqual([
+          "active",
+          "active",
+        ]);
+        // The journal says what happened in keys the Python does not read, the kept date unchanged.
+        const decisions = (yield* fs.readFileString(`${home}/brain/decisions.jsonl`))
+          .split("\n")
+          .map(Format.parseJsonObject);
+        expect(decisions.findLast((decision) => decision?.["id"] === "a1".padEnd(32, "0"))).toEqual(
+          expect.objectContaining({
+            status: "accepted",
+            auto: true,
+            at: PYTHON_NOW_S,
+            merged_with: used,
+            reason: `Tidied up: it says the same as ${used}, which is kept.`,
+          }),
+        );
+        // Restore brings it back, and it is the developer's from then on.
+        expect(yield* library.tidy).toEqual([]);
+        yield* library.confirm(older);
+        yield* written([older]);
+        expect(yield* library.tidy).toEqual([]);
+        expect(yield* statusOf(older)).toBe("active");
+      }),
+    ),
+  );
+
+  it.effect("does not save again what was archived in the last two weeks", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home } = yield* pythonHome;
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        const name = "the-search-index-is-rebuilt-from-the-replica-every-sunday-ni";
+        const journal = `${home}/brain/proposals.jsonl`;
+        yield* fs.writeFileString(
+          journal,
+          `${raisedThrice("d1", "The search index is rebuilt from the replica every Sunday night.")}\n`,
+          { flag: "a" },
+        );
+        expect(yield* library.keepRepeated).toHaveLength(1);
+        yield* library.archive(name, "not since the move to the new cluster");
+        yield* fs.utimes(`${home}/brain/findings/${name}.md`, PYTHON_NOW_S, PYTHON_NOW_S);
+
+        const again = "d2".padEnd(32, "0");
+        yield* fs.writeFileString(
+          journal,
+          `${raisedThrice("d2", "Our search index is rebuilt from the replica every Sunday night.")}\n`,
+          { flag: "a" },
+        );
+        expect(yield* library.keepRepeated).toEqual([]);
+        yield* TestClock.adjust(`${13 * DAY_S} seconds`);
+        expect(yield* library.keepRepeated).toEqual([]);
+        // It waits where the developer can decide it.
+        expect((yield* library.listProposals).some((card) => card.id === again)).toBe(true);
+        yield* TestClock.adjust(`${2 * DAY_S} seconds`);
+        expect(yield* library.keepRepeated).toEqual([again]);
       }),
     ),
   );

@@ -14,7 +14,7 @@ const SAME = 0.6;
 export const SUGGESTION_CAP = 5;
 const SHARED_LABEL_BONUS = 0.04;
 const SHARED_WORDS = 2;
-const SEE_ALSO = /^see also\b/i;
+export const SEE_ALSO = /^see also\b/i;
 const STOP = new Set(
   (
     "that this with from have been were they them their there then than when what which will " +

@@ -88,10 +88,28 @@ attention line, the orchestrator's brief or `tare_learning_status`. Some cards a
 unasked and always count as waiting (`heldBack` in `packages/tare-library/src/autoKeep.ts`):
 contests and supersedes, which change what is already saved; one whose text holds a secret or
 addresses its reader as instructions; one that states something its evidence does not show; one
-that looks like an existing entry. Lessons, skill drafts, project feedback and traits follow the
+that looks like an existing entry; one that says what an entry archived in the last 14 days said,
+whoever archived it. Nothing records when an entry was archived and the Python's files have no key
+for it, so that age is the archived file's last write. Lessons, skill drafts, project feedback and traits follow the
 same count, each kept in its own state file (below). Two limits: a Tare3 thread's `t3:<thread>`
 source and its Claude session id count as two conversations when both raise one thing, and the
 Python tare neither counts nor keeps, so a card only it raised is one sighting.
+
+**Saved duplicates are merged once a day, and only tare's own.** With nobody clicking Keep, two
+rows that say one thing can both be saved: the duplicate check runs when a proposal is filed, so
+it misses rows the Python filed and rows filed side by side. `TareMemoryTidy` runs
+`TareLibrary.tidy` at most once a day per home (`<home>/tare/tidy.tare3.json` holds the last run,
+so a restart or a second server does not repeat it). It asks no model. Two active entries are one
+when they are the same kind, apply in the same scope, projects and tools, share 85% of the shorter
+claim's words and neither forbids what the other asks (`planMerges` in
+`packages/tare-library/src/tidy.ts`). The one that stays is the more used, then the older; it
+gains the other's evidence line and links, or its terms for a preference, and its claim is never
+rewritten. The other is archived through `TareLibrary.archive`, so the Library's Archived filter
+shows it with the reason and Restore brings it back. An entry is only archived or written if its
+keep was `auto` and its file has not been written since: one the developer saved, edited or
+restored is theirs, and can only be what a duplicate is merged into, unchanged. Each merge
+appends the entry's own decision again with `tidied_at`, `merged_with` and the reason. That adds
+no proposal and no decision status, so the Python reads the same accepted decision it already had.
 
 **A project's findings are also kept in its repository.** The brain stays the one store every
 reader uses, the Python included. `packages/tare-library/src/repoMemory.ts` copies each live

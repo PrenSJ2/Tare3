@@ -16,7 +16,7 @@ import type { Loaded } from "./memoryCache.ts";
 import { cut } from "./receipts.ts";
 
 const REPEAT = 0.6;
-const MIN_WORDS = 6;
+export const MIN_WORDS = 6;
 const MAX_CONFLICTS = 25;
 const TOPIC_SHARED = 3;
 const TOPIC_SHARE = 0.25;
@@ -103,6 +103,9 @@ const head = (text: string) => {
   return cut(end === -1 ? text : text.slice(0, end), 240);
 };
 
+/** Whether the rule forbids: two rules of opposite polarity are never the same rule. */
+export const negated = (text: string) => NEGATION.test(head(text));
+
 const isRule = (entry: LintEntry) => ["rule", "feedback", "user"].includes(entry.kind);
 const documentOf = (entry: LintEntry) => entry.ref.split("#", 1)[0] ?? "";
 
@@ -130,7 +133,7 @@ export const lint = Effect.fn("TareMemory.lintEntries")(function* (all: Readonly
       entry,
       words: w,
       document: documentOf(entry),
-      negated: NEGATION.test(head(entry.text)),
+      negated: negated(entry.text),
     }));
   const parent = entries.map((_, index) => index);
   const find = (start: number) => {

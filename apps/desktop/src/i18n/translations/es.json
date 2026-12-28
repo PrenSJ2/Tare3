@@ -75,6 +75,8 @@
   "399c67c8d01fcfa7": "Cerrar el asistente de permisos",
   "6ad084f80110ff18": "↑ Arrastra Tare3 a la lista de arriba",
   "ac1eb851b4519f1c": "Arrastra Tare3 a Ajustes del Sistema o haz clic para mostrarlo en el Finder",
+  "dcf7a07f67e8630f": "macOS está pidiendo permiso",
+  "df82a438e7c4b2d9": ["Haz clic en Permitir para que ", ["appName"], " pueda continuar. El aviso puede estar detrás de otras ventanas."],
   "8930286b4c6e67d8": "Ninguna autoridad de confianza emitió este certificado.",
   "fafa28a9a0c86ad8": "Este certificado no es para esta dirección.",
   "534feb3050ddeb82": "Este certificado ha caducado o aún no es válido.",

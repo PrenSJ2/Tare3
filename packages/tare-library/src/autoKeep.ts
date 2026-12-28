@@ -6,6 +6,7 @@
 import { TARE_MEMORY_SIGHTINGS } from "@t3tools/contracts/tareLibrary";
 
 import { PY_SPACE } from "./format.ts";
+import * as Memlint from "./memlint.ts";
 import { NO_EVIDENCE } from "./receipts.ts";
 
 /** The one threshold: proposals, lessons, skill drafts and traits are all saved at this count. */
@@ -39,12 +40,25 @@ export interface Screened {
   readonly unsupported: ReadonlyArray<string>;
 }
 
+/** Word overlap at which a proposal says what a saved entry does (`proposals.SAME`). */
+export const SAME = 0.6;
+
+/** An entry archived lately, by the tidy-up or by the developer: its name and its claim. */
+export interface ArchivedLately {
+  readonly name: string;
+  readonly text: string;
+}
+
 /**
  * Why a proposal seen often enough is still left for the developer; null when tare may keep it.
  * Only a new finding or preference is ever kept unasked: a contest or a supersede changes or
- * retires something already saved.
+ * retires something already saved. Nor is what was just archived saved again unasked: the
+ * conversations that showed it mostly predate the archiving.
  */
-export const heldBack = (card: Screened): string | null => {
+export const heldBack = (
+  card: Screened,
+  archivedLately: ReadonlyArray<ArchivedLately> = [],
+): string | null => {
   if (card.kind !== "finding" && card.kind !== "preference") {
     return "it changes something already saved";
   }
@@ -54,5 +68,10 @@ export const heldBack = (card: Screened): string | null => {
     return "its evidence does not back all of it";
   }
   if (card.duplicate_of) return `it repeats ${card.duplicate_of}`;
+  const said = Memlint.words(card.text);
+  const archived = archivedLately.find(
+    (entry) => Memlint.overlap(said, Memlint.words(entry.text)) >= SAME,
+  );
+  if (archived) return `it repeats ${archived.name}, which was archived in the last two weeks`;
   return screen([card.text, card.why, card.how, card.excerpt]);
 };

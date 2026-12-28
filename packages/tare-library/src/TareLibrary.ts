@@ -32,6 +32,7 @@ import * as Coverage from "./coverage.ts";
 import * as Format from "./format.ts";
 import * as Links from "./links.ts";
 import { readSkillRuns, readSkillUse, type SkillUse } from "./tareIndex.ts";
+import * as Tidy from "./tidy.ts";
 
 const KINDS = ["finding", "preference", "supersede", "contest"] as const;
 const RECENT_MS = 30 * 24 * 60 * 60_000;
@@ -224,6 +225,12 @@ export class TareLibrary extends Context.Service<
      * cannot be written stays waiting, where the developer is shown why.
      */
     readonly keepRepeated: Effect.Effect<ReadonlyArray<string>, TareLibraryError>;
+    /**
+     * Merge saved entries that say the same thing in the same place (`Tidy.planMerges`): the one
+     * that stays takes the other's evidence, links and terms, and the other is archived with the
+     * reason. Only entries `keepRepeated` saved and nobody has written since are changed.
+     */
+    readonly tidy: Effect.Effect<ReadonlyArray<Tidy.TidyMerge>, TareLibraryError>;
     /** Keep it in the developer's words (`proposals.revise`). */
     readonly keepRevised: (
       id: string,
@@ -758,6 +765,58 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     Effect.withSpan("TareLibrary.listProposals"),
   );
 
+  /** How often each entry was put in front of a prompt, ever and in the last 30 days. */
+  const injectionCounts = Effect.fn("TareLibrary.injectionCounts")(function* (now: number) {
+    const injected = new Map<string, { total: number; recent: number }>();
+    const log = Option.getOrElse(
+      yield* readIfPresent(path.join(tareDir, "injections.jsonl")),
+      () => "",
+    );
+    for (const line of readJsonLines(log)) {
+      const at = Date.parse(str(line.at));
+      for (const name of strings(line.names)) {
+        const count = injected.get(name) ?? { total: 0, recent: 0 };
+        count.total += 1;
+        if (!Number.isNaN(at) && now - at <= RECENT_MS) count.recent += 1;
+        injected.set(name, count);
+      }
+    }
+    return injected;
+  });
+
+  /** Every finding and preference on disk, with when its file was last written. */
+  const savedEntries = Effect.gen(function* () {
+    const saved: Array<{
+      readonly stem: string;
+      readonly file: string;
+      readonly item: Format.Finding | Format.Preference;
+      readonly modifiedMs: number;
+    }> = [];
+    for (const [dir, kind] of [
+      [findingsDir, "finding"],
+      [prefsDir, "preference"],
+    ] as const) {
+      for (const fileName of yield* listMarkdown(dir)) {
+        const file = path.join(dir, fileName);
+        const text = yield* fs.readFileString(file).pipe(Effect.option);
+        if (Option.isNone(text)) continue;
+        const stem = fileName.slice(0, -3);
+        const item =
+          kind === "finding"
+            ? Format.parseFinding(stem, text.value)
+            : Format.parsePreference(stem, text.value);
+        const info = yield* fs.stat(file).pipe(Effect.option);
+        if (!item || Option.isNone(info)) continue;
+        const modifiedMs = Option.match(info.value.mtime, {
+          onNone: () => Number.POSITIVE_INFINITY,
+          onSome: (at) => at.getTime(),
+        });
+        saved.push({ stem, file, item, modifiedMs });
+      }
+    }
+    return saved;
+  });
+
   const listMemory = Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
     const day = Format.localDay(now);
@@ -779,20 +838,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       }
       keptDay.set(stem, Format.formatDay(Format.localDay(d.at * 1000)));
     }
-    const injected = new Map<string, { total: number; recent: number }>();
-    const log = Option.getOrElse(
-      yield* readIfPresent(path.join(tareDir, "injections.jsonl")),
-      () => "",
-    );
-    for (const line of readJsonLines(log)) {
-      const at = Date.parse(str(line.at));
-      for (const name of strings(line.names)) {
-        const count = injected.get(name) ?? { total: 0, recent: 0 };
-        count.total += 1;
-        if (!Number.isNaN(at) && now - at <= RECENT_MS) count.recent += 1;
-        injected.set(name, count);
-      }
-    }
+    const injected = yield* injectionCounts(now);
     const entries: Array<Omit<TareMemoryEntry, "backlinks">> = [];
     const linkable: Links.Linkable[] = [];
     for (const [dir, kind] of [
@@ -1296,10 +1342,21 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
   const keepRepeated = Effect.gen(function* () {
     const all = yield* allProposals;
     const kept: string[] = [];
-    for (const card of pendingCards(all)) {
-      if (card.sources.length < AutoKeep.MEMORY_SIGHTINGS || AutoKeep.heldBack(card) !== null) {
-        continue;
-      }
+    const seenEnough = pendingCards(all).filter(
+      (card) => card.sources.length >= AutoKeep.MEMORY_SIGHTINGS,
+    );
+    if (seenEnough.length === 0) return kept;
+    // No journal dates an archiving, and the Python's files have no key for it: the file's own
+    // last write does, since archiving is the last thing written to an archived entry.
+    const now = yield* Clock.currentTimeMillis;
+    const archivedLately = (yield* savedEntries)
+      .filter(
+        ({ item, modifiedMs }) =>
+          item.status === "archived" && now - modifiedMs < Tidy.READD_GUARD_MS,
+      )
+      .map(({ stem, item }) => ({ name: stem, text: item.summary }));
+    for (const card of seenEnough) {
+      if (AutoKeep.heldBack(card, archivedLately) !== null) continue;
       const done = yield* accept("keepRepeated", card, all, undefined, true).pipe(
         Effect.as(true),
         Effect.orElseSucceed(() => false),
@@ -1308,6 +1365,99 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     }
     return kept;
   }).pipe(mapIo("keepRepeated"), Effect.withSpan("TareLibrary.keepRepeated"));
+
+  const tidy = Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    // The last decision that kept each entry unasked. A tidy-up appends it again with
+    // `tidied_at`, so a file this pass wrote is still known to be untouched by the developer.
+    const autoKept = new Map<string, Record<string, unknown>>();
+    for (const d of readJsonLines(
+      Option.getOrElse(yield* readIfPresent(decisionsPath), () => ""),
+    )) {
+      const stem = path.basename(str(d.written), ".md");
+      if (d.status !== "accepted" || !stem || typeof d.id !== "string") continue;
+      if (d.auto === true && typeof d.at === "number") autoKept.set(stem, d);
+      // Kept again by hand under the same name: the developer's from then on.
+      else autoKept.delete(stem);
+    }
+    const seconds = (value: unknown) => (typeof value === "number" ? value * 1000 : 0);
+    const injected = yield* injectionCounts(now);
+    const saved = yield* savedEntries;
+    const files = new Map(saved.map((entry) => [`${entry.item.kind}:${entry.stem}`, entry]));
+    const merges = Tidy.planMerges(
+      saved
+        .filter(({ item }) => item.status === "active" && !item.supersededBy)
+        // `archive` finds an entry by name, a finding first: a preference sharing one is not reachable.
+        .filter(({ item, stem }) => item.kind === "finding" || !files.has(`finding:${stem}`))
+        .map(({ stem, item, modifiedMs }) => {
+          const decision = autoKept.get(stem);
+          const keptMs = seconds(decision?.at);
+          return {
+            name: stem,
+            kind: item.kind,
+            trait: item.kind === "preference" ? item.trait : null,
+            scope: item.scope,
+            projects: item.projects,
+            tools: item.tools,
+            text: item.summary,
+            uses: injected.get(item.name)?.total ?? 0,
+            savedAtMs: keptMs || modifiedMs,
+            own:
+              decision !== undefined &&
+              !item.lastConfirmed &&
+              Tidy.untouchedSince(modifiedMs, Math.max(keptMs, seconds(decision.tidied_at))),
+          };
+        }),
+    );
+    const done: Tidy.TidyMerge[] = [];
+    const note = (stem: string, extra: Record<string, unknown>) => {
+      const decision = autoKept.get(stem);
+      if (!decision) return Effect.void;
+      return appendDecision({
+        ...decision,
+        at: new Format.PyFloat(Number(decision.at)),
+        tidied_at: new Format.PyFloat(now / 1000),
+        ...extra,
+      });
+    };
+    for (const merge of merges) {
+      const keep = files.get(`${merge.keep.kind}:${merge.keep.name}`);
+      const drop = files.get(`${merge.drop.kind}:${merge.drop.name}`);
+      if (!keep || !drop) continue;
+      const reason = `Tidied up: it says the same as ${merge.keep.name}, which is kept.`;
+      const merged = yield* Effect.gen(function* () {
+        if (merge.keep.own) {
+          const before = yield* fs.readFileString(keep.file);
+          let after = before;
+          if (drop.item.kind === "finding") {
+            after = Tidy.withEvidence(after, Format.evidenceInBody(drop.item.body) ?? "");
+            for (const link of drop.item.links) {
+              if (link !== merge.keep.name && link !== merge.drop.name) {
+                after = Links.withLink(after, link);
+              }
+            }
+          } else if (keep.item.kind === "preference") {
+            const terms = Format.cleanTerms([...keep.item.appliesWhen, ...drop.item.appliesWhen]);
+            if (terms.length > keep.item.appliesWhen.length) {
+              after = Format.replaceAppliesWhen(after, terms);
+            }
+          }
+          if (after !== before) {
+            yield* fs.writeFileString(keep.file, after);
+            yield* note(merge.keep.name, {});
+          }
+        }
+        yield* archive(merge.drop.name, reason);
+        yield* note(merge.drop.name, { reason, merged_with: merge.keep.name });
+      }).pipe(
+        Effect.as(true),
+        // One pair that cannot be written does not stop the rest; it is found again tomorrow.
+        Effect.orElseSucceed(() => false),
+      );
+      if (merged) done.push(merge);
+    }
+    return done;
+  }).pipe(mapIo("tidy"), Effect.withSpan("TareLibrary.tidy"));
 
   const keepRevised = Effect.fn("TareLibrary.keepRevised")(function* (
     id: string,
@@ -1406,6 +1556,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       unlink,
       keep,
       keepRepeated,
+      tidy,
       keepRevised,
       reject,
     }),

@@ -21,6 +21,7 @@ import * as AgentSessionScanner from "../project/AgentSessionScanner.ts";
 import * as TareCapabilities from "../tare/TareCapabilities.ts";
 import * as TareHomeServices from "../tare/TareHomeServices.ts";
 import * as TareMemoryKeeper from "../tare/TareMemoryKeeper.ts";
+import * as TareMemoryTidy from "../tare/TareMemoryTidy.ts";
 import * as TareMemoryRoots from "../tare/TareMemoryRoots.ts";
 import * as TareModel from "../tare/TareModel.ts";
 import * as TareOrchestrator from "../tare/TareOrchestrator.ts";
@@ -498,6 +499,14 @@ export const layerProduction = Layer.mergeAll(
     Layer.provide(TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer))),
   ),
   TareMemoryKeeper.layer.pipe(
+    Layer.provide(
+      Layer.merge(
+        TareHomeServices.layer,
+        TareMemoryRoots.layer.pipe(Layer.provide(TareHomeServices.layer)),
+      ),
+    ),
+  ),
+  TareMemoryTidy.layer.pipe(
     Layer.provide(
       Layer.merge(
         TareHomeServices.layer,

@@ -75,6 +75,8 @@
   "399c67c8d01fcfa7": "Berechtigungshilfe schließen",
   "6ad084f80110ff18": "↑ Ziehe Tare3 in die Liste oben",
   "ac1eb851b4519f1c": "Ziehe Tare3 in die Systemeinstellungen oder klicke, um es im Finder anzuzeigen",
+  "dcf7a07f67e8630f": "macOS bittet um eine Berechtigung",
+  "df82a438e7c4b2d9": ["Klicke auf „Erlauben“, damit ", ["appName"], " weiterarbeiten kann. Die Abfrage kann hinter anderen Fenstern liegen."],
   "8930286b4c6e67d8": "Keine vertrauenswürdige Stelle hat dieses Zertifikat ausgestellt.",
   "fafa28a9a0c86ad8": "Dieses Zertifikat gilt nicht für diese Adresse.",
   "534feb3050ddeb82": "Dieses Zertifikat ist abgelaufen oder noch nicht gültig.",

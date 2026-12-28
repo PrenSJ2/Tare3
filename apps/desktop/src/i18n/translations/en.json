@@ -75,6 +75,8 @@
   "399c67c8d01fcfa7": "Close permission helper",
   "6ad084f80110ff18": "↑ Drag Tare3 into the list above",
   "ac1eb851b4519f1c": "Drag Tare3 to System Settings, or click to reveal in Finder",
+  "dcf7a07f67e8630f": "macOS is asking for permission",
+  "df82a438e7c4b2d9": ["Click Allow so ", ["appName"], " can continue. The prompt may be behind other windows."],
   "8930286b4c6e67d8": "No trusted authority issued this certificate.",
   "fafa28a9a0c86ad8": "This certificate is not for this address.",
   "534feb3050ddeb82": "This certificate has expired or is not valid yet.",

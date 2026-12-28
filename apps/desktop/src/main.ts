@@ -1,4 +1,5 @@
 import * as MacPermissions from "./permissions/MacPermissions.ts";
+import * as MacPrivacyPromptWatch from "./permissions/MacPrivacyPromptWatch.ts";
 import { handleStdioError } from "./app/stdioErrors.ts";
 
 for (const stream of [process.stdout, process.stderr]) {
@@ -249,6 +250,7 @@ const layerDesktopApplication = Layer.mergeAll(
   DesktopWebLinks.layer,
   DesktopApplicationMenu.layer,
   DesktopLinuxUrlHandler.layer,
+  MacPrivacyPromptWatch.layer,
   DesktopCliCommand.layer.pipe(
     Layer.provide(
       Layer.succeed(

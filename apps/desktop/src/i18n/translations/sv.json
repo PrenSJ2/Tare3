@@ -75,6 +75,8 @@
   "399c67c8d01fcfa7": "Stäng behörighetshjälpen",
   "6ad084f80110ff18": "↑ Dra Tare3 till listan ovan",
   "ac1eb851b4519f1c": "Dra Tare3 till Systeminställningar eller klicka för att visa i Finder",
+  "dcf7a07f67e8630f": "macOS ber om behörighet",
+  "df82a438e7c4b2d9": ["Klicka på Tillåt så att ", ["appName"], " kan fortsätta. Frågan kan ligga bakom andra fönster."],
   "8930286b4c6e67d8": "Ingen betrodd utfärdare utfärdade det här certifikatet.",
   "fafa28a9a0c86ad8": "Det här certifikatet gäller inte den här adressen.",
   "534feb3050ddeb82": "Det här certifikatet har gått ut eller är inte giltigt än.",

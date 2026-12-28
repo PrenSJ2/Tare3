@@ -22,6 +22,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as Activity from "./activity.ts";
+import * as AutoKeep from "./autoKeep.ts";
 import * as Format from "./format.ts";
 import * as Memlint from "./memlint.ts";
 import * as MemoryCache from "./memoryCache.ts";
@@ -30,8 +31,7 @@ import * as RepoMemory from "./repoMemory.ts";
 import * as Receipts from "./receipts.ts";
 import * as TareLibrary from "./TareLibrary.ts";
 
-/** Word overlap at which two claims say the same thing (`proposals.SAME`). */
-const SAME = 0.6;
+const { SAME } = AutoKeep;
 const EXCERPT_CAP = 600;
 const RECALL_LIMIT = 5;
 /** The most findings a search a person types is answered with. */

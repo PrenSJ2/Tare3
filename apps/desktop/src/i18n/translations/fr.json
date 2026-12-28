@@ -75,6 +75,8 @@
   "399c67c8d01fcfa7": "Fermer l’assistant d’autorisations",
   "6ad084f80110ff18": "↑ Faites glisser Tare3 dans la liste ci-dessus",
   "ac1eb851b4519f1c": "Faites glisser Tare3 vers Réglages Système, ou cliquez pour l’afficher dans le Finder",
+  "dcf7a07f67e8630f": "macOS demande une autorisation",
+  "df82a438e7c4b2d9": ["Cliquez sur Autoriser pour que ", ["appName"], " puisse continuer. La demande est peut-être derrière d’autres fenêtres."],
   "8930286b4c6e67d8": "Aucune autorité de confiance n’a émis ce certificat.",
   "fafa28a9a0c86ad8": "Ce certificat ne correspond pas à cette adresse.",
   "534feb3050ddeb82": "Ce certificat a expiré ou n’est pas encore valide.",

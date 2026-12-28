@@ -47,6 +47,10 @@
       "types": "./src/promptSignatures.ts",
       "import": "./src/promptSignatures.ts"
     },
+    "./tidy": {
+      "types": "./src/tidy.ts",
+      "import": "./src/tidy.ts"
+    },
     "./you": {
       "types": "./src/you.ts",
       "import": "./src/you.ts"
