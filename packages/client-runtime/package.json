@@ -177,6 +177,7 @@
     "./state/provider-instance-display": "./src/state/providerInstanceDisplay.ts",
     "./state/issues": "./src/state/issues.ts",
     "./state/tickets": "./src/state/tickets.ts",
+    "./state/ticket-thread-marks": "./src/state/ticketThreadMarks.ts",
     "./state/tare-library": "./src/state/tareLibrary.ts",
     "./state/tare-skill-runs": "./src/state/tareSkillRuns.ts",
     "./state/tare-pages": "./src/state/tarePages.ts",

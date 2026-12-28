@@ -15,6 +15,7 @@ import {
   ThreadTreeExpansion,
 } from "@t3tools/client-runtime/state/thread-tree";
 import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
+import { DraftThreadMark } from "@t3tools/client-runtime/state/tickets";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
 import { ModelSelection } from "@t3tools/contracts/modelSelection";
@@ -272,6 +273,10 @@ const Preferences = Schema.Struct({
   sidebarThreadGroupTint: Schema.Boolean,
   workingShelfEnabled: Schema.Boolean,
   boringSidebarEnabled: Schema.Boolean,
+  /** Tare3: the Chats tab opens on projects and their tickets unless turned off in Labs. */
+  ticketsHomeEnabled: Schema.Boolean,
+  /** Tags and ticket links waiting on a draft's first send, as apps/mobile keeps them. */
+  ticketThreadMarks: Schema.Array(DraftThreadMark),
   /** Set once the Labs page's experimental-features notice is dismissed. */
   labsWarningAccepted: Schema.Boolean,
   useLastProjectForNewThreads: Schema.Boolean,
@@ -352,6 +357,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarThreadGroupTint: false,
   workingShelfEnabled: true,
   boringSidebarEnabled: false,
+  ticketsHomeEnabled: true,
+  ticketThreadMarks: [],
   labsWarningAccepted: false,
   useLastProjectForNewThreads: true,
   lastThreadProject: null,
@@ -542,6 +549,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
       record.boringSidebarEnabled,
       DEFAULT_PREFERENCES.boringSidebarEnabled,
     ),
+    ticketsHomeEnabled: boolOr(record.ticketsHomeEnabled, DEFAULT_PREFERENCES.ticketsHomeEnabled),
+    ticketThreadMarks:
+      Array.isArray(record.ticketThreadMarks) && record.ticketThreadMarks.length > 0
+        ? record.ticketThreadMarks.filter(cachedSchemaIs(DraftThreadMark))
+        : DEFAULT_PREFERENCES.ticketThreadMarks,
     labsWarningAccepted: boolOr(
       record.labsWarningAccepted,
       DEFAULT_PREFERENCES.labsWarningAccepted,

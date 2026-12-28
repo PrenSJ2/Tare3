@@ -23,6 +23,7 @@ import {
 import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { tareLibraryCommands } from "@t3tools/client-runtime/state/tare-library";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -254,6 +255,7 @@ export function CommandPalette(props: {
 }) {
   const navigation = useNavigation();
   const gt = useGT();
+  const m = useMessages();
   const selectTab = useSelectWorkspaceTab();
   const { themeVariables } = useAppearancePreferences();
   const selectDetail = useSelectWorkspaceDetail();
@@ -455,34 +457,32 @@ export function CommandPalette(props: {
         searchTerms: ["recall", "tare", "findings", "find"],
         run: () => openLibrary("memory", { searchFocus: true }),
       },
-      {
-        key: "library-skills",
-        kind: "action",
-        title: gt`Open skills`,
-        searchTerms: ["library", "agents", "plugins", "shelved", "tare"],
-        run: () => openLibrary("skills"),
-      },
-      {
-        key: "library-pages",
-        kind: "action",
-        title: gt`Open memory pages`,
-        searchTerms: ["library", "wiki", "project", "tool", "tare", "read"],
-        run: () => openLibrary("pages"),
-      },
-      {
-        key: "library-memory-coverage",
-        kind: "action",
-        title: gt`Open memory coverage`,
-        searchTerms: ["library", "projects", "unused", "never read", "tare"],
-        run: () => openLibrary("memory", { coverage: true }),
-      },
-      {
-        key: "library-learning",
-        kind: "action",
-        title: gt`Open learning`,
-        searchTerms: ["library", "learner", "lessons", "drafts", "tare", "learn pass"],
-        run: () => openLibrary("learning"),
-      },
+      ...tareLibraryCommands(m).flatMap((command): CommandPaletteItem[] => {
+        const { target } = command;
+        if (target.kind === "view") {
+          return [
+            {
+              key: command.key,
+              kind: "action",
+              title: command.title,
+              searchTerms: command.searchTerms,
+              run: () => openLibrary(target.view, { coverage: target.coverage }),
+            },
+          ];
+        }
+        return memoryEnvironmentId === undefined
+          ? []
+          : [
+              {
+                key: command.key,
+                kind: "action",
+                title: command.title,
+                searchTerms: command.searchTerms,
+                run: () =>
+                  navigation.navigate("LibraryMap", { environmentId: memoryEnvironmentId }),
+              },
+            ];
+      }),
       {
         key: "needs-you",
         kind: "action",
@@ -493,22 +493,6 @@ export function CommandPalette(props: {
       ...(memoryEnvironmentId === undefined
         ? []
         : [
-            {
-              key: "library-memory-map",
-              kind: "action" as const,
-              title: gt`Open memory map`,
-              searchTerms: [
-                "library",
-                "memory",
-                "map",
-                "graph",
-                "brain",
-                "visualise",
-                "links",
-                "tare",
-              ],
-              run: () => navigation.navigate("LibraryMap", { environmentId: memoryEnvironmentId }),
-            },
             {
               key: "library-you",
               kind: "action" as const,
@@ -735,6 +719,7 @@ export function CommandPalette(props: {
   }, [
     selectTab,
     setLibraryPlace,
+    m,
     activeThread,
     activeThreadRef,
     boringSidebarEnabled,

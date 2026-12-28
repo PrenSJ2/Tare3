@@ -6,10 +6,11 @@ import {
   tareMemoryPages,
   tareMemoryPageSectionTitle,
   tareMemoryPageTitle,
+  type TareMemoryPageFilter,
 } from "@t3tools/client-runtime/state/tare-pages";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { msg } from "gt-i18n";
-import type { ReactNode } from "react";
+import { msg, type Msg } from "gt-i18n";
+import { useState, type ReactNode } from "react";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
@@ -22,7 +23,16 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
-import { LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
+import { FilterChips, LibraryGroupHeader, LibraryRow, useLibraryQuery } from "./LibraryUI.tsx";
+
+const PAGE_FILTERS = [
+  { value: "all", label: msg({ context: "filter chip, every memory page" })`All` },
+  { value: "projects", label: msg({ context: "filter chip, one page per project" })`Projects` },
+  { value: "tools", label: msg({ context: "filter chip, one page per tool" })`Tools` },
+] as const satisfies ReadonlyArray<{
+  readonly value: TareMemoryPageFilter;
+  readonly label: string | Msg;
+}>;
 
 type Navigation = StackNavigationProp<DetailRoutes>;
 
@@ -39,7 +49,8 @@ export function PagesPage(props: {
     tareLibraryEnvironment.memory({ environmentId: props.environmentId, input: {} }),
   );
   const pages = memory.data === null ? null : tareMemoryPages(memory.data);
-  const shown = pages === null ? [] : filterTareMemoryPages(pages, "all", props.query);
+  const [filter, setFilter] = useState<TareMemoryPageFilter>("all");
+  const shown = pages === null ? [] : filterTareMemoryPages(pages, filter, props.query);
   return (
     <ScrollPage
       paddingBottom={paddingBottom}
@@ -49,6 +60,18 @@ export function PagesPage(props: {
       }}
     >
       {props.header}
+      {pages === null || pages.length === 0 ? null : (
+        <View
+          key="page-filters"
+          layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12, paddingBottom: 4 }}
+        >
+          <FilterChips
+            options={PAGE_FILTERS.map((option) => ({ ...option, label: m(option.label) }))}
+            selected={filter}
+            onSelect={setFilter}
+          />
+        </View>
+      )}
       {pages === null ? (
         <ListMessage
           key="state"
@@ -74,6 +97,13 @@ export function PagesPage(props: {
                 "Each project and tool gets a page here once tare has a finding about it that you kept.",
               ),
             )}
+          />
+        ) : props.query.trim() === "" ? (
+          <ListMessage
+            key="state"
+            icon="brain"
+            title={m(msg("Nothing matches"))}
+            detail={m(msg("No entry fits this filter and search."))}
           />
         ) : (
           <ListMessage

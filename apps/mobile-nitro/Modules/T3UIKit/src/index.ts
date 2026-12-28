@@ -35,3 +35,4 @@ export { VideoPlayerView } from "./VideoPlayerView.nitro";
 export { AudioPlayer, type AudioPlayerStatus } from "./AudioPlayer.nitro";
 export { ImageGalleryView } from "./ImageGalleryView.nitro";
 export { UsageChartView } from "./UsageChartView.nitro";
+export { MemoryMapView } from "./MemoryMapView.nitro";

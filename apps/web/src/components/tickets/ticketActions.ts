@@ -1,10 +1,11 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+import { finishThreadMark as finishSharedThreadMark } from "@t3tools/client-runtime/state/ticket-thread-marks";
 import {
-  applyThreadMark,
   isOrchestratorThread,
   ORCHESTRATOR_THREAD_TAG,
   ticketConversationPrompt,
+  ticketReference,
   type PendingThreadMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
@@ -133,16 +134,9 @@ export async function startTicketConversation(input: {
   readonly ticket: TicketRef;
 }) {
   const { environmentId, ticket } = input;
-  const reference = {
-    projectId: ticket.projectId,
-    tracker: ticket.tracker,
-    host: ticket.host,
-    scope: ticket.scope,
-    key: ticket.key,
-  };
   const detailResult = await executeAtomQuery(
     appAtomRegistry,
-    issueEnvironment.detail({ environmentId, input: reference }),
+    issueEnvironment.detail({ environmentId, input: ticketReference(ticket) }),
     { reportFailure: false },
   );
   const detail = detailResult._tag === "Success" ? detailResult.value : null;
@@ -184,42 +178,17 @@ export async function finishThreadMark(
   },
   messages: MessageResolver,
 ): Promise<boolean> {
-  const { environmentId, threadId } = mark;
-  const outcome = await applyThreadMark(mark, {
-    setTag: async (tag) =>
-      (
-        await runAtomCommand(appAtomRegistry, threadEnvironment.setTag, {
-          environmentId,
-          input: { threadId, tag, tagged: true },
-        })
-      )._tag !== "Failure",
-    linkIssue: async (issue) =>
-      (
-        await runAtomCommand(appAtomRegistry, threadEnvironment.linkIssue, {
-          environmentId,
-          input: { threadId, ...issue, source: "manual" },
-        })
-      )._tag !== "Failure",
-    readTicket: async (issue) => {
-      const result = await executeAtomQuery(
-        appAtomRegistry,
-        issueEnvironment.detail({ environmentId, input: ticketReference(issue) }),
-        { reportFailure: false },
-      );
-      return result._tag === "Success"
-        ? { state: result.value.state, states: result.value.states }
-        : null;
+  const { environmentId } = mark;
+  const outcome = await finishSharedThreadMark(
+    appAtomRegistry,
+    {
+      setTag: threadEnvironment.setTag,
+      linkIssue: threadEnvironment.linkIssue,
+      detail: issueEnvironment.detail,
+      setState: issueEnvironment.setState,
     },
-    moveTicket: async (issue, state) =>
-      (
-        await runAtomCommand(
-          appAtomRegistry,
-          issueEnvironment.setState,
-          { environmentId, input: { ...ticketReference(issue), state } },
-          { reportFailure: false },
-        )
-      )._tag !== "Failure",
-  });
+    mark,
+  );
   if (!outcome.applied) return false;
   if (outcome.startedAs !== null && !outcome.moved) {
     toastManager.add({
@@ -229,11 +198,6 @@ export async function finishThreadMark(
   }
   if (mark.issue !== undefined) refreshIssueLists(environmentId);
   return true;
-}
-
-function ticketReference(ticket: Omit<TicketRef, "url" | "displayKey" | "title">) {
-  const { projectId, tracker, host, scope, key } = ticket;
-  return { projectId, tracker, host, scope, key };
 }
 
 /**

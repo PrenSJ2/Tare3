@@ -159,6 +159,16 @@ describe("decodePreferences", () => {
       resizeImageAttachments: false,
       openThreadsAtLastUserMessage: true,
       usageLimitsShowUsed: true,
+      ticketsHomeEnabled: false,
+      ticketThreadMarks: [
+        {
+          draftId: "env-1:thread-1",
+          tag: "orchestrator",
+          createdAt: "2026-12-01T10:00:00.000Z",
+          environmentId: EnvironmentId.make("env-1"),
+          projectId: ProjectId.make("project-1"),
+        },
+      ],
     } as const;
     expect(decodePreferences(encodePreferences(preferences))).toEqual(preferences);
   });

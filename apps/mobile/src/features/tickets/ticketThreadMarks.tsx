@@ -1,17 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { finishThreadMark } from "@t3tools/client-runtime/state/ticket-thread-marks";
 import {
-  executeAtomQuery,
-  runAtomCommand,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import {
-  applyThreadMark,
   bindDraftThreadMark,
   waitingTicketDrafts,
   withDraftThreadMark,
   type DraftThreadMark,
-  type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -188,56 +183,23 @@ export async function finishTicketThreadMark(
   messages: MessageResolver,
 ): Promise<boolean> {
   const { environmentId } = mark;
-  let moveFailure: unknown = null;
-  const outcome = await applyThreadMark(mark, {
-    setTag: async (tag) =>
-      (
-        await runAtomCommand(appAtomRegistry, threadEnvironment.setTag, {
-          environmentId,
-          input: { threadId, tag, tagged: true },
-        })
-      )._tag !== "Failure",
-    linkIssue: async (issue) =>
-      (
-        await runAtomCommand(appAtomRegistry, threadEnvironment.linkIssue, {
-          environmentId,
-          input: { threadId, ...issue, source: "manual" },
-        })
-      )._tag !== "Failure",
-    readTicket: async (issue) => {
-      const result = await executeAtomQuery(
-        appAtomRegistry,
-        issueEnvironment.detail({ environmentId, input: ticketReference(issue) }),
-        { reportFailure: false },
-      );
-      return result._tag === "Success"
-        ? { state: result.value.state, states: result.value.states }
-        : null;
+  const outcome = await finishThreadMark(
+    appAtomRegistry,
+    {
+      setTag: threadEnvironment.setTag,
+      linkIssue: threadEnvironment.linkIssue,
+      detail: issueEnvironment.detail,
+      setState: issueEnvironment.setState,
     },
-    moveTicket: async (issue, state) => {
-      const moved = await runAtomCommand(
-        appAtomRegistry,
-        issueEnvironment.setState,
-        { environmentId, input: { ...ticketReference(issue), state } },
-        { reportFailure: false },
-      );
-      if (moved._tag !== "Failure") return true;
-      moveFailure = squashAtomCommandFailure(moved);
-      return false;
-    },
-  });
+    { ...mark, threadId },
+  );
   if (!outcome.applied) return false;
   if (outcome.startedAs !== null && !outcome.moved) {
     Dialog.alert(
       messages(msg`Could not move the ticket to ${{ state: outcome.startedAs }}`),
-      moveFailure instanceof Error ? moveFailure.message : undefined,
+      outcome.moveFailure instanceof Error ? outcome.moveFailure.message : undefined,
     );
   }
   if (mark.issue !== undefined) refreshIssueLists(environmentId);
   return true;
-}
-
-function ticketReference(ticket: Omit<TicketRef, "url" | "displayKey" | "title">) {
-  const { projectId, tracker, host, scope, key } = ticket;
-  return { projectId, tracker, host, scope, key };
 }

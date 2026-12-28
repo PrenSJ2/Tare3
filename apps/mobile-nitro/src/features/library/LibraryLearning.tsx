@@ -4,16 +4,18 @@ import {
   filterTareLearningRows,
   groupTareLearningRows,
   tareLearningGroupTitle,
+  tareLearningNeedsDeciding,
   tareLearningPassLine,
   tareLearningRowLine,
   tareLearningRows,
   tareLearningRowTitle,
   tareLearningStatusLine,
+  type TareLearningFilter,
   type TareLearningRow,
 } from "@t3tools/client-runtime/state/tare-learning";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { TareLesson } from "@t3tools/contracts/tare/learning";
-import { msg } from "gt-i18n";
+import { msg, type Msg } from "gt-i18n";
 import { useContext, useState, type ReactNode } from "react";
 import { useRoute } from "nitro-ui-navigation";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
@@ -31,6 +33,7 @@ import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 import {
   DetailText,
+  FilterChips,
   LibraryGroupHeader,
   useDecisionOutcome,
   useLibraryQuery,
@@ -342,6 +345,20 @@ function LearningStatusCard(props: { readonly environmentId: EnvironmentId }) {
   );
 }
 
+const LEARNING_FILTERS = [
+  { value: "all", label: msg({ context: "filter chip, everything tare learned" })`All` },
+  { value: "to-decide", label: msg("To decide") },
+  { value: "lessons", label: msg({ context: "filter chip, rules for CLAUDE.md" })`Lessons` },
+  { value: "drafts", label: msg({ context: "filter chip, skills tare drafted" })`Skill drafts` },
+  {
+    value: "outcomes",
+    label: msg({ context: "filter chip, how injected memory fared in sessions" })`Outcomes`,
+  },
+] as const satisfies ReadonlyArray<{
+  readonly value: TareLearningFilter;
+  readonly label: string | Msg;
+}>;
+
 /** The Library's Learning view: the last pass, then what waits for a decision. */
 export function LearningPage(props: {
   readonly environmentId: EnvironmentId;
@@ -360,18 +377,17 @@ export function LearningPage(props: {
   const outcomes = useLibraryQuery(tareLearningEnvironment.outcomes({ environmentId, input: {} }));
   const error = lessons.error ?? drafts.error ?? outcomes.error;
   const reread = () => tareLearningEnvironment.reread(environmentId, registry);
-  const rows =
+  const [filter, setFilter] = useState<TareLearningFilter>("all");
+  const learned =
     lessons.data === null || drafts.data === null || outcomes.data === null
       ? null
-      : filterTareLearningRows(
-          tareLearningRows({
-            lessons: lessons.data.lessons,
-            drafts: drafts.data.drafts,
-            outcomes: outcomes.data.outcomes,
-          }),
-          "all",
-          props.query,
-        );
+      : tareLearningRows({
+          lessons: lessons.data.lessons,
+          drafts: drafts.data.drafts,
+          outcomes: outcomes.data.outcomes,
+        });
+  const toDecide = learned?.filter(tareLearningNeedsDeciding).length ?? 0;
+  const rows = learned === null ? null : filterTareLearningRows(learned, filter, props.query);
   const opened = rows?.find((row) => row.key === props.item);
   const groups = rows === null ? null : groupTareLearningRows(rows.filter((row) => row !== opened));
   return (
@@ -382,6 +398,21 @@ export function LearningPage(props: {
       {props.header}
       {opened === undefined ? null : (
         <LearningRow key={opened.key} environmentId={environmentId} row={opened} />
+      )}
+      {learned === null || learned.length === 0 ? null : (
+        <View key="learning-filters" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
+          <FilterChips
+            options={LEARNING_FILTERS.map((option) => ({
+              value: option.value,
+              label:
+                option.value === "to-decide" && toDecide > 0
+                  ? `${m(option.label)} ${toDecide}`
+                  : m(option.label),
+            }))}
+            selected={filter}
+            onSelect={setFilter}
+          />
+        </View>
       )}
       <LearningStatusCard key="status" environmentId={environmentId} />
       {lessons.data === null || drafts.data === null || props.query.trim() !== "" ? null : (
@@ -405,7 +436,14 @@ export function LearningPage(props: {
           {...(error === null ? {} : { actionLabel: m(msg("Retry")), onAction: reread })}
         />
       ) : groups.length === 0 ? (
-        opened !== undefined ? null : props.query.trim() === "" ? (
+        opened !== undefined ? null : props.query.trim() === "" && filter !== "all" ? (
+          <ListMessage
+            key="state"
+            icon="brain"
+            title={m(msg("Nothing matches"))}
+            detail={m(msg("No entry fits this filter and search."))}
+          />
+        ) : props.query.trim() === "" ? (
           <ListMessage
             key="state"
             icon="brain"

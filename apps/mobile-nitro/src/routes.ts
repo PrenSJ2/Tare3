@@ -295,6 +295,17 @@ export type DetailRoutes = AddProjectRoutes & {
     readonly kind: "labels" | "assignee";
     readonly scopes: ReadonlyArray<IssueCandidatesTarget>;
   };
+  /** Tare3: a project as its orchestrator and its tickets by state. */
+  ProjectTickets: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId };
+  /** Files a ticket in the project's tracker scope. */
+  NewTicket: {
+    readonly environmentId: EnvironmentId;
+    readonly projectId: ProjectId;
+    readonly projectTitle: string;
+    readonly tracker: string;
+    readonly host?: string;
+    readonly scope: string;
+  };
   /** Conversations waiting on an answer, and what tare asks to decide. */
   NeedsYou: undefined;
   /** tare's memory and skills on one environment. */
@@ -314,6 +325,8 @@ export type DetailRoutes = AddProjectRoutes & {
   LibraryRemember: { readonly environmentId: EnvironmentId };
   /** Rules repeated, doubled or contradicted across one environment's memory stores. */
   LibraryRepeats: { readonly environmentId: EnvironmentId };
+  /** One environment's memory drawn as hubs and links. */
+  LibraryMap: { readonly environmentId: EnvironmentId };
   /** Standalone Workflows runs list across connected environments. */
   Workflows: undefined;
   /** apps/mobile's WorkflowRun: one workflow run; `title` names it until the run loads. */

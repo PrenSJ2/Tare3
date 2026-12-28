@@ -5,15 +5,20 @@ import {
   filterTareSkills,
   groupTareMemoryRows,
   groupTareSkills,
+  tareMemoryNeedsALook,
+  tareMemoryProjects,
   tareMemoryRowLine,
   tareMemoryRows,
+  tareProjectLabel,
   tareSkillKind,
   type TareMemoryGroupKey,
+  type TareSkillFilter,
   type TareSkillGroupKey,
 } from "@t3tools/client-runtime/state/tare-library";
 import {
   searchTareMemoryRows,
   tareMemoryRecallInput,
+  tareMemoryRowOutOfDate,
   tareMemoryStaleByName,
   tareMemoryViewKey,
   type TareMemoryView,
@@ -96,6 +101,7 @@ const SKILL_GROUP_TITLES: Readonly<Record<TareSkillGroupKey, string | Msg>> = {
 
 const MEMORY_VIEWS = [
   { value: "all", label: msg({ context: "filter chip, everything in memory" })`All` },
+  { value: "needs-a-look", label: msg("Needs a look") },
   {
     value: "out-of-date",
     label: msg({
@@ -104,10 +110,31 @@ const MEMORY_VIEWS = [
   },
   { value: "due", label: msg({ context: "filter chip, entries due for review" })`Due` },
   { value: "archived", label: msg({ context: "filter chip, archived entries" })`Archived` },
+  {
+    value: "everywhere",
+    label: msg({ context: "filter chip, entries for every project" })`Everywhere`,
+  },
 ] as const satisfies ReadonlyArray<{
   readonly value: TareMemoryView["kind"];
   readonly label: string | Msg;
 }>;
+
+const SKILL_FILTERS = [
+  { value: "all", label: msg({ context: "filter chip, every skill" })`All` },
+  { value: "needs-a-fix", label: msg("Needs a fix") },
+  { value: "live", label: msg({ context: "filter chip, skills Claude can use now" })`Live` },
+  { value: "shelved", label: msg({ context: "filter chip, skills put away" })`Shelved` },
+  { value: "drafts", label: msg({ context: "filter chip, skills tare drafted" })`Drafts` },
+] as const satisfies ReadonlyArray<{
+  readonly value: TareSkillFilter;
+  readonly label: string | Msg;
+}>;
+
+/** A chip's label with how many it holds, when it holds any. */
+const counted = (label: string, count: number) => (count > 0 ? `${label} ${count}` : label);
+
+/** A project's chip; the prefix keeps a project named like a view apart from that view. */
+const PROJECT_CHIP = "project:";
 
 /** Long enough that a search is sent for a word, not for each letter of it. */
 const RECALL_DEBOUNCE_MS = 250;
@@ -204,18 +231,23 @@ function MemoryPage(props: {
   const canRemember = useAtomValue(
     tareMemoryEnvironment.remember.permissionAtom(props.environmentId),
   );
-  const groups =
-    memory.data === null
-      ? []
-      : groupTareMemoryRows(
-          searchTareMemoryRows({
-            rows: tareMemoryRows(memory.data),
-            view,
-            query: props.query,
-            stale,
-            recalled,
-          }),
-        );
+  const rows = memory.data === null ? [] : tareMemoryRows(memory.data);
+  const projects = tareMemoryProjects(rows);
+  const counts: Partial<Record<TareMemoryView["kind"], number>> = {
+    "needs-a-look": rows.filter(tareMemoryNeedsALook).length,
+    "out-of-date": stale.size,
+  };
+  const viewKey = tareMemoryViewKey(view);
+  const hasChip =
+    MEMORY_VIEWS.some((option) => option.value === viewKey) ||
+    (view.kind === "project" && projects.includes(view.project));
+  const selectedChip = view.kind === "project" ? `${PROJECT_CHIP}${view.project}` : viewKey;
+  const outOfDate = m(
+    msg({ context: "memory state, its files changed since it was saved" })`out of date`,
+  );
+  const groups = groupTareMemoryRows(
+    searchTareMemoryRows({ rows, view, query: props.query, stale, recalled }),
+  );
   const header = [
     props.header,
     <View key="memory-views" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
@@ -223,19 +255,25 @@ function MemoryPage(props: {
         options={[
           ...MEMORY_VIEWS.map((option) => ({
             value: option.value,
-            label:
-              option.value === "out-of-date" && stale.size > 0
-                ? `${m(option.label)} ${stale.size}`
-                : m(option.label),
+            label: counted(m(option.label), counts[option.value] ?? 0),
           })),
-          ...(coverageLabel === null
+          ...projects.map((project) => ({
+            value: `${PROJECT_CHIP}${project}`,
+            label: tareProjectLabel(project, titles).label,
+          })),
+          ...(coverageLabel === null || hasChip
             ? []
-            : [{ value: tareMemoryViewKey(view), label: coverageLabel }]),
+            : [{ value: selectedChip, label: coverageLabel }]),
         ]}
-        selected={coverageLabel === null ? kind : tareMemoryViewKey(view)}
+        selected={selectedChip}
         onSelect={(value) => {
           const chosen = MEMORY_VIEWS.find((option) => option.value === value);
           if (chosen !== undefined) setView({ kind: chosen.value });
+          else if (
+            value.startsWith(PROJECT_CHIP) &&
+            projects.includes(value.slice(PROJECT_CHIP.length))
+          )
+            setView({ kind: "project", project: value.slice(PROJECT_CHIP.length) });
         }}
       />
     </View>,
@@ -288,6 +326,12 @@ function MemoryPage(props: {
         title={m(msg({ context: "opens a table of what is held and read per project" })`Coverage`)}
         line={m(msg("What is held for each project, and how much of it is read."))}
         onPress={() => setCounting(true)}
+      />
+      <LibraryRow
+        key="map"
+        title={m(msg({ context: "view switch, memory drawn as hubs and links" })`Map`)}
+        line={m(msg("Memory drawn around its projects and tools, with what links to what."))}
+        onPress={() => navigation.push("LibraryMap", { environmentId: props.environmentId })}
       />
       {memory.data === null ? (
         <ListMessage
@@ -351,6 +395,7 @@ function MemoryPage(props: {
                     )
                   : tareMemoryRowLine(row, m, locale, titles)
               }
+              {...(tareMemoryRowOutOfDate(row, stale) ? { badge: outOfDate } : {})}
               onPress={() =>
                 navigation.push("LibraryMemory", {
                   environmentId: props.environmentId,
@@ -422,6 +467,7 @@ function SkillsPage(props: {
   const m = useMessages();
   const locale = useFormattingLocale();
   const [sort, setSort] = useState<TareSkillSort>("attention");
+  const [filter, setFilter] = useState<TareSkillFilter>("all");
   const [showShelved, setShowShelved] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   // The words a search by what a skill does was asked for; typing other words ends it.
@@ -434,12 +480,34 @@ function SkillsPage(props: {
   const indexed = skills.data?.indexed ?? false;
   const searching = words !== "";
   const found =
-    skills.data === null ? [] : filterTareSkills(skills.data.skills, "all", props.query);
+    skills.data === null ? [] : filterTareSkills(skills.data.skills, filter, props.query);
   const groups = groupTareSkills(found);
+  const all = skills.data?.skills ?? [];
+  const counts: Partial<Record<TareSkillFilter, number>> = {
+    "needs-a-fix": all.filter((skill) => skill.needsFix).length,
+    drafts: all.filter((skill) => skill.state === "draft").length,
+  };
+  const filterChips = (
+    <View key="skill-filters" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
+      <FilterChips
+        options={SKILL_FILTERS.filter(
+          (option) =>
+            option.value !== "drafts" || option.value === filter || (counts.drafts ?? 0) > 0,
+        ).map((option) => ({
+          value: option.value,
+          label: counted(m(option.label), counts[option.value] ?? 0),
+        }))}
+        selected={filter}
+        onSelect={setFilter}
+      />
+    </View>
+  );
+  // Asking for the shelved ones is asking to see them.
+  const shelvedShown = searching || showShelved || filter === "shelved";
   const sorted =
     sort === "attention"
       ? { skills: [], shelved: 0 }
-      : tareSkillsInOrder(found, sort, searching || showShelved);
+      : tareSkillsInOrder(found, sort, shelvedShown);
   const openSkill = (skill: TareSkill) =>
     navigation.push("LibrarySkill", { environmentId: props.environmentId, skillId: skill.id });
   const searchByIntent = (
@@ -490,11 +558,13 @@ function SkillsPage(props: {
             line={m(msg("Best fits first, shelved skills included."))}
             onPress={() => setAsked(null)}
           />,
+          filterChips,
           <SkillsByIntent
             key={`intent:${words}`}
             environmentId={props.environmentId}
             words={words}
-            skills={skills.data.skills}
+            // The chip still narrows the list; the order stays the search's.
+            skills={filterTareSkills(skills.data.skills, filter, "")}
             rowLine={rowLine}
             onOpen={openSkill}
           />,
@@ -502,6 +572,7 @@ function SkillsPage(props: {
       ) : groups.length === 0 ? (
         searching ? (
           [
+            filterChips,
             <ListMessage
               key="state"
               icon="magnifyingglass"
@@ -509,6 +580,16 @@ function SkillsPage(props: {
               detail={m(msg("No skill or agent mentions that."))}
             />,
             searchByIntent,
+          ]
+        ) : filter !== "all" ? (
+          [
+            filterChips,
+            <ListMessage
+              key="state"
+              icon="brain"
+              title={m(msg("Nothing matches"))}
+              detail={m(msg("No entry fits this filter and search."))}
+            />,
           ]
         ) : (
           <ListMessage
@@ -532,6 +613,7 @@ function SkillsPage(props: {
             </Text>
           ),
           searching ? searchByIntent : null,
+          filterChips,
           <View key="skill-sorts" layout={{ paddingLeft: 20, paddingRight: 20, paddingTop: 12 }}>
             <FilterChips
               options={TARE_SKILL_SORTS.map((option) => ({
@@ -567,7 +649,7 @@ function SkillsPage(props: {
               asking={ASKING.has(group.key)}
             />,
             // Shelved skills are many and rarely wanted; a search still finds them.
-            ...(group.key === "shelved" && !searching && !showShelved
+            ...(group.key === "shelved" && !shelvedShown
               ? [
                   <LibraryRow
                     key="show-shelved"

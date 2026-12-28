@@ -66,6 +66,7 @@ export function LabsScreen() {
   const noticeDismissed = useAtomValue(preferencesAtom, (prefs) => prefs.labsWarningAccepted);
   const groupTint = useAtomValue(preferencesAtom, (prefs) => prefs.sidebarThreadGroupTint);
   const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
+  const ticketsHomeEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.ticketsHomeEnabled);
   const environments = useConnectedEnvironments();
   const threadGroups = environments.filter(
     (entry) => entry.config.environment.capabilities.threadGroups,
@@ -88,6 +89,11 @@ export function LabsScreen() {
           ),
         )}
       >
+        <ToggleRow
+          title={m(msg("Projects and tickets first"))}
+          value={ticketsHomeEnabled}
+          onChange={(value) => void savePreferences({ ticketsHomeEnabled: value })}
+        />
         <ToggleRow
           title={m(msg("Boring sidebar (group by project)"))}
           value={boringSidebarEnabled}

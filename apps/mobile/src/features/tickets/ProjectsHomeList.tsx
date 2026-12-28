@@ -4,11 +4,12 @@ import type {
 } from "@t3tools/client-runtime/state/models";
 import {
   groupProjectBoard,
+  projectTicketStatusParts,
   summarizeProjectTickets,
   ticketSourceName,
   type ProjectTicketSummary,
 } from "@t3tools/client-runtime/state/tickets";
-import { part, plural, useGT } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { use } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,28 +29,6 @@ import { useProjectsInSidebarOrder } from "../home/projects-in-sidebar-order";
 import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContext";
 import { useTicketListing } from "./useTicketListing";
 
-type Gt = ReturnType<typeof useGT>;
-
-function statusParts(summary: ProjectTicketSummary, gt: Gt): string[] {
-  const parts: string[] = [];
-  if (summary.needsYou > 0) {
-    const count = summary.needsYou;
-    parts.push(
-      gt`${plural({ count }, { one: part`${{ count }} needs you`, other: part`${{ count }} need you` })}`,
-    );
-  }
-  if (summary.inProgress > 0) parts.push(gt`${{ count: summary.inProgress }} in progress`);
-  if (summary.review > 0) parts.push(gt`${{ count: summary.review }} in review`);
-  if (summary.ready > 0) parts.push(gt`${{ count: summary.ready }} ready`);
-  if (parts.length > 0) return parts;
-  const count = summary.open;
-  return [
-    count > 0
-      ? gt`${plural({ count }, { one: part`${{ count }} open ticket`, other: part`${{ count }} open tickets` })}`
-      : gt`No open tickets`,
-  ];
-}
-
 function ProjectRow(props: {
   readonly project: EnvironmentProject;
   readonly summary: ProjectTicketSummary;
@@ -57,9 +36,11 @@ function ProjectRow(props: {
   readonly sidebar: boolean;
   readonly onPress: () => void;
 }) {
-  const gt = useGT();
+  const m = useMessages();
   const { summary } = props;
-  const line = statusParts(summary, gt).join(" · ");
+  const line = projectTicketStatusParts(summary)
+    .map((part) => m(part))
+    .join(" · ");
   const dot =
     summary.needsYou > 0
       ? "bg-warning-foreground"

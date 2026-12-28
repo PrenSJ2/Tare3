@@ -10,6 +10,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyThreadMark,
+  createTicketListingReloadGate,
   bindDraftThreadMark,
   groupProjectTickets,
   isOrchestratorThread,
@@ -487,5 +488,16 @@ describe("draft thread marks", () => {
         threadId,
       }),
     ).toEqual([]);
+  });
+});
+
+describe("createTicketListingReloadGate", () => {
+  it("reads the listing again once for each set of unlisted projects", () => {
+    const shouldReload = createTicketListingReloadGate();
+    expect(shouldReload("")).toBe(false);
+    expect(shouldReload("env-1:project-1")).toBe(true);
+    // A project with no tracker stays unlisted after the re-read; it must not loop.
+    expect(shouldReload("env-1:project-1")).toBe(false);
+    expect(shouldReload("env-1:project-1,env-1:project-2")).toBe(true);
   });
 });

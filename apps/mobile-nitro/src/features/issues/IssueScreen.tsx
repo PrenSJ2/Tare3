@@ -59,6 +59,7 @@ import {
   useIssueConnected,
 } from "./issueAccess.ts";
 import { issueStatus, issueTimeline } from "./issuePresentation.ts";
+import { TicketConversationActions } from "../tickets/TicketConversationActions.tsx";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
@@ -74,6 +75,11 @@ type Rows = {
   error: { readonly message: string };
   loading: Record<string, never>;
   description: { readonly detail: IssueDetail; readonly canReact: boolean };
+  ticketActions: {
+    readonly detail: IssueDetail;
+    readonly states: ReadonlyArray<IssueState>;
+    readonly moving: boolean;
+  };
   linkedPullRequests: { readonly detail: IssueDetail };
   linkedThreads: { readonly detail: IssueDetail };
   workflowRuns: { readonly detail: IssueDetail };
@@ -667,6 +673,19 @@ function EventRow(props: Rows["event"]) {
   );
 }
 
+function TicketActionsRow(props: Rows["ticketActions"]) {
+  const { params, moveTo } = useIssueContext();
+  return (
+    <TicketConversationActions
+      environmentId={params.environmentId}
+      issue={props.detail}
+      states={props.states}
+      moving={props.moving}
+      onMove={moveTo}
+    />
+  );
+}
+
 const renderers: ListRenderers<Rows> = {
   identity: ({ item }) => (
     <Identity detail={item.data.detail} access={item.data.access} busy={item.data.busy} />
@@ -675,6 +694,13 @@ const renderers: ListRenderers<Rows> = {
   loading: () => <IssueSkeleton />,
   description: ({ item }) => (
     <Description detail={item.data.detail} canReact={item.data.canReact} />
+  ),
+  ticketActions: ({ item }) => (
+    <TicketActionsRow
+      detail={item.data.detail}
+      states={item.data.states}
+      moving={item.data.moving}
+    />
   ),
   linkedPullRequests: ({ item }) => <LinkedPullRequests detail={item.data.detail} />,
   linkedThreads: ({ item }) => <LinkedThreadsRow detail={item.data.detail} />,
@@ -690,6 +716,7 @@ const renderers: ListRenderers<Rows> = {
 };
 
 const NO_DATA: Record<string, never> = {};
+const NO_STATES: ReadonlyArray<IssueState> = [];
 
 // Another issue pushed from this one is its own screen, so the draft and older comments are keyed
 // by the route.
@@ -818,6 +845,11 @@ function IssueRoute(props: { readonly params: IssueParams }) {
         ? []
         : [{ type: "error" as const, key: "error", data: { message: shownError } }]),
       { type: "description", key: "description", data: { detail, canReact } },
+      {
+        type: "ticketActions",
+        key: "ticket-actions",
+        data: { detail, states: access?.states ?? NO_STATES, moving: busy === "state" },
+      },
       ...(detail.linkedPullRequests.length > 0
         ? [{ type: "linkedPullRequests" as const, key: "linked-prs", data: { detail } }]
         : []),

@@ -960,3 +960,55 @@ export function tareAutonomyActivity(
     })),
   };
 }
+
+/** Where a Library command lands: a view of the Library, or the memory map over it. */
+export type TareLibraryCommandTarget =
+  | {
+      readonly kind: "view";
+      readonly view: "memory" | "pages" | "skills" | "learning";
+      readonly coverage: boolean;
+    }
+  | { readonly kind: "map" };
+
+export interface TareLibraryCommand {
+  readonly key: string;
+  readonly title: string;
+  readonly searchTerms: ReadonlyArray<string>;
+  readonly target: TareLibraryCommandTarget;
+}
+
+/** The command palette's ways into the Library's views, the same on every mobile client. */
+export function tareLibraryCommands(m: M): ReadonlyArray<TareLibraryCommand> {
+  return [
+    {
+      key: "library-skills",
+      title: m(msg("Open skills")),
+      searchTerms: ["library", "agents", "plugins", "shelved", "tare"],
+      target: { kind: "view", view: "skills", coverage: false },
+    },
+    {
+      key: "library-pages",
+      title: m(msg("Open memory pages")),
+      searchTerms: ["library", "wiki", "project", "tool", "tare", "read"],
+      target: { kind: "view", view: "pages", coverage: false },
+    },
+    {
+      key: "library-memory-coverage",
+      title: m(msg("Open memory coverage")),
+      searchTerms: ["library", "projects", "unused", "never read", "tare"],
+      target: { kind: "view", view: "memory", coverage: true },
+    },
+    {
+      key: "library-learning",
+      title: m(msg("Open learning")),
+      searchTerms: ["library", "learner", "lessons", "drafts", "tare", "learn pass"],
+      target: { kind: "view", view: "learning", coverage: false },
+    },
+    {
+      key: "library-memory-map",
+      title: m(msg("Open memory map")),
+      searchTerms: ["library", "memory", "map", "graph", "brain", "visualise", "links", "tare"],
+      target: { kind: "map" },
+    },
+  ];
+}

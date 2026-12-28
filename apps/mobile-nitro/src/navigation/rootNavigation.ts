@@ -246,6 +246,20 @@ export function openSettingsPage(name: "Library" | "NeedsYou"): void {
   showDetailInTab("SettingsTab", { name }, [], (route) => route.name === name);
 }
 
+/** Selects a project's tickets beside the Chats list, as its row on the projects-first home does. */
+export function openProjectTickets(environmentId: EnvironmentId, projectId: ProjectId): void {
+  if (container === null || !container.isReady()) return;
+  showDetailInTab(
+    hasTab("Chats") ? "Chats" : "SettingsTab",
+    { name: "ProjectTickets", params: { environmentId, projectId } },
+    [],
+    (route) =>
+      route.name === "ProjectTickets" &&
+      routeParams(route).environmentId === environmentId &&
+      routeParams(route).projectId === projectId,
+  );
+}
+
 /** Opens a scheduled task in Settings, with the ScheduledTasks list underneath it. */
 export function openScheduledTask(environmentId: EnvironmentId, taskId: ScheduledTaskId): void {
   if (container === null || !container.isReady()) return;
@@ -601,6 +615,9 @@ export function openAppLink(link: AppLink): void {
       );
       return;
     }
+    case "project":
+      openProjectTickets(EnvironmentId.make(link.environmentId), ProjectId.make(link.projectId));
+      return;
     case "issue": {
       const params = {
         environmentId: EnvironmentId.make(link.environmentId),

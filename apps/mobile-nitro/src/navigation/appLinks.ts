@@ -84,6 +84,7 @@ export type AppLink =
       readonly issueKey: string;
       readonly host?: string;
     }
+  | { readonly kind: "project"; readonly environmentId: string; readonly projectId: string }
   | { readonly kind: "settings"; readonly screen: SettingsLinkScreen };
 
 export type SettingsLinkScreen =
@@ -351,6 +352,11 @@ export function parseAppLink(href: string): AppLink | null {
         { kind: "pull-request" as const, environmentId, projectId, repository, number },
         host,
       );
+    }
+    case "projects": {
+      const [environmentId, projectId] = segments.slice(1, 3).map(decode);
+      if (!environmentId || !projectId) return null;
+      return { kind: "project", environmentId, projectId };
     }
     case "issues": {
       const [environmentId, projectId, tracker, scope, issueKey] = segments.slice(1, 6).map(decode);

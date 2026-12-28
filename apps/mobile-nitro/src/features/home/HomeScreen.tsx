@@ -179,6 +179,8 @@ import {
   useSelectedSplitDetail,
 } from "../../navigation/rootNavigation.ts";
 import { selectSplitDetail, useIsSplitExpanded, useSplitRole } from "../../navigation/splitView.ts";
+import { useTicketsHomeEnabled } from "../../state/tickets.ts";
+import { ProjectsHomeList } from "../tickets/ProjectsHomeList.tsx";
 import {
   type HardwareKeyboardCommand,
   nextEnvironmentId,
@@ -671,6 +673,15 @@ function ChatsContent() {
   const [query, setQuery] = useState("");
   const searchQuery = query.trim();
   const searching = searchQuery !== "";
+  // Tare3: projects and their tickets stand in for the thread list until a search starts.
+  const ticketsHome = useTicketsHomeEnabled() && !searching;
+  const selectedProjectKey =
+    splitRole === "sidebar" &&
+    selectedSplitDetail?.name === "ProjectTickets" &&
+    typeof selectedSplitDetail.params.environmentId === "string" &&
+    typeof selectedSplitDetail.params.projectId === "string"
+      ? `${selectedSplitDetail.params.environmentId}:${selectedSplitDetail.params.projectId}`
+      : null;
   // Results read live rows, so the held list is off screen and catches up meanwhile.
   useThreadListOnScreen(focused && !searching);
   const shells = useAtomValueWhileVisible(
@@ -1912,7 +1923,7 @@ function ChatsContent() {
           field: searchField,
         }}
         {...(headerFilterGroups.length > 0 ? { filters: filterMenu(headerFilterGroups) } : {})}
-        {...(hasAnyThreads && !selectionMode
+        {...(hasAnyThreads && !selectionMode && !ticketsHome
           ? {
               menu: {
                 title: m(msg("More actions")),
@@ -1946,7 +1957,23 @@ function ChatsContent() {
           : {})}
         railCompose
       />
-      {hasAnyThreads ? (
+      {ticketsHome ? (
+        <ProjectsHomeList
+          projects={projects}
+          threads={threads}
+          sidebarPane={inSidebar}
+          selectedProjectKey={selectedProjectKey}
+          onSelectProject={(project) =>
+            selectSplitDetail<DetailRoutes, "ProjectTickets">(
+              stackNavigation,
+              splitRole,
+              "ProjectTickets",
+              { environmentId: project.environmentId, projectId: project.id },
+            )
+          }
+          onAddProject={() => stackNavigation.push("AddProject", undefined)}
+        />
+      ) : hasAnyThreads ? (
         chatsList
       ) : (
         <HomeEmptyState

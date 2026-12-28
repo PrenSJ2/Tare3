@@ -2,12 +2,14 @@ import { StackActions, type StackActionType } from "@react-navigation/native";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
   isSameTicket,
-  ORCHESTRATOR_THREAD_TAG,
+  orchestratorDraftMark,
   ticketConversationPrompt,
+  ticketDraftMark,
+  ticketReference,
+  waitingOrchestratorMark,
   type TicketRef,
 } from "@t3tools/client-runtime/state/tickets";
 import { type EnvironmentId, type ProjectId } from "@t3tools/contracts/baseSchemas";
-import { ThreadTag } from "@t3tools/contracts/threadTags";
 import { msg } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -30,8 +32,6 @@ import {
 } from "./ticketThreadMarks";
 
 type Navigation = { readonly dispatch: (action: StackActionType) => void };
-
-const ORCHESTRATOR_TAG = ThreadTag.make(ORCHESTRATOR_THREAD_TAG);
 
 interface ProjectRef {
   readonly environmentId: EnvironmentId;
@@ -86,13 +86,10 @@ export async function openProjectOrchestrator(input: {
     return;
   }
   const drafts = appAtomRegistry.get(composerDraftsAtom);
-  const waiting = readTicketThreadMarks().find(
-    (mark) =>
-      mark.environmentId === project.environmentId &&
-      mark.projectId === project.projectId &&
-      mark.tag === ORCHESTRATOR_TAG &&
-      mark.threadId === undefined &&
-      drafts[mark.draftId] !== undefined,
+  const waiting = waitingOrchestratorMark(
+    readTicketThreadMarks(),
+    project,
+    (draftId) => drafts[draftId] !== undefined,
   );
   if (waiting) {
     openDraft(navigation, project, waiting.draftId);
@@ -100,13 +97,7 @@ export async function openProjectOrchestrator(input: {
   }
   const draftKey = await newDraft(input.messages, project);
   if (draftKey === null) return;
-  await addTicketThreadMark({
-    environmentId: project.environmentId,
-    projectId: project.projectId,
-    draftId: draftKey,
-    createdAt: new Date().toISOString(),
-    tag: ORCHESTRATOR_TAG,
-  });
+  await addTicketThreadMark(orchestratorDraftMark(project, draftKey, new Date().toISOString()));
   openDraft(navigation, project, draftKey);
 }
 
@@ -124,13 +115,6 @@ export async function startTicketConversation(input: {
   readonly ticket: TicketRef;
 }) {
   const { environmentId, ticket, messages } = input;
-  const reference = {
-    projectId: ticket.projectId,
-    tracker: ticket.tracker,
-    host: ticket.host,
-    scope: ticket.scope,
-    key: ticket.key,
-  };
   const project = { environmentId, projectId: ticket.projectId, title: input.projectTitle };
   if (!(await draftsLoaded(messages))) return;
   const waiting = readTicketDrafts().find(
@@ -142,28 +126,15 @@ export async function startTicketConversation(input: {
   }
   const detailResult = await executeAtomQuery(
     appAtomRegistry,
-    issueEnvironment.detail({ environmentId, input: reference }),
+    issueEnvironment.detail({ environmentId, input: ticketReference(ticket) }),
     { reportFailure: false },
   );
   const detail = detailResult._tag === "Success" ? detailResult.value : null;
   const draftKey = createNewTaskDraft(project);
   setComposerDraftText(draftKey, ticketConversationPrompt({ ...ticket, body: detail?.body }));
-  await addTicketThreadMark({
-    environmentId,
-    projectId: ticket.projectId,
-    draftId: draftKey,
-    createdAt: new Date().toISOString(),
-    issue: {
-      tracker: ticket.tracker,
-      host: ticket.host,
-      scope: ticket.scope,
-      key: ticket.key,
-      projectId: ticket.projectId,
-      url: ticket.url,
-      displayKey: ticket.displayKey,
-      title: ticket.title,
-    },
-  });
+  await addTicketThreadMark(
+    ticketDraftMark(environmentId, ticket, draftKey, new Date().toISOString()),
+  );
   openDraft(input.navigation, project, draftKey);
 }
 

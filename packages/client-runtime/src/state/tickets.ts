@@ -14,7 +14,9 @@ import {
   ThreadIssueKey,
   threadIssueKeyOf,
   type IssueListEntry,
+  type IssueListInput,
   type IssueListResult,
+  type IssueRef,
   type IssueScopeRef,
   type IssueState,
   type ThreadIssueLink,
@@ -27,7 +29,7 @@ import {
 } from "@t3tools/contracts/tareLibrary";
 import { ThreadTag } from "@t3tools/contracts/threadTags";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-i18n";
+import { msg, part, plural, type Msg } from "gt-i18n";
 
 import {
   resolveThreadListStatus,
@@ -813,4 +815,174 @@ export function localTicketPath(ticket: {
   } catch {
     return null;
   }
+}
+
+/** A project screen's column pills: what is moving first, then what waits, then what is done. */
+export const TICKET_PILL_COLUMNS: ReadonlyArray<TicketColumn> = [
+  "inProgress",
+  "ready",
+  "review",
+  "backlog",
+  "done",
+];
+
+// Open tickets are the board; closed ones only fill the Done pill.
+const LISTED_OPEN_TICKETS = 100;
+const LISTED_CLOSED_TICKETS = 20;
+
+/** The listings a ticket board reads from each environment that serves issues. */
+export function ticketListingTargets(
+  environmentIds: ReadonlyArray<EnvironmentId>,
+): ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly input: IssueListInput }> {
+  return environmentIds.flatMap((environmentId) => [
+    { environmentId, input: { state: "open", limit: LISTED_OPEN_TICKETS } },
+    { environmentId, input: { state: "closed", limit: LISTED_CLOSED_TICKETS } },
+  ]);
+}
+
+/**
+ * Whether to read the listing again for `unlisted` (`unlistedTicketProjects`): once for each new
+ * set of projects it lacks. One gate is shared by every screen that lists tickets.
+ */
+export function createTicketListingReloadGate(): (unlisted: string) => boolean {
+  let reloadedFor = "";
+  return (unlisted) => {
+    if (unlisted === "" || reloadedFor === unlisted) return false;
+    reloadedFor = unlisted;
+    return true;
+  };
+}
+
+/** The reference a tracker reads a ticket by. */
+export function ticketReference(ticket: Omit<TicketRef, "url" | "displayKey" | "title">): IssueRef {
+  const { projectId, tracker, host, scope, key } = ticket;
+  return { projectId, tracker, host, scope, key };
+}
+
+/** What a draft's mark keeps of the ticket it was started on. */
+export function ticketMarkIssue(ticket: TicketRef): NonNullable<PendingThreadMark["issue"]> {
+  const { tracker, host, scope, key, projectId, url, displayKey, title } = ticket;
+  return { tracker, host, scope, key, projectId, url, displayKey, title };
+}
+
+const ORCHESTRATOR_MARK_TAG = ThreadTag.make(ORCHESTRATOR_THREAD_TAG);
+
+/** The mark that makes the thread a draft's first send creates the project's orchestrator. */
+export function orchestratorDraftMark(
+  project: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId },
+  draftId: string,
+  createdAt: string,
+): DraftThreadMark {
+  return {
+    environmentId: project.environmentId,
+    projectId: project.projectId,
+    draftId,
+    createdAt,
+    tag: ORCHESTRATOR_MARK_TAG,
+  };
+}
+
+/** The mark that links the thread a draft's first send creates to `ticket`. */
+export function ticketDraftMark(
+  environmentId: EnvironmentId,
+  ticket: TicketRef,
+  draftId: string,
+  createdAt: string,
+): DraftThreadMark {
+  return {
+    environmentId,
+    projectId: ticket.projectId,
+    draftId,
+    createdAt,
+    issue: ticketMarkIssue(ticket),
+  };
+}
+
+/** The project's orchestrator draft that is still an unsent draft, if one waits. */
+export function waitingOrchestratorMark<M extends DraftThreadMark>(
+  marks: ReadonlyArray<M>,
+  project: { readonly environmentId: EnvironmentId; readonly projectId: ProjectId },
+  isDraft: (draftId: string) => boolean,
+): M | undefined {
+  return marks.find(
+    (mark) =>
+      mark.environmentId === project.environmentId &&
+      mark.projectId === project.projectId &&
+      mark.tag === ORCHESTRATOR_MARK_TAG &&
+      mark.threadId === undefined &&
+      isDraft(mark.draftId),
+  );
+}
+
+/** A project's one-line status, each part to be resolved and joined by the client. */
+export function projectTicketStatusParts(
+  summary: ProjectTicketSummary,
+): ReadonlyArray<string | Msg> {
+  const parts: Array<string | Msg> = [];
+  if (summary.needsYou > 0) {
+    const count = summary.needsYou;
+    parts.push(
+      msg`${plural({ count }, { one: part`${{ count }} needs you`, other: part`${{ count }} need you` })}`,
+    );
+  }
+  if (summary.inProgress > 0) parts.push(msg`${{ count: summary.inProgress }} in progress`);
+  if (summary.review > 0) parts.push(msg`${{ count: summary.review }} in review`);
+  if (summary.ready > 0) parts.push(msg`${{ count: summary.ready }} ready`);
+  if (parts.length > 0) return parts;
+  const count = summary.open;
+  return [
+    count > 0
+      ? msg`${plural({ count }, { one: part`${{ count }} open ticket`, other: part`${{ count }} open tickets` })}`
+      : msg("No open tickets"),
+  ];
+}
+
+export type TicketActivityTone = "needsYou" | "working" | "muted";
+
+/**
+ * What a ticket's conversations are doing, as the line under it; `single` drops the counts, for
+ * one conversation. Null says to show the caller's idle text instead.
+ */
+export function ticketActivityLine(
+  threads: ReadonlyArray<ActivityThread>,
+  single = false,
+): { readonly text: string | Msg; readonly tone: TicketActivityTone } | null {
+  const activity = ticketActivity(threads);
+  const count = activity.conversations;
+  if (activity.needsYou > 0) {
+    return {
+      tone: "needsYou",
+      text: single
+        ? msg("Needs you")
+        : msg`${plural(
+            { count },
+            {
+              one: part`Needs you · ${{ count }} conversation`,
+              other: part`Needs you · ${{ count }} conversations`,
+            },
+          )}`,
+    };
+  }
+  if (activity.working > 0) {
+    return {
+      tone: "working",
+      text: single
+        ? msg({ context: "a conversation's agent is at work" })`Working`
+        : msg`${plural(
+            { count },
+            {
+              one: part`Working · ${{ count }} conversation`,
+              other: part`Working · ${{ count }} conversations`,
+            },
+          )}`,
+    };
+  }
+  if (count === 0 || single) return null;
+  return {
+    tone: "muted",
+    text: msg`${plural(
+      { count },
+      { one: part`${{ count }} conversation`, other: part`${{ count }} conversations` },
+    )}`,
+  };
 }

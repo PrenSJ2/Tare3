@@ -16,6 +16,7 @@ import { IssueFilterSearchScreen } from "../features/issues/IssueFilterSearchScr
 import { IssueAssigneesScreen, IssueLabelsScreen } from "../features/issues/IssuePickerScreens.tsx";
 import { IssueScreen } from "../features/issues/IssueScreen.tsx";
 import { LibraryLearningScreen } from "../features/library/LibraryLearning.tsx";
+import { LibraryMapScreen } from "../features/library/LibraryMapScreen.tsx";
 import { LibraryMemoryScreen } from "../features/library/LibraryMemoryScreen.tsx";
 import { LibraryPageScreen } from "../features/library/LibraryPages.tsx";
 import { LibraryRememberScreen } from "../features/library/LibraryRememberScreen.tsx";
@@ -61,6 +62,8 @@ import { ThreadHandoffSheet } from "../features/thread/ThreadHandoffSheet.tsx";
 import { ThreadPullRequestsScreen } from "../features/thread/ThreadPullRequestsScreen.tsx";
 import { ThreadScreen } from "../features/thread/ThreadScreen.tsx";
 import { ThreadWorkspaceSheet } from "../features/thread/ThreadWorkspaceSheet.tsx";
+import { NewTicketScreen } from "../features/tickets/NewTicketScreen.tsx";
+import { ProjectTicketsScreen } from "../features/tickets/ProjectTicketsScreen.tsx";
 import { WorkflowsScreen } from "../features/workflows/WorkflowsScreen.tsx";
 import { WorkflowRunScreen } from "../features/workflows/WorkflowRunScreen.tsx";
 import { WorkflowStepScreen } from "../features/workflows/WorkflowStepScreen.tsx";
@@ -328,6 +331,14 @@ export function detailScreens(m: MessageResolver) {
         options={{ title: m(msg("Check for repeats")) }}
       />
       <DetailStack.Screen
+        name="LibraryMap"
+        component={LibraryMapScreen}
+        getId={({ params }) => `map:${params.environmentId}`}
+        options={{
+          title: m(msg({ context: "view switch, memory drawn as hubs and links" })`Map`),
+        }}
+      />
+      <DetailStack.Screen
         name="LibrarySkill"
         component={LibrarySkillScreen}
         getId={({ params }) => `${params.environmentId}:${params.skillId}`}
@@ -449,6 +460,17 @@ export function detailScreens(m: MessageResolver) {
           `${params.environmentId}:${params.projectId}:${params.tracker}:${params.host ?? ""}:${params.scope}:${params.issueKey}`
         }
         options={({ route }) => ({ title: route.params.title })}
+      />
+      <DetailStack.Screen
+        name="ProjectTickets"
+        component={ProjectTicketsScreen}
+        getId={({ params }) => `project:${params.environmentId}:${params.projectId}`}
+        options={{ title: m(msg("Project")) }}
+      />
+      <DetailStack.Screen
+        name="NewTicket"
+        component={NewTicketScreen}
+        options={{ title: m(msg("New ticket")) }}
       />
       <DetailStack.Screen
         name="IssueEdit"

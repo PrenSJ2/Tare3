@@ -80,6 +80,8 @@ export function LibraryRow(props: {
   readonly title: string;
   readonly line: string;
   readonly tone?: "warning";
+  /** A state that asks for a look, said under the line in the warning colour. */
+  readonly badge?: string;
   readonly onPress: () => void;
 }) {
   const theme = useTheme();
@@ -99,6 +101,11 @@ export function LibraryRow(props: {
             numberOfLines={2}
           >
             {props.line}
+          </Text>
+        )}
+        {props.badge === undefined ? null : (
+          <Text fontSize={12} color={theme.warningForeground}>
+            {props.badge}
           </Text>
         )}
       </Pressable>

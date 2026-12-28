@@ -8,15 +8,16 @@ import {
   orchestratorChildRows,
   orchestratorChildTitle,
   TICKET_COLUMN_LABELS,
+  TICKET_PILL_COLUMNS,
   TICKET_STALLED_LABEL,
-  ticketActivity,
+  ticketActivityLine,
   ticketSourceName,
   ticketStateBesideColumn,
   type TicketColumn,
   type TicketGroup,
 } from "@t3tools/client-runtime/state/tickets";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { part, plural, useGT, useMessages } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 
@@ -45,14 +46,11 @@ export type ProjectTicketsParams = {
   readonly projectId: string;
 };
 
-// What is moving first, then what is waiting to move, then what is finished.
-const PILL_COLUMNS: ReadonlyArray<TicketColumn> = [
-  "inProgress",
-  "ready",
-  "review",
-  "backlog",
-  "done",
-];
+const ACTIVITY_TONES = {
+  needsYou: "text-warning-foreground",
+  working: "text-adaptive-emerald-600-400",
+  muted: "text-foreground-muted",
+} as const;
 
 /** What a ticket's conversations are doing; `single` drops the counts, for one conversation. */
 function ActivityLine(props: {
@@ -60,48 +58,12 @@ function ActivityLine(props: {
   readonly idle: string;
   readonly single?: boolean;
 }) {
-  const gt = useGT();
-  const activity = ticketActivity(props.threads);
-  const count = activity.conversations;
-  const [text, className] =
-    activity.needsYou > 0
-      ? [
-          props.single
-            ? gt`Needs you`
-            : gt`${plural(
-                { count },
-                {
-                  one: part`Needs you · ${{ count }} conversation`,
-                  other: part`Needs you · ${{ count }} conversations`,
-                },
-              )}`,
-          "text-warning-foreground",
-        ]
-      : activity.working > 0
-        ? [
-            props.single
-              ? gt({ context: "a conversation's agent is at work" })`Working`
-              : gt`${plural(
-                  { count },
-                  {
-                    one: part`Working · ${{ count }} conversation`,
-                    other: part`Working · ${{ count }} conversations`,
-                  },
-                )}`,
-            "text-adaptive-emerald-600-400",
-          ]
-        : count > 0 && !props.single
-          ? [
-              gt`${plural(
-                { count },
-                { one: part`${{ count }} conversation`, other: part`${{ count }} conversations` },
-              )}`,
-              "text-foreground-muted",
-            ]
-          : [props.idle, "text-foreground-muted"];
+  const m = useMessages();
+  const line = ticketActivityLine(props.threads, props.single);
+  const text = line === null ? props.idle : m(line.text);
   if (text === "") return null;
   return (
-    <Text className={cn("text-xs", className)} numberOfLines={2}>
+    <Text className={cn("text-xs", ACTIVITY_TONES[line?.tone ?? "muted"])} numberOfLines={2}>
       {text}
     </Text>
   );
@@ -225,7 +187,7 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
     drafts: ticketDrafts.filter(
       (draft) => draft.environmentId === environmentId && draft.projectId === projectId,
     ),
-    columns: PILL_COLUMNS,
+    columns: TICKET_PILL_COLUMNS,
   });
   const fileTarget = listing.scopeFor([projectRef]);
   const [picked, setPicked] = useState<TicketColumn | null>(null);
@@ -233,7 +195,9 @@ export function ProjectTicketsScreen({ route }: StaticScreenProps<ProjectTickets
   const [delegatedAll, setDelegatedAll] = useState(false);
   const delegated = orchestratorChildRows(grouped.delegated, delegatedAll);
   const column =
-    picked ?? grouped.columns.find((entry) => entry.tickets.length > 0)?.column ?? PILL_COLUMNS[0]!;
+    picked ??
+    grouped.columns.find((entry) => entry.tickets.length > 0)?.column ??
+    TICKET_PILL_COLUMNS[0]!;
   const tickets = grouped.columns.find((entry) => entry.column === column)?.tickets ?? [];
   const projectTitle = project?.title ?? gt`Project`;
   const source = fileTarget === null ? null : ticketSourceName(fileTarget.scope.tracker);

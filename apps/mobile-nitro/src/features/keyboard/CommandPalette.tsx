@@ -57,6 +57,7 @@ import {
   ViewController,
 } from "nitro-ui-renderer";
 
+import { tareLibraryCommands } from "@t3tools/client-runtime/state/tare-library";
 import { type MessageResolver, useMessages } from "../../i18n/messages.ts";
 import {
   activeNavigationRouteAtom,
@@ -72,7 +73,11 @@ import { beginNewChat, newChatDraftAtom, selectNewChatProject } from "../../stat
 import { readNewThreadProject } from "../../state/newThreadProject.ts";
 import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { libraryEnvironmentsAtom, tareMemoryEnvironment } from "../../state/tareLibrary.ts";
+import {
+  libraryEnvironmentsAtom,
+  libraryPlaceAtom,
+  tareMemoryEnvironment,
+} from "../../state/tareLibrary.ts";
 import { serverEnvironment } from "../../state/server.ts";
 import { useTareAutonomy } from "../thread/useTareAutonomy.ts";
 import { useThreadSearch } from "../../state/threadList.ts";
@@ -315,6 +320,7 @@ function OpenCommandPaletteContent() {
   const threads = useAtomValue(paletteThreadShellsAtom);
   const draft = useAtomValue(newChatDraftAtom);
   const boringSidebarEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.boringSidebarEnabled);
+  const ticketsHomeEnabled = useAtomValue(preferencesAtom, (prefs) => prefs.ticketsHomeEnabled);
 
   const selection = useAtomValue(selectionAtom);
   const inputRef = useRef<TextInputRef | null>(null);
@@ -522,6 +528,30 @@ function OpenCommandPaletteContent() {
         searchTerms: ["recall", "tare", "findings", "find"],
         run: () => openSettingsPage("Library"),
       },
+      ...tareLibraryCommands(m).flatMap((command): CommandPaletteItem[] => {
+        const { target } = command;
+        if (target.kind === "map" && memoryEnvironmentId === null) return [];
+        return [
+          {
+            key: command.key,
+            kind: "action",
+            title: command.title,
+            searchTerms: command.searchTerms,
+            run: () => {
+              if (target.kind === "view") {
+                appAtomRegistry.set(libraryPlaceAtom, {
+                  view: target.view,
+                  coverage: target.coverage,
+                });
+              }
+              openSettingsPage("Library");
+              if (target.kind === "map" && memoryEnvironmentId !== null) {
+                openTabDetail("SettingsTab", "LibraryMap", { environmentId: memoryEnvironmentId });
+              }
+            },
+          },
+        ];
+      }),
       ...(memoryEnvironmentId === null
         ? []
         : [
@@ -597,6 +627,16 @@ function OpenCommandPaletteContent() {
         m(msg("Boring sidebar (group by project)")),
       ],
       run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
+    });
+
+    actions.push({
+      key: "toggleTicketsHome",
+      kind: "action",
+      title: ticketsHomeEnabled
+        ? m(msg("Turn off projects and tickets first"))
+        : m(msg("Turn on projects and tickets first")),
+      searchTerms: ["tickets", "projects", "orchestrator", m(msg("Projects and tickets first"))],
+      run: () => void savePreferences({ ticketsHomeEnabled: !ticketsHomeEnabled }),
     });
 
     if (canTriage && triageEnvironmentId !== null) {
@@ -747,6 +787,7 @@ function OpenCommandPaletteContent() {
     activeThread,
     activeThreadRef,
     boringSidebarEnabled,
+    ticketsHomeEnabled,
     canMoveWorkspace,
     canRememberMemory,
     memoryEnvironmentId,

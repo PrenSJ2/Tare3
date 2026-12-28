@@ -55,6 +55,7 @@ import { readNewChatSeed } from "./newThreadProject.ts";
 import { readPreferences, savePreferences } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { serverEnvironment } from "./server.ts";
+import { bindTicketThreadMark } from "./ticketThreadMarks.ts";
 import {
   moveReviewComments,
   takeReviewComments,
@@ -332,6 +333,17 @@ export function beginNewChatFromPullRequest(input: {
   return draft;
 }
 
+/** Opens a draft on `projectRef`, whatever project the last new chat was on. */
+export function beginNewChatOnProject(projectRef: ScopedProjectRef): NewChatDraft {
+  const draft: NewChatDraft = {
+    ...freshDraft(),
+    environmentId: projectRef.environmentId,
+    projectId: projectRef.projectId,
+  };
+  appAtomRegistry.set(newChatDraftAtom, draft);
+  return draft;
+}
+
 /** Opens a draft on one of a group's projects, for a thread that joins the group. */
 export function beginNewChatInGroup(projectRef: ScopedProjectRef, group: ThreadGroup): void {
   appAtomRegistry.set(newChatDraftAtom, {
@@ -533,6 +545,12 @@ export async function startNewChat(input: {
     };
   }
   if (!appAtomRegistry.get(unsentNewChatsReadyAtom)) void restoreUnsentNewChats();
+  // A ticket's or the orchestrator's draft: its tag and link follow once the thread exists.
+  bindTicketThreadMark(`${environmentId}:${draft.threadId}`, {
+    environmentId,
+    projectId: project.id,
+    threadId: draft.threadId,
+  });
   armLiveActivityForLocalWork({
     environmentId,
     threadTitle: title,

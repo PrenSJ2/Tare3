@@ -7,7 +7,11 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 const { enqueueNewChat, moveDraftAttachments, restoreDraftAttachments, saved } = vi.hoisted(() => ({
   saved: {
     config: null as object | null,
-    preferences: { useLastProjectForNewThreads: false, lastThreadProject: null } as object,
+    preferences: {
+      useLastProjectForNewThreads: false,
+      lastThreadProject: null,
+      ticketThreadMarks: [],
+    } as object,
   },
   enqueueNewChat: vi.fn<typeof import("./threadOutbox.ts").enqueueNewChat>(async () => ({
     queued: true,
