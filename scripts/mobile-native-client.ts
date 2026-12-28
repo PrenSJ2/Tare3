@@ -161,7 +161,7 @@ const clientApps = {
     name: "nitro",
     directory: "apps/mobile-nitro",
     packageName: "@t3tools/mobile-nitro",
-    bundleId: { ios: "com.t3tools.nitrotrial.dev", android: "com.t3tools.nitrotrial" },
+    bundleId: { ios: "dev.tare.tare3.nitro.dev", android: "dev.tare.tare3.nitro" },
     artifactNames: { ios: "ReactNitro.app", android: "app-debug.apk" },
     variant: "nitro-development",
     install: "vp run mobile:install --app nitro",

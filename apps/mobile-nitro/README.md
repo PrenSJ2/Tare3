@@ -9,8 +9,8 @@ Scope: pair by link or sign in to T3 Connect; a cross-environment thread list; a
 markdown, collapsed work and a keyboard-following, growing composer with dictation and a model picker;
 send a message; pull requests and issues across environments, with merge, approve, state actions and
 comments; usage (cost, tokens and limits); tare's Library (memory and skills, with the memory decisions) and Needs you, both opened from
-Settings and the command palette; agent notifications through T3 Connect; `t3nitro://` links
-(`t3nitro-dev://` for Debug) to the RN app's paths that have a screen here; and the RN app's Settings
+Settings and the command palette; agent notifications through T3 Connect; `tare3nitro://` links
+(`tare3nitro-dev://` for Debug) to the RN app's paths that have a screen here; and the RN app's Settings
 list, minus pages that need native work (keyboard, language). Layout follows `apps/mobile`, and the
 colors come from its generated theme. App preferences (theme, follow-up, project grouping) live in `preferences.json` in the
 cache directory, since the RN app keeps them outside client-runtime too.
@@ -21,11 +21,11 @@ Native modules in `Modules/`:
   delegate's opened URLs, APNs token and notification taps (`ios/T3AppEvents.swift`, held until
   JavaScript listens so a cold-start link or tap still lands). The relay uses the bundle id this app
   registers as the APNs topic, so pushes need the Push Notifications capability on the
-  `com.t3tools.nitrotrial` App IDs and a relay APNs key from the same team. Universal links are not
+  `dev.tare.tare3.nitro` App IDs and a relay APNs key from the same team (`4579TV9PFJ`). Universal links are not
   set up, since they need the `app.t3.codes` association file.
   `src/connection/cache.ts` keeps client-runtime's shell, thread and server-config records as files
   under `Library/Caches` (the RN app keeps them in SQLite), so a thread opened after a relaunch
-  paints from its cached snapshot during the push. Android stubs the files as empty.
+  paints from its cached snapshot during the push. Android keeps them under the app's cache directory.
 - `T3Voice`: the composer's dictation, run by client-runtime's `VoiceInputController` like
   `apps/mobile`: an `AVAudioRecorder` (16 kHz mono AAC) and Apple's on-device `SpeechTranscriber`
   (iOS 26+), copied from `apps/mobile/modules/t3-voice-transcription`. There is no server
@@ -48,7 +48,7 @@ Native modules in `Modules/`:
   `WebView` is a WKWebView for HTML renders, MCP apps and the legal pages. It has no API to run
   script on demand: `postToPage` delivers a JSON value as a `message` event, and only the top
   frame reaches the native bridge, so the MCP relay page (`features/thread/McpApp.tsx`) keeps
-  `apps/mobile`'s sandboxed-iframe and secret-envelope model unchanged. Android is a stub.
+  `apps/mobile`'s sandboxed-iframe and secret-envelope model unchanged. Android uses an `android.webkit.WebView`.
 - `T3Markdown`: the renderer from the enriched-markdown fork that `apps/mobile` uses, as a Nitro
   view. `scripts/vendor.sh` extracts the fork's iOS and C++ sources from
   `apps/mobile/deps/*.tgz` into the module's ignored `vendor/` (it is not a pnpm dependency
@@ -63,11 +63,11 @@ Native modules in `Modules/`:
   `flex: 1` rather than nesting it in a `List`; rows go through `setRowsJson`, not a prop. The
   PR "Files changed" screens and a thread's Review screen use it with `apps/mobile`'s row building
   (`src/features/review`), and its visible-range highlighting (`useNativeReviewDiffHighlighting`),
-  fed by `setOnVisibleRowRange`. Android is a stub.
+  fed by `setOnVisibleRowRange`. Android draws the same rows on a canvas.
 - `T3Highlights`: `apps/mobile`'s @pierre/highlights lexer as a C++ HybridObject. `lexer/` links
   `apps/mobile/modules/t3-highlights`' C sources instead of copying them, and builds them with its
-  podspec's flags (`-O2` in every configuration, gnu99, the `WASM_RT_*` defines). iOS only; on
-  Android code renders as plain text.
+  podspec's flags (`-O2` in every configuration, gnu99, the `WASM_RT_*` defines). Android builds the
+  same lexer through `android/nitro-ui.cmake`.
 - `T3Terminal`: `apps/mobile`'s libghostty-vt terminal (`modules/t3-terminal/ios` and `android`) as a HybridView.
   `Vendor` links that module's `ghostty-vt.xcframework` as a SwiftPM binary target, and `core/`
   holds the view, ported off Expo, in its own target without C++ interop. The xcframework has no
@@ -84,7 +84,7 @@ whose native inputs match. Install it instead of building:
 vp run mobile:install ios [simulator-udid] --app nitro
 # Or: vp run mobile:install android [emulator-or-phone-serial] --app nitro
 vp run start   # in apps/mobile-nitro
-xcrun simctl launch <udid> com.t3tools.nitrotrial.dev -NitroUIDevServerURL http://localhost:8081
+xcrun simctl launch <udid> dev.tare.tare3.nitro.dev -NitroUIDevServerURL http://localhost:8081
 ```
 
 It works like `apps/mobile`'s `mobile:install` (see that README for the cache, `--session`,
@@ -127,7 +127,48 @@ Release builds compile part of the JavaScript into the binary, so they are not s
     CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
   ```
 
-- Android: the modules have Kotlin implementations, but secure storage and Clerk are stubs.
+- Android: the modules have Kotlin implementations, including secure storage (Android Keystore)
+  and Clerk. The application id is `dev.tare.tare3.nitro`; the Kotlin namespace and package
+  directories are still `com.t3tools.nitrotrial`, so class names in the manifest and in intents
+  keep that prefix.
+
+## Identity and installing on your own iPhone
+
+The app installs beside the shipping Tare3 app. Signing is automatic, with team `4579TV9PFJ`.
+
+|                 | Release                       | Debug                             |
+| --------------- | ----------------------------- | --------------------------------- |
+| App             | `dev.tare.tare3.nitro`        | `dev.tare.tare3.nitro.dev`        |
+| Widgets         | `dev.tare.tare3.nitro.widget` | `dev.tare.tare3.nitro.dev.widget` |
+| Share extension | `dev.tare.tare3.nitro.share`  | `dev.tare.tare3.nitro.dev.share`  |
+| Name            | Tare3 Nitro                   | Tare3 Nitro Dev                   |
+| URL scheme      | `tare3nitro://`               | `tare3nitro-dev://`               |
+
+All six share the App Group `group.dev.tare.tare3.nitro`. It is written in the three
+`.entitlements` files and as a string in `T3OSIntegrations.swift`, `T3AppEvents.swift`,
+`WidgetModels.swift`, `ShareViewController.swift` and `T3IntentCatalog.swift`; a widget that reads a
+different group shows nothing and reports no error, so change them together. The icon in
+`ios/ReactNitro/AppIcon.icon` is a copy of `assets/prod/app-icon.icon`; copy it again after that
+project changes.
+
+A Release build carries its own JavaScript, so it runs without a dev server:
+
+```sh
+vp run prepare:native   # once per checkout, and after a Modules/*/src/*.nitro.ts change
+xcodebuild -project ios/ReactNitro.xcodeproj -scheme ReactNitro -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath .nitro/release-build \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM=4579TV9PFJ build
+xcrun devicectl list devices
+xcrun devicectl device install app --device <device-id> \
+  .nitro/release-build/Build/Products/Release-iphoneos/ReactNitro.app
+```
+
+`-allowProvisioningUpdates` lets Xcode register the three App IDs and the App Group with the
+account signed in to Xcode. If it fails with "Provisioning profile … doesn't match the entitlements
+file's value for the com.apple.security.application-groups entitlement", Xcode created that
+extension's App ID without the group: run the build once more, and if it still fails, add the App
+Group to that App ID in the developer portal. `vp run mobile:install ios --app nitro` installs Debug
+builds on simulators only.
 
 ## Running against a dev server on another machine
 

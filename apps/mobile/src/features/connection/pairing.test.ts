@@ -32,7 +32,7 @@ describe("buildPairingUrl", () => {
 });
 
 describe("extractPairingUrlFromQrPayload", () => {
-  it.each(["tare3", "tare3-dev", "tare3-preview", "t3nitro", "t3nitro-dev"])(
+  it.each(["tare3", "tare3-dev", "tare3-preview", "tare3nitro", "tare3nitro-dev"])(
     "unwraps %s:// deep links that carry an encoded pairing url",
     (scheme) => {
       expect(

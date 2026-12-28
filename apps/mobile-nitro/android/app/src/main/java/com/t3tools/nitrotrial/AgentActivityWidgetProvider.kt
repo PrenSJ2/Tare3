@@ -142,7 +142,7 @@ class AgentActivityWidgetProvider : AppWidgetProvider() {
       views.setViewVisibility(R.id.activity_widget_empty, View.VISIBLE)
     }
 
-    val targetUrl = rows.firstOrNull()?.let { threadUrl(it.deepLink) } ?: "t3nitro://"
+    val targetUrl = rows.firstOrNull()?.let { threadUrl(it.deepLink) } ?: "tare3nitro://"
     views.setOnClickPendingIntent(
       R.id.activity_widget_root,
       openIntent(context, widgetId, targetUrl),
@@ -153,7 +153,7 @@ class AgentActivityWidgetProvider : AppWidgetProvider() {
 
   private fun threadUrl(deepLink: String): String? =
     if (deepLink.startsWith("/") && !deepLink.startsWith("//")) {
-      "t3nitro://${deepLink.removePrefix("/")}"
+      "tare3nitro://${deepLink.removePrefix("/")}"
     } else {
       null
     }

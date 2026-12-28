@@ -9,8 +9,8 @@ const MOBILE_PAIRING_DEEP_LINK_PROTOCOLS = new Set([
   "tare3:",
   "tare3-dev:",
   "tare3-preview:",
-  "t3nitro:",
-  "t3nitro-dev:",
+  "tare3nitro:",
+  "tare3nitro-dev:",
 ]);
 
 function isIpLiteral(host: string): boolean {
