@@ -61,6 +61,11 @@ import { clearPendingThreadCreationOutcome } from "../../state/pending-thread-cr
 import { recoverFailedThreadDraft } from "../../state/recover-failed-thread-draft";
 import { useEnvironmentQuery } from "../../state/query";
 import { dismissGitActionResult, useGitActionProgress } from "../../state/use-vcs-action-state";
+import {
+  appendPromptToDraft,
+  buildFixVcsHookFailurePrompt,
+} from "@t3tools/client-runtime/state/vcs";
+import { getComposerDraftSnapshot, setComposerDraftText } from "../../state/use-composer-drafts";
 import { vcsEnvironment } from "../../state/vcs";
 import { LoadingScreen } from "../../components/LoadingScreen";
 import { Platform, Pressable, View } from "react-native";
@@ -1672,6 +1677,21 @@ function ThreadRouteContent(
         progress={gitActionProgress}
         onDismiss={() => dismissGitActionResult(gitActionThreadRef)}
         onOpenPullRequest={openPullRequest}
+        onFixHookFailure={(failure) => {
+          if (gitActionThreadRef === null) return;
+          const draftKey = scopedThreadKey(
+            gitActionThreadRef.environmentId,
+            gitActionThreadRef.threadId,
+          );
+          setComposerDraftText(
+            draftKey,
+            appendPromptToDraft(
+              getComposerDraftSnapshot(draftKey).text,
+              buildFixVcsHookFailurePrompt(failure),
+            ),
+          );
+          dismissGitActionResult(gitActionThreadRef);
+        }}
       />
       <ThreadScreenBinding
         header={

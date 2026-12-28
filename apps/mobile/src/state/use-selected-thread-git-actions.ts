@@ -6,6 +6,7 @@ import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import {
   createVcsStatusRevalidationAtomFamily,
   type GitActionRequestInput,
+  resolveVcsHookFailure,
   type RunVcsStackedActionInput,
   type VcsActionOperation,
   type VcsRef,
@@ -239,10 +240,15 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
         errorDisplayMessage(error, m) ??
         m(msg("Git action failed."));
       setPendingConnectionError(message);
+      const hookFailure =
+        operation === "run_change_request"
+          ? resolveVcsHookFailure(appAtomRegistry.get(vcsActionManager.stateAtom(target)))
+          : null;
       reportGitActionResult({
         type: "error",
         title: m(msg("Git action failed")),
         description: message,
+        ...(hookFailure ? { hookFailure } : {}),
       });
       return null;
     }

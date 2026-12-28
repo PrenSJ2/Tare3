@@ -346,6 +346,30 @@ export const isTareOrchestratorThread = (thread: {
   thread.tags?.includes(TARE_ORCHESTRATOR_THREAD_TAG) === true &&
   (thread.lineage?.parentThreadId ?? null) === null;
 
+/** How long a conversation may sit unsettled with nothing running before it counts as quiet. */
+export const TARE_TICKET_STALLED_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a ticket in progress has stalled: it has conversations, none of them is at work or
+ * waiting on the developer, and each is settled or has been quiet for a day. Clients mark such a
+ * ticket and the orchestrator's brief lists it, so both read it from here.
+ */
+export const isTareTicketStalled = (
+  conversations: ReadonlyArray<{
+    /** At work, or waiting on the developer. */
+    readonly active: boolean;
+    readonly settled: boolean;
+    readonly updatedAtMs: number;
+  }>,
+  nowMs: number,
+): boolean =>
+  conversations.length > 0 &&
+  conversations.every(
+    (conversation) =>
+      !conversation.active &&
+      (conversation.settled || nowMs - conversation.updatedAtMs >= TARE_TICKET_STALLED_AFTER_MS),
+  );
+
 /** tare's autonomy dial (`swarm.autonomy.LEVELS`): how far a conversation carries on unasked. */
 export const TareAutonomyLevel = Schema.Literals(["normal", "medium", "high"]);
 export type TareAutonomyLevel = typeof TareAutonomyLevel.Type;

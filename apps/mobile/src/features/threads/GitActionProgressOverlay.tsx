@@ -4,12 +4,15 @@ import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated
 import { Toast } from "../../components/ui/Toast";
 import { useBarInset } from "../../components/ui/useBarInset";
 import { MOBILE_MOTION } from "../../lib/designTokens";
+import type { VcsHookFailure } from "@t3tools/client-runtime/state/vcs";
 import type { GitActionProgress } from "../../state/use-vcs-action-state";
 
 export function GitActionProgressOverlay(props: {
   readonly progress: GitActionProgress;
   readonly onDismiss: () => void;
   readonly onOpenPullRequest?: (url: string) => Promise<boolean>;
+  /** Hands a commit or push that a hook refused to the thread's agent. */
+  readonly onFixHookFailure?: (failure: VcsHookFailure) => void;
 }) {
   const gt = useGT();
   const { progress, onDismiss } = props;
@@ -27,6 +30,8 @@ export function GitActionProgressOverlay(props: {
   if (progress.phase === "idle") {
     return null;
   }
+  const { hookFailure } = progress;
+  const fixHookFailure = props.onFixHookFailure;
 
   return (
     <Animated.View
@@ -55,7 +60,9 @@ export function GitActionProgressOverlay(props: {
                 label: gt({ context: "verb, opens the pull request" })`View`,
                 onPress: handlePress,
               }
-            : undefined
+            : hookFailure && fixHookFailure
+              ? { label: gt`Fix in this thread`, onPress: () => fixHookFailure(hookFailure) }
+              : undefined
         }
       />
     </Animated.View>

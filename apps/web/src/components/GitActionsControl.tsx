@@ -123,7 +123,17 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { vcsActionManager, vcsEnvironment, vcsStatusRevalidation } from "~/state/vcs";
 import { randomUUID } from "~/lib/utils";
 import { joinDiffFilePath } from "~/diffFileActions";
-import { type DraftId, useComposerDraftStore } from "~/composerDraftStore";
+import {
+  type ComposerThreadTarget,
+  type DraftId,
+  useComposerDraftStore,
+} from "~/composerDraftStore";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import {
+  buildFixVcsHookFailurePrompt,
+  resolveVcsHookFailure,
+} from "@t3tools/client-runtime/state/vcs";
+import { writeHandoffToComposer } from "./pullRequest/usePullRequestActions";
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -177,6 +187,8 @@ interface GitActionsControlProps extends GitActionsViewProps {
   quietUntilWork?: boolean;
   /** The ref the Changes row compares against, when the viewer picked one. */
   changesBaseRef?: string | null;
+  /** The thread's composer, where a failed hook can be handed to its agent. */
+  composerTarget?: ComposerThreadTarget | undefined;
 }
 
 interface ThreadGitActionsControlProps extends GitActionsViewProps {
@@ -1027,6 +1039,7 @@ function CheckoutGitActionsControl({
   branchFollower,
   quietUntilWork = false,
   changesBaseRef = null,
+  composerTarget,
   compact = false,
   showActions = true,
   showChanges = true,
@@ -1363,13 +1376,38 @@ function CheckoutGitActionsControl({
 
       const error = squashAtomCommandFailure(result);
       const errorToastTiming = resolveGitActionResultToastTiming("error");
-      toastManager.add(
+      const hookFailure =
+        composerTarget === undefined
+          ? null
+          : resolveVcsHookFailure(
+              appAtomRegistry.get(vcsActionManager.stateAtom(sourceControlScope)),
+            );
+      const failureToastId = toastManager.add(
         stackedThreadToast({
           type: "error",
           title: gt`Action failed`,
           description: toBranchActionErrorMessage(error, messages),
           timeout: errorToastTiming.timeout,
           ...(scopedToastData !== undefined ? { data: scopedToastData } : {}),
+          ...(composerTarget !== undefined && hookFailure !== null
+            ? {
+                actionProps: {
+                  children: gt`Fix in this thread`,
+                  onClick: () => {
+                    toastManager.close(failureToastId);
+                    writeHandoffToComposer(composerTarget, {
+                      prompt: buildFixVcsHookFailurePrompt(hookFailure),
+                    });
+                    toastManager.add({
+                      type: "success",
+                      title: gt`Added to the composer`,
+                      description: gt`The task is in the composer. Read it over, then send.`,
+                      ...(scopedToastData !== undefined ? { data: scopedToastData } : {}),
+                    });
+                  },
+                },
+              }
+            : {}),
         }),
       );
       return false;
@@ -2380,6 +2418,7 @@ export default function ThreadGitActionsControl({
       }}
       quietUntilWork={draftId !== undefined || activeServerThreadShell?.latestRun === null}
       changesBaseRef={changesBaseRef}
+      composerTarget={draftTarget ?? undefined}
     />
   );
 }

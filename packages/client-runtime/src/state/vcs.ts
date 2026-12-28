@@ -503,6 +503,7 @@ export function createVcsEnvironmentAtoms<R, E>(
 
 export * from "./gitActions.ts";
 export * from "./vcsAction.ts";
+export * from "./vcsActionFailure.ts";
 export * from "./vcsRef.ts";
 export * from "./vcsStatusRevalidation.ts";
 export { type VcsStatusError, type VcsStatusTarget } from "./vcsStatuses.ts";

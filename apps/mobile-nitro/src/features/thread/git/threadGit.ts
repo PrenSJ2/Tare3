@@ -4,11 +4,15 @@ import { type AtomCommandResult, runAtomCommand } from "@t3tools/client-runtime/
 import {
   changeRequestTerminologyFor,
   createVcsStatusRevalidationAtomFamily,
+  appendPromptToDraft,
+  buildFixVcsHookFailurePrompt,
   type DefaultBranchConfirmableAction,
   type GitActionRequestInput,
   requiresDefaultBranchConfirmation,
+  resolveVcsHookFailure,
   type RunVcsStackedActionInput,
   type VcsActionOperation,
+  type VcsHookFailure,
   vcsActionLabelText,
 } from "@t3tools/client-runtime/state/vcs";
 import {
@@ -34,6 +38,7 @@ import { openUrl, randomUUID } from "../../../platform/native.ts";
 import type { DetailRoutes } from "../../../routes.ts";
 import { commandError, formatQueryError } from "../../../state/forge.ts";
 import { useOptionalAtomValue } from "../../../state/optionalAtom.ts";
+import { readComposerDraft, waitForComposerDraftsLoaded } from "../../../state/composerDrafts.ts";
 import { appAtomRegistry } from "../../../state/registry.ts";
 import {
   serverEnvironment,
@@ -50,6 +55,7 @@ import {
 } from "../../../state/threads.ts";
 import { vcsActionManager, vcsEnvironment } from "../../../state/vcs.ts";
 import { hideToast, showAlert, showToast } from "../../../ui/uikit.ts";
+import { queueComposerDraft } from "../Composer.tsx";
 
 type Navigation = StackNavigationProp<DetailRoutes>;
 
@@ -213,10 +219,36 @@ async function mutate<T>(
           execute,
         );
   if (AsyncResult.isFailure(result)) {
-    showFailure(failureMessage(result, m(msg("Git action failed."))));
+    const message = failureMessage(result, m(msg("Git action failed.")));
+    const hookFailure =
+      operation === "run_change_request"
+        ? resolveVcsHookFailure(
+            appAtomRegistry.get(
+              vcsActionManager.stateAtom({ environmentId: target.environmentId, cwd: target.cwd }),
+            ),
+          )
+        : null;
+    if (hookFailure === null) showFailure(message);
+    else void offerHookFix(target, message, hookFailure);
     return null;
   }
   return result.value;
+}
+
+/** The failure alert of a commit or push that a hook refused, with the hand-off to the agent. */
+async function offerHookFix(target: ThreadGitTarget, message: string, failure: VcsHookFailure) {
+  const chosen = await showAlert(m(msg("Git action failed")), message, [
+    { title: m(msg("Fix in this thread")) },
+    { title: m(msg("OK")), style: "cancel" },
+  ]);
+  if (chosen !== 0) return;
+  await waitForComposerDraftsLoaded().catch(() => undefined);
+  const draft = readComposerDraft(`${target.environmentId}:${target.threadId}`).text;
+  queueComposerDraft(
+    { environmentId: target.environmentId, threadId: target.threadId },
+    appendPromptToDraft(draft, buildFixVcsHookFailurePrompt(failure)),
+    "append",
+  );
 }
 
 /** Git already changed; the thread records its new branch, and the status refreshes regardless. */

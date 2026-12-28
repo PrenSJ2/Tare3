@@ -216,6 +216,8 @@ export function buildOrchestratorBrief(input: {
   readonly project: string;
   /** Null when the project's tickets live in a tracker rather than beside it. */
   readonly tickets: ReadonlyArray<BriefTicket> | null;
+  /** Tickets in progress that no conversation is running on or waiting on the developer for. */
+  readonly stalled?: ReadonlyArray<Pick<BriefTicket, "key" | "title">>;
   readonly ready: ReadonlyArray<ReadyIssue>;
   readonly attention: { readonly proposals: number; readonly due: number };
   readonly notes: string;
@@ -234,6 +236,18 @@ export function buildOrchestratorBrief(input: {
     }
     if (input.tickets.length > TICKETS_SHOWN) {
       lines.push(`  - …and ${input.tickets.length - TICKETS_SHOWN} more (call list_issues)`);
+    }
+  }
+  const stalled = input.stalled ?? [];
+  if (stalled.length > 0) {
+    lines.push(
+      `- ${stalled.length} ticket(s) in progress have stalled: every conversation on them is settled or has been quiet for a day, with nothing running and nothing waiting on the developer. Restart the work or close the ticket:`,
+    );
+    for (const ticket of stalled.slice(0, TICKETS_SHOWN)) {
+      lines.push(`  - ${ticket.key} ${oneLine(ticket.title, 120)}`);
+    }
+    if (stalled.length > TICKETS_SHOWN) {
+      lines.push(`  - …and ${stalled.length - TICKETS_SHOWN} more`);
     }
   }
   const ready = input.ready.filter((issue) => issue.project === input.project);

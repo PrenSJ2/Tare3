@@ -5300,6 +5300,9 @@ export const make = Effect.gen(function* () {
               kind: "action_failed",
               phase: Option.getOrNull(phase),
               message: error.message,
+              ...(error._tag === "GitCommandError" && error.reason !== undefined
+                ? { reason: error.reason }
+                : {}),
               ...(branch !== undefined ? { createdBranch: branch } : {}),
             });
           }),

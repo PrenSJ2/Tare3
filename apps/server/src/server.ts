@@ -158,6 +158,7 @@ import * as ServerSettings from "./serverSettings.ts";
 import * as TareHomeServices from "./tare/TareHomeServices.ts";
 import * as TareCarryOn from "./tare/TareCarryOn.ts";
 import * as TareThreads from "./tare/TareThreads.ts";
+import * as TareTicketConversations from "./tare/TareTicketConversations.ts";
 import * as ManagedLimits from "./policy/managedLimits.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
@@ -1553,6 +1554,12 @@ export const layerApplication = Layer.unwrap(
       Layer.provideMerge(AgentScopeLive.layer),
       // Read by the Claude adapter, which its drivers build lazily from the context they run in.
       Layer.provideMerge(TareThreads.layer),
+      Layer.provide(
+        TareTicketConversations.layer.pipe(
+          Layer.provide(ProjectionStoreV2.layer),
+          Layer.provide(layerPersistence),
+        ),
+      ),
       // The same tare services the runtime reads, so tare's files have one reader and one writer.
       Layer.provide(Layer.merge(TareHomeServices.layer, TareCarryOn.layer)),
       Layer.provideMerge(layerPlatformServices),

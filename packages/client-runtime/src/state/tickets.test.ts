@@ -5,6 +5,7 @@ import {
   type IssueState,
   type ThreadIssueLink,
 } from "@t3tools/contracts/issue";
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -12,6 +13,7 @@ import {
   bindDraftThreadMark,
   groupProjectTickets,
   isOrchestratorThread,
+  isTicketStalled,
   localTicketPath,
   ORCHESTRATOR_LABEL,
   ORCHESTRATOR_THREAD_TAG,
@@ -397,6 +399,56 @@ describe("summarizeProjectTickets", () => {
       }),
     );
     expect(summary).toEqual({ needsYou: 2, inProgress: 1, review: 0, ready: 1, open: 2 });
+  });
+});
+
+describe("isTicketStalled", () => {
+  const NOW = Date.parse("2026-12-10T12:00:00.000Z");
+  const HOUR = 60 * 60 * 1000;
+  const at = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
+  const conversation = (
+    overrides: Partial<Parameters<typeof isTicketStalled>[0]["threads"][number]> = {},
+  ): Parameters<typeof isTicketStalled>[0]["threads"][number] => ({
+    hasPendingApprovals: false,
+    hasPendingUserInput: false,
+    pendingSubagentRequest: null,
+    runtime: null,
+    settledOverride: null,
+    updatedAt: at(NOW - 30 * HOUR),
+    ...overrides,
+  });
+  const running = {
+    status: "running",
+    activeRunId: null,
+    providerInstanceId: "claude",
+    providerName: null,
+    lastError: null,
+    updatedAt: at(NOW),
+  } as NonNullable<ReturnType<typeof conversation>["runtime"]>;
+  const stalled = (...threads: ReturnType<typeof conversation>[]) =>
+    isTicketStalled({ column: "inProgress", threads }, NOW);
+
+  it("marks a ticket in progress whose conversations are settled or long quiet", () => {
+    expect(stalled(conversation())).toBe(true);
+    expect(
+      stalled(conversation({ settledOverride: "settled", updatedAt: at(NOW) }), conversation()),
+    ).toBe(true);
+    expect(stalled(conversation({ runtime: { ...running, status: "failed" } }))).toBe(true);
+  });
+
+  it("leaves a ticket alone while anything on it runs, waits on the developer or was just active", () => {
+    expect(stalled(conversation(), conversation({ runtime: running }))).toBe(false);
+    expect(stalled(conversation({ hasPendingApprovals: true }))).toBe(false);
+    expect(stalled(conversation({ hasPendingUserInput: true }))).toBe(false);
+    expect(stalled(conversation({ updatedAt: at(NOW - 2 * HOUR) }))).toBe(false);
+    // At work when its machine dropped off: what it is doing now is unknown.
+    expect(stalled(conversation({ runtime: running, connectionPhase: "offline" }))).toBe(false);
+  });
+
+  it("says nothing of a ticket with no conversation or in another column", () => {
+    expect(stalled()).toBe(false);
+    expect(isTicketStalled({ column: "review", threads: [conversation()] }, NOW)).toBe(false);
+    expect(isTicketStalled({ column: "backlog", threads: [conversation()] }, NOW)).toBe(false);
   });
 });
 

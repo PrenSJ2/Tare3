@@ -4,6 +4,7 @@ import {
   vcsActionLabelText,
   type VcsActionState,
   type VcsActionTarget,
+  type VcsHookFailure,
 } from "@t3tools/client-runtime/state/vcs";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
@@ -40,9 +41,13 @@ export interface GitActionResultNotification {
   readonly title: string;
   readonly description?: string;
   readonly prUrl?: string;
+  /** A commit or push that a hook refused, which the thread's agent can be asked to fix. */
+  readonly hookFailure?: VcsHookFailure;
 }
 
 const RESULT_DISMISS_MS = 5_000;
+// Long enough to read the failure and reach for its action.
+const ACTIONABLE_FAILURE_DISMISS_MS = 12_000;
 
 interface PendingGitActionResult {
   readonly notification: GitActionResultNotification;
@@ -74,7 +79,10 @@ export function showGitActionResult({
   if (previous !== undefined) clearTimeout(previous.timer);
   results.set(key, {
     notification,
-    timer: setTimeout(() => dismissGitActionResult(threadRef), RESULT_DISMISS_MS),
+    timer: setTimeout(
+      () => dismissGitActionResult(threadRef),
+      notification.hookFailure ? ACTIONABLE_FAILURE_DISMISS_MS : RESULT_DISMISS_MS,
+    ),
   });
   appAtomRegistry.set(gitActionResultsAtom, results);
 }
@@ -98,6 +106,7 @@ export interface GitActionProgress {
   readonly label: string | null;
   readonly description: string | null;
   readonly prUrl?: string;
+  readonly hookFailure?: VcsHookFailure;
 }
 
 const subscribeNever = () => () => {};
@@ -172,6 +181,7 @@ export function useGitActionProgress(
       label: result.title,
       description: result.description ?? null,
       prUrl: result.prUrl,
+      ...(result.hookFailure ? { hookFailure: result.hookFailure } : {}),
     };
   }
 

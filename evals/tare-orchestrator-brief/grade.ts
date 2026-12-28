@@ -13,6 +13,7 @@ export const briefFor = (standing: Standing) =>
   buildOrchestratorBrief({
     project: PROJECT,
     tickets: standing.tickets,
+    ...(standing.stalled === undefined ? {} : { stalled: standing.stalled }),
     ready: standing.ready ?? [],
     attention: { proposals: standing.proposals ?? 0, due: 0 },
     you: youProfile(

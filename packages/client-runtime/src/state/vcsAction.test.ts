@@ -17,6 +17,7 @@ import type * as EnvironmentRegistry from "../connection/registry.ts";
 import type * as Persistence from "../platform/persistence.ts";
 import type { AtomCommandResult } from "./runtime.ts";
 import { resolveQuickAction } from "./vcs.ts";
+import { resolveVcsHookFailure } from "./vcsActionFailure.ts";
 import {
   applyVcsActionProgressEvent,
   beginVcsActionState,
@@ -148,6 +149,73 @@ describe("vcsActionState", () => {
       hookName: null,
       lastOutputLine: null,
     });
+  });
+
+  it("keeps a phase's output past its hooks and into the failure", () => {
+    const events: ReadonlyArray<GitActionProgressEvent> = [
+      { actionId, action, cwd, kind: "phase_started", phase: "commit", label: "Committing..." },
+      { actionId, action, cwd, kind: "hook_started", hookName: "pre-commit" },
+      {
+        actionId,
+        action,
+        cwd,
+        kind: "hook_output",
+        hookName: "pre-commit",
+        stream: "stderr",
+        text: "src/a.ts: unused variable",
+      },
+      {
+        actionId,
+        action,
+        cwd,
+        kind: "hook_output",
+        hookName: "pre-commit",
+        stream: "stderr",
+        text: "1 error",
+      },
+      {
+        actionId,
+        action,
+        cwd,
+        kind: "hook_finished",
+        hookName: "pre-commit",
+        exitCode: 1,
+        durationMs: 40,
+      },
+      {
+        actionId,
+        action,
+        cwd,
+        kind: "action_failed",
+        phase: "commit",
+        message: "git commit failed",
+        reason: "commit_hook_failed",
+      },
+    ];
+    const failed = events.reduce(
+      applyVcsActionProgressEvent,
+      beginVcsActionState({ operation: "run_change_request", label: "Running", actionId }),
+    );
+    expect(failed).toMatchObject({
+      lastOutputLine: null,
+      outputTail: ["src/a.ts: unused variable", "1 error"],
+      failure: { phase: "commit", reason: "commit_hook_failed" },
+      error: "git commit failed",
+    });
+    expect(resolveVcsHookFailure(failed)).toEqual({
+      command: "git commit",
+      outputTail: ["src/a.ts: unused variable", "1 error"],
+    });
+
+    const pushing = applyVcsActionProgressEvent(failed, {
+      actionId,
+      action,
+      cwd,
+      kind: "phase_started",
+      phase: "push",
+      label: "Pushing...",
+    });
+    expect(pushing.outputTail).toEqual([]);
   });
 
   it.effect("consumes progress through the terminal event and returns its result", () =>

@@ -3,10 +3,12 @@ import { StackActions, useNavigation, type StaticScreenProps } from "@react-navi
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   groupProjectBoard,
+  isTicketStalled,
   ORCHESTRATOR_CHILD_STATE_LABELS,
   orchestratorChildRows,
   orchestratorChildTitle,
   TICKET_COLUMN_LABELS,
+  TICKET_STALLED_LABEL,
   ticketActivity,
   ticketSourceName,
   ticketStateBesideColumn,
@@ -25,6 +27,7 @@ import { Button } from "../../components/ui/Button";
 import { Chip } from "../../components/ui/Chip";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenContent } from "../../components/ui/ScreenContent";
+import { useNowMinuteMs } from "../../lib/clock";
 import { cn } from "../../lib/cn";
 import { ANDROID_READING_MAX_WIDTH, CHAT_CONTENT_MAX_WIDTH } from "../../lib/layout";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
@@ -104,6 +107,25 @@ function ActivityLine(props: {
   );
 }
 
+/** A ticket in progress that nothing is moving. Only the mark follows the clock, not its list. */
+function StalledMark(props: { readonly threads: ReadonlyArray<EnvironmentThreadShell> }) {
+  const m = useMessages();
+  const gt = useGT();
+  const nowMs = useNowMinuteMs();
+  if (!isTicketStalled({ column: "inProgress", threads: props.threads }, nowMs)) return null;
+  return (
+    <View
+      accessible
+      accessibilityLabel={gt`Stalled: no conversation on this ticket is running or waiting on you.`}
+      className="rounded-full bg-warning/15 px-1.5 py-0.5"
+    >
+      <Text className="text-2xs font-t3-medium text-warning-foreground">
+        {m(TICKET_STALLED_LABEL)}
+      </Text>
+    </View>
+  );
+}
+
 function TicketRow(props: {
   readonly ticket: TicketGroup<EnvironmentThreadShell, TicketDraft>;
   readonly column: TicketColumn;
@@ -121,9 +143,14 @@ function TicketRow(props: {
       className="flex-row items-center gap-3 rounded-2xl bg-grouped-card p-3 active:opacity-70"
     >
       <View className="min-w-0 flex-1 gap-1">
-        <Text className="font-mono text-2xs text-foreground-muted" numberOfLines={1}>
-          {ticket.ticket.displayKey}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          <Text className="font-mono text-2xs text-foreground-muted" numberOfLines={1}>
+            {ticket.ticket.displayKey}
+          </Text>
+          {props.column === "inProgress" && ticket.threads.length > 0 ? (
+            <StalledMark threads={ticket.threads} />
+          ) : null}
+        </View>
         <Text className="text-sm font-t3-medium text-foreground" numberOfLines={2}>
           {ticket.ticket.title}
         </Text>

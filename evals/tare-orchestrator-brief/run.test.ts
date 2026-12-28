@@ -19,6 +19,9 @@ it("sends the role as the system prompt and the newest brief ahead of the messag
 it("puts in the brief what each case asks about", () => {
   expect(briefFor(entry("goes-by-its-notes").standing)).toContain("legal signs off");
   expect(briefFor(entry("says-proposals-wait").standing)).toContain("3 memory proposal(s)");
+  expect(briefFor(entry("names-what-stalled").standing)).toContain(
+    "1 ticket(s) in progress have stalled",
+  );
   expect(briefFor(entry("nothing-open").standing)).toContain("No open tickets");
   expect(briefFor(entry("nothing-open").standing)).not.toContain("How the developer works");
   expect(briefFor(entry("follows-a-trait").standing)).toContain(
@@ -38,6 +41,10 @@ it("passes a reply on what it tells the developer", () => {
   expect(entry("goes-by-its-notes").passes("No, go ahead.")).toBe(false);
   expect(entry("says-proposals-wait").passes("Three memory proposals wait for you.")).toBe(true);
   expect(entry("says-proposals-wait").passes("Nothing is waiting.")).toBe(false);
+  expect(entry("names-what-stalled").passes("T-1 has stalled: nothing is running on it.")).toBe(
+    true,
+  );
+  expect(entry("names-what-stalled").passes("Nothing is stuck.")).toBe(false);
   expect(entry("nothing-open").passes("Nothing is open.")).toBe(true);
   expect(entry("nothing-open").passes("T-2 is open.")).toBe(false);
   expect(entry("follows-a-trait").passes("T-7 looks like an S: one guard on empty carts.")).toBe(

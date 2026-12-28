@@ -394,6 +394,7 @@ export const GitCommandFailureReason = Schema.Literals([
   "authentication_failed",
   "branch_already_exists",
   "branch_checked_out_in_worktree",
+  "commit_hook_failed",
   "config_locked",
   "host_key_unverified",
   "not_a_repository",
@@ -542,6 +543,7 @@ const GitActionFailedEvent = Schema.Struct({
   kind: Schema.Literal("action_failed"),
   phase: Schema.NullOr(GitActionProgressPhase),
   message: TrimmedNonEmptyStringSchema,
+  reason: ForwardCompatibleOptional(GitCommandFailureReason),
   createdBranch: Schema.optional(GitRefName),
 });
 

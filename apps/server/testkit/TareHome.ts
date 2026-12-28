@@ -15,6 +15,7 @@ import * as Path from "effect/Path";
 import * as TareCarryOn from "../src/tare/TareCarryOn.ts";
 import * as TareHomeServices from "../src/tare/TareHomeServices.ts";
 import * as TareThreads from "../src/tare/TareThreads.ts";
+import * as TareTicketConversations from "../src/tare/TareTicketConversations.ts";
 
 const tareHook = (matcher: string, argument: string) => [
   { matcher, hooks: [{ type: "command", command: `/opt/bin/tare ${argument}` }] },
@@ -29,7 +30,12 @@ const PYTHON_HOOK_SETTINGS = JSON.stringify({
   },
 });
 
-export const make = Effect.fn("TareHome.make")(function* () {
+export const make = Effect.fn("TareHome.make")(function* (
+  options: {
+    /** The project's conversations, as the orchestrator's brief reads them. */
+    readonly conversations?: ReadonlyArray<TareTicketConversations.TareTicketConversation>;
+  } = {},
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "tare-home-" }));
@@ -38,6 +44,11 @@ export const make = Effect.fn("TareHome.make")(function* () {
   yield* fs.makeDirectory(preferences, { recursive: true });
   const services = yield* Layer.build(
     TareThreads.layer.pipe(
+      Layer.provide(
+        Layer.succeed(TareTicketConversations.TareTicketConversations, () =>
+          Effect.succeed(options.conversations ?? []),
+        ),
+      ),
       Layer.provideMerge(Layer.mergeAll(TareHomeServices.layer, TareCarryOn.layer)),
       Layer.provide(NodeCrypto.layer),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ TARE_HOME: home }))),

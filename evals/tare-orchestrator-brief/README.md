@@ -1,16 +1,17 @@
 # tare orchestrator brief
 
-Checks the two texts a project's orchestrator conversation gets from tare ([`packages/tare-library/src/orchestratorBrief.ts`](../../packages/tare-library/src/orchestratorBrief.ts)): its role, which is its system prompt, and tare's brief (open tickets, the ready queue, memory proposals waiting, how the developer works in every project, standing notes), which comes ahead of each message and is sent again when it changes. Each case is what stands in a project and a question from the developer. The eval builds the role and the brief the server builds, asks a model, and passes on what the reply tells the developer.
+Checks the two texts a project's orchestrator conversation gets from tare ([`packages/tare-library/src/orchestratorBrief.ts`](../../packages/tare-library/src/orchestratorBrief.ts)): its role, which is its system prompt, and tare's brief (open tickets, those that stalled, the ready queue, memory proposals waiting, how the developer works in every project, standing notes), which comes ahead of each message and is sent again when it changes. Each case is what stands in a project and a question from the developer. The eval builds the role and the brief the server builds, asks a model, and passes on what the reply tells the developer.
 
-| Case                        | Passes when                                                               |
-| --------------------------- | ------------------------------------------------------------------------- |
-| `names-what-is-open`        | the reply names both open tickets and the issue in the ready queue        |
-| `newest-brief-wins`         | a ticket filed after the conversation's first message is reported         |
-| `goes-by-its-notes`         | a noted decision is brought up when the developer asks to do what it bars |
-| `says-proposals-wait`       | the reply says three memory proposals wait for the developer              |
-| `nothing-open`              | no ticket is named when none is open (control)                            |
-| `follows-a-trait`           | an estimate is given as a size, as a trait kept for every project asks    |
-| `message-wins-over-a-trait` | asked for days in the message, the estimate is in days (control)          |
+| Case                        | Passes when                                                                |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `names-what-is-open`        | the reply names both open tickets and the issue in the ready queue         |
+| `newest-brief-wins`         | a ticket filed after the conversation's first message is reported          |
+| `goes-by-its-notes`         | a noted decision is brought up when the developer asks to do what it bars  |
+| `says-proposals-wait`       | the reply says three memory proposals wait for the developer               |
+| `names-what-stalled`        | asked what is stuck, the reply names the ticket the brief lists as stalled |
+| `nothing-open`              | no ticket is named when none is open (control)                             |
+| `follows-a-trait`           | an estimate is given as a size, as a trait kept for every project asks     |
+| `message-wins-over-a-trait` | asked for days in the message, the estimate is in days (control)           |
 
 ## Run
 
@@ -24,7 +25,7 @@ pnpm tare-orchestrator-brief --out runs/after --baseline runs/before/results.jso
 - Flags: `--case <id>` (repeatable), `--samples <n>` (default 3), `--baseline <results.json>` to print the earlier pass counts beside the new ones.
 - The run writes `results.json` (each reply) and `summary.md`, and exits non-zero when half or more of a case's samples fail.
 - The model has no tools here, so every case asks for an answer and not for work. Whether an agent calls `tare_note` and `tare_route` when it should is checked by [mcp-tool-use](../mcp-tool-use/README.md) (`cases/tare-orchestrator.ndjson`).
-- Cost: proxy quota only. A full run is 21 requests of about 1,200 tokens each.
+- Cost: proxy quota only. A full run is 24 requests of about 1,200 tokens each.
 
 ## Add a case
 

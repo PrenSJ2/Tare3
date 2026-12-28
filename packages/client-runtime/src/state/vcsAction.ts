@@ -34,6 +34,7 @@ import {
   type AtomCommandResult,
 } from "./runtime.ts";
 import { createCommandPermissions } from "./commandPermissions.ts";
+import { appendVcsOutputTail, type VcsActionFailure } from "./vcsActionFailure.ts";
 import { vcsCommandScheduler } from "./vcsCommandScheduler.ts";
 import { invalidateCachedVcsRefs } from "./vcsRefInvalidation.ts";
 
@@ -60,9 +61,12 @@ export interface VcsActionState {
   readonly currentPhaseLabel: string | null;
   readonly hookName: string | null;
   readonly lastOutputLine: string | null;
+  /** The newest output of the current phase; it outlives a failure so the failure can be handed on. */
+  readonly outputTail: ReadonlyArray<string>;
   readonly phaseStartedAtMs: number | null;
   readonly hookStartedAtMs: number | null;
   readonly error: string | null;
+  readonly failure: VcsActionFailure | null;
 }
 
 export interface VcsActionTarget {
@@ -185,9 +189,11 @@ export const EMPTY_VCS_ACTION_STATE = Object.freeze<VcsActionState>({
   currentPhaseLabel: null,
   hookName: null,
   lastOutputLine: null,
+  outputTail: [],
   phaseStartedAtMs: null,
   hookStartedAtMs: null,
   error: null,
+  failure: null,
 });
 
 const nowMs = (): number => DateTime.toEpochMillis(DateTime.nowUnsafe());
@@ -286,12 +292,14 @@ function failVcsActionState(
   operation: VcsActionOperation,
   actionId: string,
   error: unknown,
+  failed?: Pick<VcsActionState, "outputTail" | "failure">,
 ): VcsActionState {
   return {
     ...EMPTY_VCS_ACTION_STATE,
     operation,
     actionId,
     error: error instanceof Error ? error.message : ACTION_FAILED_ERROR,
+    ...(failed ? { outputTail: failed.outputTail, failure: failed.failure } : {}),
   };
 }
 
@@ -402,6 +410,7 @@ export function applyVcsActionProgressEvent(
         hookStartedAtMs: null,
         hookName: null,
         lastOutputLine: null,
+        outputTail: [],
         error: null,
       };
     case "phase_started":
@@ -417,6 +426,7 @@ export function applyVcsActionProgressEvent(
         hookStartedAtMs: null,
         hookName: null,
         lastOutputLine: null,
+        outputTail: [],
         error: null,
       };
     case "hook_started":
@@ -440,6 +450,7 @@ export function applyVcsActionProgressEvent(
         action: event.action,
         operation: "run_change_request",
         lastOutputLine: event.text,
+        outputTail: appendVcsOutputTail(current.outputTail, event.text),
         error: null,
       };
     case "hook_finished":
@@ -465,6 +476,10 @@ export function applyVcsActionProgressEvent(
         action: event.action,
         operation: "run_change_request",
         error: event.kind === "action_failed" ? event.message : null,
+        failure:
+          event.kind === "action_failed"
+            ? { phase: event.phase, reason: event.reason ?? null }
+            : null,
       };
   }
 }
@@ -578,7 +593,7 @@ export function createVcsActionManager<R, E>(
               if (current.actionId === input.actionId && current.isRunning) {
                 registry.set(
                   stateAtom,
-                  failVcsActionState("run_change_request", input.actionId, error),
+                  failVcsActionState("run_change_request", input.actionId, error, current),
                 );
               }
             }),

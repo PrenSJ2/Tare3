@@ -111,7 +111,11 @@ describe("buildOrchestratorBrief", () => {
   it("names the project's open tickets, its queue, what waits and its notes", () => {
     const brief = buildOrchestratorBrief({
       project: "tare",
-      tickets: [{ key: "T-2", title: "Watch app", state: "In progress" }],
+      tickets: [
+        { key: "T-3", title: "Phone widgets", state: "In progress" },
+        { key: "T-2", title: "Watch app", state: "In progress" },
+      ],
+      stalled: [{ key: "T-2", title: "Watch app" }],
       ready: parseReadyCache(
         JSON.stringify({
           at: 1,
@@ -129,8 +133,11 @@ describe("buildOrchestratorBrief", () => {
       [
         "tare's brief for tare: where things stand now.",
         "",
-        "- 1 open ticket(s):",
+        "- 2 open ticket(s):",
+        "  - T-3 [In progress] Phone widgets",
         "  - T-2 [In progress] Watch app",
+        "- 1 ticket(s) in progress have stalled: every conversation on them is settled or has been quiet for a day, with nothing running and nothing waiting on the developer. Restart the work or close the ticket:",
+        "  - T-2 Watch app",
         "- 2 issue(s) labelled ready-for-agent, unclaimed:",
         "  - #9 Queue me",
         "  - ENG-4 From Linear",

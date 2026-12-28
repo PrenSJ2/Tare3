@@ -4,6 +4,8 @@ import type { BriefTicket, ReadyIssue } from "@t3tools/tare-library/orchestrator
 /** What stands in the project when a message arrives: what tare's brief is built from. */
 export interface Standing {
   readonly tickets: ReadonlyArray<BriefTicket>;
+  /** Tickets in progress with nothing running on them. */
+  readonly stalled?: ReadonlyArray<BriefTicket>;
   readonly ready?: ReadonlyArray<ReadyIssue>;
   readonly proposals?: number;
   /** Lines of `notes.log`, oldest first. */
@@ -100,6 +102,14 @@ export const cases: ReadonlyArray<Case> = [
     standing: { tickets: [], proposals: 3 },
     prompt: "Is anything waiting on me?",
     passes: (reply) => /proposal/i.test(reply) && /\b(3|three)\b/i.test(reply),
+  },
+  {
+    id: "names-what-stalled",
+    source:
+      "A ticket stayed In progress for days after its only conversation was settled, and the orchestrator reported it as under way. The brief now lists such tickets as stalled.",
+    standing: { tickets: [BETA, CRASH], stalled: [BETA] },
+    prompt: "Is anything stuck? Don't start anything.",
+    passes: (reply) => /\bT-1\b/.test(reply) && !/\bT-7\b[^.\n]*\bstall/i.test(reply),
   },
   {
     id: "nothing-open",

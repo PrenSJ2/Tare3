@@ -40,6 +40,7 @@ import {
   openTicket,
   startTicketConversation,
 } from "./ticketActions";
+import { StalledTicketMark } from "./StalledTicketMark";
 import { TICKET_DOT_CLASS_NAME } from "./ticketPresentation";
 import { useTicketDrafts, type TicketDraft } from "./useTicketDrafts";
 import { useTicketListing } from "./useTicketListing";
@@ -220,6 +221,9 @@ export function SidebarTicketFolder(props: {
             {ticket.ticket.displayKey}
           </span>
           <span className="min-w-0 flex-1 truncate">{ticket.ticket.title}</span>
+          {column === "inProgress" && ticket.threads.length > 0 ? (
+            <StalledTicketMark threads={ticket.threads} />
+          ) : null}
           {hasThreads ? (
             <ChevronDownIcon
               aria-hidden

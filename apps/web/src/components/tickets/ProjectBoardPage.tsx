@@ -29,6 +29,7 @@ import {
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { NewTicketDialog } from "./NewTicketDialog";
+import { StalledTicketMark } from "./StalledTicketMark";
 import { openProjectOrchestrator, openTicket, startTicketConversation } from "./ticketActions";
 import { TICKET_DOT_CLASS_NAME } from "./ticketPresentation";
 import { useTicketListing } from "./useTicketListing";
@@ -74,7 +75,7 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
             {ticket.ticket.displayKey}
           </span>
           <span className="text-sm leading-snug text-foreground">{ticket.ticket.title}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {count > 0
               ? gt`${plural(
                   { count },
@@ -84,6 +85,9 @@ export function ProjectBoardPage(props: { environmentId: EnvironmentId; projectI
                   },
                 )}`
               : (ownState ?? gt`No conversations yet`)}
+            {column === "inProgress" && count > 0 ? (
+              <StalledTicketMark threads={ticket.threads} />
+            ) : null}
           </span>
         </button>
         <span className="absolute top-2 right-2 opacity-0 focus-within:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100">

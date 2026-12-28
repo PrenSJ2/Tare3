@@ -78,6 +78,7 @@ import {
   WORKSPACE_GIT_HARDENED_CONFIG_ARGS,
 } from "./VcsProcess.ts";
 import { makeWorktreeCheckoutCache, runPostCheckoutHook } from "./worktreeCheckoutCache.ts";
+import { copyWorktreeIncludedFiles } from "./worktreeIncludeFile.ts";
 import {
   linkedAdminDir,
   removeLinkedWorktree,
@@ -888,6 +889,9 @@ const GIT_FAILURE_REASON_DETAILS: Partial<Record<GitCommandFailureReason, string
   config_locked:
     "Another Git process kept the repository's config locked. Wait for it to finish, then retry.",
 };
+
+// The hooks whose failure stops `git commit` before it writes the commit.
+const COMMIT_GATE_HOOKS = new Set(["pre-commit", "prepare-commit-msg", "commit-msg"]);
 
 // Hook output reaches stderr unprefixed or as its own `error:` lines, so only Git's Trace2 exit
 // record can tell that a pre-push hook stopped the push.
@@ -6541,24 +6545,63 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           if (selection) {
             args.push("--only", ...selection.args);
           }
+          // Only Git's Trace2 exit record tells a hook that refused the commit from Git's own
+          // failure. Watched only for callers that already follow the hooks.
+          let hookFailed = false;
           const progress =
-            options?.progress?.onOutputLine === undefined
-              ? options?.progress
+            options?.progress === undefined
+              ? undefined
               : {
                   ...options.progress,
-                  onStdoutLine: (line: string) =>
-                    options.progress?.onOutputLine?.({ stream: "stdout", text: line }) ??
-                    Effect.void,
-                  onStderrLine: (line: string) =>
-                    options.progress?.onOutputLine?.({ stream: "stderr", text: line }) ??
-                    Effect.void,
+                  ...(options.progress.onOutputLine === undefined
+                    ? {}
+                    : {
+                        onStdoutLine: (line: string) =>
+                          options.progress?.onOutputLine?.({ stream: "stdout", text: line }) ??
+                          Effect.void,
+                        onStderrLine: (line: string) =>
+                          options.progress?.onOutputLine?.({ stream: "stderr", text: line }) ??
+                          Effect.void,
+                      }),
+                  onHookFinished: (hook: {
+                    hookName: string;
+                    exitCode: number | null;
+                    durationMs: number | null;
+                    nested: boolean;
+                  }) => {
+                    if (
+                      COMMIT_GATE_HOOKS.has(hook.hookName) &&
+                      !hook.nested &&
+                      hook.exitCode !== 0
+                    ) {
+                      hookFailed = true;
+                    }
+                    return options.progress?.onHookFinished?.(hook) ?? Effect.void;
+                  },
                 };
           const result = yield* executeGit("GitVcsDriver.commit.commit", cwd, args, {
             maxOutputBytes: REVIEW_METADATA_MAX_OUTPUT_BYTES,
             stdin: selection?.stdin,
             ...(options?.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
             ...(progress ? { progress } : {}),
-          });
+          }).pipe(
+            Effect.mapError((error) =>
+              hookFailed && error.reason === undefined
+                ? new GitCommandError({
+                    operation: error.operation,
+                    command: error.command,
+                    cwd: error.cwd,
+                    argumentCount: error.argumentCount,
+                    exitCode: error.exitCode,
+                    stdoutLength: error.stdoutLength,
+                    stderrLength: error.stderrLength,
+                    outputLength: error.outputLength,
+                    reason: "commit_hook_failed",
+                    detail: error.detail,
+                  })
+                : error,
+            ),
+          );
           return { selection, result };
         }).pipe(Effect.onError(() => snapshot?.restore ?? Effect.void));
       }),
@@ -11273,6 +11316,26 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
 
     yield* updateWorktreeSubmodules(worktreePath, options);
 
+    if (options?.skipIncludedFiles !== true) {
+      // The prefix already read places the root without another git process.
+      const depth = prefix.stdout.trim().split("/").filter(Boolean).length;
+      const repositoryRoot = path.resolve(input.cwd, ...Array.from({ length: depth }, () => ".."));
+      const included = yield* copyWorktreeIncludedFiles(execute, {
+        repositoryRoot,
+        worktreePath,
+      }).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+      if (included.warnings.length > 0) {
+        yield* Effect.logWarning(".worktreeinclude left files out of a new worktree", {
+          worktreePath,
+          warnings: included.warnings,
+        });
+        yield* progress?.onIncludedFilesSkipped?.(included.warnings) ?? Effect.void;
+      }
+    }
+
     // Git re-reads only the files a cloned checkout had to write, so its refresh can come later.
     // A full checkout refreshes before the worktree is returned: a refresh holds index.lock, so
     // it would race the setup script's and the agent's own git commands.
@@ -11411,7 +11474,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       earlyWorktrees.set(cwd, early);
       const detached = { cwd, refName: commitSha, path: folder };
       // Git cannot move a worktree whose submodules are checked out; the thread's own launch does it.
-      const ahead = { ...options, submodules: "none" } as const;
+      // Ignored files would also stop an abandoned one from reading as untouched.
+      const ahead = { ...options, submodules: "none", skipIncludedFiles: true } as const;
       yield* createWorktree(detached, ahead, readGitCommonDir(cwd)).pipe(
         Effect.provideService(GitVcsDriver.RepositoryHooks, { _tag: "none" }),
         Effect.andThen(

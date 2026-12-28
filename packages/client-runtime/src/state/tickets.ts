@@ -22,6 +22,7 @@ import {
 import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import {
   isTareOrchestratorThread,
+  isTareTicketStalled,
   TARE_ORCHESTRATOR_THREAD_TAG,
 } from "@t3tools/contracts/tareLibrary";
 import { ThreadTag } from "@t3tools/contracts/threadTags";
@@ -596,6 +597,47 @@ export function ticketActivity(threads: ReadonlyArray<ActivityThread>) {
     else if (resolveThreadListStatus(thread) === "working") working += 1;
   }
   return { needsYou, working, conversations: threads.length };
+}
+
+export const TICKET_STALLED_LABEL = msg({
+  context: "mark on a ticket in progress that no conversation is working on",
+})`Stalled`;
+
+type StallableThread = ThreadListStatusInput & {
+  readonly settledOverride: "settled" | "active" | null;
+  readonly updatedAt: string;
+};
+
+/**
+ * Whether a ticket shown In progress has nothing moving it: every conversation on it has no run
+ * going, waits on nobody, and is settled or has been quiet for a day. A ticket with no
+ * conversation, or one that was at work when its machine dropped off, is not called stalled.
+ */
+export function isTicketStalled(
+  ticket: {
+    readonly column: TicketColumn;
+    readonly threads: ReadonlyArray<StallableThread>;
+  },
+  nowMs: number,
+): boolean {
+  if (ticket.column !== "inProgress") return false;
+  return isTareTicketStalled(
+    ticket.threads.map((thread) => {
+      const status = resolveThreadListStatus(thread);
+      const state = orchestratorChildState(thread);
+      return {
+        active:
+          state === "needsYou" ||
+          state === "working" ||
+          status === "connecting" ||
+          status === "reconnecting" ||
+          status === "offline",
+        settled: thread.settledOverride === "settled",
+        updatedAtMs: Date.parse(thread.updatedAt),
+      };
+    }),
+    nowMs,
+  );
 }
 
 export interface ProjectTicketSummary {

@@ -210,7 +210,10 @@ describe("TareThreads", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const { threads, home, root } = yield* TareHome.make();
+      // T-1's only conversation is settled, with nothing running on it.
+      const { threads, home, root } = yield* TareHome.make({
+        conversations: [{ localTickets: ["1"], active: false, settled: true, updatedAtMs: 0 }],
+      });
       const project = path.join(root, "acme");
       const tickets = path.join(project, ".tare", "tickets");
       yield* fs.makeDirectory(tickets, { recursive: true });
@@ -243,6 +246,9 @@ describe("TareThreads", () => {
       const first = yield* told(project);
       expect(first).toContain("tare's brief for acme");
       expect(first).toContain("- T-1 [In progress] Ship the beta");
+      expect(first).toMatch(
+        /- 1 ticket\(s\) in progress have stalled: .*\n {2}- T-1 Ship the beta\n/,
+      );
       expect(first).not.toContain("Old idea");
       expect(first).toContain("[acme] the release waits on legal");
       expect(first).not.toContain("not for acme");

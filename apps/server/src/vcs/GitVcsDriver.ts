@@ -197,6 +197,8 @@ export interface CreateWorktreeProgress {
     ok: boolean;
     detail: string | null;
   }) => Effect.Effect<void, never>;
+  /** What `.worktreeinclude` left out of the new worktree. Not called when it left nothing out. */
+  readonly onIncludedFilesSkipped?: (warnings: ReadonlyArray<string>) => Effect.Effect<void, never>;
 }
 
 export interface CreateWorktreeOptions {
@@ -213,6 +215,8 @@ export interface CreateWorktreeOptions {
    * of swapping it in later under index.lock.
    */
   readonly refreshIndexBeforeReturning?: boolean;
+  /** Leave out the ignored files `.worktreeinclude` names; the worktree is not a thread's yet. */
+  readonly skipIncludedFiles?: boolean;
 }
 
 export interface GitCommitProgress {
