@@ -1,3 +1,4 @@
+import { tareProposalNeedsYou } from "@t3tools/contracts/tareLibrary";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -295,6 +296,102 @@ describe("TareMemory keeps traits and everything else apart", () => {
   );
 });
 
+describe("TareMemory keeps what three conversations raise", () => {
+  it.effect("keeps a finding at its third conversation, and leaves the rest to the developer", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home } = yield* pythonHome;
+        const memory = yield* memoryAt(home);
+        const library = yield* TareLibrary.make({ claudeHome: home });
+        // The Python's home holds nothing raised more than twice.
+        expect(yield* library.keepRepeated).toEqual([]);
+
+        const text = "The staging queue drops messages larger than a megabyte without an error.";
+        const raise = (source: string, said = text) =>
+          memory.propose({ kind: "finding", text: said, scope: "universal", source });
+        const first = yield* raise("sess-x");
+        expect(first.sightings).toBe(1);
+        // The same conversation saying it again is no second sighting; another one is.
+        expect((yield* raise("sess-x")).sightings).toBe(1);
+        expect((yield* raise("t3:thread-y", `${text} Again.`)).sightings).toBe(2);
+        expect(yield* library.keepRepeated).toEqual([]);
+        const waiting = (yield* library.listProposals).find((card) => card.id === first.id);
+        expect([waiting?.sightings, waiting && tareProposalNeedsYou(waiting)]).toEqual([2, false]);
+        expect((yield* raise("sess-z")).sightings).toBe(3);
+
+        // Each of these was shown by three conversations too, and still needs a look.
+        const seen = { source: "sess-1", sources: ["sess-1", "sess-2", "sess-3"] };
+        const held = [
+          yield* memory.propose({
+            kind: "finding",
+            text: "The deploy job reads ghp_0123456789abcdefghijABCD from its environment.",
+            scope: "universal",
+            ...seen,
+          }),
+          yield* memory.propose({
+            kind: "finding",
+            text: "The import limit is 3000 rows for every tenant.",
+            scope: "universal",
+            excerpt: "the limit is 4,000 rows",
+            ...seen,
+          }),
+          yield* memory.propose({
+            kind: "finding",
+            text: "An old rejected idea about caching tokens again.",
+            scope: "universal",
+            ...seen,
+          }),
+          yield* memory.propose({
+            kind: "contest",
+            text: "it also hides a slow start",
+            target: "cache-fallback-hides-outage",
+            ...seen,
+          }),
+        ];
+        // A trait is filed once, with every session that showed it.
+        const trait = yield* memory.propose({
+          kind: "preference",
+          trait: "preference",
+          text: "Report what changed in one short paragraph, never a list.",
+          excerpt: '[shop] "one paragraph please"\n[api] "no lists, one paragraph"',
+          ...seen,
+        });
+        // The contest rides on the one the Python's home already held for that entry.
+        expect(held.map((card) => card.sightings)).toEqual([3, 3, 3, 4]);
+
+        expect(yield* library.keepRepeated).toEqual([first.id, trait.id]);
+        const { findings, preferences } = yield* memory.entries;
+        expect(findings.some(({ item }) => item.body.startsWith(text))).toBe(true);
+        expect(preferences.find(({ item }) => item.body.startsWith(trait.text))?.item.trait).toBe(
+          "preference",
+        );
+        // The decision says nobody was asked, in a key the Python does not read.
+        const decisions = (yield* fs.readFileString(`${home}/brain/decisions.jsonl`))
+          .split("\n")
+          .map(Format.parseJsonObject);
+        expect(decisions.find((decision) => decision?.["id"] === first.id)).toMatchObject({
+          status: "accepted",
+          auto: true,
+        });
+        const left = yield* library.listProposals;
+        expect(
+          held.slice(0, 3).map((card) => {
+            const still = left.find((other) => other.id === card.id);
+            return still !== undefined && tareProposalNeedsYou(still);
+          }),
+        ).toEqual([true, true, true]);
+        expect(
+          left
+            .filter((card) => card.kind === "contest")
+            .map((card) => [card.sightings, tareProposalNeedsYou(card)]),
+        ).toEqual([[4, true]]);
+        expect(yield* library.keepRepeated).toEqual([]);
+      }),
+    ),
+  );
+});
+
 describe("TareMemory notices entries whose files moved", () => {
   it.effect("pins an entry at first sight, then reports what changed at HEAD", () =>
     run(
@@ -331,7 +428,13 @@ describe("TareMemory notices entries whose files moved", () => {
         expect(notes).toEqual(python.notes);
 
         // From a subfolder: the repository is found, and its entries are filed under its name.
-        expect(yield* memory.attention(`${root}/src`)).toEqual(python.attention);
+        // The Python counts all six waiting cards. Four are a finding or preference raised once,
+        // which here waits unasked; the contest and the supersede still need the developer.
+        expect(python.attention?.proposals).toBe(6);
+        expect(yield* memory.attention(`${root}/src`)).toEqual({
+          ...python.attention,
+          proposals: 2,
+        });
         expect(
           (yield* memory.reviewDue).map(({ name, reviewBy }) => ({ name, review: reviewBy })),
         ).toEqual(python.review);

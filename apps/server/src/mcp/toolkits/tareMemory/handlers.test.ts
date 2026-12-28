@@ -241,7 +241,7 @@ describe("tare memory toolkit", () => {
     ),
   );
 
-  it.effect("files a card for the developer, under the thread's project, and keeps nothing", () =>
+  it.effect("files a card under the thread's project, counts the sighting, and keeps nothing", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const { ok, library } = yield* makeHarness;
@@ -251,6 +251,7 @@ describe("tare memory toolkit", () => {
           evidence: "it retries the charge twice more and then gives up",
         });
         expect(result.kind).toBe("finding");
+        expect(result.message).toContain("Raised in 1 of the 3 conversations it takes");
         expect(result.unsupported).toEqual(["30"]);
         const after = yield* library.listMemory;
         expect(after.entries.map((entry) => entry.name)).toEqual(
@@ -279,6 +280,8 @@ describe("tare memory toolkit", () => {
           contests: "billing-cache-ttl",
         });
         expect(contest.kind).toBe("contest");
+        // A contest changes something saved, so it is never kept without the developer.
+        expect(contest.message).toContain("The developer keeps or rejects it");
       }),
     ),
   );

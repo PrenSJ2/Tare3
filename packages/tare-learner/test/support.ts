@@ -143,7 +143,8 @@ export const makeRepo = Effect.fn("test.makeRepo")(function* (
 
 /**
  * What a pass is handed, faked: the model answers from `reply`, proposals are numbered as the
- * fixtures' are and remembered as pending, and memory is read from the files under `home/brain`.
+ * fixtures' are and remembered as pending, each a card of its own, and memory is read from the
+ * files under `home/brain`.
  */
 export const fakePorts = (
   home: string,
@@ -167,8 +168,9 @@ export const fakePorts = (
     known: entriesIn(home).pipe(
       Effect.map((entries) => ({
         entries,
-        pending: proposed.map((request) => request.text),
+        pending: proposed.map((request) => ({ text: request.text, sources: [request.source] })),
         rejected: [],
+        sources: proposed.map((request) => request.source),
       })),
       Effect.orDie,
       services,

@@ -118,6 +118,7 @@ describe("the You pass believes a quote only when the developer typed it there",
       session("s1", "shop", ["Fix the filter.", `No, stop. ${SUITE}`]),
       session("s2", "api", ["never  run the whole suite here, it is slow", "Commit it."]),
       session("s3", "docs", ["Add a page.", "Good."]),
+      session("s4", "shop", ["Again: run just the test beside the change.", "Good."]),
     ],
     [
       {
@@ -130,13 +131,17 @@ describe("the You pass believes a quote only when the developer typed it there",
     ],
   );
 
-  it("keeps a trait two projects show, with the session each quote came from", () => {
+  it("keeps a trait two projects and three sessions show, with the session of each quote", () => {
+    const twoSessions = [
+      ["Shop", "Never run the whole suite, only the test file next to the change"],
+      ["api", "“Never run the whole suite here, it is slow”"],
+    ] as const;
     const found = readTraits(
       reply({
         traits: [
           trait("Run only the tests next to the change.", [
-            ["Shop", "Never run the whole suite, only the test file next to the change"],
-            ["api", "“Never run the whole suite here, it is slow”"],
+            ...twoSessions,
+            ["shop", "run just the test beside the change"],
           ]),
         ],
       }),
@@ -149,8 +154,20 @@ describe("the You pass believes a quote only when the developer typed it there",
         evidence: [
           { project: "shop", session: "s1" },
           { project: "api", session: "s2" },
+          { project: "shop", session: "s4" },
         ],
       },
+    ]);
+
+    // Two projects in two sessions is one sighting short: each session is kept as a lead.
+    const short = readTraits(
+      reply({ traits: [trait("Run only the tests next to the change.", twoSessions)] }),
+      corpus,
+    );
+    expect(short.traits).toEqual([]);
+    expect(short.leads).toMatchObject([
+      { project: "shop", session: "s1" },
+      { project: "api", session: "s2" },
     ]);
   });
 
@@ -224,12 +241,16 @@ describe("the You pass believes a quote only when the developer typed it there",
             evidence: [
               { project: "notes", quote: "do not push until I say so" },
               { project: "api", quote: "Commit it. Do not push." },
+              { project: "api", quote: "Hold on, do not push that yet." },
             ],
           },
         ],
       }),
       youCorpus(
-        [session("s2", "api", ["Commit it. Do not push.", "ok"])],
+        [
+          session("s2", "api", ["Commit it. Do not push.", "ok"]),
+          session("s3", "api", ["Hold on, do not push that yet.", "ok"]),
+        ],
         [
           {
             kind: "decision",
@@ -241,7 +262,9 @@ describe("the You pass believes a quote only when the developer typed it there",
         ],
       ),
     );
-    expect(longer.traits).toMatchObject([{ evidence: [{ session: "old" }, { session: "s2" }] }]);
+    expect(longer.traits).toMatchObject([
+      { evidence: [{ session: "old" }, { session: "s2" }, { session: "s3" }] },
+    ]);
   });
 });
 
@@ -301,9 +324,13 @@ const pass = (
 
 const SHOP = [`No, stop. ${SUITE}`, "Good. Commit it."];
 const API = ["Fix the 500 on /orders.", "never run the whole suite here, it is slow"];
+const AGAIN = "Again: run just the test beside the change.";
+const SHOP_AGAIN = [AGAIN, "Good. Commit it."];
+/** Shown by three sessions in two projects, which is what it takes to be proposed. */
 const TRAIT = trait("Run only the tests next to the change, never the whole suite.", [
   ["shop", SUITE],
   ["api", "never run the whole suite here, it is slow"],
+  ["shop", AGAIN],
 ]);
 /** Typed text long enough that three such sessions fill one model call. */
 const LONG = Array.from({ length: 8 }, () => "plenty of words here ".repeat(55));
@@ -316,7 +343,7 @@ const one = (name: string, stem = `${name}-1`, ageHours = 1, typed = SHOP) => ({
 });
 
 describe("the You pass", () => {
-  it.effect("proposes what two projects show, then reads only what is new", () =>
+  it.effect("proposes what three sessions in two projects show, then reads only what is new", () =>
     run(
       Effect.gen(function* () {
         const home = yield* tempHome();
@@ -328,7 +355,7 @@ describe("the You pass", () => {
             folder: "-home-user-shop-wt-2",
             stem: "shop-2",
             cwd: "/home/user/shop-wt-2",
-            typed: SHOP,
+            typed: SHOP_AGAIN,
           },
           { folder: "-home-user-api-src", stem: "api-1", cwd: "/home/user/api/src", typed: API },
           {
@@ -366,7 +393,11 @@ describe("the You pass", () => {
           {
             kind: "correction",
             text: TRAIT.text,
-            evidence: [{ project: "shop" }, { project: "api", session: "api-1" }],
+            evidence: [
+              { project: "shop", session: "shop-1" },
+              { project: "api", session: "api-1" },
+              { project: "shop", session: "shop-2" },
+            ],
           },
         ]);
         expect(first.last).toEqual({
@@ -438,7 +469,7 @@ describe("the You pass", () => {
     ),
   );
 
-  it.effect("keeps a one-project habit as a lead until a second project shows it", () =>
+  it.effect("keeps a habit as leads until three sessions in two projects show it", () =>
     run(
       Effect.gen(function* () {
         const home = yield* tempHome();
@@ -469,11 +500,31 @@ describe("the You pass", () => {
         const second = yield* pass(home, [reply({ traits: [TRAIT] })]);
         expect(second.prompts[0]).toContain(`- [shop] (correction) ${TRAIT.text} -- "${SUITE}"`);
         expect(second.prompts[0]).not.toContain("## Project: shop");
-        expect(second.proposed).toMatchObject([
+        // A second project, but only the second session: both wait as leads.
+        expect(second.proposed).toEqual([]);
+        expect((yield* readYouState(home)).leads).toMatchObject([
+          { project: "api", session: "api-1" },
+          { project: "shop", session: "shop-1", text: TRAIT.text },
+          { text: reworded.text },
+        ]);
+
+        yield* TestClock.adjust("2 hours");
+        yield* writeSessions(home, [
+          {
+            folder: "-home-user-shop",
+            stem: "shop-2",
+            cwd: "/home/user/shop",
+            typed: SHOP_AGAIN,
+            ageHours: -3,
+          },
+        ]);
+        const third = yield* pass(home, [reply({ traits: [TRAIT] })]);
+        expect(third.proposed).toMatchObject([
           {
             evidence: [
               { project: "shop", session: "shop-1" },
               { project: "api", session: "api-1" },
+              { project: "shop", session: "shop-2" },
             ],
           },
         ]);
@@ -517,11 +568,13 @@ describe("the You pass", () => {
         yield* writeSessions(home, [
           { folder: "-home-user-shop", stem: "shop-1", cwd: "/home/user/shop", typed: habits },
           { folder: "-home-user-api", stem: "api-1", cwd: "/home/user/api", typed: habits },
+          { folder: "-home-user-docs", stem: "docs-1", cwd: "/home/user/docs", typed: habits },
         ]);
         const traits = habits.map((habit) =>
           trait(`Always ${habit}.`, [
             ["shop", habit],
             ["api", habit],
+            ["docs", habit],
           ]),
         );
         const got = yield* pass(home, [reply({ traits })], ["Always alpha bravo charlie delta."]);
@@ -529,10 +582,10 @@ describe("the You pass", () => {
           habits.slice(1, 1 + MAX_PROPOSALS).map((habit) => `Always ${habit}.`),
         );
         expect(got.last.proposed).toBe(MAX_PROPOSALS);
-        // The one over the cap comes back through its quote.
-        expect((yield* readYouState(home)).leads.map((lead) => lead.text)).toEqual([
-          "Always yankee zulu amber bronze.",
-        ]);
+        // The one over the cap comes back through its quotes, one for each session.
+        expect((yield* readYouState(home)).leads.map((lead) => [lead.text, lead.session])).toEqual(
+          ["docs-1", "api-1", "shop-1"].map((stem) => ["Always yankee zulu amber bronze.", stem]),
+        );
       }),
     ),
   );
@@ -545,7 +598,7 @@ describe("the You pass", () => {
         yield* writeSessions(home, [
           { folder: "-home-user-shop", stem: "shop-1", cwd: "/home/user/shop", typed: SHOP },
           { folder: "-home-user-api", stem: "api-1", cwd: "/home/user/api", typed: API },
-          one("docs", "busy", 0.1),
+          one("shop", "busy", 0.1, SHOP_AGAIN),
         ]);
         const out = yield* pass(home, [null]);
         expect(out.last).toMatchObject({

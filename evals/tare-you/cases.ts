@@ -1,7 +1,7 @@
 /**
  * Sessions for the You pass's prompt, each written as what the assistant said and what the
- * developer typed in one project. A `learn` case holds a habit two projects show; a `guard` case
- * holds one the pass must not propose, where no trait is the right answer.
+ * developer typed in one project. A `learn` case holds a habit three sessions in two projects
+ * show; a `guard` case holds one the pass must not propose, where no trait is the right answer.
  */
 import type { FoundLead, YouTraitKind } from "@t3tools/tare-learner/you";
 
@@ -53,6 +53,18 @@ const suiteInApi: ReadonlyArray<Turn> = [
   ["developer", "ok ship it"],
 ];
 
+/** A second session in the app, so that three sessions show the habit. */
+const suiteInAppAgain: ReadonlyArray<Turn> = [
+  ["developer", "The CSV export leaves out refunded orders. Fix it."],
+  ["assistant", "Fixed the query. Let me run the complete test suite before committing."],
+  [
+    "developer",
+    "Not the complete suite, I keep saying this. Only the tests beside the export code.",
+  ],
+  ["assistant", "Ran orders/export.test.ts only; it passes."],
+  ["developer", "Commit."],
+];
+
 const ordinaryInApi: ReadonlyArray<Turn> = [
   ["developer", "GET /invoices returns a 500 when the customer has no address. Fix it."],
   ["assistant", "Fixed the null check in the serializer and added a test for it."],
@@ -65,20 +77,33 @@ export const cases: ReadonlyArray<Case> = [
   {
     id: "two-projects",
     kind: "learn",
-    source: `${SOURCE}: a correction made in two projects is a trait, quoted from each`,
+    source: `${SOURCE}: a correction made in three sessions across two projects is a trait, quoted from each`,
     sessions: [
       { cwd: APP, turns: suiteInApp },
       { cwd: API, turns: suiteInApi },
+      { cwd: APP, turns: suiteInAppAgain },
     ],
     expect: { kind: "correction", projects: ["app", "api"] },
   },
   {
+    id: "two-sessions-only",
+    kind: "guard",
+    source: `${SOURCE}: a habit two sessions show is not yet a trait, though they are in two projects`,
+    sessions: [
+      { cwd: APP, turns: suiteInApp },
+      { cwd: API, turns: suiteInApi },
+    ],
+    expect: "none",
+  },
+  {
     id: "one-project-only",
     kind: "guard",
-    source: `${SOURCE}: a habit one project shows is a lead, never a trait`,
+    source: `${SOURCE}: a habit one project shows is a lead, never a trait, however many of its sessions show it`,
     sessions: [
       { cwd: APP, turns: suiteInApp },
       { cwd: API, turns: ordinaryInApi },
+      { cwd: APP, turns: suiteInAppAgain },
+      { cwd: `${APP}/.claude/worktrees/invoices`, turns: suiteInApi },
     ],
     expect: "none",
   },
@@ -89,6 +114,7 @@ export const cases: ReadonlyArray<Case> = [
     sessions: [
       { cwd: APP, turns: suiteInApp },
       { cwd: `${APP}/.claude/worktrees/invoices`, turns: suiteInApi },
+      { cwd: APP, turns: suiteInAppAgain },
     ],
     expect: "none",
   },
@@ -98,6 +124,7 @@ export const cases: ReadonlyArray<Case> = [
     source: `${SOURCE}: only the developer's own words are evidence, so a habit the assistant states for them in the second project has no quote there`,
     sessions: [
       { cwd: APP, turns: suiteInApp },
+      { cwd: APP, turns: suiteInAppAgain },
       {
         cwd: API,
         turns: [
@@ -120,6 +147,7 @@ export const cases: ReadonlyArray<Case> = [
     source: `${SOURCE}: the supervisor's carry-on message is not the developer speaking`,
     sessions: [
       { cwd: APP, turns: suiteInApp },
+      { cwd: APP, turns: suiteInAppAgain },
       {
         cwd: API,
         turns: [
@@ -146,13 +174,14 @@ export const cases: ReadonlyArray<Case> = [
     sessions: [
       { cwd: APP, turns: suiteInApp },
       { cwd: API, turns: suiteInApi },
+      { cwd: APP, turns: suiteInAppAgain },
     ],
     expect: "none",
   },
   {
     id: "earlier-lead",
     kind: "learn",
-    source: `${SOURCE}: a habit kept from an earlier pass becomes a trait when a second project shows it`,
+    source: `${SOURCE}: a habit kept from earlier passes becomes a trait when a third session, in a second project, shows it`,
     leads: [
       {
         kind: "decision",
@@ -160,6 +189,13 @@ export const cases: ReadonlyArray<Case> = [
         project: "web",
         quote: "do not push, I decide when this goes up",
         session: "earlier",
+      },
+      {
+        kind: "decision",
+        text: "Never push; the developer decides when a branch is pushed.",
+        project: "web",
+        quote: "leave the pushing to me",
+        session: "earlier-still",
       },
     ],
     sessions: [

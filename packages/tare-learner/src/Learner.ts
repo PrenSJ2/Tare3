@@ -1,6 +1,6 @@
 /**
- * tare's learner: the pass that reads how Claude Code was used, and what waits for the developer
- * afterwards (lessons and skill drafts). Node has no `flock`, so this service is the one writer of
+ * tare's learner: the pass that reads how Claude Code was used, and what it leaves afterwards
+ * (lessons and skill drafts, saved once enough sessions show them, else waiting for the developer). Node has no `flock`, so this service is the one writer of
  * `reflect.json` and the one runner of passes in its process; the Python's `learn.lock` is not
  * taken, and its timer must not be left installed beside this.
  */
@@ -18,14 +18,20 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import { utcIsoSeconds } from "@t3tools/tare-library/format";
 
-import { acceptDraft, listDrafts, markRejected, removeDraft, type SkillDraft } from "./drafts.ts";
 import {
-  appendLesson,
+  acceptDraft,
+  draftSightings,
+  listDrafts,
+  markRejected,
+  removeDraft,
+  type SkillDraft,
+} from "./drafts.ts";
+import {
   type Lesson,
   lessonsIn,
   type LessonStatus,
   reproposeLessonIn,
-  settleLessonIn,
+  settleLesson,
 } from "./lessons.ts";
 import { type Outcome, readOutcomes } from "./outcomes.ts";
 import { type PassInput, runOnce } from "./pass.ts";
@@ -82,7 +88,10 @@ export class Learner extends Context.Service<
     readonly lessons: (
       status: LessonStatus | "all",
     ) => Effect.Effect<ReadonlyArray<Lesson>, LearnerError>;
-    /** Accepting adds the rule to the global `CLAUDE.md`; rejecting keeps it from coming back. */
+    /**
+     * The developer's own call on a waiting lesson, however few sessions have said it. Accepting
+     * adds the rule to the global `CLAUDE.md`; rejecting keeps it from coming back.
+     */
     readonly settleLesson: (number: number, accept: boolean) => Effect.Effect<Lesson, LearnerError>;
     /** Undo a rejection: the lesson waits for the developer again. */
     readonly reproposeLesson: (number: number) => Effect.Effect<Lesson, LearnerError>;
@@ -196,7 +205,7 @@ export const make = Effect.fn("TareLearner.make")(function* (options: LearnerOpt
       function* (number: number, accept: boolean) {
         return yield* store.modify(
           Effect.fnUntraced(function* (state) {
-            const lesson = settleLessonIn(state, number, accept);
+            const lesson = yield* settleLesson(claudeHome, state, number, accept);
             if (!lesson) {
               return yield* new LearnerError({
                 operation: "settleLesson",
@@ -204,7 +213,6 @@ export const make = Effect.fn("TareLearner.make")(function* (options: LearnerOpt
                 detail: `no proposed lesson #${number}`,
               });
             }
-            if (accept) yield* appendLesson(claudeHome, lesson);
             return lesson;
           }),
         );
@@ -231,7 +239,16 @@ export const make = Effect.fn("TareLearner.make")(function* (options: LearnerOpt
       (effect) => files("reproposeLesson", effect),
     ),
 
-    drafts: files("drafts", listDrafts(claudeHome)),
+    drafts: files(
+      "drafts",
+      Effect.gen(function* () {
+        const state = yield* store.read;
+        return (yield* listDrafts(claudeHome)).map((draft) => ({
+          ...draft,
+          ...draftSightings(state, draft.name),
+        }));
+      }),
+    ),
 
     draft: Effect.fn("TareLearner.draft")(function* (name: string) {
       yield* draftName("draft", name);

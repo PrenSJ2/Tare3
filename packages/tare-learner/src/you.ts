@@ -1,14 +1,15 @@
 /**
  * The You pass: what the developer does in every project, learned from what they typed across
- * all of them. One model call reads sessions from several projects and names traits; a trait is
- * proposed only when words the developer typed in two projects show it. Tare3's own: the Python
- * tare has no such pass, so it keeps its own state (`swarm/you.json`) and is no part of `runOnce`.
+ * all of them. One model call reads sessions from several projects and names traits; one is
+ * proposed only when words typed in two projects and `MEMORY_SIGHTINGS` sessions show it. Tare3's
+ * own: the Python has no such pass, so it keeps its own state (`swarm/you.json`), outside `runOnce`.
  */
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import { MEMORY_SIGHTINGS } from "@t3tools/tare-library/autoKeep";
 import { parseJsonObject } from "@t3tools/tare-library/format";
 import { isTarePrompt, YOU_PROMPT_SIGNATURE } from "@t3tools/tare-library/promptSignatures";
 import { isThrowawayFolder } from "@t3tools/tare-library/you";
@@ -82,7 +83,7 @@ export interface FoundLead {
   readonly session: string;
 }
 
-/** A lead kept until a second project shows the habit, or until it is too old to count. */
+/** A lead kept until enough sessions show the habit, or until it is too old to count. */
 export interface YouLead extends FoundLead {
   /** When a pass last found it. */
   readonly atMs: number;
@@ -294,17 +295,17 @@ A trait has one of three kinds:
 - "decision": how they decide, and what is theirs to decide and must never be decided for them.
 
 Rules:
-1. "traits" holds only a habit that shows in TWO OR MORE projects. Give one piece of evidence for each project it shows in: the project's name exactly as written below, and a quote.
+1. "traits" holds only a habit that shows in TWO OR MORE projects and in ${MEMORY_SIGHTINGS} OR MORE sessions; a line under "Seen earlier" is a session of its own. Give one piece of evidence for each session it shows in, at most two for a project: the project's name exactly as written below, and a quote.
 2. A quote is the developer's own words, copied character for character from ONE of their messages, at most ${QUOTE_CHARS} characters. Only lines marked DEVELOPER are theirs: never quote the assistant, and never reword, join or tidy a quote. A habit you cannot quote is not reported.
-3. A habit that shows in ONE project only goes in "leads" with its one quote, never in "traits". It is kept, and becomes a trait when another project shows it.
-4. "Seen earlier" lists such leads from sessions read before. When a project below shows the same habit as one of them, report it in "traits" and give the earlier line's project and quote as one piece of its evidence.
+3. A habit that shows in fewer projects or sessions than that goes in "leads", once for each session that shows it with that session's quote, never in "traits". It is kept, and becomes a trait when enough sessions show it.
+4. "Seen earlier" lists such leads from sessions read before. When sessions below show the same habit as some of them, report it in "traits" once there are enough, and give each earlier line's project and quote as a piece of its evidence.
 5. Not a trait and not a lead: a one-off instruction for the task at hand ("add a button", "fix the test"), a fact about one codebase, tool or product, and anything under "Already known".
 6. "text" is one short standing instruction to an assistant, in the imperative, that makes sense in any project ("Run only the tests next to the change, never the whole suite.").
 
 Already known (do not report these again, in any wording):
 ${known}
 
-Seen earlier, in one project only:
+Seen earlier, in too few projects or sessions:
 ${leads}
 
 What they typed:
@@ -369,7 +370,7 @@ export const youCorpus = (
 export interface FoundTrait {
   readonly kind: YouTraitKind;
   readonly text: string;
-  /** Checked quotes from two projects or more. */
+  /** Checked quotes from two projects or more, typed in `MEMORY_SIGHTINGS` sessions or more. */
   readonly evidence: ReadonlyArray<YouEvidence>;
 }
 
@@ -382,8 +383,9 @@ const replyObject = (reply: string): Json => {
 
 /**
  * What a reply holds once every quote is checked against what the developer typed: the traits
- * two projects or more really show, and the rest as leads. A quote nobody typed is dropped, and
- * a trait left with one project is a lead, whatever list the model put it in.
+ * two projects and `MEMORY_SIGHTINGS` sessions really show, and the rest as leads, one for each
+ * session. A quote nobody typed is dropped, and a trait left short is a lead, whatever list the
+ * model put it in.
  */
 export const readTraits = (
   reply: string,
@@ -399,16 +401,18 @@ export const readTraits = (
     const evidence: YouEvidence[] = [];
     for (const item of cited) {
       const found = corpus.find(text(item.project), text(item.quote));
-      if (!found || evidence.some((e) => e.project === found.project && e.quote === found.quote)) {
-        continue;
-      }
+      // One quote a session: a second from it shows nothing more.
+      if (!found || evidence.some((e) => e.session === found.session)) continue;
       if (evidence.filter((e) => e.project === found.project).length < QUOTES_PER_PROJECT) {
         evidence.push(found);
       }
     }
     const projects = new Set(evidence.map((e) => e.project));
-    if (projects.size >= 2) traits.push({ kind, text: said, evidence });
-    else if (evidence[0]) leads.push({ kind, text: said, ...evidence[0] });
+    if (projects.size >= 2 && evidence.length >= MEMORY_SIGHTINGS) {
+      traits.push({ kind, text: said, evidence });
+      return;
+    }
+    for (const shown of evidence) leads.push({ kind, text: said, ...shown });
   };
   for (const raw of objects(object.traits)) consider(raw, objects(raw.evidence));
   for (const raw of objects(object.leads)) consider(raw, [raw]);
@@ -418,7 +422,10 @@ export const readTraits = (
 const says = (said: string, others: ReadonlyArray<string>) =>
   others.some((other) => similar(said, other) >= SAME_CLAIM);
 
-/** `leads` with `found` put first: one line per habit and project, the newest kept. */
+/**
+ * `leads` with `found` put first: one line per habit and session, and of one project no more
+ * than a trait may cite, the newest kept.
+ */
 const withLeads = (
   leads: ReadonlyArray<YouLead>,
   found: ReadonlyArray<FoundLead>,
@@ -426,11 +433,13 @@ const withLeads = (
 ): ReadonlyArray<YouLead> => {
   const kept = [...leads];
   for (const lead of found) {
-    const same = kept.findIndex(
-      (other) => other.project === lead.project && similar(other.text, lead.text) >= SAME_CLAIM,
-    );
+    const alike = (other: YouLead) =>
+      other.project === lead.project && similar(other.text, lead.text) >= SAME_CLAIM;
+    const same = kept.findIndex((other) => alike(other) && other.session === lead.session);
     if (same >= 0) kept.splice(same, 1);
     kept.unshift({ ...lead, atMs });
+    const over = kept.flatMap((other, index) => (alike(other) ? [index] : []));
+    for (const index of over.slice(QUOTES_PER_PROJECT).toReversed()) kept.splice(index, 1);
   }
   return kept.slice(0, MAX_LEADS);
 };
@@ -573,10 +582,11 @@ export const runYouPass = Effect.fn("TareLearner.runYouPass")(function* (input: 
     const waiting = [...found.leads];
     for (const trait of found.traits) {
       if (says(trait.text, known)) continue;
-      const first = trait.evidence[0];
       if (proposed >= MAX_PROPOSALS) {
-        // Over the cap it is not lost: its first quote brings it back on a later pass.
-        if (first) waiting.push({ kind: trait.kind, text: trait.text, ...first });
+        // Over the cap it is not lost: its quotes bring it back on a later pass.
+        for (const cited of trait.evidence) {
+          waiting.push({ kind: trait.kind, text: trait.text, ...cited });
+        }
         continue;
       }
       const filed = yield* input.propose(trait);

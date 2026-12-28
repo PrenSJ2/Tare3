@@ -5,6 +5,7 @@ import {
   tareMemoryPageKey,
   tareMemoryPageMarkdown,
 } from "@t3tools/shared/tareMemoryPages";
+import { MEMORY_SIGHTINGS } from "@t3tools/tare-library/autoKeep";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
 import * as Links from "@t3tools/tare-library/links";
 import * as TareMemory from "@t3tools/tare-library/TareMemory";
@@ -176,7 +177,9 @@ const make = Effect.gen(function* () {
           id: proposal.id.slice(0, 8),
           kind: proposal.kind,
           message:
-            "Proposed. It is not remembered yet: the developer keeps or rejects it in the Library. Carry on with the task.",
+            kind === "contest" || kind === "supersede"
+              ? "Proposed. The developer keeps or rejects it in the Library. Carry on with the task."
+              : `Proposed. Raised in ${proposal.sightings ?? 1} of the ${MEMORY_SIGHTINGS} conversations it takes: tare saves it at ${MEMORY_SIGHTINGS} and does not remember it before then. Proposing it again from this conversation adds nothing. Carry on with the task.`,
           ...(proposal.duplicateOf ? { looksLike: proposal.duplicateOf } : {}),
           ...(proposal.unsupported.length > 0 ? { unsupported: proposal.unsupported } : {}),
         };

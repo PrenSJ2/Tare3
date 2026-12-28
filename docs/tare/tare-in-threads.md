@@ -52,8 +52,8 @@ contributors under `apps/server/src/tare/contributors/`.
   `tare prompt-hook` does: literal terms, never a relevance score, and nothing when nothing
   matches. What applies is sent as the app-context entry `tare_memory` and recorded in
   `<home>/tare/injections.jsonl`, which the Library's inject counts read.
-- **`attentionNotice`** sends one line, `tare_attention`, when proposals wait, this repository's
-  saved facts rest on files that changed, or entries are past review.
+- **`attentionNotice`** sends one line, `tare_attention`, when proposals wait on the developer,
+  this repository's saved facts rest on files that changed, or entries are past review.
 - **`memoryGuard`** refuses a Claude session that writes under `<home>/brain` or runs one of the
   developer's decision commands: accepting, rejecting or revising a proposal, and confirming,
   archiving or forgetting an entry. It fails open.
@@ -75,6 +75,23 @@ context as untrusted input, so how well it follows a saved choice is measured by
 `evals/tare-memory-injection`, not assumed. Only Claude asks before a tool runs. On every other
 provider a proposal is still the only way into memory through T3's tools, but nothing stops a shell
 command that writes the brain's files.
+
+**Three conversations save a thing; nobody is asked.** A proposal is one sighting. Raising the
+same finding or preference again from another conversation merges into the pending card, and the
+card's sightings are the distinct sources among its rows (`raisedIn` in
+`packages/tare-library/src/TareLibrary.ts`). `TareMemoryKeeper` runs on the scheduler whenever
+`proposals.jsonl` changes size, so it also sees what the Python tare proposes, and keeps every
+pending finding or preference with `TARE_MEMORY_SIGHTINGS` sightings through the same path a
+developer's keep takes, marking the decision `auto`. Below that count a card is listed in the
+Library with its count and can be kept by hand, but is counted nowhere: not in Needs you, the
+attention line, the orchestrator's brief or `tare_learning_status`. Some cards are never kept
+unasked and always count as waiting (`heldBack` in `packages/tare-library/src/autoKeep.ts`):
+contests and supersedes, which change what is already saved; one whose text holds a secret or
+addresses its reader as instructions; one that states something its evidence does not show; one
+that looks like an existing entry. Lessons, skill drafts, project feedback and traits follow the
+same count, each kept in its own state file (below). Two limits: a Tare3 thread's `t3:<thread>`
+source and its Claude session id count as two conversations when both raise one thing, and the
+Python tare neither counts nor keeps, so a card only it raised is one sighting.
 
 **A project's findings are also kept in its repository.** The brain stays the one store every
 reader uses, the Python included. `packages/tare-library/src/repoMemory.ts` copies each live
@@ -313,7 +330,8 @@ folder the process opened in.
 
 ## Needs you: tare memory counts
 
-`tareLibrary.attention` counts what tare's `attention.py` counts. It reports proposals waiting, and
+`tareLibrary.attention` reports proposals waiting on the developer (`tareProposalNeedsYou`: fewer
+than the Python's `attention.py` counts, which includes those still gathering sightings), and
 live (not archived, not superseded) memory entries due for review. Both counts come from
 `listMemory`. The web sidebar entry and the mobile workspace tabs register a decisions source,
 `tare-memory`, through Needs you's extension point. It adds up to two rows under "To decide", such as
@@ -366,10 +384,14 @@ Two things in a Tare3 transcript are not the developer speaking, and the pass re
 (`packages/tare-learner/src/transcript.ts`): a user turn that opens with the supervisor's carry-on
 header, and the app-note blocks Tare3 puts ahead of what was typed.
 
-What the pass leaves for the developer shows in Needs you through one more decisions source,
-`tare-learning:decisions`: a row per lesson (a rule for the global `CLAUDE.md`) and per skill draft,
-each with an accept action and a Review action that opens Learning. Project feedback and findings
-harvested from fix commits are written without review, as the Python does.
+Here the pass parts from the Python, which files a lesson for review and writes project feedback
+and fix-commit findings at once. A lesson (a rule for the global `CLAUDE.md`) and a skill draft
+record the sessions that showed them and are accepted by the pass at the third, through the draft
+gate and the secret screen. Project feedback is counted per project in `reflect.json` and written
+to that project's memory folder at the third session. Findings, those from fix commits included,
+are proposals like any other. What the screens hold back shows in Needs you through one more
+decisions source, `tare-learning:decisions`, a row each with an accept action and a Review action
+that opens Learning; what is still short of three is listed on Learning with its count.
 
 ### The You pass
 
@@ -378,9 +400,10 @@ The pass that learns the developer's traits across projects (`apps/server/src/ta
 timer: the Python has no such pass and reads none of its files. Only `TARE3_PYTHON_HOOKS=1`, which
 hands every job to the Python, stops it. It keeps its own state
 (`swarm/you.json`) and its own claim (`swarm/you.tare3.claim`), and is no part of the learn pass's
-record. A trait is proposed only when words the developer typed in two projects show it, each
-quote checked against that project's transcripts; a habit one project shows waits in the state
-file as a lead until a second shows it. Each pass reads the newest sessions it has not read yet, a
+record. A trait is proposed only when words the developer typed in three sessions across at least
+two projects show it, each quote checked against that project's transcripts; until then the habit
+waits in the state file as leads, one per session. The proposal carries those sessions as its
+sightings, so the keeper saves it. Each pass reads the newest sessions it has not read yet, a
 few from each project, so successive passes work back through the last 90 days.
 
 Two worktrees of one repository must not pass for two projects, and git can place a worktree only

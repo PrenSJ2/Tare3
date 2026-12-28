@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { git, makeRepo, readGolden, run, tempHome, writeFile } from "../test/support.ts";
+import { fakePorts, git, makeRepo, readGolden, run, tempHome } from "../test/support.ts";
 import { type Candidate, candidates, harvest, parseResponse } from "./harvest.ts";
 
 interface HarvestFixture {
@@ -16,67 +16,65 @@ interface HarvestFixture {
 const candidate: Candidate = { repo: "proj", sha: "abc1234", subject: "fix: x", body: "y" };
 
 describe("harvest", () => {
-  it.effect("a fix commit that explains itself becomes the finding the Python tare writes", () =>
-    run(
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const fixture = JSON.parse(yield* readGolden("harvest", "expected.json")) as HarvestFixture;
-        const home = yield* tempHome();
-        const repo = path.join(yield* tempHome(), "proj");
-        yield* makeRepo(repo, fixture.commits);
-        const byHand = path.join(home, "brain", "findings", "by-hand.md");
-        yield* writeFile(byHand, "---\nname: by-hand\n---\n\nHand written.\n");
+  it.effect(
+    "a fix commit that explains itself is proposed once, with the commit as its source",
+    () =>
+      run(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = JSON.parse(
+            yield* readGolden("harvest", "expected.json"),
+          ) as HarvestFixture;
+          const home = yield* tempHome();
+          const repo = path.join(yield* tempHome(), "proj");
+          yield* makeRepo(repo, fixture.commits);
 
-        // Of the fixture's commits only one is a fix that says why.
-        const offered = yield* candidates({ repo, since: "2020-01-01", limit: 5 });
-        expect(offered.map((commit) => commit.subject)).toEqual([fixture.commits[0]?.[0]]);
-        const sha = yield* git(repo, "log", "-1", "--format=%h", "HEAD~4");
-        expect(offered[0]?.sha).toBe(sha);
+          // Of the fixture's commits only one is a fix that says why.
+          const offered = yield* candidates({ repo, since: "2020-01-01", limit: 5 });
+          expect(offered.map((commit) => commit.subject)).toEqual([fixture.commits[0]?.[0]]);
+          const sha = yield* git(repo, "log", "-1", "--format=%h", "HEAD~4");
+          expect(offered[0]?.sha).toBe(sha);
 
-        const prompts: string[] = [];
-        const input = {
-          claudeHome: home,
-          repo,
-          since: "2020-01-01",
-          limit: 5,
-          recall: () => Effect.succeed([fixture.recalled]),
-        };
-        const ask = (reply: string) => (request: { readonly prompt: string }) =>
-          Effect.sync(() => {
-            prompts.push(request.prompt);
-            return reply;
+          const {
+            input: ports,
+            asked,
+            proposed,
+          } = fakePorts(home, () => fixture.reply, {
+            recall: () => Effect.succeed([fixture.recalled]),
           });
-        const written = path.join(home, "brain", "findings", `${fixture.name}.md`);
+          const input = { ...ports, claudeHome: home, repo, since: "2020-01-01", limit: 5 };
 
-        // A name already taken is skipped: a finding refined by hand is never rewritten.
-        const taken = yield* harvest({
-          ...input,
-          ask: ask(fixture.reply.replace(/^NAME:.*$/m, "NAME: by-hand")),
-        });
-        expect(taken.map((found) => found.skipped)).toEqual([
-          "a finding named by-hand already exists",
-        ]);
-        expect(yield* fs.readFileString(byHand)).toBe("---\nname: by-hand\n---\n\nHand written.\n");
+          const first = yield* harvest(input);
+          expect(first.map((found) => [found.name, found.skipped])).toEqual([[fixture.name, ""]]);
+          // The model is asked what the Python asks it; only where the answer goes has changed.
+          expect(asked.at(-1)?.prompt).toBe(
+            (yield* readGolden("harvest", "prompt.txt")).replaceAll("@SHA@", sha),
+          );
+          expect(proposed).toMatchObject([
+            {
+              kind: "finding",
+              text: "A default set before an async fetch resolves flickers on every reload.",
+              scope: "universal",
+              projects: ["proj"],
+              tags: ["ui", "startup"],
+              source: `proj@${sha}`,
+              by: "learner",
+              root: repo,
+            },
+          ]);
+          // One commit is one sighting: nothing is written until the proposal is kept.
+          expect(yield* fs.exists(path.join(home, "brain", "findings"))).toBe(false);
 
-        const first = yield* harvest({ ...input, ask: ask(fixture.reply) });
-        expect(first.map((found) => [found.name, found.skipped])).toEqual([[fixture.name, ""]]);
-        expect(prompts.at(-1)).toBe(
-          (yield* readGolden("harvest", "prompt.txt")).replaceAll("@SHA@", sha),
-        );
-        expect(yield* fs.readFileString(written)).toBe(
-          (yield* readGolden("harvest", "finding.md")).replaceAll("@SHA@", sha),
-        );
-
-        // A commit is harvested once, whatever the model calls its finding the next time.
-        const again = yield* harvest({
-          ...input,
-          ask: ask(fixture.reply.replace(/^NAME:.*$/m, "NAME: another-name")),
-        });
-        expect(again.map((found) => found.skipped)).toEqual([`${sha} already produced a finding`]);
-        expect(yield* candidates({ repo: home, since: "2020-01-01", limit: 5 })).toEqual([]);
-      }),
-    ),
+          // A commit is harvested once, whatever the model says of it the next time.
+          const again = yield* harvest(input);
+          expect(again.map((found) => found.skipped)).toEqual([
+            `${sha} already produced a finding`,
+          ]);
+          expect(proposed).toHaveLength(1);
+          expect(yield* candidates({ repo: home, since: "2020-01-01", limit: 5 })).toEqual([]);
+        }),
+      ),
   );
 
   it.each([

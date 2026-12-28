@@ -3,6 +3,7 @@ import {
   tareMemoryNeedsALook,
   tareMemoryProjects,
   tareMemoryRowState,
+  tareProposalSeen,
   tareMemoryRows,
   tareProjectHint,
   tareProjectLabel,
@@ -153,8 +154,8 @@ function LibraryEmpty({ children }: { readonly children?: ReactNode }) {
         </EmptyTitle>
         <EmptyDescription>
           <T>
-            What tare learns from your conversations shows up here once you keep it, with the words
-            it came from.
+            What tare learns from your conversations shows up here once three of them have shown it,
+            with the words it came from.
           </T>
         </EmptyDescription>
       </EmptyHeader>
@@ -528,7 +529,6 @@ function MemoryTable({
         {rows.map((row) => {
           const entry = row.kind === "entry" ? row.entry : null;
           const proposal = row.kind === "proposal" ? row.proposal : null;
-          const raised = (proposal?.also.length ?? 0) + 1;
           const lately = entry ? tareMemoryUseLabel(uses.get(entry.name), m) : null;
           return (
             <TableRow
@@ -580,13 +580,9 @@ function MemoryTable({
                             },
                           )}`
                         : gt`not used`
-                    : gt`${plural(
-                        { count: raised },
-                        {
-                          one: part`${{ count: raised }} conversation`,
-                          other: part`${{ count: raised }} conversations`,
-                        },
-                      )}`}
+                    : proposal
+                      ? tareProposalSeen(proposal, m)
+                      : null}
                 </span>
                 {lately ? (
                   <span className="block text-xs text-muted-foreground">{lately}</span>

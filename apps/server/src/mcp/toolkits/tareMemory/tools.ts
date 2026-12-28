@@ -171,7 +171,7 @@ export const TareMemoryToolkit = Toolkit.make(
   Tool.make("tare_propose_memory", {
     ...shared,
     description:
-      "Propose something worth knowing in every later conversation: a finding (how something was found to behave) or, with `when`, a preference (a standing choice the user stated). It is not remembered until the developer keeps it in the Library, and you cannot keep it yourself. Propose only what the user said or what you verified, with the words it rests on; not guesses, and not things true only for this task. If a saved finding or preference you were given turned out wrong, pass `contests`.",
+      "Propose something worth knowing in every later conversation: a finding (how something was found to behave) or, with `when`, a preference (a standing choice the user stated). It is not remembered at once and you cannot keep it yourself: tare saves it once three separate conversations have proposed the same thing, so propose it once and carry on. Propose only what the user said or what you verified, with the words it rests on; not guesses, and not things true only for this task. If a saved finding or preference you were given turned out wrong, pass `contests`; the developer decides that one.",
     parameters: TareProposeMemoryInput,
     success: TareProposeMemoryResult,
   })

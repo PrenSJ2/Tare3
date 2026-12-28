@@ -1,7 +1,8 @@
 /**
  * Fix commits as findings (`tare/harvest.py`). A feature commit says what was built; a `fix:`
  * commit with a body says what was wrong and why, and only those are read. A harvested finding is
- * written straight to `brain/findings`, never over an existing one, and a commit is harvested once.
+ * proposed with its commit as the source, so it is saved once `MEMORY_SIGHTINGS` commits or
+ * sessions have taught the same thing, and a commit is harvested once.
  */
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -12,8 +13,9 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { type Scope, SCOPES } from "@t3tools/tare-library/format";
 
-import type { Ask, Recall } from "./ports.ts";
-import { listDirectory, writeNew } from "./state.ts";
+import type { Ask, Known, Propose, Recall } from "./ports.ts";
+import { alreadyKnown } from "./reflect.ts";
+import { listDirectory } from "./state.ts";
 import { flat, head, length, strip } from "./text.ts";
 
 const HARVEST_TIMEOUT_SECONDS = 120;
@@ -174,29 +176,9 @@ export const parseResponse = (reply: string, candidate: Candidate): Harvested =>
   };
 };
 
-export const renderFinding = (harvested: Harvested) => {
-  const { candidate } = harvested;
-  const body = [harvested.claim, ""];
-  if (harvested.why) body.push(`**Why it matters:** ${harvested.why}`, "");
-  if (harvested.apply) body.push(`**How to apply:** ${harvested.apply}`, "");
-  const front = [
-    `name: ${harvested.name}`,
-    "type: finding",
-    `scope: ${harvested.scope}`,
-    `tools: [${harvested.tools.join(", ")}]`,
-    `projects: [${candidate.repo}]`,
-    "confidence: verified",
-    // The same-commit guard matches on `repo@sha`.
-    `source: ${candidate.repo}@${candidate.sha} ${head(candidate.subject, 70)}`,
-    "superseded_by: null",
-    `tags: [${harvested.tags.join(", ")}]`,
-  ].join("\n");
-  return `---\n${front}\n---\n\n${strip(body.join("\n"))}\n`;
-};
-
 /**
- * Whether a finding already records this commit as its source. Two findings from one commit is a
- * call for a person, not for an unattended harvest.
+ * Whether a kept finding records this commit as its source (`source: repo@sha`). Two findings
+ * from one commit is a call for a person, not for an unattended harvest.
  */
 const alreadyHarvested = Effect.fn("TareLearner.alreadyHarvested")(function* (
   findings: string,
@@ -215,13 +197,20 @@ const alreadyHarvested = Effect.fn("TareLearner.alreadyHarvested")(function* (
   return false;
 });
 
-/** Read each commit, and write the finding it teaches unless a guard holds it back. */
-export const harvestCommits = Effect.fn("TareLearner.harvestCommits")(function* (input: {
+interface HarvestPorts {
   readonly claudeHome: string;
-  readonly commits: ReadonlyArray<Candidate>;
+  /** The repository's folder: where a proposal's files and commit are read. */
+  readonly repo: string;
   readonly ask: Ask;
   readonly recall: Recall;
-}) {
+  readonly propose: Propose;
+  readonly known: Known;
+}
+
+/** Read each commit, and propose the finding it teaches unless a guard holds it back. */
+export const harvestCommits = Effect.fn("TareLearner.harvestCommits")(function* (
+  input: HarvestPorts & { readonly commits: ReadonlyArray<Candidate> },
+) {
   const path = yield* Path.Path;
   const findings = path.join(input.claudeHome, "brain", "findings");
   const results: Harvested[] = [];
@@ -246,27 +235,43 @@ export const harvestCommits = Effect.fn("TareLearner.harvestCommits")(function* 
       results.push(parsed);
       continue;
     }
-    const file = path.join(findings, `${parsed.name}.md`);
-    // A finding refined by hand is never rewritten.
-    const skipped = (yield* alreadyHarvested(findings, candidate))
-      ? `${candidate.sha} already produced a finding`
-      : (yield* writeNew(file, renderFinding(parsed)))
-        ? ""
-        : `a finding named ${parsed.name} already exists`;
+    // The same-commit guards match on `repo@sha`.
+    const source = `${candidate.repo}@${candidate.sha}`;
+    const known = yield* input.known;
+    const skipped =
+      (yield* alreadyHarvested(findings, candidate)) || known.sources.includes(source)
+        ? `${candidate.sha} already produced a finding`
+        : alreadyKnown(parsed.claim, known, source)
+          ? "memory already says this"
+          : Option.isSome(
+                yield* input.propose({
+                  kind: "finding",
+                  text: parsed.claim,
+                  scope: parsed.scope,
+                  projects: [candidate.repo],
+                  tools: parsed.tools,
+                  tags: parsed.tags,
+                  why: parsed.why,
+                  how: parsed.apply,
+                  target: "",
+                  source,
+                  // The commit's own words are what the claim rests on.
+                  excerpt: `${candidate.subject}\n${candidate.body}`,
+                  by: "learner",
+                  root: input.repo,
+                }),
+              )
+            ? ""
+            : "the proposal could not be filed";
     results.push({ ...parsed, skipped });
   }
   return results;
 });
 
 /** `harvest.harvest(..., apply=True)` for one repository. */
-export const harvest = Effect.fn("TareLearner.harvest")(function* (input: {
-  readonly claudeHome: string;
-  readonly repo: string;
-  readonly since: string;
-  readonly limit: number;
-  readonly ask: Ask;
-  readonly recall: Recall;
-}) {
+export const harvest = Effect.fn("TareLearner.harvest")(function* (
+  input: HarvestPorts & { readonly since: string; readonly limit: number },
+) {
   const commits = yield* candidates(input);
   return yield* harvestCommits({ ...input, commits });
 });

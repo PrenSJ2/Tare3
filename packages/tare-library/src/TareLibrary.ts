@@ -26,6 +26,7 @@ import type * as PlatformError from "effect/PlatformError";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
+import * as AutoKeep from "./autoKeep.ts";
 import * as Autonomy from "./autonomy.ts";
 import * as Coverage from "./coverage.ts";
 import * as Format from "./format.ts";
@@ -71,7 +72,21 @@ export interface Proposal {
   files: Record<string, string>;
   merged_into: string;
   also: Array<{ id: string; text: string; by: string; source: string; excerpt: string }>;
+  /** Further conversations that showed it when it was filed, beyond `source`. */
+  seen: string[];
+  /** (computed) Every conversation that raised it, or a proposal folded into it. */
+  sources: string[];
 }
+
+/**
+ * The conversations one journal line stands for; a line that names none is one of its own. Told
+ * apart by what they are filed as, so a conversation an agent proposed from (`t3:<thread>`) and
+ * the learner then read (its Claude session id) counts twice: nothing here maps one to the other.
+ */
+const raisedIn = (p: Pick<Proposal, "id" | "source" | "seen">) => {
+  const named = [...new Set([p.source, ...p.seen].filter(Boolean))];
+  return named.length > 0 ? named : [`#${p.id}`];
+};
 
 const str = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback);
 const strings = (value: unknown) =>
@@ -88,7 +103,10 @@ function readProposal(raw: Record<string, unknown>): Proposal | null {
           Object.entries(raw.files).filter((e): e is [string, string] => typeof e[1] === "string"),
         )
       : {};
+  const seen = strings(raw.seen);
   return {
+    seen,
+    sources: raisedIn({ id: raw.id, source: str(raw.source), seen }),
     id: raw.id,
     kind: raw.kind,
     text: raw.text,
@@ -147,6 +165,7 @@ export const toProposalView = (p: Proposal): TareProposal => ({
   unsupported: p.unsupported,
   also: p.also,
   ...traitField(Format.traitOfTags(p.tags)),
+  sightings: p.sources.length,
 });
 
 /** A SKILL.md's or agent's `name` and `description`, folded YAML included. */
@@ -199,6 +218,12 @@ export class TareLibrary extends Context.Service<
     }) => Effect.Effect<void, TareLibraryError>;
     /** Write what a proposal says (`proposals.accept`). */
     readonly keep: (id: string) => Effect.Effect<void, TareLibraryError>;
+    /**
+     * Keep every waiting finding and preference that `MEMORY_SIGHTINGS` conversations have shown
+     * and the screen lets through (`AutoKeep.heldBack`), as `keep` would; the ids kept. One that
+     * cannot be written stays waiting, where the developer is shown why.
+     */
+    readonly keepRepeated: Effect.Effect<ReadonlyArray<string>, TareLibraryError>;
     /** Keep it in the developer's words (`proposals.revise`). */
     readonly keepRevised: (
       id: string,
@@ -314,13 +339,16 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
 
   /** `proposals.pending`: one card per subject, folded proposals riding on their card. */
   const pendingCards = (all: ReadonlyArray<Proposal>) => {
-    const waiting = all.filter((p) => p.status === "pending").map((p) => ({ ...p, also: [] }));
+    const waiting = all
+      .filter((p) => p.status === "pending")
+      .map((p) => ({ ...p, also: [], sources: raisedIn(p) }));
     const cards = new Map<string, Proposal>();
     for (const p of waiting) if (!p.merged_into) cards.set(p.id, p);
     for (const p of waiting) {
       const head = cards.get(p.merged_into);
       if (head) {
         head.also.push({ id: p.id, text: p.text, by: p.by, source: p.source, excerpt: p.excerpt });
+        head.sources = [...new Set([...head.sources, ...p.sources])];
       } else if (p.merged_into) {
         p.merged_into = "";
         cards.set(p.id, p);
@@ -588,6 +616,8 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     p: Proposal,
     all: ReadonlyArray<Proposal>,
     revision?: { readonly text: string; readonly notes: string; readonly original: string },
+    /** Nobody was asked. The Python reads a decision by key, so one more is ignored there. */
+    automatic = false,
   ) {
     if (p.status !== "pending") {
       return yield* fail(operation, "decided", `That proposal was already ${p.status}.`);
@@ -627,7 +657,14 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       yield* receipt(written, p).pipe(Effect.ignore);
     }
     const at = new Format.PyFloat((yield* Clock.currentTimeMillis) / 1000);
-    yield* appendDecision({ id: p.id, status: "accepted", at, written, ...revision });
+    yield* appendDecision({
+      id: p.id,
+      status: "accepted",
+      at,
+      written,
+      ...revision,
+      ...(automatic ? { auto: true } : {}),
+    });
     for (const q of all) {
       if (q.status === "pending" && q.merged_into === p.id) {
         yield* appendDecision({
@@ -1256,6 +1293,22 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
     yield* accept("keep", proposal, all);
   }, mapIo("keep"));
 
+  const keepRepeated = Effect.gen(function* () {
+    const all = yield* allProposals;
+    const kept: string[] = [];
+    for (const card of pendingCards(all)) {
+      if (card.sources.length < AutoKeep.MEMORY_SIGHTINGS || AutoKeep.heldBack(card) !== null) {
+        continue;
+      }
+      const done = yield* accept("keepRepeated", card, all, undefined, true).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      );
+      if (done) kept.push(card.id);
+    }
+    return kept;
+  }).pipe(mapIo("keepRepeated"), Effect.withSpan("TareLibrary.keepRepeated"));
+
   const keepRevised = Effect.fn("TareLibrary.keepRevised")(function* (
     id: string,
     text: string,
@@ -1352,6 +1405,7 @@ const makeStore = Effect.fn("TareLibrary.makeStore")(function* (options: TareLib
       link,
       unlink,
       keep,
+      keepRepeated,
       keepRevised,
       reject,
     }),

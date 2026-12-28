@@ -11,6 +11,10 @@
       "types": "./src/TareMemory.ts",
       "import": "./src/TareMemory.ts"
     },
+    "./autoKeep": {
+      "types": "./src/autoKeep.ts",
+      "import": "./src/autoKeep.ts"
+    },
     "./autonomy": {
       "types": "./src/autonomy.ts",
       "import": "./src/autonomy.ts"

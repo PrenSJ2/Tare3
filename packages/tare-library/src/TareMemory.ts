@@ -8,7 +8,11 @@ import type {
   TareProposal,
   TareProposalKind,
 } from "@t3tools/contracts/tareLibrary";
-import { isTareLibraryError, TareLibraryError } from "@t3tools/contracts/tareLibrary";
+import {
+  isTareLibraryError,
+  TareLibraryError,
+  tareProposalNeedsYou,
+} from "@t3tools/contracts/tareLibrary";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -48,6 +52,8 @@ export interface ProposeInput {
   readonly target?: string;
   /** The conversation it came from. */
   readonly source?: string;
+  /** Every conversation that showed it, when one filing stands for several. */
+  readonly sources?: ReadonlyArray<string>;
   /** The evidence, verbatim and short. */
   readonly excerpt?: string;
   readonly by?: "session" | "orchestrator" | "learner" | "person";
@@ -82,7 +88,9 @@ export class TareMemory extends Context.Service<
   {
     /**
      * Record what a session would like remembered (`proposals.propose`). Nothing is injected or
-     * recalled until the developer keeps it. A repeat is recorded and marked, never refused.
+     * recalled until it is kept: by the developer, or by `TareLibrary.keepRepeated` once enough
+     * conversations have raised it. A repeat is recorded on the card it repeats, never refused,
+     * and the answer counts the conversations that card has now been raised in.
      */
     readonly propose: (input: ProposeInput) => Effect.Effect<TareProposal, TareLibraryError>;
     /** Save a preference directly, in the developer's words (`prefs.remember`). */
@@ -105,7 +113,10 @@ export class TareMemory extends Context.Service<
     readonly reviewDue: Effect.Effect<
       ReadonlyArray<MemoryEntryRef & { readonly reviewBy: string }>
     >;
-    /** What memory needs from the developer (`attention.counts`); `stale` needs `cwd`. */
+    /**
+     * What memory needs from the developer (`attention.counts`); `stale` needs `cwd`. A proposal
+     * still short of its sightings is not counted (`tareProposalNeedsYou`).
+     */
     readonly attention: (cwd: string | null) => Effect.Effect<{
       readonly proposals: number;
       readonly stale: number;
@@ -316,8 +327,16 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         : duplicate.startsWith("proposal ")
           ? cards.find((q) => q.id.startsWith(duplicate.split(/\s+/)[1] ?? "\u0000"))
           : undefined;
+      const source = Format.strip(input.source ?? "");
+      const seen = [...new Set(clean(input.sources))].filter((other) => other !== source);
+      const id = (yield* random.uuidV4()).replaceAll("-", "");
+      const raisedIn = [source, ...seen].filter(Boolean);
       const proposal: TareLibrary.Proposal = {
-        id: (yield* random.uuidV4()).replaceAll("-", ""),
+        id,
+        seen,
+        sources: [
+          ...new Set([...(card?.sources ?? []), ...(raisedIn.length > 0 ? raisedIn : [`#${id}`])]),
+        ],
         kind,
         text,
         at: (yield* Clock.currentTimeMillis) / 1000,
@@ -329,7 +348,7 @@ export const make = Effect.fn("TareMemory.make")(function* () {
         why: Format.collapse(input.why ?? ""),
         how: Format.collapse(input.how ?? ""),
         target,
-        source: Format.strip(input.source ?? ""),
+        source,
         excerpt: Receipts.cut(stored, EXCERPT_CAP),
         by: input.by ?? "session",
         duplicate_of: duplicate,
@@ -375,6 +394,8 @@ export const make = Effect.fn("TareMemory.make")(function* () {
           also: [],
           original: "",
           notes: "",
+          // Not a field the Python has: it reads the ones it knows and passes over the rest.
+          ...(seen.length > 0 ? { seen } : {}),
         })}\n`,
         { flag: "a" },
       );
@@ -458,7 +479,10 @@ export const make = Effect.fn("TareMemory.make")(function* () {
   const attention = Effect.fn("TareMemory.attention")(function* (cwd: string | null) {
     const root = yield* receipts.repoRoot(cwd);
     return {
-      proposals: store.pendingCards(yield* proposals).length,
+      proposals: store
+        .pendingCards(yield* proposals)
+        .map(TareLibrary.toProposalView)
+        .filter(tareProposalNeedsYou).length,
       stale:
         root === null
           ? 0

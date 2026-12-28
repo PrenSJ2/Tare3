@@ -1,8 +1,8 @@
 /**
- * Learning from conversations (`tare/reflect.py`). A pass reads each main session that has gone
- * quiet since the last one and asks one tool-less model call for three lists, usually empty:
- * feedback (a project's goes into its Claude Code memory folder, an "everywhere" rule waits as a
- * lesson), findings (proposed, never written) and procedures (a candidate, then a skill draft).
+ * Learning from conversations (`tare/reflect.py`). A pass reads each main session gone quiet since
+ * the last and asks one tool-less model call for three lists, usually empty: feedback (a project's
+ * for its Claude Code memory folder, an "everywhere" rule a lesson), findings (proposed) and
+ * procedures (a skill). Each is saved only once `MEMORY_SIGHTINGS` sessions have shown it.
  */
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -10,6 +10,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import { MEMORY_SIGHTINGS, screen } from "@t3tools/tare-library/autoKeep";
 import { parseJsonObject, type Scope, SCOPES } from "@t3tools/tare-library/format";
 import {
   REFLECT_PROMPT_SIGNATURE,
@@ -18,11 +19,11 @@ import {
 
 import { heldReasons, noteProcedure, procedureName } from "./drafts.ts";
 import { writeFeedback } from "./feedbackMemory.ts";
-import { proposeLesson } from "./lessons.ts";
+import { proposeLesson, settleLesson } from "./lessons.ts";
 import { indexLines, repairIndexes } from "./memoryIndex.ts";
 import { observe } from "./outcomes.ts";
 import type { Ask, Known, KnownMemory, Propose, RepositoryOf } from "./ports.ts";
-import { listDirectory, objectAt, type ReflectStore } from "./state.ts";
+import { listAt, listDirectory, objectAt, type ReflectStore } from "./state.ts";
 import {
   failureText,
   flat,
@@ -31,6 +32,7 @@ import {
   type Json,
   objects,
   splitLines,
+  strings,
   strip,
   stripStart,
   tail,
@@ -202,13 +204,50 @@ export const similar = (a: string, b: string) => {
 
 const firstLine = (body: string) => splitLines(body).find((line) => strip(line)) ?? "";
 
-/** `proposals.duplicate_of` and `_rejected_before`: memory says this, or the developer said no. */
-const alreadyKnown = (claim: string, known: KnownMemory) =>
+/**
+ * `proposals.duplicate_of` and `_rejected_before`: memory says this, or the developer said no. A
+ * proposal still waiting is filed again from another session, where it counts as a sighting; only
+ * the session that already raised it is turned away.
+ */
+export const alreadyKnown = (claim: string, known: KnownMemory, source: string) =>
   [
     ...known.entries.filter((entry) => !entry.superseded).map((entry) => firstLine(entry.body)),
-    ...known.pending,
     ...known.rejected,
-  ].some((said) => similar(claim, said) >= SAME_CLAIM);
+  ].some((said) => similar(claim, said) >= SAME_CLAIM) ||
+  known.pending.some(
+    (card) => card.sources.includes(source) && similar(claim, card.text) >= SAME_CLAIM,
+  );
+
+/** Rules waiting for more sessions than this are dropped oldest first. */
+const FEEDBACK_KEPT = 200;
+
+/**
+ * Count `session` giving a project this feedback. The item to write, as the session that made it
+ * `MEMORY_SIGHTINGS` worded it, or null while it waits. Counted in `reflect.json` and not as a
+ * proposal: kept, a proposal becomes a finding in the brain, and this belongs in the project's
+ * Claude Code memory folder, which every session there loads.
+ */
+const noteFeedback = (state: Json, item: Json, project: string, session: string) => {
+  const rule = flat(item.rule);
+  if (!rule) return null;
+  const waiting = listAt(state, "feedback");
+  const at = waiting.findIndex(
+    (raw) =>
+      isObject(raw) && raw.project === project && similar(rule, text(raw.rule)) >= SAME_CLAIM,
+  );
+  const held = at < 0 ? undefined : waiting.splice(at, 1)[0];
+  const sessions = [...new Set([...(isObject(held) ? strings(held.sessions) : []), session])];
+  // One the screen stops is never written: nothing lists it for the developer to pass.
+  if (
+    sessions.length >= MEMORY_SIGHTINGS &&
+    screen([rule, text(item.why), text(item.how), text(item.quote)]) === null
+  ) {
+    return item;
+  }
+  waiting.push({ project, rule, sessions });
+  waiting.splice(0, waiting.length - FEEDBACK_KEPT);
+  return null;
+};
 
 const knownScope = (value: unknown): Scope => {
   const scope = (text(value) || "project").toLowerCase();
@@ -219,8 +258,8 @@ const trimmed = (value: unknown) =>
   (Array.isArray(value) ? value : []).map((item) => strip(text(item))).filter(Boolean);
 
 /**
- * A finding drawn from a session, filed as a proposal the developer accepts or rejects: it would
- * be injected into prompts, so it is never written straight to disk. The proposal's short id.
+ * A finding drawn from a session, filed as a proposal: it would be injected into prompts, so it
+ * is never written straight to disk. The proposal's short id.
  */
 const proposeFinding = Effect.fn("TareLearner.proposeFinding")(function* (input: {
   readonly item: Json;
@@ -232,7 +271,7 @@ const proposeFinding = Effect.fn("TareLearner.proposeFinding")(function* (input:
 }) {
   const { item } = input;
   const claim = flat(item.claim);
-  if (!claim || alreadyKnown(claim, yield* input.known)) return null;
+  if (!claim || alreadyKnown(claim, yield* input.known, input.source)) return null;
   const id = yield* input.propose({
     kind: "finding",
     text: claim,
@@ -310,10 +349,21 @@ const learnFrom = Effect.fn("TareLearner.learnFrom")(function* (
   out.disputed.push(...followed.disputed);
   for (const item of feedback) {
     if (text(item.scope).toLowerCase() === "everywhere") {
-      if (proposeLesson(state, item, session.project, source)) out.lessons += 1;
+      const noted = proposeLesson(state, item, session.project, source);
+      if (noted?.added) out.lessons += 1;
+      // One the screen stops stays proposed, for the developer to settle.
+      if (
+        noted &&
+        noted.lesson.sightings >= MEMORY_SIGHTINGS &&
+        screen([noted.lesson.rule, noted.lesson.why]) === null
+      ) {
+        yield* settleLesson(claudeHome, state, noted.lesson.number, true);
+      }
       continue;
     }
-    const written = yield* writeFeedback(path.join(quiet.folder, "memory"), item, quiet.stem);
+    const due = noteFeedback(state, item, session.project, quiet.stem);
+    if (due === null) continue;
+    const written = yield* writeFeedback(path.join(quiet.folder, "memory"), due, quiet.stem);
     if (written) out.memories.push(`${session.project}/${written}`);
   }
   for (const item of objects(reply.findings)) {

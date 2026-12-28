@@ -221,8 +221,10 @@ describe("TareLearner", () => {
           ok: true,
           reflected: 2,
           lessons: 1,
-          memories: ["shop/deploy-with-sst", "shop/deploy-to-prod"],
-          drafts: ["ios-release"],
+          // One session's feedback and a procedure two sessions walked through are counted,
+          // and saved only when a third session shows them.
+          memories: [],
+          drafts: [],
           disputed: ["deploy-with-sst"],
           errors: [],
         });
@@ -234,15 +236,20 @@ describe("TareLearner", () => {
           ["finding", "learner", "pending", "SST v3 fails silently on Node 18."],
           ["contest", "learner", "pending", "After it was injected, the develo"],
         ]);
-        // Needs you counts its memory rows from this list, so what the pass filed waits there.
+        // Needs you counts its memory rows from this list. The contest waits there; the finding,
+        // raised by one session, is listed and asks nothing yet.
         const waiting = yield* Effect.service(TareLibrary.TareLibrary).pipe(
           Effect.flatMap((library) => library.listMemory),
           Effect.provide(context),
         );
-        expect(tareMemoryAttention(waiting).proposals).toBe(2);
+        expect(waiting.proposals.map((p) => [p.kind, p.sightings])).toEqual([
+          ["finding", 1],
+          ["contest", 1],
+        ]);
+        expect(tareMemoryAttention(waiting).proposals).toBe(1);
         expect(
           yield* fs.exists(path.join(home, "projects/-Users-x-shop/memory/deploy-with-sst.md")),
-        ).toBe(true);
+        ).toBe(false);
         expect((yield* learner.outcomes).outcomes).toMatchObject([
           { name: "deploy-with-sst", used: 1, disputed: 1 },
           { name: "use-uv", used: 1, held: 1 },
@@ -259,16 +266,14 @@ describe("TareLearner", () => {
         );
         expect(yield* proposals).toHaveLength(2);
 
+        // The developer's own call on a lesson is immediate, however few sessions said it.
         expect((yield* learner.lessons("proposed")).lessons).toMatchObject([
-          { number: 1, rule: "Never push to main without asking." },
+          { number: 1, rule: "Never push to main without asking.", sightings: 1 },
         ]);
         yield* learner.settleLesson(1, true);
         expect(yield* fs.readFileString(path.join(home, "CLAUDE.md"))).toContain(
           "Never push to main without asking.",
         );
-        expect(yield* learner.acceptDraft("ios-release")).toEqual({
-          path: path.join(home, "skills", "ios-release"),
-        });
         expect((yield* learner.drafts).drafts).toEqual([]);
         expect(yield* learner.draft("../escape").pipe(Effect.flip)).toMatchObject({
           _tag: "TareLibraryError",

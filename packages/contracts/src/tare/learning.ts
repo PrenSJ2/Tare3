@@ -62,6 +62,8 @@ export const TareLesson = Schema.Struct({
   /** The first characters of the conversation it came from. */
   session: Schema.String,
   status: Schema.String,
+  /** How many conversations have shown it. */
+  sightings: Schema.optional(Schema.Number),
 });
 export type TareLesson = typeof TareLesson.Type;
 
@@ -92,6 +94,8 @@ export const TareSkillDraftSummary = Schema.Struct({
   description: Schema.String,
   /** ISO time its `SKILL.md` was last written, which is when tare drafted it. */
   draftedAt: Schema.optional(Schema.String),
+  /** How many conversations walked through the procedure. */
+  sightings: Schema.optional(Schema.Number),
 });
 export type TareSkillDraftSummary = typeof TareSkillDraftSummary.Type;
 

@@ -9,7 +9,7 @@ import {
   type TareSkillDraftList,
   type TareSkillDraftSummary,
 } from "@t3tools/contracts/tare/learning";
-import { type TareSkill } from "@t3tools/contracts/tareLibrary";
+import { tareSeenTooFew, type TareSkill } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -19,6 +19,7 @@ import { msg, part, plural, type M } from "gt-i18n";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import type { NeedsYouDecision, NeedsYouDecisionSource } from "./needsYou.ts";
 import { createEnvironmentRpcCommand, createEnvironmentRpcQueryAtomFamily } from "./runtime.ts";
+import { tareSightingsLine } from "./tareLibrary.ts";
 
 type Target = { readonly environmentId: EnvironmentId };
 
@@ -227,10 +228,18 @@ const rowText = (row: TareLearningRow) =>
       ? `${row.draft.name}\n${row.draft.description}`
       : row.outcome.name;
 
-export const tareLearningNeedsDeciding = (row: TareLearningRow) => {
-  const group = tareLearningGroupOf(row);
-  return group === "lessons" || group === "drafts";
-};
+/** The count, while it is still short of what it takes for tare to save the thing unasked. */
+const short = (sightings: number | undefined) =>
+  tareSeenTooFew(sightings) ? sightings : undefined;
+
+const lessonShort = (lesson: TareLesson) =>
+  lesson.status === "proposed" ? short(lesson.sightings) : undefined;
+
+/** Waiting on the developer. One tare is still counting sightings of is listed and asks nothing. */
+export const tareLearningNeedsDeciding = (row: TareLearningRow) =>
+  row.kind === "lesson"
+    ? row.lesson.status === "proposed" && lessonShort(row.lesson) === undefined
+    : row.kind === "draft" && short(row.draft.sightings) === undefined;
 
 export function filterTareLearningRows(
   rows: ReadonlyArray<TareLearningRow>,
@@ -278,11 +287,14 @@ export function tareLearningGroupTitle(key: TareLearningGroupKey, resolve: M): s
 }
 
 export function tareLessonState(lesson: TareLesson, resolve: M): string {
+  const seen = lessonShort(lesson);
   return lesson.status === "accepted"
     ? resolve(msg({ context: "lesson state" })`added to CLAUDE.md`)
     : lesson.status === "rejected"
       ? resolve(msg({ context: "lesson state" })`rejected`)
-      : resolve(msg({ context: "lesson state" })`waiting for you`);
+      : seen === undefined
+        ? resolve(msg({ context: "lesson state" })`waiting for you`)
+        : tareSightingsLine(seen, resolve);
 }
 
 /** The second line of a Learning row. */
@@ -290,7 +302,15 @@ export function tareLearningRowLine(row: TareLearningRow, resolve: M): string {
   if (row.kind === "lesson") {
     return [row.lesson.project, tareLessonState(row.lesson, resolve)].filter(Boolean).join(" · ");
   }
-  if (row.kind === "draft") return row.draft.description;
+  if (row.kind === "draft") {
+    const seen = short(row.draft.sightings);
+    return [
+      row.draft.description,
+      ...(seen === undefined ? [] : [tareSightingsLine(seen, resolve)]),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const { outcome } = row;
   return [
     resolve(
@@ -461,7 +481,8 @@ const NO_DECISIONS: ReadonlyArray<NeedsYouDecision> = [];
 
 /**
  * Lessons and skill drafts waiting on the developer, for Needs you: accept or reject one there,
- * or open Learning to read it whole. Labels arrive translated from the app.
+ * or open Learning to read it whole. One tare is still counting sightings of is no row here.
+ * Labels arrive translated from the app.
  */
 export function createTareLearningDecisionSource(input: {
   /** The machine whose tare the Library shows by default; null while none is connected. */
@@ -499,10 +520,12 @@ export function createTareLearningDecisionSource(input: {
     if (environmentId === null) return NO_DECISIONS;
     const lessons =
       AsyncResult.getOrElse(get(input.lessonsAtom(environmentId)), () => null)?.lessons.filter(
-        (lesson) => lesson.status === "proposed",
+        (lesson) => lesson.status === "proposed" && !tareSeenTooFew(lesson.sightings),
       ) ?? [];
     const drafts =
-      AsyncResult.getOrElse(get(input.draftsAtom(environmentId)), () => null)?.drafts ?? [];
+      AsyncResult.getOrElse(get(input.draftsAtom(environmentId)), () => null)?.drafts.filter(
+        (draft) => !tareSeenTooFew(draft.sightings),
+      ) ?? [];
     if (lessons.length === 0 && drafts.length === 0) return NO_DECISIONS;
     const canDecide = get(input.canDecideAtom(environmentId));
     const actions = (

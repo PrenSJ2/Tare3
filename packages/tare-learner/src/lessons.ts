@@ -1,6 +1,7 @@
 /**
- * Feedback the developer said applies everywhere (`reflect.propose_lesson`, `settle_lesson`). It
- * waits for them: accepting one edits the global `CLAUDE.md` every session reads.
+ * Feedback the developer said applies everywhere (`reflect.propose_lesson`, `settle_lesson`).
+ * Accepting one edits the global `CLAUDE.md` every session reads, so it waits until
+ * `MEMORY_SIGHTINGS` sessions have said it, or for the developer.
  */
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,7 +9,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import { listAt, readIfPresent } from "./state.ts";
-import { flat, isObject, type Json, slug, stripNewlines, text } from "./text.ts";
+import { flat, isObject, type Json, slug, strings, stripNewlines, text } from "./text.ts";
 
 const LESSONS_HEADING = "## Learned by tare";
 
@@ -22,7 +23,13 @@ export interface Lesson {
   readonly project: string;
   readonly session: string;
   readonly status: string;
+  /** How many sessions have said it. One the Python stored names only its first. */
+  readonly sightings: number;
 }
+
+const sessionsOf = (lesson: Json) => [
+  ...new Set([text(lesson.session), ...strings(lesson.sessions)].filter(Boolean)),
+];
 
 const lessonAt = (raw: unknown, index: number): Lesson => {
   const lesson = isObject(raw) ? raw : {};
@@ -33,24 +40,36 @@ const lessonAt = (raw: unknown, index: number): Lesson => {
     project: text(lesson.project),
     session: text(lesson.session),
     status: text(lesson.status),
+    sightings: Math.max(1, sessionsOf(lesson).length),
   };
 };
 
 export const lessonsIn = (state: Json) =>
   (Array.isArray(state.lessons) ? state.lessons : []).map(lessonAt);
 
-/** True when the rule is new: one already stored, settled or not, is never proposed again. */
+/**
+ * Count `session` saying the rule. The lesson it is, and whether it is new; null when the rule is
+ * settled, which is never proposed again, or when this session was already counted.
+ */
 export const proposeLesson = (state: Json, item: Json, project: string, session: string) => {
   const rule = flat(item.rule);
-  if (!rule) return false;
+  if (!rule) return null;
   const lessons = listAt(state, "lessons");
-  if (lessons.map(lessonAt).some((lesson) => slug(lesson.rule) === slug(rule))) return false;
-  lessons.push({ rule, why: flat(item.why), project, session, status: "proposed" });
-  return true;
+  const at = lessons.findIndex((raw, index) => slug(lessonAt(raw, index).rule) === slug(rule));
+  if (at < 0) {
+    lessons.push({ rule, why: flat(item.why), project, session, status: "proposed" });
+    return { added: true, lesson: lessonAt(lessons.at(-1), lessons.length - 1) };
+  }
+  const raw = lessons[at];
+  if (!isObject(raw) || raw.status !== "proposed") return null;
+  const sessions = sessionsOf(raw);
+  if (sessions.includes(session)) return null;
+  raw.sessions = [...sessions, session];
+  return { added: false, lesson: lessonAt(raw, at) };
 };
 
 /** Mark lesson `number` settled; null when it is not one that is waiting. */
-export const settleLessonIn = (state: Json, number: number, accept: boolean) => {
+const settleLessonIn = (state: Json, number: number, accept: boolean) => {
   const raw = Array.isArray(state.lessons) ? state.lessons[number - 1] : undefined;
   if (!isObject(raw) || raw.status !== "proposed") return null;
   raw.status = accept ? "accepted" : "rejected";
@@ -66,7 +85,7 @@ export const reproposeLessonIn = (state: Json, number: number) => {
 };
 
 /** The rule as a bullet at the end of the global `CLAUDE.md`, under tare's heading. */
-export const appendLesson = Effect.fn("TareLearner.appendLesson")(function* (
+const appendLesson = Effect.fn("TareLearner.appendLesson")(function* (
   claudeHome: string,
   lesson: Lesson,
 ) {
@@ -80,4 +99,16 @@ export const appendLesson = Effect.fn("TareLearner.appendLesson")(function* (
   const why = lesson.why ? ` (${lesson.why})` : "";
   yield* fs.makeDirectory(claudeHome, { recursive: true });
   yield* fs.writeFileString(target, `${stripNewlines(content)}\n- ${lesson.rule}${why}\n`);
+});
+
+/** Settle waiting lesson `number`, an accepted one into the global `CLAUDE.md`; null when it is not waiting. */
+export const settleLesson = Effect.fn("TareLearner.settleLessonIn")(function* (
+  claudeHome: string,
+  state: Json,
+  number: number,
+  accept: boolean,
+) {
+  const lesson = settleLessonIn(state, number, accept);
+  if (lesson && accept) yield* appendLesson(claudeHome, lesson);
+  return lesson;
 });

@@ -337,6 +337,7 @@ export const injectionLogLine = (entry: {
 /**
  * `attention.line`: what memory is waiting on, for a session to pass on; `""` when nothing is,
  * which is the usual case. The Python names its own commands; here the developer has the Library.
+ * A proposal counts only when tare will not keep it unasked, whatever number of times it is seen.
  */
 export function attentionLine(counts: {
   readonly proposals: number;

@@ -1,5 +1,5 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
-import { type TareLibraryError } from "@t3tools/contracts/tareLibrary";
+import { type TareLibraryError, tareSeenTooFew } from "@t3tools/contracts/tareLibrary";
 import * as Effect from "effect/Effect";
 
 import * as TareLearner from "../../../tare/TareLearner.ts";
@@ -19,7 +19,10 @@ export const layer = McpToolAccess.toLayer(TareLearningToolkit, {
       const status = yield* learner.status;
       const { lessons } = yield* learner.lessons("proposed").pipe(Effect.mapError(failure));
       const { drafts } = yield* learner.drafts.pipe(Effect.mapError(failure));
-      return { ...status, waiting: { lessons: lessons.length, skillDrafts: drafts.length } };
+      // One still short of its sightings asks nothing of the developer yet.
+      const waiting = (items: ReadonlyArray<{ readonly sightings?: number }>) =>
+        items.filter((item) => !tareSeenTooFew(item.sightings)).length;
+      return { ...status, waiting: { lessons: waiting(lessons), skillDrafts: waiting(drafts) } };
     }),
   ),
   tare_learn_now: McpToolAccess.writesEnvironment(() =>

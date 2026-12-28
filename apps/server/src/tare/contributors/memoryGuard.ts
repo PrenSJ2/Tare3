@@ -1,8 +1,8 @@
 /**
- * What a session may not do to tare's memory (`tare guard-hook`). Saved findings and preferences
- * are put in front of later sessions, so a session proposes and the developer keeps: this refuses
- * a session writing the brain's files itself or running the developer's own decision commands.
- * Reading is fine. Claude only: no other provider asks before a tool runs.
+ * What a session may not do to tare's memory (`tare guard-hook`). What is saved is put in front
+ * of later sessions, so a session only proposes; tare keeps what enough conversations raise and
+ * the developer the rest. This refuses a session writing the brain's files or running the
+ * developer's decision commands. Reading is fine. Claude only: no other provider asks first.
  */
 import * as NodeOS from "node:os";
 
@@ -25,9 +25,10 @@ const DECIDE = /\btare\s+(?:proposals\s+(?:accept|reject|revise)|confirm|archive
 const BRAIN_IN_HOME = ".claude/brain";
 
 export const WHY =
-  "tare's saved findings and preferences are kept by the developer, not by a session. " +
+  "tare's saved findings and preferences are not written by a session. " +
   "Propose instead: call `tare_propose_memory` with the claim and the evidence quoted (kind " +
-  "`contest` and the entry's name if a saved one is wrong). The developer decides in the Library.";
+  "`contest` and the entry's name if a saved one is wrong). tare saves a proposal once three " +
+  "conversations have raised it; the developer decides a contest in the Library.";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 

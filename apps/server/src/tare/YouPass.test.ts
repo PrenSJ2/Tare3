@@ -26,6 +26,7 @@ const API = "never run the whole suite here, it is slow";
 const transcript = (cwd: string, typed: ReadonlyArray<string>) =>
   typed.map((content) => JSON.stringify({ type: "user", cwd, message: { content } })).join("\n");
 
+const SHOP_AGAIN = "Just the test beside the change, not the whole suite.";
 const REPLY = JSON.stringify({
   traits: [
     {
@@ -34,6 +35,7 @@ const REPLY = JSON.stringify({
       evidence: [
         { project: "shop", quote: SHOP },
         { project: "api", quote: API },
+        { project: "shop", quote: SHOP_AGAIN },
         { project: "api", quote: "Always run everything" },
       ],
     },
@@ -104,82 +106,87 @@ const provided = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   );
 
 describe("YouPass", () => {
-  it.effect("files a trait two projects show, on its own schedule and its own claim", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const { home, work, asked, context } = yield* setup((work) => [
-        ["-shop", `${work}/shop/.claude/worktrees/fix-1`, ["Fix the filter.", `No. ${SHOP}`]],
-        ["-api", `${work}/api/src`, ["Fix the 500.", API]],
-        // Worktrees since removed: one the app made, one in the folder the app makes them in.
-        ["-wt-a", `${work}/trees/feature-a`, ["Fix the cart.", SHOP]],
-        ["-wt-b", `${work}/managed/api/feature-b`, ["Fix the 404.", API]],
-        // And one nothing remembers, which is no project of its own.
-        ["-wt-c", "/no-such-folder/worktrees/feature-c", ["Fix the 401.", API]],
-      ]);
-      const { service, runDuePass } = yield* YouPass.make({
-        claudeHome: home,
-        remembered: Effect.succeed({
-          worktrees: new Map([[`${work}/trees/feature-a`, `${work}/shop`]]),
-          checkouts: new Map(),
-          managedRoots: [`${work}/managed`],
-        }),
-      }).pipe(Effect.provide(context));
-      const claimFile = path.join(home, "swarm", "you.tare3.claim");
+  it.effect(
+    "files a trait three sessions in two projects show, on its own schedule and claim",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const { home, work, asked, context } = yield* setup((work) => [
+          ["-shop", `${work}/shop/.claude/worktrees/fix-1`, ["Fix the filter.", `No. ${SHOP}`]],
+          ["-api", `${work}/api/src`, ["Fix the 500.", API]],
+          // Worktrees since removed: one the app made, one in the folder the app makes them in.
+          ["-wt-a", `${work}/trees/feature-a`, ["Fix the cart.", SHOP_AGAIN]],
+          ["-wt-b", `${work}/managed/api/feature-b`, ["Fix the 404.", API]],
+          // And one nothing remembers, which is no project of its own.
+          ["-wt-c", "/no-such-folder/worktrees/feature-c", ["Fix the 401.", API]],
+        ]);
+        const { service, runDuePass } = yield* YouPass.make({
+          claudeHome: home,
+          remembered: Effect.succeed({
+            worktrees: new Map([[`${work}/trees/feature-a`, `${work}/shop`]]),
+            checkouts: new Map(),
+            managedRoots: [`${work}/managed`],
+          }),
+        }).pipe(Effect.provide(context));
+        const claimFile = path.join(home, "swarm", "you.tare3.claim");
 
-      // A server that has just started has other work first.
-      yield* runDuePass;
-      expect(yield* service.status).toMatchObject({ lastRunAt: null, modelAvailable: true });
+        // A server that has just started has other work first.
+        yield* runDuePass;
+        expect(yield* service.status).toMatchObject({ lastRunAt: null, modelAvailable: true });
 
-      // Another server on this home is at it: this one waits its turn.
-      yield* TestClock.adjust("5 minutes");
-      yield* fs.makeDirectory(path.dirname(claimFile), { recursive: true });
-      yield* fs.writeFileString(claimFile, `${process.pid}\n`);
-      yield* runDuePass;
-      expect(asked).toEqual([]);
+        // Another server on this home is at it: this one waits its turn.
+        yield* TestClock.adjust("5 minutes");
+        yield* fs.makeDirectory(path.dirname(claimFile), { recursive: true });
+        yield* fs.writeFileString(claimFile, `${process.pid}\n`);
+        yield* runDuePass;
+        expect(asked).toEqual([]);
 
-      yield* fs.remove(claimFile);
-      yield* TestClock.adjust("10 minutes");
-      yield* runDuePass;
-      expect(asked).toHaveLength(1);
-      expect(asked[0]?.startsWith(YOU_PROMPT_SIGNATURE)).toBe(true);
-      expect(asked[0]?.match(/^## Project: .*$/gm)?.toSorted()).toEqual([
-        "## Project: api",
-        "## Project: shop",
-      ]);
-      expect(yield* service.status).toEqual({
-        running: false,
-        lastRunAt: NOW_MS / 1000 + 15 * 60,
-        sessionsRead: 4,
-        proposed: 1,
-        error: null,
-        modelAvailable: true,
-      });
-      expect(yield* fs.exists(claimFile)).toBe(false);
+        yield* fs.remove(claimFile);
+        yield* TestClock.adjust("10 minutes");
+        yield* runDuePass;
+        expect(asked).toHaveLength(1);
+        expect(asked[0]?.startsWith(YOU_PROMPT_SIGNATURE)).toBe(true);
+        expect(asked[0]?.match(/^## Project: .*$/gm)?.toSorted()).toEqual([
+          "## Project: api",
+          "## Project: shop",
+        ]);
+        expect(yield* service.status).toEqual({
+          running: false,
+          lastRunAt: NOW_MS / 1000 + 15 * 60,
+          sessionsRead: 4,
+          proposed: 1,
+          error: null,
+          modelAvailable: true,
+        });
+        expect(yield* fs.exists(claimFile)).toBe(false);
 
-      const { proposals } = yield* Effect.service(TareLibrary.TareLibrary).pipe(
-        Effect.flatMap((service) => service.listMemory),
-        Effect.provide(context),
-      );
-      expect(proposals).toMatchObject([
-        {
-          kind: "preference",
-          trait: "correction",
-          scope: "universal",
-          by: "learner",
-          text: "Run only the tests next to the change.",
-        },
-      ]);
-      expect(tareTraitQuotes(proposals[0]?.excerpt)).toEqual([
-        { project: "shop", quote: SHOP },
-        { project: "api", quote: API },
-      ]);
+        const { proposals } = yield* Effect.service(TareLibrary.TareLibrary).pipe(
+          Effect.flatMap((service) => service.listMemory),
+          Effect.provide(context),
+        );
+        expect(proposals).toMatchObject([
+          {
+            kind: "preference",
+            trait: "correction",
+            scope: "universal",
+            by: "learner",
+            text: "Run only the tests next to the change.",
+            // One for each session that showed it: enough for tare to keep it unasked.
+            sightings: 3,
+          },
+        ]);
+        expect(tareTraitQuotes(proposals[0]?.excerpt)).toEqual([
+          { project: "shop", quote: SHOP },
+          { project: "api", quote: API },
+          { project: "shop", quote: SHOP_AGAIN },
+        ]);
 
-      // Nothing new two hours on, so nothing is asked.
-      yield* TestClock.adjust("2 hours");
-      yield* runDuePass;
-      expect(asked).toHaveLength(1);
-    }).pipe(provided),
+        // Nothing new two hours on, so nothing is asked.
+        yield* TestClock.adjust("2 hours");
+        yield* runDuePass;
+        expect(asked).toHaveLength(1);
+      }).pipe(provided),
   );
 
   it.effect("runs no pass when every job is handed to the Python tare", () =>

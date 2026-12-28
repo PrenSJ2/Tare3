@@ -8,6 +8,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
+import { SECRET } from "@t3tools/tare-library/autoKeep";
+
 import { DESCRIPTION } from "./memoryIndex.ts";
 import { listDirectory } from "./state.ts";
 import { flat, head, length, SPACE, strings, strip, words as split } from "./text.ts";
@@ -19,10 +21,6 @@ const STEP_WORDS_MIN = 3;
 const OVERLAP = 0.6;
 
 // Python's `\w` and `\b` follow Unicode, so they are spelled out for JavaScript.
-const SECRET = new RegExp(
-  String.raw`(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[\p{L}\p{N}_]{20,}|AKIA[0-9A-Z]{16}|xox[abp]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|(?:password|passwd|secret|token)[${SPACE}]*[:=][${SPACE}]*[^${SPACE}]{6,})`,
-  "iu",
-);
 const HOME = /\/(?:Users|home)\/[A-Za-z0-9._-]+\//;
 const VAGUE = new RegExp(
   String.raw`^(?:use (?:this|it)|helps?|for|a|an|the)?[${SPACE}]*(?:general|various|misc|stuff|things|tasks?)(?![\p{L}\p{N}_])`,

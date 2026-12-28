@@ -123,6 +123,8 @@ export const runOnce = Effect.fn("TareLearner.runOnce")(function* (
           limit: HARVEST_PER_PROJECT,
           ask: input.ask,
           recall: input.recall,
+          propose: input.propose,
+          known: input.known,
         }),
       );
       for (const found of Option.getOrElse(harvested, () => [])) {

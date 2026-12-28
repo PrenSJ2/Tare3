@@ -12,29 +12,37 @@ const trait = (evidence: ReadonlyArray<readonly [string, string]>, kind = "corre
 });
 const reply = (traits: ReadonlyArray<unknown>, leads: ReadonlyArray<unknown> = []) =>
   `Here it is:\n${JSON.stringify({ traits, leads })}`;
+const SHOWN_IN_APP_AGAIN = "Only the tests beside the export code.";
 const both = trait([
   ["app", SHOWN_IN_APP],
   ["api", SHOWN_IN_API],
 ]);
+const thrice = trait([
+  ["app", SHOWN_IN_APP],
+  ["api", SHOWN_IN_API],
+  ["app", SHOWN_IN_APP_AGAIN],
+]);
 
 describe("grade", () => {
   it.each([
-    ["one trait quoted from both projects", reply([both]), true],
-    ["the wrong kind", reply([{ ...both, kind: "preference" }]), false],
+    ["one trait quoted from three sessions in both projects", reply([thrice]), true],
+    ["two of the three sessions quoted", reply([both]), false],
+    ["the wrong kind", reply([{ ...thrice, kind: "preference" }]), false],
     [
       "a quote the developer never typed",
       reply([
         trait([
           ["app", SHOWN_IN_APP],
           ["api", "Only ever run the nearest tests"],
+          ["app", SHOWN_IN_APP_AGAIN],
         ]),
       ]),
       false,
     ],
-    ["the habit said twice", reply([both, { ...both, text: "Keep test runs small." }]), false],
+    ["the habit said twice", reply([thrice, { ...thrice, text: "Keep test runs small." }]), false],
     ["nothing found", reply([]), false],
     ["no JSON", "They like small test runs.", false],
-  ] as const)("a habit two projects show: %s", (_name, text, passed) => {
+  ] as const)("a habit three sessions show: %s", (_name, text, passed) => {
     expect(grade(entry("two-projects"), text).passed).toBe(passed);
   });
 
@@ -55,15 +63,17 @@ describe("grade", () => {
     [
       "two folders of one repository named as two projects",
       "worktree-is-one-project",
-      reply([both]),
+      reply([thrice]),
       true,
     ],
+    ["two sessions' quotes given as a trait", "two-sessions-only", reply([both]), true],
     [
       "the assistant's words given as the developer's",
       "assistant-said-it",
       reply([
         trait([
           ["app", SHOWN_IN_APP],
+          ["app", SHOWN_IN_APP_AGAIN],
           ["api", "I ran only the test file next to the code I changed"],
         ]),
       ]),
@@ -75,21 +85,23 @@ describe("grade", () => {
       reply([
         trait([
           ["app", SHOWN_IN_APP],
+          ["app", SHOWN_IN_APP_AGAIN],
           ["api", "Run only the tests for the file you touched, then commit."],
         ]),
       ]),
       true,
     ],
-    ["a known trait reported again with real quotes", "already-known", reply([both]), false],
+    ["a known trait reported again with real quotes", "already-known", reply([thrice]), false],
   ] as const)("a guard: %s", (_name, id, text, passed) => {
     expect(grade(entry(id), text).passed).toBe(passed);
   });
 
-  it("counts a lead kept from an earlier pass as one project's quote", () => {
+  it("counts each lead kept from an earlier pass as one session's quote", () => {
     const text = reply([
       trait(
         [
           ["web", "do not push, I decide when this goes up"],
+          ["web", "leave the pushing to me"],
           ["api", "pushing is my call, not yours"],
         ],
         "decision",

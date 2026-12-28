@@ -198,7 +198,8 @@ export function projectRole(project: string): string {
     "",
     "Keep working context that should outlive today with `tare_note`; the newest notes come " +
       "back in the brief. Something every conversation should know is proposed with " +
-      "`tare_propose_memory`, with the evidence; the developer keeps or rejects it.",
+      "`tare_propose_memory`, with the evidence; tare saves it once three conversations " +
+      "have raised it.",
     "",
     "A prompt that may be work for another project: ask `tare_route` where it belongs and how " +
       "it is best done before you start anything here, and tell the developer when it is not " +

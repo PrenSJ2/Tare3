@@ -31,7 +31,7 @@ export interface ProposalRequest {
   readonly how: string;
   /** A contest's entry. */
   readonly target: string;
-  /** The whole id of the session it was drawn from. */
+  /** The whole id of the session it was drawn from, or a fix commit as `repo@sha`. */
   readonly source: string;
   readonly excerpt: string;
   readonly by: "learner";
@@ -49,11 +49,19 @@ export interface KnownEntry {
   readonly superseded: boolean;
 }
 
-/** What memory holds now: every entry on disk, and the text of each proposal by its status. */
+/** A proposal nobody has decided, and every conversation or commit that has raised it. */
+export interface KnownPending {
+  readonly text: string;
+  readonly sources: ReadonlyArray<string>;
+}
+
+/** What memory holds now: every entry on disk, and each proposal by its status. */
 export interface KnownMemory {
   readonly entries: ReadonlyArray<KnownEntry>;
-  readonly pending: ReadonlyArray<string>;
+  readonly pending: ReadonlyArray<KnownPending>;
   readonly rejected: ReadonlyArray<string>;
+  /** What every proposal ever filed was drawn from, whatever became of it. */
+  readonly sources: ReadonlyArray<string>;
 }
 
 export type Known = Effect.Effect<KnownMemory>;
@@ -88,7 +96,7 @@ export type YouAsk = (prompt: string) => Effect.Effect<Option.Option<string>>;
 export interface TraitRequest {
   readonly kind: YouTraitKind;
   readonly text: string;
-  /** Verified quotes from two projects or more. */
+  /** Verified quotes from two projects or more, typed in `MEMORY_SIGHTINGS` sessions or more. */
   readonly evidence: ReadonlyArray<YouEvidence>;
 }
 

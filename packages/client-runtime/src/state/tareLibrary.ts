@@ -7,6 +7,7 @@ import {
   type TareAutonomyDecisions,
 } from "@t3tools/contracts/tare/supervisor";
 import {
+  TARE_MEMORY_SIGHTINGS,
   type TareAutonomyLevel,
   type TareAutonomyState,
   type TareMemoryAttention,
@@ -14,6 +15,8 @@ import {
   type TareMemoryList,
   type TareProjectTitles,
   type TareProposal,
+  tareProposalIsQuiet,
+  tareProposalNeedsYou,
   type TareSkill,
 } from "@t3tools/contracts/tareLibrary";
 import * as DateTime from "effect/DateTime";
@@ -366,8 +369,11 @@ export function tareMemoryProjects(rows: ReadonlyArray<TareMemoryRow>): Readonly
     .map(([project]) => project);
 }
 
+/** A proposal tare is still counting sightings of is listed, and asks for no look. */
 export const tareMemoryNeedsALook = (row: TareMemoryRow) =>
-  NEEDS_A_LOOK.has(tareMemoryRowState(row));
+  row.kind === "proposal"
+    ? !tareProposalIsQuiet(row.proposal)
+    : NEEDS_A_LOOK.has(tareMemoryRowState(row));
 
 export function filterTareMemoryRows(
   rows: ReadonlyArray<TareMemoryRow>,
@@ -536,6 +542,31 @@ export function tareWhere(
         resolve(msg("One project"));
 }
 
+/** How far a thing is from being saved unasked: tare saves it at `TARE_MEMORY_SIGHTINGS`. */
+export function tareSightingsLine(sightings: number, resolve: M): string {
+  return resolve(
+    msg({
+      context: "how many conversations showed a thing tare may save, of how many it takes",
+    })`seen ${{ count: sightings }} of ${{ needed: TARE_MEMORY_SIGHTINGS }} times`,
+  );
+}
+
+/** How often a proposal was raised: against what it takes while tare waits for more of them. */
+export function tareProposalSeen(proposal: TareProposal, resolve: M): string {
+  const raised = proposal.sightings ?? proposal.also.length + 1;
+  return tareProposalIsQuiet(proposal)
+    ? tareSightingsLine(raised, resolve)
+    : resolve(
+        msg`${plural(
+          { count: raised },
+          {
+            one: part`${{ count: raised }} conversation`,
+            other: part`${{ count: raised }} conversations`,
+          },
+        )}`,
+      );
+}
+
 /** The second line of a Memory row: where it applies, why it is listed, and how much it is used. */
 export function tareMemoryRowLine(
   row: TareMemoryRow,
@@ -550,19 +581,7 @@ export function tareMemoryRowLine(
     if (proposal.kind === "link") {
       return [where, resolve(msg`linked from ${{ target: proposal.target }}`)].join(" · ");
     }
-    const raised = proposal.also.length + 1;
-    return [
-      where,
-      resolve(
-        msg`${plural(
-          { count: raised },
-          {
-            one: part`${{ count: raised }} conversation`,
-            other: part`${{ count: raised }} conversations`,
-          },
-        )}`,
-      ),
-    ].join(" · ");
+    return [where, tareProposalSeen(proposal, resolve)].join(" · ");
   }
   const { entry } = row;
   const state = tareMemoryRowState(row);
@@ -629,7 +648,8 @@ const TARE_REJECT_REASON_MAX = 2000;
 
 /**
  * Memory proposals waiting on the developer, for Needs you: keep one there, reject it with a line
- * on why not, or open it in the Library to edit it. Labels arrive translated from the app.
+ * on why not, or open it in the Library to edit it. One tare is still counting sightings of is
+ * no row here (`tareProposalNeedsYou`). Labels arrive translated from the app.
  */
 export function createTareProposalDecisionSource(input: {
   /** The machine whose tare the Library shows by default; null while none is connected. */
@@ -658,8 +678,7 @@ export function createTareProposalDecisionSource(input: {
     const environmentId = get(input.environmentIdAtom);
     if (environmentId === null) return NO_DECISIONS;
     const list = AsyncResult.getOrElse(get(input.memoryAtom(environmentId)), () => null);
-    // A suggested link waits in the Library: it is tare's guess, not something a session is held up on.
-    const waiting = list?.proposals.filter((proposal) => proposal.kind !== "link") ?? [];
+    const waiting = list?.proposals.filter(tareProposalNeedsYou) ?? [];
     if (waiting.length === 0) return NO_DECISIONS;
     const canDecide = get(input.canDecideAtom(environmentId));
     return waiting.map((proposal) => ({

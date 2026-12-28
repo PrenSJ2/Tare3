@@ -75,44 +75,121 @@ const broken = (detail: string) =>
   new Learner.LearnerError({ operation: "rebuildCapabilities", reason: "io", detail });
 
 describe("Learner", () => {
-  it.effect("a pass and its review leave the files the Python tare leaves", () =>
+  it.effect(
+    "a pass asks what the Python tare asks, and saves nothing only two sessions showed",
+    () =>
+      run(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = JSON.parse(yield* readGolden("pass", "expected.json")) as PassFixture;
+          const home = yield* tempHome();
+          yield* fs.copy(yield* golden("pass", "before"), home, { overwrite: true });
+          for (const [stem, age] of Object.entries(fixture.ages)) {
+            const at = PYTHON_NOW_MS / 1000 - age;
+            yield* fs.utimes(path.join(home, "projects", "-Users-x-shop", `${stem}.jsonl`), at, at);
+          }
+          yield* TestClock.setTime(PYTHON_NOW_MS);
+
+          // The model is sent the prompts the Python sent, byte for byte, but for one line: the
+          // Python had saved the first session's feedback by the second, and told it so.
+          const prompts = new Map<string, string>();
+          for (const stem of Object.keys(fixture.replies)) {
+            prompts.set(
+              (yield* readGolden("pass", "prompts", `${stem}.txt`)).replace(
+                "- [Deploy with sst](deploy-with-sst.md) — deploys go through SST\n",
+                "",
+              ),
+              stem,
+            );
+          }
+          const { input, asked, proposed } = fakePorts(
+            home,
+            (request) => fixture.replies[prompts.get(request.prompt) ?? ""] ?? "",
+          );
+          const learner = yield* Learner.make({ claudeHome: home });
+
+          const record = yield* learner.runPass(input);
+          expect(asked.map((request) => prompts.get(request.prompt))).toEqual(
+            Object.keys(fixture.replies),
+          );
+          // The Python drops the second session's repeat of a finding still waiting. Here it is
+          // filed, which is what counts the second sighting.
+          expect(proposed.map(asPythonCall)).toEqual([
+            fixture.proposals[0],
+            fixture.proposals[1],
+            {
+              kind: "finding",
+              text: "SST v3 fails on Node 18 silently.",
+              scope: "tool",
+              projects: ["shop"],
+              tools: [],
+              tags: [],
+              why: "",
+              how: "",
+              source: "22222222-bbbb-4bbb-8bbb-000000000002",
+              by: "learner",
+            },
+          ]);
+          expect(record).toMatchObject({
+            ok: true,
+            reflected: 2,
+            findings: ["proposed 01aaaaaa", "proposed 03aaaaaa"],
+            // Each of these the Python saved or drafted at one sighting, or at two.
+            memories: [],
+            drafts: [],
+            held: [],
+            lessons: 2,
+            disputed: ["deploy-with-sst"],
+            repaired: 2,
+          });
+          expect(yield* walk(path.join(home, "projects", "-Users-x-shop", "memory"))).toEqual(
+            new Map([
+              [
+                "MEMORY.md",
+                "# Index\n- [Kept](kept.md) — still here\n- [Unlisted](unlisted.md) — was never indexed\n",
+              ],
+              [
+                "kept.md",
+                yield* readGolden("pass", "before/projects/-Users-x-shop/memory/kept.md"),
+              ],
+              [
+                "unlisted.md",
+                yield* readGolden("pass", "before/projects/-Users-x-shop/memory/unlisted.md"),
+              ],
+            ]),
+          );
+          expect(yield* fs.readFileString(path.join(home, "CLAUDE.md"))).toBe(
+            yield* readGolden("pass", "before/CLAUDE.md"),
+          );
+          expect(yield* learner.drafts).toEqual([]);
+          expect(
+            (yield* learner.lessons("all")).map((lesson) => [lesson.status, lesson.sightings]),
+          ).toEqual([
+            ["proposed", 1],
+            ["proposed", 1],
+          ]);
+          expect(yield* fs.readFileString(path.join(home, "tare", "outcomes.json"))).toBe(
+            yield* readGolden("pass", "after-pass/tare/outcomes.json"),
+          );
+
+          // Nothing is read twice at the size it had, so a second pass asks nothing.
+          const second = yield* learner.runPass(input);
+          expect(asked).toHaveLength(2);
+          expect(second.reflected).toBe(0);
+        }),
+      ),
+  );
+
+  it.effect("the developer's own review leaves the files the Python tare leaves", () =>
     run(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const fixture = JSON.parse(yield* readGolden("pass", "expected.json")) as PassFixture;
+        // What the Python's pass left: lessons proposed and skills drafted at two sightings.
         const home = yield* tempHome();
-        yield* fs.copy(yield* golden("pass", "before"), home, { overwrite: true });
-        for (const [stem, age] of Object.entries(fixture.ages)) {
-          const at = PYTHON_NOW_MS / 1000 - age;
-          yield* fs.utimes(path.join(home, "projects", "-Users-x-shop", `${stem}.jsonl`), at, at);
-        }
-        yield* TestClock.setTime(PYTHON_NOW_MS);
-
-        // The model is only ever sent the prompts the Python sent, byte for byte.
-        const prompts = new Map<string, string>();
-        for (const stem of Object.keys(fixture.replies)) {
-          prompts.set(yield* readGolden("pass", "prompts", `${stem}.txt`), stem);
-        }
-        const { input, asked, proposed } = fakePorts(
-          home,
-          (request) => fixture.replies[prompts.get(request.prompt) ?? ""] ?? "",
-        );
+        yield* fs.copy(yield* golden("pass", "after-pass"), home, { overwrite: true });
         const learner = yield* Learner.make({ claudeHome: home });
-
-        const record = yield* learner.runPass(input);
-        expect(asked.map((request) => prompts.get(request.prompt))).toEqual(
-          Object.keys(fixture.replies),
-        );
-        expect(proposed.map(asPythonCall)).toEqual(fixture.proposals);
-        expect(proposed.map((request) => request.root)).toEqual(["/Users/x/shop", "/Users/x/shop"]);
-        expect(Learner.summary(record)).toBe(fixture.summary);
-        expect(yield* owned(home)).toEqual(yield* walk(yield* golden("pass", "after-pass")));
-
-        // Nothing is read twice at the size it had, so a second pass asks nothing.
-        const second = yield* learner.runPass(input);
-        expect(asked).toHaveLength(2);
-        expect(second.reflected).toBe(0);
 
         expect((yield* learner.lessons("proposed")).map((lesson) => lesson.number)).toEqual([1, 2]);
         yield* learner.settleLesson(1, true);
@@ -122,9 +199,9 @@ describe("Learner", () => {
         expect((yield* learner.reproposeLesson(1).pipe(Effect.flip)).reason).toBe("not-found");
         expect((yield* learner.lessons("proposed")).map((lesson) => lesson.number)).toEqual([2]);
         yield* learner.settleLesson(2, false);
-        expect((yield* learner.drafts).map((draft) => draft.name)).toEqual([
-          "db-import",
-          "ios-release",
+        expect((yield* learner.drafts).map((draft) => [draft.name, draft.sightings])).toEqual([
+          ["db-import", 2],
+          ["ios-release", 2],
         ]);
         expect(
           (yield* learner.drafts).map((draft) => Number.isNaN(Date.parse(draft.draftedAt ?? ""))),
@@ -144,6 +221,64 @@ describe("Learner", () => {
           { name: "deploy-with-sst", used: 1, held: 0, disputed: 1 },
           { name: "use-uv", used: 1, held: 1, disputed: 0 },
         ]);
+      }),
+    ),
+  );
+
+  it.effect("what a third session shows again is saved with nobody asked", () =>
+    run(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* tempHome();
+        yield* TestClock.setTime(PYTHON_NOW_MS);
+        const reply = JSON.stringify({
+          feedback: [
+            {
+              rule: "Never push to main without asking.",
+              why: "shared repos",
+              scope: "everywhere",
+            },
+            { name: "deploy-with-sst", rule: "Deploy with SST, never the AWS console." },
+          ],
+          procedures: [
+            {
+              name: "ios-release",
+              description: "Ship an iOS release to TestFlight and the App Store listing",
+              steps: ["bump the version", "build the archive", "upload to TestFlight"],
+            },
+          ],
+        });
+        const { input } = fakePorts(home, () => reply);
+        const learner = yield* Learner.make({ claudeHome: home });
+        const session = (stem: string, ageSeconds: number) =>
+          writeSession({ home, stem, typed: ["deploy it", "no, use SST"], ageSeconds });
+        const memory = path.join(home, "projects", "-Users-x-shop", "memory", "deploy-with-sst.md");
+        const skill = path.join(home, "skills", "ios-release", "SKILL.md");
+        const lessons = Effect.map(learner.lessons("all"), (all) =>
+          all.map((lesson) => [lesson.status, lesson.sightings]),
+        );
+
+        yield* session("aaaaaaaa-1", 7200);
+        yield* session("bbbbbbbb-2", 7000);
+        expect(yield* learner.runPass(input)).toMatchObject({ memories: [], drafts: [] });
+        expect(yield* lessons).toEqual([["proposed", 2]]);
+        expect(yield* fs.exists(path.join(home, "CLAUDE.md"))).toBe(false);
+        expect(yield* fs.exists(memory)).toBe(false);
+        expect(yield* fs.exists(skill)).toBe(false);
+
+        yield* session("cccccccc-3", 3600);
+        expect(yield* learner.runPass(input)).toMatchObject({
+          memories: ["shop/deploy-with-sst"],
+          drafts: ["ios-release"],
+        });
+        expect(yield* lessons).toEqual([["accepted", 3]]);
+        expect(yield* fs.readFileString(path.join(home, "CLAUDE.md"))).toContain(
+          "- Never push to main without asking. (shared repos)",
+        );
+        expect(yield* fs.exists(memory)).toBe(true);
+        expect(yield* fs.exists(skill)).toBe(true);
+        expect(yield* learner.drafts).toEqual([]);
       }),
     ),
   );

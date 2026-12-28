@@ -37,6 +37,7 @@ describe("outcomes", () => {
               ],
               pending: [],
               rejected: [],
+              sources: [],
             }),
             propose: () => Effect.succeed(Option.none<string>()),
             root: null,

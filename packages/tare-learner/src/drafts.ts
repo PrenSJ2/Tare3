@@ -1,19 +1,19 @@
 /**
  * Procedures the developer walked a session through (`reflect.note_procedure`, `write_draft` and
- * the review calls). One sighting is a candidate; seen in two sessions it is drafted as a skill,
- * if the gate lets it through. A draft is never installed on its own.
+ * the review calls). One sighting is a candidate; seen in `MEMORY_SIGHTINGS` sessions it is drafted
+ * as a skill and installed, if the gate lets it through. One the gate holds stays a candidate.
  */
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
+import { MEMORY_SIGHTINGS } from "@t3tools/tare-library/autoKeep";
+
 import { check, installedSkills } from "./draftgate.ts";
 import { descriptionOf } from "./memoryIndex.ts";
 import { listDirectory, objectAt } from "./state.ts";
 import { flat, head, isObject, type Json, slug, strings, strip, text, title } from "./text.ts";
-
-const SKILL_SIGHTINGS = 2;
 
 const draftsDir = Effect.fn("TareLearner.draftsDir")(function* (claudeHome: string) {
   return (yield* Path.Path).join(claudeHome, "tare", "skill-drafts");
@@ -55,11 +55,11 @@ export const renderDraft = (
     entry.steps.map((step, index) => `${index + 1}. ${step}`).join("\n"),
     "",
     // `Drafted by tare` is what the trigger report looks for once the skill is installed.
-    `_Drafted by tare from ${entry.sessions.length} sessions (${entry.projects.join(", ")}). Review before accepting._`,
+    `_Drafted by tare from ${entry.sessions.length} sessions (${entry.projects.join(", ")})._`,
     "",
   ].join("\n");
 
-/** Count a sighting. The candidate's name when this sighting makes it a draft, else null. */
+/** Count a sighting. The candidate's name when this sighting installs it as a skill, else null. */
 export const noteProcedure = Effect.fn("TareLearner.noteProcedure")(function* (
   claudeHome: string,
   state: Json,
@@ -93,18 +93,29 @@ export const noteProcedure = Effect.fn("TareLearner.noteProcedure")(function* (
   entry.steps = current.steps;
   entry.sessions = current.sessions;
   entry.projects = current.projects;
-  if (current.sessions.length < SKILL_SIGHTINGS || entry.drafted) return null;
+  if (current.sessions.length < MEMORY_SIGHTINGS || entry.rejected) return null;
 
-  // A draft the gate holds stays a candidate: a later sighting with better steps can pass.
-  const problems = check(name, current, yield* installedSkills([yield* skillsDir(claudeHome)]));
-  entry.held = problems;
-  if (problems.length) return null;
-  const folder = path.join(yield* draftsDir(claudeHome), name);
-  yield* fs.makeDirectory(folder, { recursive: true });
-  yield* fs.writeFileString(path.join(folder, "SKILL.md"), renderDraft(name, current));
-  entry.drafted = true;
-  return name;
+  if (!entry.drafted) {
+    // A draft the gate holds stays a candidate: a later sighting with better steps can pass.
+    const problems = check(name, current, yield* installedSkills([yield* skillsDir(claudeHome)]));
+    entry.held = problems;
+    if (problems.length) return null;
+    const folder = path.join(yield* draftsDir(claudeHome), name);
+    yield* fs.makeDirectory(folder, { recursive: true });
+    yield* fs.writeFileString(path.join(folder, "SKILL.md"), renderDraft(name, current));
+    entry.drafted = true;
+  }
+  // Seen often enough to install unasked. A draft left waiting, by a count that was lower or by a
+  // skill of its name, is tried again here; one already installed or rejected has no folder.
+  const moved = yield* acceptDraft(claudeHome, name);
+  return moved.status === "accepted" ? name : null;
 });
+
+/** How many sessions walked through the procedure draft `name` came from, when that is known. */
+export const draftSightings = (state: Json, name: string) => {
+  const entry = isObject(state.procedures) ? state.procedures[name] : undefined;
+  return isObject(entry) ? { sightings: strings(entry.sessions).length } : {};
+};
 
 export interface SkillDraft {
   readonly name: string;
@@ -112,6 +123,7 @@ export interface SkillDraft {
   readonly content: string;
   /** ISO time `SKILL.md` was last written; absent when the file system does not say. */
   readonly draftedAt?: string;
+  readonly sightings?: number;
 }
 
 export const listDrafts = Effect.fn("TareLearner.listDrafts")(function* (claudeHome: string) {

@@ -237,8 +237,9 @@ export const make = Effect.fn("TareLearner.make")(function* (options: TareLearne
         body: item.body,
         superseded: item.supersededBy !== null,
       })),
-      pending: proposals.filter((p) => p.status === "pending").map((p) => p.text),
+      pending: store.pendingCards(proposals).map(({ text, sources }) => ({ text, sources })),
       rejected: proposals.filter((p) => p.status === "rejected").map((p) => p.text),
+      sources: proposals.flatMap((p) => p.sources),
     };
   }).pipe(Effect.orDie);
 

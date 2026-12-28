@@ -46,6 +46,9 @@ export const cut = (text: string, count: number) =>
 /** The file paths `text` names, in order, once each. */
 export const claimPaths = (text: string) => [...new Set(groups(PATH, text))];
 
+/** What `unsupported` says of a claim filed with no excerpt at all. */
+export const NO_EVIDENCE = "no evidence quoted";
+
 /**
  * `receipts.unsupported`: the checkable parts of `text` its excerpt does not back. A number must
  * be in the excerpt (`4,000` and `4000` are the same), `code` must be in it verbatim, and a path
@@ -57,7 +60,7 @@ export function unsupported(
   existing: ReadonlySet<string> = new Set(),
 ): string[] {
   const flat = Format.collapse(excerpt);
-  if (!flat) return ["no evidence quoted"];
+  if (!flat) return [NO_EVIDENCE];
   const numbers = new Set(groups(NUMBER, flat).map(digits));
   const out = new Set<string>();
   const spans = groups(CODE, text);

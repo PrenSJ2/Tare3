@@ -64,6 +64,16 @@ export const TareMemoryEntry = Schema.Struct({
 });
 export type TareMemoryEntry = typeof TareMemoryEntry.Type;
 
+/**
+ * How many conversations must show a thing before tare saves it without being asked. Below it a
+ * proposal, lesson or skill draft is held in the Library and asks nothing of the developer.
+ */
+export const TARE_MEMORY_SIGHTINGS = 3;
+
+/** True for a count still short of `TARE_MEMORY_SIGHTINGS`. A server that sends none holds nothing back. */
+export const tareSeenTooFew = (sightings: number | undefined) =>
+  sightings !== undefined && sightings < TARE_MEMORY_SIGHTINGS;
+
 export const TareProposalKind = Schema.Literals(["finding", "preference", "supersede", "contest"]);
 export type TareProposalKind = typeof TareProposalKind.Type;
 
@@ -104,8 +114,18 @@ export const TareProposal = Schema.Struct({
   also: Schema.Array(TareProposalRaise),
   /** Set when keeping it saves a trait; `excerpt` then holds its quotes (`tareTraitQuotes`). */
   trait: Schema.optional(TareTraitKind),
+  /** How many conversations have raised it. */
+  sightings: Schema.optional(Schema.Number),
 });
 export type TareProposal = typeof TareProposal.Type;
+
+/**
+ * A new finding or preference not yet seen often enough to be saved: it waits in the Library and
+ * holds nobody up. A contest or a supersede changes something already saved, so it always asks.
+ */
+export const tareProposalIsQuiet = (proposal: Pick<TareProposal, "kind" | "sightings">) =>
+  (proposal.kind === "finding" || proposal.kind === "preference") &&
+  tareSeenTooFew(proposal.sightings);
 
 /**
  * What to show for a project's filing name: the title of the one app project in that repository,
@@ -144,8 +164,8 @@ export type TareMemoryActivity = typeof TareMemoryActivity.Type;
 
 /**
  * What tare's memory needs from the developer, as the Python's `tare memory: …` attention line
- * counts it (`attention.counts`, less `stale`, which needs git): proposals nobody has decided, and
- * live entries due to be looked at again.
+ * counts it (`attention.counts`, less `stale`, which needs git): proposals that need a decision
+ * (`tareProposalNeedsYou`), and live entries due to be looked at again.
  */
 export const TareMemoryAttention = Schema.Struct({
   proposals: Schema.Number,
@@ -186,14 +206,17 @@ export const TareCoverage = Schema.Struct({
 });
 export type TareCoverage = typeof TareCoverage.Type;
 
+/** A link tare suggests is its own guess: like a quiet proposal it waits in the Library. */
+export const tareProposalNeedsYou = (proposal: Pick<TareProposal, "kind" | "sightings">) =>
+  proposal.kind !== "link" && !tareProposalIsQuiet(proposal);
+
 export function tareMemoryAttention(list: {
   readonly entries: ReadonlyArray<
     Pick<TareMemoryEntry, "status" | "supersededBy" | "due" | "reviewBy">
   >;
-  readonly proposals: ReadonlyArray<Pick<TareProposal, "at" | "kind">>;
+  readonly proposals: ReadonlyArray<Pick<TareProposal, "at" | "kind" | "sightings">>;
 }): TareMemoryAttention {
-  // A link tare suggests is its own guess: it waits in the Library and holds nobody up.
-  const waiting = list.proposals.filter((proposal) => proposal.kind !== "link");
+  const waiting = list.proposals.filter(tareProposalNeedsYou);
   let due = 0;
   let oldestDue: string | null = null;
   for (const entry of list.entries) {
