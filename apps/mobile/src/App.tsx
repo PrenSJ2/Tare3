@@ -179,7 +179,7 @@ const appLinking = {
     "tare3://",
     "tare3-dev://",
     "tare3-preview://",
-    DEFAULT_HOSTED_APP_URL,
+    ...(DEFAULT_HOSTED_APP_URL === undefined ? [] : [DEFAULT_HOSTED_APP_URL]),
   ],
   config: { initialRouteName: "Home" },
   filter: (url: string) => shouldHandleAppLink(url, hasCloudPublicConfig()),

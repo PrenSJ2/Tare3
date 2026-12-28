@@ -3,7 +3,11 @@ import { storeReviewUrl } from "@t3tools/client-runtime/app-store";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { formatBytes } from "@t3tools/shared/formatBytes";
-import { TARE3_PRIVACY_URL, TARE3_REPOSITORY_URL } from "@t3tools/shared/tare3Project";
+import {
+  TARE3_HAS_STORE_LISTING,
+  TARE3_PRIVACY_URL,
+  TARE3_REPOSITORY_URL,
+} from "@t3tools/shared/tare3Project";
 import { msg } from "gt-i18n";
 import { useEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
@@ -69,12 +73,14 @@ export function AboutScreen() {
             onPress={openStorePage}
           />
         )}
-        <GroupedRow
-          icon="star.fill"
-          title={m(msg("Rate Tare3"))}
-          chevron
-          onPress={() => openUrl(storeReviewUrl(storePlatform))}
-        />
+        {TARE3_HAS_STORE_LISTING ? (
+          <GroupedRow
+            icon="star.fill"
+            title={m(msg("Rate Tare3"))}
+            chevron
+            onPress={() => openUrl(storeReviewUrl(storePlatform))}
+          />
+        ) : null}
         <GroupedRow
           icon="atom"
           title={m(msg("Renderer"))}
@@ -409,7 +415,8 @@ function isLegalDocumentUrl(value: string): boolean {
 
 /**
  * apps/mobile's legal web view: the legal pages without scripts, cookies or storage; links that
- * leave them open in the system browser.
+ * leave them open in the system browser. Not registered as a screen: the pages are T3's, which do
+ * not cover Tare3.
  */
 export function LegalScreen() {
   const theme = useTheme();

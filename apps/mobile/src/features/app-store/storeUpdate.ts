@@ -3,6 +3,7 @@ import {
   fetchAppStoreUpdate,
   storePageUrl,
 } from "@t3tools/client-runtime/app-store";
+import { TARE3_HAS_STORE_LISTING } from "@t3tools/shared/tare3Project";
 import * as Atom from "effect/reactivity/Atom";
 import { requireNativeModule } from "expo";
 import * as Application from "expo-application";
@@ -40,6 +41,7 @@ async function readStoreUpdate(): Promise<string | null> {
 }
 
 export function installStoreUpdateChecks(): () => void {
+  if (!TARE3_HAS_STORE_LISTING) return () => undefined;
   const check = createHourlyCheck(async () => {
     appAtomRegistry.set(storeUpdateAtom, await readStoreUpdate());
   });

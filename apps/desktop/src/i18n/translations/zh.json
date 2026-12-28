@@ -31,9 +31,15 @@
   "66f1d0dd90164791": "本次启动 Tare3 将使用 Windows 后端，并在下次启动应用时重试 WSL。",
   "1d2cdba7f33a334f": "WSL 后端无法启动",
   "17fea7ea2940062f": "正在回退到 Windows 后端，以便打开 Tare3。修复 WSL 发行版后，请在“设置 > 共享与访问”中重新启用 WSL 后端。",
-  "12d9e26c3f683990": "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。",
-  "6f3abffbe828b0a9": [
-    "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `npx t3@latest`，并在每条命令中传入 `",
+  "54723ca32cc1c77c": [
+    "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `",
+    ["install"],
+    "`，并在每条命令中通过 `--base-dir` 指定该服务的 T3 主目录。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。"
+  ],
+  "da874b2c57025895": [
+    "另一个 Tare3 服务器（例如后台服务）正在使用此数据目录，或此目录已配置旧版后台服务。请停止该服务器，或尝试 `tare3 update`。如果旧版启动器无法更新，请运行 `tare3 service uninstall`，并可使用当前 CLI 运行 `tare3 service install` 重新安装。如果 `tare3` 缺失或过旧，请使用 `",
+    ["install"],
+    "`，并在每条命令中传入 `",
     ["flag"],
     "`。然后重新打开 Tare3。你也可以设置单独的 T3CODE_HOME，并与正在运行的服务器配对。"
   ],
@@ -177,8 +183,6 @@
   "d0e24bc088b596e9": "浏览…",
   "823f1de841139edb": "请仅使用你信任的代码。",
   "bcc8af7701664bbc": "此前端及其后续修改可以访问已连接的环境，并以你的权限执行命令。",
-  "913be9aaf7c9ef7c": "使用风险由你自行承担。T3 Tools 的责任有限。",
-  "5b9857a9cd0e7a6f": "服务条款",
   "da5fddb339325f89": "自定义前端指南",
   "cb27bf7770f47446": "信任并使用",
   "0b5b18ce5695dd0c": "前端服务器的身份已更改",

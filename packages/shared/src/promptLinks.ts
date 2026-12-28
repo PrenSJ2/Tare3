@@ -217,9 +217,10 @@ export function buildNewThreadLink(input: {
   readonly repository?: PromptLinkRepository | null;
   readonly provider?: string | null;
   readonly model?: string | null;
-  readonly origin?: string;
+  readonly origin?: string | undefined;
 }): string {
-  const url = new URL("/new", input.origin ?? DEFAULT_HOSTED_APP_URL);
+  const origin = input.origin ?? DEFAULT_HOSTED_APP_URL;
+  const url = new URL("/new", origin ?? "https://app.invalid");
   url.searchParams.set("prompt", input.prompt);
   if (input.repository) {
     const { host, path, url: repositoryUrl } = input.repository;
@@ -227,7 +228,8 @@ export function buildNewThreadLink(input: {
   }
   if (input.provider) url.searchParams.set("provider", input.provider);
   if (input.provider && input.model) url.searchParams.set("model", input.model);
-  return url.toString();
+  // Without a hosted app the link opens the installed app.
+  return origin === undefined ? promptLinkDeepLink(`/new${url.search}`) : url.toString();
 }
 
 const APP_SCHEME = /^tare3(?:-[a-z]+)?:$/;
@@ -235,7 +237,7 @@ const THREAD_PATH = /^\/([^/]+)\/([^/]+)\/?$/;
 
 export function promptLinkAppPath(
   value: string,
-  hostedAppUrl: string = DEFAULT_HOSTED_APP_URL,
+  hostedAppUrl: string | undefined = DEFAULT_HOSTED_APP_URL,
 ): string | null {
   const url = parseUrl(value);
   if (!url) return null;
@@ -246,7 +248,7 @@ export function promptLinkAppPath(
     const thread = url.host === "threads" ? THREAD_PATH.exec(url.pathname) : null;
     return thread ? `/${thread[1]}/${thread[2]}${url.search}` : null;
   }
-  if (url.origin !== parseUrl(hostedAppUrl)?.origin) return null;
+  if (hostedAppUrl === undefined || url.origin !== parseUrl(hostedAppUrl)?.origin) return null;
   if (url.pathname === "/new" || url.pathname === "/new/") return `/new${url.search}`;
   // The web app's own thread route is a link only with a prompt, so reloading a tab never asks.
   const thread = url.pathname.startsWith("/threads/")

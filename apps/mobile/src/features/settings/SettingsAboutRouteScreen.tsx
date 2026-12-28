@@ -6,7 +6,11 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import { TARE3_PRIVACY_URL, TARE3_REPOSITORY_URL } from "@t3tools/shared/tare3Project";
+import {
+  TARE3_HAS_STORE_LISTING,
+  TARE3_PRIVACY_URL,
+  TARE3_REPOSITORY_URL,
+} from "@t3tools/shared/tare3Project";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -166,11 +170,13 @@ function AppSettingsSection() {
           onPress={openStorePage}
         />
       )}
-      <SettingsRow
-        icon="star"
-        label={gt`Rate Tare3`}
-        onPress={() => void tryOpenExternalUrl(storeReviewUrl(storePlatform))}
-      />
+      {TARE3_HAS_STORE_LISTING ? (
+        <SettingsRow
+          icon="star"
+          label={gt`Rate Tare3`}
+          onPress={() => void tryOpenExternalUrl(storeReviewUrl(storePlatform))}
+        />
+      ) : null}
       <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
       <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
       <SettingsRow

@@ -11,9 +11,9 @@ Links **never** auto-send or change your permission mode, branch, or worktree. T
 - **By hand** (URL-encode the prompt, e.g. with `encodeURIComponent`):
 
 ```text
-https://app.t3.codes/new?prompt=Rate%20my%20swearing
-https://app.t3.codes/new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
-https://app.t3.codes/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
+tare3://new?prompt=Rate%20my%20swearing
+tare3://new?prompt=Fix%20the%20build&repo=owner/name&provider=codex&model=gpt-5.5
+tare3://new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
 ```
 
 | Parameter  | Description                                                       |
@@ -26,13 +26,13 @@ https://app.t3.codes/new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
 
 ## How links open
 
-Opening a link on `app.t3.codes` asks whether to use the desktop/mobile app, the current browser, or the download page (**Remember my choice** skips this next time). If links always open the app, clear **Remember my choice** on that page to be asked again. Reloading the page or going back to it doesn't open the app a second time; use the button on the page.
+Tare3 has no hosted web app, so a prompt link is a `tare3://` link that opens the installed desktop or mobile app. A build that sets its own hosted app (`VITE_HOSTED_APP_URL`) copies `https://` links to it instead; opening one there asks whether to use the app, the current browser, or the download page (**Remember my choice** skips this next time).
 
 - **No `repo`**: Opens a no-project draft on your last-used machine.
 - **`repo`**: Opens in your most recent project for that repo (or offers **Clone** / **Use without project**).
 - **`provider` / `model`**: Applied if configured; otherwise falls back to your default with a notice.
 - **`pr`**: Opens the thread linked to that PR, or prepares a new worktree draft on the PR branch after you confirm checkout.
-- **Thread prompt link** (`https://app.t3.codes/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
+- **Thread prompt link** (`tare3://threads/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
 
 `repo` and `pr` URLs work on any source control host Tare3 supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
 
@@ -40,4 +40,4 @@ Tare3 strips invisible characters (such as zero-width and hidden tag characters)
 
 ## Share a thread
 
-**Copy thread** copies a link (`https://app.t3.codes/threads/<environment>/<thread>`) that opens in Tare3 on desktop, web, or mobile and pastes into any composer as a thread chip. Only someone connected to the machine running that thread can view it.
+**Copy thread** copies a thread link (`[title](t3-thread://v2/<environment>/<thread>)`) that pastes into any Tare3 composer as a thread chip and that agents can read. It is not a web address: nothing outside Tare3 opens it. Only someone connected to the machine running that thread can view it.

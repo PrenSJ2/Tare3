@@ -2,7 +2,7 @@
 
 The `tare3` command runs and manages Tare3 servers, background services, remote access, threads, workflows, and diagnostics. Run `tare3 --help` or `tare3 <command> --help` for full flags.
 
-See [Install Tare3](./install.md#command-line) for installation (`curl -fsSL https://t3.codes/install.sh | sh`, `irm https://t3.codes/install.ps1 | iex`, or `npx t3@latest`).
+See [Install Tare3](./install.md#command-line) for installation (`curl -fsSL https://raw.githubusercontent.com/PrenSJ2/Tare3/tare/scripts/install.sh | sh` or `irm https://raw.githubusercontent.com/PrenSJ2/Tare3/tare/scripts/install.ps1 | iex`).
 
 ## Running and connecting
 

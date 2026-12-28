@@ -1039,9 +1039,9 @@ const RootStackConfig = createWorkspaceStackNavigator({
       options: sheetRoute({ detent: 0.55, maxDetent: 0.7, androidFit: true }),
     }),
     ...SETTINGS_SCREENS,
+    // No link and no row opens this: it shows T3's legal pages, which do not cover Tare3.
     SettingsLegal: createNativeStackScreen({
       screen: SettingsLegalRouteScreen,
-      linking: "settings/legal",
       options: modalRoute({ header: "solid" }),
     }),
     Wrapped: createNativeStackScreen({

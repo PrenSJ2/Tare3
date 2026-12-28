@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="57dp"
+  android:height="22dp"
+  android:viewportWidth="444"
+  android:viewportHeight="172">
+  <group android:translateY="-38">
+    <path
+      android:strokeColor="#FFFFFFFF"
+      android:strokeWidth="22"
+      android:strokeLineJoin="round"
+      android:pathData="M30 56V168C30 186 39 193 55 193H62M8 101H60M159 150A39 39 0 1 1 81 150A39 39 0 1 1 159 150M159 100V200M205 100V200M205 146C205 120 222 106 246 106H256M283 150H361A39 39 0 1 0 351.9 175.1" />
+  </group>
+</vector>

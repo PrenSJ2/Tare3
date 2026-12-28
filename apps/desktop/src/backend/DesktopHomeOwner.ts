@@ -4,6 +4,7 @@ import * as NodeSqlite from "node:sqlite";
 import * as NodeUtil from "node:util";
 
 import { compareSemverVersions } from "@t3tools/shared/semver";
+import { tare3InstallCommand } from "@t3tools/shared/tare3Project";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -227,23 +228,28 @@ export const awaitHomeAvailable = Effect.fn("DesktopHomeOwner.awaitHomeAvailable
 /**
  * For a home whose owner is unknown. `baseDir` is the T3 home itself (not its `userdata`), or null
  * when the backend's home is not known here, as for a WSL distro without an absolute T3CODE_HOME.
+ * `windows` is whether that server's machine runs Windows, which picks the install command.
  */
-export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
-  baseDir === null
+export const unknownHomeOwnerMessage = (baseDir: string | null, windows: boolean): string => {
+  const install = tare3InstallCommand(windows);
+  return baseDir === null
     ? m(
-        msg(
-          "Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `tare3 update`. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI. Use `npx t3@latest` if `tare3` is missing or outdated, and pass `--base-dir` with the service's Tare3 home to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server.",
-        ),
+        msg`Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`tare3 update\`. If the older launcher cannot update, run \`tare3 service uninstall\` and optionally reinstall with \`tare3 service install\` from a current CLI. Use \`${{ install }}\` if \`tare3\` is missing or outdated, and pass \`--base-dir\` with the service's Tare3 home to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server.`,
       )
     : m(
-        msg`Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`tare3 update\`. If the older launcher cannot update, run \`tare3 service uninstall\` and optionally reinstall with \`tare3 service install\` from a current CLI. Use \`npx t3@latest\` if \`tare3\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server.`,
+        msg`Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`tare3 update\`. If the older launcher cannot update, run \`tare3 service uninstall\` and optionally reinstall with \`tare3 service install\` from a current CLI. Use \`${{ install }}\` if \`tare3\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server.`,
       );
+};
 
 /** `baseDir` is the T3 home itself, not its `userdata` state directory. */
-export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
+export const homeOwnedMessage = (
+  owner: Option.Option<HomeOwner>,
+  baseDir: string,
+  windows: boolean,
+): string => {
   const uninstallCommand = `tare3 service uninstall --base-dir "${baseDir}"`;
   return Option.match(owner, {
-    onNone: () => unknownHomeOwnerMessage(baseDir),
+    onNone: () => unknownHomeOwnerMessage(baseDir, windows),
     onSome: (owner) => {
       const variables = {
         pid: String(owner.pid),

@@ -5,6 +5,7 @@ import * as NodeSqlite from "node:sqlite";
 
 import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@t3tools/contracts/desktopBootstrap";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { tare3DocUrl } from "@t3tools/shared/tare3Project";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -62,7 +63,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `A Tare3 background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`tare3 update\` and let it restart (or run \`tare3 service restart\` if the update is already installed). If the older launcher cannot update, run \`tare3 service uninstall\`, then reinstall with \`tare3 service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`npx t3@latest\` if \`tare3\` is not installed or is outdated. Then retry. No server was stopped.`;
+    return `A Tare3 background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`tare3 update\` and let it restart (or run \`tare3 service restart\` if the update is already installed). If the older launcher cannot update, run \`tare3 service uninstall\`, then reinstall with \`tare3 service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and install the current \`tare3\` (${tare3DocUrl("docs/user/install.md")}) if it is not installed or is outdated. Then retry. No server was stopped.`;
   }
 }
 

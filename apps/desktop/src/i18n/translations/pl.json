@@ -31,9 +31,15 @@
   "66f1d0dd90164791": "Przy tym uruchomieniu Tare3 użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "17fea7ea2940062f": "Przechodzimy na backend Windows, aby Tare3 mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "12d9e26c3f683990": "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem.",
-  "6f3abffbe828b0a9": [
-    "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `npx t3@latest`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
+  "54723ca32cc1c77c": [
+    "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `",
+    ["install"],
+    "`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `--base-dir` z katalogiem domowym T3 usługi. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
+  ],
+  "da874b2c57025895": [
+    "Inny serwer Tare3, na przykład usługa w tle, korzysta z tego katalogu danych albo jest dla niego skonfigurowana starsza usługa w tle. Zatrzymaj ten serwer lub wykonaj `tare3 update`. Jeśli starszy program uruchamiający nie może się zaktualizować, wykonaj `tare3 service uninstall`, a opcjonalnie zainstaluj ponownie poleceniem `tare3 service install` z aktualnego interfejsu CLI. Użyj `",
+    ["install"],
+    "`, jeśli polecenie `tare3` nie istnieje lub jest nieaktualne, i do każdego polecenia przekaż `",
     ["flag"],
     "`. Następnie otwórz Tare3 ponownie. Możesz też ustawić oddzielne T3CODE_HOME i sparować się z uruchomionym serwerem."
   ],
@@ -177,8 +183,6 @@
   "d0e24bc088b596e9": "Przeglądaj…",
   "823f1de841139edb": "Używaj tylko zaufanego kodu.",
   "bcc8af7701664bbc": "Ten interfejs i jego przyszłe wersje mogą uzyskiwać dostęp do połączonych środowisk i uruchamiać polecenia z Twoimi uprawnieniami.",
-  "913be9aaf7c9ef7c": "Używasz na własne ryzyko. Odpowiedzialność T3 Tools jest ograniczona.",
-  "5b9857a9cd0e7a6f": "Warunki korzystania z usługi",
   "da5fddb339325f89": "Przewodnik po własnych interfejsach",
   "cb27bf7770f47446": "Zaufaj i użyj",
   "0b5b18ce5695dd0c": "Zmieniła się tożsamość serwera interfejsu",

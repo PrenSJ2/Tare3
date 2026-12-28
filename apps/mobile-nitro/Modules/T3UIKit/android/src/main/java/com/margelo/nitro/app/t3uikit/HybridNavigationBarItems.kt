@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -306,33 +307,23 @@ private constructor(
       tag = CUSTOM_TITLE_TAG
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      contentDescription = "T3 Code"
+      contentDescription = "Tare3"
     }
-    val wordmarkId = context.resources.getIdentifier("ic_t3_wordmark", "drawable", context.packageName)
-    if (wordmarkId != 0) {
+    // The tare³ wordmark: letters in the header color, the raised 3 in Tare3 teal.
+    val lettersId =
+      context.resources.getIdentifier("ic_tare3_wordmark_letters", "drawable", context.packageName)
+    val threeId =
+      context.resources.getIdentifier("ic_tare3_wordmark_three", "drawable", context.packageName)
+    val letters = if (lettersId != 0) context.getDrawable(lettersId)?.mutate() else null
+    val three = if (threeId != 0) context.getDrawable(threeId) else null
+    if (letters != null && three != null) {
+      letters.setTint(palette.headerFg)
       val mark = ImageView(context).apply {
-        setImageResource(wordmarkId)
-        setColorFilter(palette.headerFg)
+        setImageDrawable(LayerDrawable(arrayOf(letters, three)))
         scaleType = ImageView.ScaleType.FIT_CENTER
       }
-      row.addView(mark, LinearLayout.LayoutParams(dp(context, 25f), dp(context, 15f)))
+      row.addView(mark, LinearLayout.LayoutParams(dp(context, 57f), dp(context, 22f)))
     }
-    val codeLabel = TextView(context).apply {
-      text = "Code"
-      setTextColor(palette.headerMuted)
-      setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
-      typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-      letterSpacing = -0.024f
-      includeFontPadding = false
-      maxLines = 1
-    }
-    row.addView(
-      codeLabel,
-      LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-        ViewGroup.LayoutParams.WRAP_CONTENT,
-      ).apply { marginStart = dp(context, 5.25f) },
-    )
     val badge = TextView(context).apply {
       text = "BETA"
       setTextColor(palette.headerMuted)

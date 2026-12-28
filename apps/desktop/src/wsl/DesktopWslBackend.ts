@@ -7,6 +7,7 @@ import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
 
 import * as NetService from "@t3tools/shared/Net";
+import { tare3InstallCommand } from "@t3tools/shared/tare3Project";
 
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopBackendConfiguration from "../backend/DesktopBackendConfiguration.ts";
@@ -128,7 +129,7 @@ export const layer = Layer.effect(
             failure.kind === "incompatible-database" ? recordRefusal(failure.reason) : Effect.void,
           onStateDirOwned: () =>
             recordRefusal(
-              "Another Tare3 server is using this distro's Tare3 home, or an older background service is set up for it. Stop that server or pair with it, or try `tare3 update` in the distro. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI in the distro. Use `npx t3@latest` if `tare3` is missing or outdated, and pass `--base-dir` with the service's Tare3 home to each command.",
+              `Another Tare3 server is using this distro's Tare3 home, or an older background service is set up for it. Stop that server or pair with it, or try \`tare3 update\` in the distro. If the older launcher cannot update, run \`tare3 service uninstall\` and optionally reinstall with \`tare3 service install\` from a current CLI in the distro. Use \`${tare3InstallCommand(false)}\` if \`tare3\` is missing or outdated, and pass \`--base-dir\` with the service's Tare3 home to each command.`,
             ),
           onReady: () =>
             Ref.set(refusedInstanceRef, Option.none()).pipe(

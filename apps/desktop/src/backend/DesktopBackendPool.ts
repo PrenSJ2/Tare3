@@ -289,10 +289,16 @@ export const layer = Layer.effect(
         // A WSL primary owns the distro's home, so the desktop home's owner record says nothing about it.
         (run.runningDistro === undefined
           ? DesktopHomeOwner.readLiveHomeOwner().pipe(
-              Effect.map((owner) => DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir)),
+              Effect.map((owner) =>
+                DesktopHomeOwner.homeOwnedMessage(
+                  owner,
+                  environment.baseDir,
+                  environment.platform === "win32",
+                ),
+              ),
               Effect.provideContext(homeOwnerContext),
             )
-          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslT3Home ?? null))
+          : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslT3Home ?? null, false))
         ).pipe(
           Effect.flatMap((message) =>
             electronDialog.showErrorBox(m(msg("This Tare3 home is unavailable")), message),

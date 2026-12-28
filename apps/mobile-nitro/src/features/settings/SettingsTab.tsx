@@ -19,7 +19,6 @@ import {
   AboutScreen,
   ClientStorageScreen,
   DiagnosticsScreen,
-  LegalScreen,
   LicenseDetailScreen,
   LicensesScreen,
 } from "./AboutScreens.tsx";
@@ -475,11 +474,6 @@ export function SettingsTab() {
         name="LicenseDetail"
         component={StandardLicenseDetailScreen}
         options={{ title: m(msg("License notice")) }}
-      />
-      <SettingsStack.Screen
-        name="Legal"
-        component={LegalScreen}
-        options={{ title: m(msg({ context: "legal documents page title" })`Legal`) }}
       />
       <SettingsStack.Screen
         name="ConnectOnboarding"

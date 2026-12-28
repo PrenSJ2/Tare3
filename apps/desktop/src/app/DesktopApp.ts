@@ -266,7 +266,11 @@ const startLocalBackend = Effect.gen(function* () {
     } else {
       yield* dialog.showErrorBox(
         m(msg("This Tare3 home is unavailable")),
-        DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir),
+        DesktopHomeOwner.homeOwnedMessage(
+          owner,
+          environment.baseDir,
+          environment.platform === "win32",
+        ),
       );
     }
     yield* (yield* ElectronApp.ElectronApp).quit;

@@ -31,9 +31,15 @@
   "66f1d0dd90164791": "Tare3 will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "17fea7ea2940062f": "Falling back to the Windows backend so Tare3 can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "12d9e26c3f683990": "Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `tare3 update`. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI. Use `npx t3@latest` if `tare3` is missing or outdated, and pass `--base-dir` with the service's Tare3 home to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server.",
-  "6f3abffbe828b0a9": [
-    "Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `tare3 update`. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI. Use `npx t3@latest` if `tare3` is missing or outdated, and pass `",
+  "54723ca32cc1c77c": [
+    "Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `tare3 update`. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI. Use `",
+    ["install"],
+    "` if `tare3` is missing or outdated, and pass `--base-dir` with the service's Tare3 home to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server."
+  ],
+  "da874b2c57025895": [
+    "Another Tare3 server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `tare3 update`. If the older launcher cannot update, run `tare3 service uninstall` and optionally reinstall with `tare3 service install` from a current CLI. Use `",
+    ["install"],
+    "` if `tare3` is missing or outdated, and pass `",
     ["flag"],
     "` to each command. Then reopen Tare3. You can also set a separate T3CODE_HOME and pair with the running server."
   ],
@@ -177,8 +183,6 @@
   "d0e24bc088b596e9": "Browse…",
   "823f1de841139edb": "Only use code you trust.",
   "bcc8af7701664bbc": "This frontend and future edits can access your connected environments and run commands with your permissions.",
-  "913be9aaf7c9ef7c": "Use at your own risk. T3 Tools’ liability is limited.",
-  "5b9857a9cd0e7a6f": "Terms of Service",
   "da5fddb339325f89": "Custom frontend guide",
   "cb27bf7770f47446": "Trust and Use",
   "0b5b18ce5695dd0c": "The frontend server identity has changed",

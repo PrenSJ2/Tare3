@@ -15,7 +15,10 @@ import { parseUrl } from "./url.ts";
 export const THREAD_LINK_PROTOCOL = "t3-thread";
 const V1_PREFIX = `${THREAD_LINK_PROTOCOL}://v1/`;
 const V2_PREFIX = `${THREAD_LINK_PROTOCOL}://v2/`;
-const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;
+// T3 Code's hosted app, kept as a way of writing a thread link: old messages hold these, and it
+// escapes ids a v2 link cannot carry. Tare3 reads them into chips and never opens the address.
+const ESCAPED_LINK_ORIGIN = "https://app.t3.codes";
+const HOSTED_PREFIX = `${ESCAPED_LINK_ORIGIN}/threads/`;
 const HOSTED_SEGMENT = "[A-Za-z0-9_%-]+(?:\\.+[A-Za-z0-9_%-]+)*";
 const HOSTED_LINK = `${HOSTED_PREFIX.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;
 const THREAD_HREF = String.raw`t3-thread:\/\/v[12]\/`;
@@ -193,8 +196,15 @@ const hostedSegment = (id: string) =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 
-/** Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself. */
-export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {
+/**
+ * Opens the thread from anywhere: the hosted app offers the desktop app, the mobile app, or itself.
+ * Without a hosted app it is the `t3-thread://` address, which only Tare3 opens.
+ */
+export function hostedThreadLink(
+  ref: ScopedThreadRef,
+  origin: string | undefined = DEFAULT_HOSTED_APP_URL,
+): string {
+  if (origin === undefined) return threadLinkHref(ref);
   const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;
   return new URL(path, origin).toString();
 }
@@ -317,7 +327,7 @@ function threadLinkHref({ environmentId, threadId }: ThreadLink): string {
   }
   // A v2 link splits at its first slash, so an environment id holding one cannot be written there.
   return environmentId.includes("/") || UNSAFE_HREF.test(environmentId + threadId)
-    ? hostedThreadLink({ environmentId, threadId })
+    ? hostedThreadLink({ environmentId, threadId }, ESCAPED_LINK_ORIGIN)
     : `${V2_PREFIX}${environmentId}/${threadId}`;
 }
 
@@ -373,11 +383,24 @@ export function formatThreadLink(ref: ThreadLink, label?: string): string {
 export function formatHostedThreadLink(
   ref: ScopedThreadRef,
   label: string,
-  origin?: string,
+  origin: string | undefined = DEFAULT_HOSTED_APP_URL,
 ): string {
+  if (origin === undefined) return formatThreadLink(ref, label);
   const href = hostedThreadLink(ref, origin);
   const cleaned = linkLabel(label);
   return cleaned ? `[${cleaned}](${href})` : href;
+}
+
+/**
+ * The text Copy thread copies: the hosted link, or without a hosted app a Markdown thread link,
+ * which pastes into any composer as a chip and which agents read.
+ */
+export function copiedThreadLink(
+  ref: ScopedThreadRef,
+  title?: string,
+  origin: string | undefined = DEFAULT_HOSTED_APP_URL,
+): string {
+  return origin === undefined ? formatThreadLink(ref, title) : hostedThreadLink(ref, origin);
 }
 
 export function hasThreadLinks(markdown: string): boolean {

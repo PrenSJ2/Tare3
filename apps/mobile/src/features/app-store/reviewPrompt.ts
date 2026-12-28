@@ -1,5 +1,6 @@
 import { createReviewPrompt } from "@t3tools/client-runtime/app-store";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { TARE3_HAS_STORE_LISTING } from "@t3tools/shared/tare3Project";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as StoreReview from "expo-store-review";
 
@@ -8,6 +9,7 @@ import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/prefer
 
 export const reviewPrompt = createReviewPrompt({
   load: () => {
+    if (!TARE3_HAS_STORE_LISTING) return undefined;
     const preferences = appAtomRegistry.get(mobilePreferencesAtom);
     return AsyncResult.isSuccess(preferences)
       ? (preferences.value.reviewPrompt ?? null)

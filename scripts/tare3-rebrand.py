@@ -34,6 +34,11 @@ SOURCE_ROOTS = [
     "apps/mobile/plugins",
     "apps/mobile/app.config.ts",
     "apps/mobile/app.config.test.ts",
+    # Shares apps/mobile's catalogs. Its project file (bundle id, team, app group) is not scanned.
+    "apps/mobile-nitro/src",
+    "apps/mobile-nitro/Modules",
+    "apps/mobile-nitro/ios",
+    "apps/mobile-nitro/android/app/src/main",
     "apps/desktop/src",
     "apps/desktop/scripts",
     "apps/desktop/gnome-extension",
@@ -62,6 +67,9 @@ EXCLUDED = [
     # Providers title MCP calls "T3 Code <tool>"; the test feeds that server name in.
     "packages/shared/src/t3McpToolPresentation.test",
     "packages/client-runtime/src/authorization/remote.test",
+    # A copyright notice names its holders as they are.
+    "apps/mobile-nitro/src/features/settings/licenses.ts",
+    "apps/mobile-nitro/src/features/wrapped/",
     "/i18n/translations/",
     "/node_modules/",
 ]
@@ -124,6 +132,7 @@ USER_FACING_PHRASES = [
     "instead of T3's managed prefix",
     # Not excluded, but too narrow for a general rule ("T3 tool" is model-facing elsewhere).
     "a T3 tool that failed",
+    '{ app: "T3" }',
     "Name=T3%20Code&",
     "name=T3%20Code&",
     '"shrink-0 text-3xs text-muted-foreground">T3</span>',

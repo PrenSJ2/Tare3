@@ -7,7 +7,10 @@ const CONNECT_LOOPBACK_CALLBACK_PATH = "/callback";
 
 const CONNECT_AUTHORIZE_PATH = "/connect";
 
-export const DEFAULT_HOSTED_APP_URL = "https://app.t3.codes";
+// Tare3 has no hosted web app and never links into T3's. A build that deploys its own names it
+// (`VITE_HOSTED_APP_URL`, `T3CODE_HOSTED_APP_URL`). Without one, a copied thread is a `t3-thread://`
+// link, a prompt link opens the installed app, and pairing links use the server's own address.
+export const DEFAULT_HOSTED_APP_URL: string | undefined = undefined;
 
 export const CONNECT_OAUTH_SCOPES = ["openid", "profile", "email", "offline_access"] as const;
 
