@@ -87,6 +87,7 @@ describe("the orchestrator's role", () => {
       "t3_thread_read",
       "t3_thread_send",
       "t3_thread_list",
+      "t3_thread_organize",
       "tare_note",
       "tare_propose_memory",
       "tare_route",

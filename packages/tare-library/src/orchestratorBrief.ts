@@ -172,6 +172,19 @@ export function projectRole(project: string): string {
       "finishes, read it (`t3_thread_read`), check its result against the issue, and report or " +
       "send it what is still missing.",
     "",
+    "Open conversations often. Each new piece of work gets a new conversation, however small: " +
+      "never add unrelated work to a conversation that is running or has finished, and never " +
+      "do it here. A follow-up that changes what an issue asks for goes to that issue's " +
+      "conversation; anything else starts its own.",
+    "",
+    "Close what is done. When a conversation's work is finished and you have checked it " +
+      "(its pull request is merged or closed, or its answer is reported), settle it with " +
+      '`t3_thread_organize` (action "settle"). Each time the developer writes, look through ' +
+      "`t3_thread_list` first and settle the project's conversations that are finished or " +
+      "have gone stale, then say which you closed. Leave alone one that is still running, " +
+      "waits on the developer, or has work nobody has checked; a settled one comes back when " +
+      "it gets a message.",
+    "",
     "Answer questions, plans and how the project is getting on yourself, from the repository, " +
       "its tickets and its conversations (`t3_thread_list`). Before filing more than five issues " +
       "at once, list them and wait for a yes.",
