@@ -46,7 +46,7 @@ const wordmarkOnCanvas = (input: {
   const background = input.background
     ? `<rect width="${input.width}" height="${height}" fill="${input.background}"/>`
     : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${input.width}" height="${height}" viewBox="0 0 ${input.width} ${height}" fill="none">${background}<g transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(5)})">${wordmarkBody.replaceAll(NAVY, input.letters)}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${input.width}" height="${height}" viewBox="0 0 ${input.width} ${height}" fill="none">${background}<g fill="none" transform="translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${scale.toFixed(5)})">${wordmarkBody.replaceAll(NAVY, input.letters)}</g></svg>`;
 };
 
 const recolor = (body: string, colors: { readonly t: string; readonly dots: string }) =>
