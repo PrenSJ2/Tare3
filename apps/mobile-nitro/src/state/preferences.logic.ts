@@ -10,6 +10,10 @@ import {
   PullRequestSavedView,
 } from "@t3tools/client-runtime/pull-request-list";
 import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
+import {
+  COLLAPSED_THREAD_TREES,
+  ThreadTreeExpansion,
+} from "@t3tools/client-runtime/state/thread-tree";
 import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
@@ -286,6 +290,8 @@ const Preferences = Schema.Struct({
   threadListCollapsedProjectFolders: Schema.Array(Schema.String),
   /** Thread groups collapsed or expanded away from how their section starts. */
   threadListToggledGroups: Schema.Array(Schema.String),
+  /** Which threads list their side chats and subagents under their row. */
+  threadListTrees: ThreadTreeExpansion,
   threadListSnoozedShelfExpanded: Schema.Boolean,
   threadListSettledShelfExpanded: Schema.Boolean,
   /** Accounts that chose "Don't show this again" on the post-sign-in T3 Connect sheet. */
@@ -360,6 +366,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   threadListWorkingShelfExpanded: false,
   threadListCollapsedProjectFolders: [],
   threadListToggledGroups: [],
+  threadListTrees: COLLAPSED_THREAD_TREES,
   threadListSnoozedShelfExpanded: false,
   threadListSettledShelfExpanded: false,
   connectOnboardingOptOutAccounts: [],
@@ -581,6 +588,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
     threadListToggledGroups: decodeUniqueKeys(
       record.threadListToggledGroups,
       DEFAULT_PREFERENCES.threadListToggledGroups,
+    ),
+    threadListTrees: fieldOr(
+      ThreadTreeExpansion,
+      record.threadListTrees,
+      DEFAULT_PREFERENCES.threadListTrees,
     ),
     threadListSnoozedShelfExpanded: boolOr(
       record.threadListSnoozedShelfExpanded,

@@ -1,9 +1,11 @@
 import { useRef } from "react";
 import type { ThreadListRowItem } from "./threadList";
+import type { ThreadListTreeItem } from "./threadListTrees";
 import type { ThreadListShelfSpacerItem } from "./thread-list-shelf-anchor";
 
 type ScrollAnchorItem =
   | ThreadListRowItem
+  | ThreadListTreeItem
   | ThreadListShelfSpacerItem
   | { readonly type: "list-show-more"; readonly key: string };
 
@@ -59,6 +61,7 @@ export function isSimpleActiveInsertion<ItemT extends ScrollAnchorItem>(
       if ("expanded" in old && "expanded" in item && old.expanded !== item.expanded) return false;
       if (
         item.type !== "list-thread" &&
+        item.type !== "list-thread-tree" &&
         item.type !== "list-group" &&
         item.type !== "list-pending" &&
         item.type !== "list-project-folder" &&

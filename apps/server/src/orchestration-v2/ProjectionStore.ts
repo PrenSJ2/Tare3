@@ -1895,6 +1895,7 @@ type ShellThreadRow = {
   readonly active_run_id: string | null;
   readonly active_run_status: string | null;
   readonly handoff_blocked: number;
+  readonly has_subagents: number;
   readonly activity_run_status: string | null;
   readonly activity_run_started_at: string | null;
   readonly runless_work_status: string | null;
@@ -2735,6 +2736,9 @@ export function threadShellFromProjection(
     )
       ? { handoffBlocked: true as const }
       : {}),
+    ...(projection.subagents.some((subagent) => subagent.childThreadId !== null)
+      ? { hasSubagents: true as const }
+      : {}),
     activityRunStatus: activityRun?.status ?? runlessWorkStatus,
     activityRunStartedAt:
       activityRun !== null
@@ -2939,6 +2943,7 @@ type ShellThreadState = {
   readonly activeRunId: RunId | null;
   readonly blockedOnThreadWait: boolean;
   readonly handoffBlocked: boolean;
+  readonly hasSubagents: boolean;
   readonly activityRunStatus: ShellActivityRunStatus | null;
   readonly activityRunStartedAt: DateTime.Utc | null;
   readonly lastError: string | null;
@@ -3033,6 +3038,7 @@ function shellFromState(input: {
     activeRunId: input.state.activeRunId,
     blockedOnThreadWait: input.state.blockedOnThreadWait,
     ...(input.state.handoffBlocked ? { handoffBlocked: true as const } : {}),
+    ...(input.state.hasSubagents ? { hasSubagents: true as const } : {}),
     activityRunStatus: input.state.activityRunStatus,
     activityRunStartedAt: input.state.activityRunStartedAt,
     status: input.state.latestRunStatus,
@@ -13420,6 +13426,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 WHERE r.thread_id = t.thread_id
                   AND r.status IN ('preparing', 'queued', 'starting', 'running', 'waiting')
               ) AS handoff_blocked,
+              EXISTS (
+                SELECT 1 FROM orchestration_v2_projection_subagents started
+                CROSS JOIN orchestration_v2_projection_threads child
+                  ON child.thread_id = started.child_thread_id
+                WHERE started.thread_id = t.thread_id
+                  AND child.deleted_at IS NULL AND child.archived_at IS NULL
+              ) AS has_subagents,
               activity.status AS activity_run_status,
               -- Mirrors orchestrationV2RunWorkStartedAt.
               COALESCE(
@@ -14315,6 +14328,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             turnItems: pendingTurnItemsByThreadId.get(thread.id) ?? [],
           }),
           handoffBlocked: row.handoff_blocked === 1,
+          hasSubagents: row.has_subagents === 1,
           ...shellActivity(row),
           ...threadErrorSummary(
             terminalFailureItem?.type === "error" ? terminalFailureItem.failure : null,

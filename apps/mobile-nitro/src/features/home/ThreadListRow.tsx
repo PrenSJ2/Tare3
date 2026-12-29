@@ -62,7 +62,9 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
 import { findSearchTokenRanges, splitSearchText } from "@t3tools/shared/paletteSearch";
 import { msg, type Msg } from "gt-i18n";
+import { openSideChats } from "@t3tools/client-runtime/state/thread-tree";
 import { sameProjects } from "@t3tools/client-runtime/state/project-grouping";
+import { useAtomValue } from "@effect/atom-react";
 import { memo, type ReactNode, useRef } from "react";
 import { useNavigation } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";
@@ -101,6 +103,7 @@ import {
   joinThreadGroup,
   removeThreadFromGroup,
 } from "./threadGroupActions.ts";
+import { ThreadTree, threadTreeStateAtom, ThreadTreeToggle } from "./ThreadTree.tsx";
 import { threadPrBadge } from "./threadPrBadge.ts";
 import { rememberActiveThreadSearch } from "./threadSearchHistory.ts";
 import {
@@ -144,6 +147,9 @@ const SIDEBAR_CARD_CONTAINER_LAYOUT = {
   paddingLeft: 12,
   paddingRight: 12,
 };
+/** The title's line and the padding on both sides of it. */
+const CARD_FIRST_LINE_HEIGHT =
+  TITLE_LINE_HEIGHT + CARD_CONTAINER_LAYOUT.paddingTop + CARD_CONTAINER_LAYOUT.paddingBottom;
 const GROUP_ROW_MIN_HEIGHT = Platform.OS === "android" ? 48 : 44;
 const GROUP_CARD_CONTAINER_LAYOUT = {
   ...CARD_CONTAINER_LAYOUT,
@@ -181,6 +187,7 @@ const GROUP_RAIL_CONTINUATION_LAYOUT = {
   bottom: 0,
   width: GROUP_RAIL_STROKE,
 };
+const GROUP_RAIL_THROUGH_LAYOUT = { ...GROUP_RAIL_CONTINUATION_LAYOUT, top: 0, marginTop: 0 };
 const GROUP_RAIL_ELBOW_CLIP_LAYOUT = {
   position: "absolute" as const,
   left: 0,
@@ -222,6 +229,8 @@ const TOP_ROW_LAYOUT = {
   gap: 8,
   minHeight: TITLE_LINE_HEIGHT * 2,
 };
+/** Folder and slim rows can be shorter than the tree chevron's touch target. */
+const TREE_ROW_LAYOUT = { minHeight: GROUP_ROW_MIN_HEIGHT, justifyContent: "center" as const };
 const PROJECT_ICON_WRAP_LAYOUT = { height: TITLE_LINE_HEIGHT, justifyContent: "center" as const };
 const FLEX_ONE_LAYOUT = { flex: 1 } as const;
 const CARD_TITLE_LAYOUT = { ...FLEX_ONE_LAYOUT, ...TITLE_TEXT_LAYOUT };
@@ -401,6 +410,8 @@ export interface ThreadRowContext {
   readonly rowLayout: SidebarRowLayout;
   readonly threadSwipes: ThreadSwipePreferences;
   readonly selected: boolean;
+  /** Set on the selected row: the thread open beside the list, which can be under this one. */
+  readonly openThreadKey: string | null;
   readonly selectionMode: boolean;
   readonly multiSelected: boolean;
   readonly onStartMultiSelect: (thread: EnvironmentThreadShell) => void;
@@ -420,7 +431,14 @@ function threadRowContextsEqual(left: ThreadRowContext, right: ThreadRowContext)
   );
 }
 
-const TRIAGE_ACTION_IDS = new Set(["select", "settle", "snooze", "unsettle", "unsnooze"]);
+const TRIAGE_ACTION_IDS = new Set([
+  "select",
+  "settle",
+  "settle-side-chats",
+  "snooze",
+  "unsettle",
+  "unsnooze",
+]);
 
 const defaultSnoozePresets: ReadonlyArray<SnoozePresetSetting> = [];
 const snoozePresetsBySettings = new WeakMap<
@@ -559,6 +577,7 @@ function preloadRowIcons(theme: Theme, tone: ThreadRowTone) {
       size: 12,
       color,
     })),
+    ...["chevron.right", "chevron.down"].map((name) => ({ name, size: 10, color: tone.muted })),
     ...Object.values(MACHINE_SYMBOLS).map((name) => ({
       name,
       size: 13,
@@ -571,10 +590,14 @@ type StatusThread = Parameters<typeof resolveThreadListRowStatus>[0] &
   Pick<EnvironmentThreadShell, "goal" | "runtime" | "titleRegeneration">;
 
 /** What a card shows of its thread's state; the list row and the Thread rows preview share it. */
-function threadCardStatus(
+export function threadCardStatus(
   thread: StatusThread,
   wokeAt: string | null,
-  { selected, syncing = false, multiSelected }: CardContext,
+  {
+    selected,
+    syncing = false,
+    multiSelected,
+  }: Pick<CardContext, "selected" | "syncing" | "multiSelected">,
 ) {
   const status = resolveThreadListRowStatus(thread);
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
@@ -1225,6 +1248,8 @@ const GROUP_RAIL_ANDROID_LIGHT_OPACITY = { idle: 0.3, active: 0.5 } as const;
 
 function ThreadGroupRail(props: {
   readonly end: boolean;
+  /** Beside the group row's open tree: only the line to the next row. */
+  readonly through?: boolean;
   readonly active: boolean;
   readonly sidebarPane: boolean;
   readonly theme: Theme;
@@ -1242,13 +1267,20 @@ function ThreadGroupRail(props: {
       layout={sidebarPane ? GROUP_RAIL_SIDEBAR_LAYOUT : GROUP_RAIL_SCREEN_LAYOUT}
       style={{ opacity }}
     >
-      {end ? null : <View layout={GROUP_RAIL_CONTINUATION_LAYOUT} style={{ background: color }} />}
-      <View layout={GROUP_RAIL_ELBOW_CLIP_LAYOUT}>
+      {end ? null : (
         <View
-          layout={GROUP_RAIL_ELBOW_INNER_LAYOUT}
-          style={{ borderColor: color, cornerRadius: GROUP_RAIL_RADIUS }}
+          layout={props.through ? GROUP_RAIL_THROUGH_LAYOUT : GROUP_RAIL_CONTINUATION_LAYOUT}
+          style={{ background: color }}
         />
-      </View>
+      )}
+      {props.through ? null : (
+        <View layout={GROUP_RAIL_ELBOW_CLIP_LAYOUT}>
+          <View
+            layout={GROUP_RAIL_ELBOW_INNER_LAYOUT}
+            style={{ borderColor: color, cornerRadius: GROUP_RAIL_RADIUS }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -1321,6 +1353,8 @@ function ThreadListRowView(props: ThreadRowData) {
       : noSnoozePresets;
 
   const outline = item.item.outline;
+  const treeState = useAtomValue(threadTreeStateAtom(rowKey));
+  const treeOpen = treeState === "open";
 
   const handleAction = (
     id: string,
@@ -1357,6 +1391,9 @@ function ThreadListRowView(props: ThreadRowData) {
         return Actions.settleThread(thread);
       case "unsettle":
         return Actions.unsettleThread(thread);
+      case "settle-side-chats":
+        void Actions.settleThreads(readOpenSideChats(thread));
+        return;
       case "unsnooze":
         return Actions.unsnoozeThread(thread);
       case "archive":
@@ -1515,6 +1552,7 @@ function ThreadListRowView(props: ThreadRowData) {
         config?.environment.capabilities.threadProjectFromScratch === true,
       canGroupThreads,
       threadGroups,
+      hasOpenSideChats: treeState !== "none" && readOpenSideChats(thread).length > 0,
       resolve: m,
     });
     return triageOnly ? filterMenu(menu, (id) => TRIAGE_ACTION_IDS.has(id)) : menu;
@@ -1586,14 +1624,14 @@ function ThreadListRowView(props: ThreadRowData) {
 
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
   const projectTitle = project?.title ?? "";
-  const openThread = () => {
+  const openThread = (target: EnvironmentThreadShell = thread) => {
     rememberActiveThreadSearch();
-    const release = warmThread({ environmentId: thread.environmentId, threadId: thread.id });
+    const release = warmThread({ environmentId: target.environmentId, threadId: target.id });
     selectSplitDetail<DetailRoutes, "Thread">(navigation, splitRole, "Thread", {
-      environmentId: thread.environmentId,
-      threadId: thread.id,
-      title: thread.title,
-      subtitle: projectTitle,
+      environmentId: target.environmentId,
+      threadId: target.id,
+      title: target.title,
+      subtitle: target === thread ? projectTitle : "",
     });
     // The thread screen's readers hold the subscription by then.
     setTimeout(release, 1000);
@@ -1871,12 +1909,18 @@ function ThreadListRowView(props: ThreadRowData) {
     : rowSelected
       ? rowStyles.selectedBg
       : rowStyles.screenBg;
+  const divider =
+    ((variant === "card" && !grouped) || item.item.groupEnd === true) &&
+    item.showTrailingDivider &&
+    !sidebarPane ? (
+      <View layout={DIVIDER_LAYOUT} style={rowStyles.dividerBg} />
+    ) : null;
   const rowContent = (
     <>
       {outline?.color ? (
         <ThreadGroupTint
           color={outline.color}
-          end={item.item.groupEnd === true}
+          end={item.item.groupEnd === true && !treeOpen}
           inset={sidebarPane ? 0 : 8}
         />
       ) : null}
@@ -1889,33 +1933,81 @@ function ThreadListRowView(props: ThreadRowData) {
         />
       ) : null}
       {bodyWithSelection}
-      {((variant === "card" && !grouped) || item.item.groupEnd === true) &&
-      item.showTrailingDivider &&
-      !sidebarPane ? (
-        <View layout={DIVIDER_LAYOUT} style={rowStyles.dividerBg} />
-      ) : null}
+      {treeOpen ? null : divider}
+      {treeState === "none" || selectionMode ? null : (
+        <ThreadTreeToggle
+          treeKey={rowKey}
+          title={thread.title}
+          open={treeOpen}
+          // The middle of the padding before the row's icon, or before a folder row's title.
+          x={inFolder ? (sidebarPane ? 19 : 24) : sidebarPane ? 6 : 10}
+          {...(variant === "card" && !grouped ? { lineHeight: CARD_FIRST_LINE_HEIGHT } : {})}
+          color={tone.muted}
+        />
+      )}
       {props.jumpHint ? <ThreadJumpHintBadge label={props.jumpHint} /> : null}
     </>
   );
+  const treeRowLayout = treeState === "none" ? undefined : TREE_ROW_LAYOUT;
+  const tree = treeOpen ? (
+    <>
+      <View layout={sidebarPane ? SIDEBAR_ROW_LAYOUT : undefined}>
+        {outline?.color ? (
+          <ThreadGroupTint
+            color={outline.color}
+            end={item.item.groupEnd === true}
+            inset={sidebarPane ? 0 : 8}
+          />
+        ) : null}
+        {grouped ? (
+          <ThreadGroupRail
+            through
+            end={item.item.groupEnd === true}
+            active={item.item.groupActive === true}
+            sidebarPane={sidebarPane}
+            theme={theme}
+          />
+        ) : null}
+        <ThreadTree
+          // A recycled cell keeps component state, and "Show more" belongs to one thread.
+          key={rowKey}
+          environmentId={thread.environmentId}
+          threadId={thread.id}
+          openThreadKey={context.openThreadKey}
+          canSettle={context.settlementSupported && !denied}
+          disabled={selectionMode}
+          sidebarPane={sidebarPane}
+          syncing={context.syncing}
+          onOpen={openThread}
+        />
+      </View>
+      {divider}
+    </>
+  ) : null;
   if (selectionMode) {
     return (
-      <View style={background} {...(sidebarPane ? { layout: SIDEBAR_ROW_LAYOUT } : {})}>
-        <View isUserInteractionEnabled={false}>{rowContent}</View>
-        <MenuOverlay
-          items={[]}
-          onSelect={() => {}}
-          onPress={() => context.onToggleMultiSelect(thread)}
-          accessibilityTitle={
-            multiSelected
-              ? m(msg`${{ title: thread.title }} (selected)`)
-              : m(msg`${{ title: thread.title }} (not selected)`)
-          }
-        />
+      <View>
+        <View style={background} {...(sidebarPane ? { layout: SIDEBAR_ROW_LAYOUT } : {})}>
+          <View isUserInteractionEnabled={false} layout={treeRowLayout}>
+            {rowContent}
+          </View>
+          <MenuOverlay
+            items={[]}
+            onSelect={() => {}}
+            onPress={() => context.onToggleMultiSelect(thread)}
+            accessibilityTitle={
+              multiSelected
+                ? m(msg`${{ title: thread.title }} (selected)`)
+                : m(msg`${{ title: thread.title }} (not selected)`)
+            }
+          />
+        </View>
+        {tree}
       </View>
     );
   }
   const row = (
-    <Pressable onPress={openThread} style={background}>
+    <Pressable onPress={() => openThread()} style={background} layout={treeRowLayout}>
       {rowContent}
     </Pressable>
   );
@@ -1923,24 +2015,30 @@ function ThreadListRowView(props: ThreadRowData) {
   // The swipe view stays mounted while the row cannot swipe: swiping becomes available once the
   // host answers, and a row whose root changed then would be built a second time.
   return (
-    <SwipeActions
-      actions={swipeActionSpecs}
-      hasActions={canSwipe}
-      compact={variant !== "card"}
-      resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${canSwipe}:${customButtons?.primary}:${customButtons?.secondary}`}
-      background={
-        sidebarPane ? theme.drawer : context.selected ? theme.splitSelection : theme.screen
-      }
-      {...(sidebarPane ? { layout: SIDEBAR_ROW_LAYOUT, style: rowStyles.sidebarSwipe } : {})}
-      onAction={(id) => {
-        // A full swipe slides the row offscreen. Only the triage actions remove it.
-        return handleAction(id, shownPresets("swipe")) ?? Promise.resolve(false);
-      }}
-    >
-      <ContextMenu items={menuItems} onSelect={(id) => void handleAction(id, shownPresets("menu"))}>
-        {row}
-      </ContextMenu>
-    </SwipeActions>
+    <View>
+      <SwipeActions
+        actions={swipeActionSpecs}
+        hasActions={canSwipe}
+        compact={variant !== "card"}
+        resetKey={`${thread.environmentId}:${thread.id}:${variant}:${snoozedRow}:${thread.settledAt}:${thread.unsettledAt}:${thread.snoozedUntil}:${thread.pinnedAt}:${canSwipe}:${customButtons?.primary}:${customButtons?.secondary}`}
+        background={
+          sidebarPane ? theme.drawer : context.selected ? theme.splitSelection : theme.screen
+        }
+        {...(sidebarPane ? { layout: SIDEBAR_ROW_LAYOUT, style: rowStyles.sidebarSwipe } : {})}
+        onAction={(id) => {
+          // A full swipe slides the row offscreen. Only the triage actions remove it.
+          return handleAction(id, shownPresets("swipe")) ?? Promise.resolve(false);
+        }}
+      >
+        <ContextMenu
+          items={menuItems}
+          onSelect={(id) => void handleAction(id, shownPresets("menu"))}
+        >
+          {row}
+        </ContextMenu>
+      </SwipeActions>
+      {tree}
+    </View>
   );
 }
 
@@ -1987,6 +2085,18 @@ function prColor(theme: Theme, pr: NonNullable<ReturnType<typeof threadPrBadge>>
   return pr.state === "open" ? theme.online : pr.state === "closed" ? theme.closed : theme.merged;
 }
 
+/** The side chats under a thread that are not settled. The shell always holds side chats. */
+function readOpenSideChats(thread: EnvironmentThreadShell) {
+  return openSideChats(
+    appAtomRegistry.get(
+      environmentThreadShells.childThreadTreeAtom({
+        environmentId: thread.environmentId,
+        threadId: thread.id,
+      }),
+    ),
+  );
+}
+
 /** apps/mobile's row menu, nested the way it nests it on iOS. */
 function threadRowMenu(input: {
   readonly thread: EnvironmentThreadShell;
@@ -2004,6 +2114,7 @@ function threadRowMenu(input: {
   readonly canTurnIntoProject: boolean;
   readonly canGroupThreads: boolean;
   readonly threadGroups: ReadonlyArray<ThreadGroup>;
+  readonly hasOpenSideChats: boolean;
   readonly resolve: MessageResolver;
 }): MenuEntry[] {
   const { thread, context, resolve: m } = input;
@@ -2019,6 +2130,15 @@ function threadRowMenu(input: {
     image: "archivebox",
   };
   const quickTail: RowMenuAction[] = [
+    ...(input.hasOpenSideChats && context.settlementSupported && !context.operateDenied
+      ? [
+          {
+            id: "settle-side-chats",
+            title: m(msg("Settle all side chats")),
+            image: "bubble.left.and.bubble.right",
+          },
+        ]
+      : []),
     {
       id: "select",
       title: m(msg({ context: "verb, enters multi-select mode for threads" })`Select`),

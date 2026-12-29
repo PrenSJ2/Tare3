@@ -19,10 +19,12 @@ export function ThreadListFilters(props: {
   readonly onProjectChange: (projectKey: string | null) => void;
   readonly selectionActive?: boolean;
   readonly onToggleSelectionMode?: () => void;
+  readonly onExpandAll?: ((expanded: boolean) => void) | undefined;
   /** List padding the scroller bleeds through so pills start where row content does. */
   readonly gutter: number;
 }) {
   const gt = useGT();
+  const { onExpandAll } = props;
   const { themeAppearance } = useAppearancePreferences();
   const selectedEnvironment = props.environments.find(
     (environment) => environment.environmentId === props.selectedEnvironmentId,
@@ -117,6 +119,22 @@ export function ThreadListFilters(props: {
           colorScheme={themeAppearance}
           onPress={props.onToggleSelectionMode}
         />
+      ) : null}
+      {onExpandAll ? (
+        <>
+          <Chip
+            label={gt`Collapse all`}
+            glass
+            colorScheme={themeAppearance}
+            onPress={() => onExpandAll(false)}
+          />
+          <Chip
+            label={gt`Expand all`}
+            glass
+            colorScheme={themeAppearance}
+            onPress={() => onExpandAll(true)}
+          />
+        </>
       ) : null}
     </ScrollView>
   );

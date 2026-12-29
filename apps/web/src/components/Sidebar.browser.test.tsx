@@ -40,6 +40,8 @@ import { I18nProvider } from "../i18n/I18nProvider";
 import {
   readEnvironmentServerConfigLoaded,
   readThreadShell,
+  useChildThreadTree,
+  useHasChildThreads,
   useProjects,
   useQuietThreadShells,
   useServerConfigEnvironmentIds,
@@ -211,6 +213,35 @@ it("hides and restores an environment's threads and drafts from the project pick
   await page.getByRole("checkbox", { name: "All environments" }).click();
   await expect.element(remoteThread).toBeInTheDocument();
   await expect.element(draft).toBeInTheDocument();
+});
+
+// Each family is a request, so a list that reads one per row floods the server on every connect.
+it("reads no thread family until a row's chevron opens it", async () => {
+  using stack = new DisposableStack();
+  const local = project("web");
+  vi.mocked(useProjects).mockReturnValue([local]);
+  vi.mocked(useQuietThreadShells).mockReturnValue(
+    Array.from({ length: 40 }, (_, index) => threadShell(local.id, index)),
+  );
+  vi.mocked(useHasChildThreads).mockReturnValue(true);
+  vi.mocked(useChildThreadTree).mockClear();
+  stack.defer(() => vi.mocked(useProjects).mockRestore());
+  stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
+  stack.defer(() => vi.mocked(useHasChildThreads).mockRestore());
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const chevrons = screen.getByRole("button", { name: /^Side chats and subagents of / });
+  await expect.element(chevrons.nth(39)).toBeInTheDocument();
+  expect(useChildThreadTree).not.toHaveBeenCalled();
+
+  await userEvent.click(chevrons.first());
+  await expect.element(chevrons.first()).toHaveAttribute("aria-expanded", "true");
+  const read = vi.mocked(useChildThreadTree).mock.calls.map(([ref]) => ref.threadId);
+  expect(new Set(read).size).toBe(1);
+  await userEvent.click(chevrons.first());
 });
 
 it("offers a way back when the environment filter hides every thread", async () => {
