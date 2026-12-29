@@ -137,7 +137,7 @@ export function SidebarTicketFolder(props: {
     const key = threadKeyOf(thread);
     const active = key === routeThreadKey;
     return (
-      <li key={`${parentRow}:${key}`} className="list-none ps-3">
+      <li key={`${parentRow}:${key}`} className="list-none ps-6">
         <button
           type="button"
           data-sidebar-row={`${parentRow}:${key}`}
@@ -196,7 +196,7 @@ export function SidebarTicketFolder(props: {
       });
     const label = `${ticket.ticket.displayKey} ${ticket.ticket.title}`;
     const out: ReactNode[] = [
-      <li key={rowId} className="group/ticket relative list-none">
+      <li key={rowId} className="group/ticket relative list-none ps-3">
         <button
           type="button"
           data-sidebar-row={rowId}
@@ -274,7 +274,7 @@ export function SidebarTicketFolder(props: {
       for (const draft of ticket.drafts) {
         const active = draft.draftId === routeDraftId;
         out.push(
-          <li key={`${rowId}:draft:${draft.draftId}`} className="list-none ps-3">
+          <li key={`${rowId}:draft:${draft.draftId}`} className="list-none ps-6">
             <button
               type="button"
               data-sidebar-row={`${rowId}:draft:${draft.draftId}`}
@@ -311,7 +311,7 @@ export function SidebarTicketFolder(props: {
           continue;
         }
         out.push(
-          <li key={`${rowId}:${threadKeyOf(thread)}`} className="list-none ps-3">
+          <li key={`${rowId}:${threadKeyOf(thread)}`} className="list-none ps-6">
             <ul>{props.renderThreadRow(thread)}</ul>
           </li>,
         );
@@ -323,7 +323,7 @@ export function SidebarTicketFolder(props: {
   const rows: ReactNode[] = [];
   const orchestratorActive = orchestrator !== null && threadKeyOf(orchestrator) === routeThreadKey;
   rows.push(
-    <li key="orchestrator" className="list-none">
+    <li key="orchestrator" className="list-none ps-3">
       <button
         type="button"
         data-sidebar-row={`${folderRow}:orchestrator`}
@@ -358,7 +358,7 @@ export function SidebarTicketFolder(props: {
       isToggled("delegated-all"),
     );
     rows.push(
-      <li key="delegated" className="list-none ps-3">
+      <li key="delegated" className="list-none ps-6">
         <CollapsibleSectionHeader
           data-sidebar-row={delegatedRow}
           data-sidebar-parent={folderRow}
@@ -376,7 +376,7 @@ export function SidebarTicketFolder(props: {
       }
       if (hidden > 0 || isToggled("delegated-all")) {
         rows.push(
-          <li key="delegated-more" className="list-none ps-3">
+          <li key="delegated-more" className="list-none ps-6">
             <button
               type="button"
               data-sidebar-row={`${delegatedRow}:more`}
@@ -396,7 +396,7 @@ export function SidebarTicketFolder(props: {
   const hasTickets = grouped.columns.some(({ tickets }) => tickets.length > 0);
   if (!hasTickets && !listing.isPending && listing.scopeFor(group.memberProjectRefs) !== null) {
     rows.push(
-      <li key="no-tickets" className="list-none">
+      <li key="no-tickets" className="list-none ps-3">
         <button
           type="button"
           data-sidebar-row={`${folderRow}:no-tickets`}
@@ -421,7 +421,7 @@ export function SidebarTicketFolder(props: {
       (column !== "done") !== isToggled(columnKey) ||
       tickets.some((t) => holdsRoute(t.threads, t.drafts));
     rows.push(
-      <li key={columnKey} className="list-none ps-1">
+      <li key={columnKey} className="list-none ps-4">
         <CollapsibleSectionHeader
           data-sidebar-row={`${folderRow}:${columnKey}`}
           data-sidebar-parent={folderRow}
@@ -442,7 +442,7 @@ export function SidebarTicketFolder(props: {
   if (grouped.other.length > 0) {
     const expanded = !isToggled("other") || holdsRoute(grouped.other);
     rows.push(
-      <li key="other" className="list-none ps-1">
+      <li key="other" className="list-none ps-4">
         <CollapsibleSectionHeader
           data-sidebar-row={`${folderRow}:other`}
           data-sidebar-parent={folderRow}
