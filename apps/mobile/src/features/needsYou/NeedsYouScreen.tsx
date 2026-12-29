@@ -39,13 +39,16 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { cn } from "../../lib/cn";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
+import { useEnvironments } from "../../state/environments";
 import { needsYou, needsYouToday } from "../../state/needsYou";
+import { tareOutsideSessionsEnvironment } from "../../state/tareOutsideSessions";
 import { useEnvironmentScope } from "../../state/session";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { useApprovalOptions } from "../threads/PendingApprovalCard";
 import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
+import { OutsideSessionsSection } from "./OutsideSessions";
 
 // More picks than this read better in the conversation itself.
 const MAX_INLINE_OPTIONS = 4;
@@ -432,13 +435,20 @@ export function NeedsYouScreen() {
   const entries = useAtomValue(active ? needsYou.entriesAtom : NO_ENTRIES);
   const decisions = useAtomValue(needsYou.decisionsAtom);
   const today = useAtomValue(needsYouToday.todayAtom);
+  // The first environment, as the Library opens on; asked for only while this tab shows.
+  const { environments } = useEnvironments();
+  const outside = useAtomValue(
+    tareOutsideSessionsEnvironment.sessions(
+      active ? (environments[0]?.environmentId ?? null) : null,
+    ),
+  );
   const [picked, setPicked] = useState<NeedsYouList | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const count = entries.length + decisions.length;
   const counts = { waiting: count, working: today.working.length, done: today.doneCount };
   const shown = needsYouShownList(picked, counts);
   if (picked !== null && shown === null) setPicked(null);
-  if (count === 0 && counts.working === 0 && counts.done === 0) {
+  if (count === 0 && counts.working === 0 && counts.done === 0 && outside.length === 0) {
     return (
       <EmptyState
         variant="plain"
@@ -514,6 +524,7 @@ export function NeedsYouScreen() {
         </>
       ) : null}
       <NeedsYouTodaySections today={today} shown={shown} />
+      {shown === null ? <OutsideSessionsSection sessions={outside} /> : null}
     </ScreenScrollView>
   );
 }

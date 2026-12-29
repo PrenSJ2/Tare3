@@ -83,6 +83,7 @@
     "./tare/capabilities": "./src/tare/capabilities.ts",
     "./tare/learning": "./src/tare/learning.ts",
     "./tare/memory": "./src/tare/memory.ts",
+    "./tare/outsideSessions": "./src/tare/outsideSessions.ts",
     "./tare/supervisor": "./src/tare/supervisor.ts",
     "./tare/you": "./src/tare/you.ts",
     "./tareLibrary": "./src/tareLibrary.ts",

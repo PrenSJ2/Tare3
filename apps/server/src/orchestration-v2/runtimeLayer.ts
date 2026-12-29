@@ -25,6 +25,7 @@ import * as TareMemoryTidy from "../tare/TareMemoryTidy.ts";
 import * as TareMemoryRoots from "../tare/TareMemoryRoots.ts";
 import * as TareModel from "../tare/TareModel.ts";
 import * as TareOrchestrator from "../tare/TareOrchestrator.ts";
+import * as TareOutsideSessions from "../tare/TareOutsideSessions.ts";
 import * as TareRouter from "../tare/TareRouter.ts";
 import * as TareLearner from "../tare/TareLearner.ts";
 import * as TareYou from "../tare/TareYou.ts";
@@ -530,6 +531,7 @@ export const layerProduction = Layer.mergeAll(
       ),
     ),
   ),
+  TareOutsideSessions.layer,
   EffectOutbox.layerPruneWorker.pipe(Layer.provide(EffectOutbox.layer)),
 ).pipe(
   Layer.provide(ResourceCleanupService.layer.pipe(Layer.provide(layerScheduledTaskProvided))),

@@ -187,6 +187,7 @@
     "./state/tare-learning": "./src/state/tareLearning.ts",
     "./state/tare-recent": "./src/state/tareRecent.ts",
     "./state/tare-you": "./src/state/tareYou.ts",
+    "./state/tare-outside-sessions": "./src/state/tareOutsideSessions.ts",
     "./state/tare-capabilities": "./src/state/tareCapabilities.ts",
     "./state/tare-coverage": "./src/state/tareCoverage.ts",
     "./state/tare-memory": "./src/state/tareMemory.ts",

@@ -34,6 +34,8 @@ import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 import { useMessages } from "../../i18n/messages.ts";
 import { openAppLink } from "../../navigation/rootNavigation.ts";
 import { needsYou, needsYouToday } from "../../state/needsYou.ts";
+import { libraryEnvironmentsAtom } from "../../state/tareLibrary.ts";
+import { tareOutsideSessionsEnvironment } from "../../state/tareOutsideSessions.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { useEnvironmentScope } from "../../state/server.ts";
 import { threadEnvironment } from "../../state/threads.ts";
@@ -49,6 +51,7 @@ import { dismissKeyboard } from "../../ui/uikit.ts";
 import { ListMessage } from "../forge/ForgeUI.tsx";
 import { useApprovalOptions } from "../thread/RequestCards.tsx";
 import { NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday.tsx";
+import { OutsideSessionsSection } from "./OutsideSessions.tsx";
 
 // More picks than this read better in the conversation itself.
 const MAX_INLINE_OPTIONS = 4;
@@ -476,6 +479,15 @@ export function NeedsYouScreen() {
   const entries = useAtomValue(needsYou.entriesAtom);
   const decisions = useAtomValue(needsYou.decisionsAtom);
   const today = useAtomValue(needsYouToday.todayAtom);
+  // The first environment, as the Library opens on.
+  const outside = useAtomValue(
+    tareOutsideSessionsEnvironment.sessions(
+      useAtomValue(
+        libraryEnvironmentsAtom,
+        (environments) => environments[0]?.environmentId ?? null,
+      ),
+    ),
+  );
   const [picked, setPicked] = useState<NeedsYouList | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const count = entries.length + decisions.length;
@@ -493,7 +505,7 @@ export function NeedsYouScreen() {
           text: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
         }}
       />
-      {count === 0 && counts.working === 0 && counts.done === 0 ? (
+      {count === 0 && counts.working === 0 && counts.done === 0 && outside.length === 0 ? (
         <ListMessage
           icon="bell.badge"
           title={m(msg("Nothing needs you"))}
@@ -587,6 +599,7 @@ export function NeedsYouScreen() {
             </Text>
           )}
           <NeedsYouTodaySections key="today" today={today} shown={shown} />
+          {shown === null ? <OutsideSessionsSection key="outside" sessions={outside} /> : null}
         </ScrollPage>
       )}
     </View>

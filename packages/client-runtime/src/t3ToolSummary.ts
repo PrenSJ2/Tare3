@@ -1251,6 +1251,11 @@ export function summarizeT3ToolCalls(
         ? resolve(msg("Kept a note for the orchestrator"))
         : resolve(msg("Tried to keep a note for the orchestrator"));
       break;
+    case "tare-outside-sessions":
+      label = done
+        ? resolve(msg("Checked your terminal sessions"))
+        : resolve(msg("Tried to check your terminal sessions"));
+      break;
     case "tare-learning-status":
       label = done
         ? resolve(msg("Checked what tare learned"))

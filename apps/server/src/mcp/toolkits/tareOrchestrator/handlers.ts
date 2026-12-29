@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as TareOrchestrator from "../../../tare/TareOrchestrator.ts";
+import * as TareOutsideSessions from "../../../tare/TareOutsideSessions.ts";
 import * as TareRouter from "../../../tare/TareRouter.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -81,5 +82,8 @@ export const layer = McpToolAccess.toLayer(TareOrchestratorToolkit, {
         .pipe(Effect.mapError(failure));
       return { project: tag };
     }),
+  ),
+  tare_outside_sessions: McpToolAccess.reads(() =>
+    Effect.flatMap(TareOutsideSessions.TareOutsideSessions, (sessions) => sessions.list),
   ),
 });

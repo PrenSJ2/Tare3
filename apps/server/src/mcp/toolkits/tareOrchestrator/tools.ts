@@ -1,5 +1,6 @@
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { TareOutsideSession } from "@t3tools/contracts/tare/outsideSessions";
 import * as Schema from "effect/Schema";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as Tool from "effect/ai/Tool";
@@ -8,6 +9,7 @@ import * as Toolkit from "effect/ai/Toolkit";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as TareOrchestrator from "../../../tare/TareOrchestrator.ts";
+import * as TareOutsideSessions from "../../../tare/TareOutsideSessions.ts";
 import * as TareRouter from "../../../tare/TareRouter.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
@@ -23,6 +25,7 @@ const shared = {
     ThreadManagementService.ThreadManagementService,
     TareRouter.TareRouter,
     TareOrchestrator.TareOrchestrator,
+    TareOutsideSessions.TareOutsideSessions,
   ],
 };
 
@@ -85,4 +88,14 @@ const NoteTool = Tool.make("tare_note", {
   .annotate(Tool.Destructive, false)
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 
-export const TareOrchestratorToolkit = Toolkit.make(RouteTool, NoteTool);
+const OutsideSessionsTool = Tool.make("tare_outside_sessions", {
+  ...shared,
+  description:
+    "List the Claude Code sessions the user started by hand in a terminal, outside this app: state (`waiting` on the user, `working`, `idle`), folder and last words. Read-only: they are not threads and cannot be messaged or stopped from here.",
+  success: Schema.Struct({ sessions: Schema.Array(TareOutsideSession) }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
+
+export const TareOrchestratorToolkit = Toolkit.make(RouteTool, NoteTool, OutsideSessionsTool);

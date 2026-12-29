@@ -104,6 +104,7 @@ export type T3McpToolSummaryAction =
   | "tare-learn-now"
   | "tare-route"
   | "tare-note"
+  | "tare-outside-sessions"
   | "feedback"
   | "memory-recall"
   | "memory-propose"
@@ -498,6 +499,10 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_thread_send_attachments: tool(["Send", "Sending", "Sent", "attachments"], "attachment-send"),
   tare_route: tool(["Route", "Routing", "Routed", "a piece of work"], "tare-route"),
   tare_note: tool(["Keep", "Keeping", "Kept", "a note"], "tare-note"),
+  tare_outside_sessions: tool(
+    ["List", "Listing", "Listed", "outside sessions"],
+    "tare-outside-sessions",
+  ),
   html_preview: tool(["Preview", "Previewing", "Previewed", "an HTML page"], "html-preview"),
   html_render: tool(["Render", "Rendering", "Rendered", "an HTML page"], "html-render"),
   tare_autonomy_status: tool(["Read", "Reading", "Read", "tare's autonomy"], "autonomy-read"),

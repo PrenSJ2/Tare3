@@ -13,6 +13,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "..
 import { SidebarInset } from "../ui/sidebar";
 import { NeedsYouDecisionGroupSection, NeedsYouRow } from "./NeedsYouRow";
 import { NEEDS_YOU_LIST_IDS, NeedsYouPills, NeedsYouTodaySections } from "./NeedsYouToday";
+import { OutsideSessionsSection } from "./OutsideSessions";
 
 export function NeedsYouPage() {
   const gt = useGT();
@@ -111,6 +112,7 @@ export function NeedsYouPage() {
               </>
             )}
             <NeedsYouTodaySections today={today} />
+            <OutsideSessionsSection />
           </WorkspacePageContainer>
         </div>
       </div>

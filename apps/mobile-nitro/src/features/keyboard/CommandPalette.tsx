@@ -1,4 +1,5 @@
 import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
+import { tareOutsideSessionsCommandTitle } from "@t3tools/client-runtime/state/tare-outside-sessions";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
 import { homeProjectGroupOrder } from "@t3tools/client-runtime/state/home-project-scopes";
@@ -512,6 +513,13 @@ function OpenCommandPaletteContent() {
         kind: "action",
         title: m(msg({ context: "navigation tab, what waits on the user" })`Needs you`),
         searchTerms: ["waiting", "questions", "approvals", "decide", "inbox"],
+        run: () => openSettingsPage("NeedsYou"),
+      },
+      {
+        key: "outsideSessions",
+        kind: "action",
+        title: tareOutsideSessionsCommandTitle(m),
+        searchTerms: ["terminal", "claude code", "cli", "waiting"],
         run: () => openSettingsPage("NeedsYou"),
       },
       {

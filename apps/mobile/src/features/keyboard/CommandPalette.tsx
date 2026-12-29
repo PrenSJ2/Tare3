@@ -24,6 +24,7 @@ import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@t3tools/shared/textDirection";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { tareLibraryCommands } from "@t3tools/client-runtime/state/tare-library";
+import { tareOutsideSessionsCommandTitle } from "@t3tools/client-runtime/state/tare-outside-sessions";
 import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -488,6 +489,13 @@ export function CommandPalette(props: {
         kind: "action",
         title: gt`Open Needs you`,
         searchTerms: ["waiting", "approvals", "questions", "inbox", "decide"],
+        run: () => selectTab("needsYou"),
+      },
+      {
+        key: "outside-sessions",
+        kind: "action",
+        title: tareOutsideSessionsCommandTitle(m),
+        searchTerms: ["terminal", "claude code", "cli", "waiting"],
         run: () => selectTab("needsYou"),
       },
       ...(memoryEnvironmentId === undefined

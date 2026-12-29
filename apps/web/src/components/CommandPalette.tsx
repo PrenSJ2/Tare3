@@ -85,12 +85,15 @@ import {
   PinOffIcon,
   PlugIcon,
   SquarePenIcon,
+  SquareTerminalIcon,
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
   LibraryIcon,
 } from "lucide-react";
+import { tareOutsideSessionsCommandTitle } from "@t3tools/client-runtime/state/tare-outside-sessions";
 import { openThreadFind } from "./chat/threadFindStore";
+import { OUTSIDE_SESSIONS_ID } from "./needsYou/OutsideSessions";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -2188,6 +2191,17 @@ function OpenCommandPaletteDialog(props: {
     icon: <InboxIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/needs-you" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:outside-sessions",
+    searchTerms: ["outside sessions", "terminal", "claude code", "iterm", "cli", "waiting"],
+    title: tareOutsideSessionsCommandTitle(messages),
+    icon: <SquareTerminalIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/needs-you", hash: OUTSIDE_SESSIONS_ID });
     },
   });
 

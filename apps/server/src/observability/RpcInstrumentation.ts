@@ -335,6 +335,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.tareYouProfile]: "tareYou",
   [WS_METHODS.tareYouStatus]: "tareYou",
   [WS_METHODS.tareYouLearnNow]: "tareYou",
+  [WS_METHODS.tareOutsideSessionsList]: "tareOutsideSessions",
   [WS_METHODS.tareAutonomyRead]: "tareAutonomy",
   [WS_METHODS.tareAutonomySetDial]: "tareAutonomy",
   [WS_METHODS.tareAutonomyDecisions]: "tareAutonomy",

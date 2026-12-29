@@ -161,6 +161,7 @@ import {
   TareSkillDraftList,
   TareSkillDraftRef,
 } from "./tare/learning.ts";
+import { TareOutsideSessionList, TareOutsideSessionsInput } from "./tare/outsideSessions.ts";
 import { TareYouInput, TareYouProfile, TareYouStatus } from "./tare/you.ts";
 import {
   TareAutonomySetDialInput,
@@ -649,6 +650,7 @@ export const WS_METHODS = {
   tareYouProfile: "tareYou.profile",
   tareYouStatus: "tareYou.status",
   tareYouLearnNow: "tareYou.learnNow",
+  tareOutsideSessionsList: "tareOutsideSessions.list",
   tareLibraryConfirm: "tareLibrary.confirm",
   tareLibraryArchive: "tareLibrary.archive",
   tareLibraryLink: "tareLibrary.link",
@@ -2189,6 +2191,12 @@ const WsTareYouLearnNowRpc = Rpc.make(WS_METHODS.tareYouLearnNow, {
   error: TareLibraryRpcError,
 });
 
+/** Claude Code sessions the developer started by hand in a terminal. Read-only. */
+const WsTareOutsideSessionsListRpc = Rpc.make(WS_METHODS.tareOutsideSessionsList, {
+  payload: TareOutsideSessionsInput,
+  success: TareOutsideSessionList,
+});
+
 const WsTareLibrarySkillsRpc = Rpc.make(WS_METHODS.tareLibrarySkills, {
   payload: TareLibraryListInput,
   success: TareSkillList,
@@ -3374,6 +3382,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsTareYouProfileRpc,
   WsTareYouStatusRpc,
   WsTareYouLearnNowRpc,
+  WsTareOutsideSessionsListRpc,
   WsTareLibraryConfirmRpc,
   WsTareLibraryArchiveRpc,
   WsTareLibraryLinkRpc,

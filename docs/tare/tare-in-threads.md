@@ -368,6 +368,25 @@ The counts refresh after Library decisions (`rereadMemory`). They are not polled
 60 seconds and refresh the next time the atom is read. On mobile, the source counts the first
 connected environment, which is the same one the Library opens on.
 
+## Outside sessions
+
+Claude Code sessions the developer started by hand in a terminal are listed at the end of Needs
+you (web, desktop and both mobile apps; the section is hidden when there are none) and returned by
+the `tare_outside_sessions` tool. [`TareOutsideSessions`](../../apps/server/src/tare/TareOutsideSessions.ts)
+reads the record Claude Code keeps of each interactive process, `<home>/sessions/<pid>.json`, on
+each ask. A record is listed only while its pid is still a `claude` process, and never when that
+process was started by this server: those are Tare3's own threads, already listed as conversations.
+
+A session is `working` while Claude Code calls it `busy` or `shell`, and `waiting` once it has been
+`idle` for less than a day, unless it was never prompted or the supervisor's log
+(`swarm/supervisor.jsonl`) judged that stop finished. Anything else is `idle`.
+
+The list is read-only. The Python console answered such a session by scripting iTerm to type into
+its tab and stopped one by signalling its pid; Tare3 does neither, and Claude Code has no file a
+running session takes its next message from. Waiting sessions are not counted in the Needs you
+badge: the list is asked for only while the page is open (every 15 seconds), so a closed page costs
+no `ps`.
+
 ## Memory pages
 
 The Library's Pages are the memory list grouped, not a second store and not written by a model: one
