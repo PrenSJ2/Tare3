@@ -212,7 +212,26 @@ describe("TareThreads", () => {
       const path = yield* Path.Path;
       // T-1's only conversation is settled, with nothing running on it.
       const { threads, home, root } = yield* TareHome.make({
-        conversations: [{ localTickets: ["1"], active: false, settled: true, updatedAtMs: 0 }],
+        conversations: [
+          {
+            id: "thread-1",
+            title: "Beta",
+            localTickets: ["1"],
+            active: false,
+            settled: true,
+            readyToSettle: false,
+            updatedAtMs: 0,
+          },
+          {
+            id: "thread-2",
+            title: "Review the terms",
+            localTickets: [],
+            active: false,
+            settled: false,
+            readyToSettle: true,
+            updatedAtMs: 0,
+          },
+        ],
       });
       const project = path.join(root, "acme");
       const tickets = path.join(project, ".tare", "tickets");
@@ -231,23 +250,28 @@ describe("TareThreads", () => {
         '---\ntitle: "Old idea"\nstate: "Done"\n---\n',
       );
       const orchestrator = { tags: ["orchestrator"], projectId: PROJECT };
-      const told = (cwd: string | null, driver = "codex") =>
-        threads
-          .turnContext({
-            thread: orchestrator,
-            threadId: "thread-o",
-            driver,
-            nativeThreadId: null,
-            cwd,
-            prompt: "what is open?",
-          })
-          .pipe(Effect.map((entries) => entries.find((entry) => entry.key === "tare_brief")?.text));
+      const sent = (cwd: string | null, driver = "codex") =>
+        threads.turnContext({
+          thread: orchestrator,
+          threadId: "thread-o",
+          driver,
+          nativeThreadId: null,
+          cwd,
+          prompt: "what is open?",
+        });
+      const told = (cwd: string | null, driver?: string) =>
+        sent(cwd, driver).pipe(
+          Effect.map((entries) => entries.find((entry) => entry.key === "tare_brief")?.text),
+        );
 
       const first = yield* told(project);
       expect(first).toContain("tare's brief for acme");
       expect(first).toContain("- T-1 [In progress] Ship the beta");
       expect(first).toMatch(
         /- 1 ticket\(s\) in progress have stalled: .*\n {2}- T-1 Ship the beta\n/,
+      );
+      expect(first).toMatch(
+        /- 1 conversation\(s\) look ready to settle: .*\n {2}- Review the terms \(threadId thread-2\)\n/,
       );
       expect(first).not.toContain("Old idea");
       expect(first).toContain("[acme] the release waits on legal");
@@ -260,6 +284,13 @@ describe("TareThreads", () => {
       // A steer is not told its folder; the brief is still the project's, and current.
       const second = yield* told(null, "claudeAgent");
       expect(second).toContain("- 2 open ticket(s):\n  - T-3 [Ready] Filed an hour in");
+
+      // Claude has the role in its system prompt; every other provider is sent it beside the brief.
+      const role = (yield* sent(project)).find((entry) => entry.key === "tare_role");
+      expect(role?.text).toContain("# You are the orchestrator of acme");
+      expect((yield* sent(project, "claudeAgent")).map((entry) => entry.key)).toEqual([
+        "tare_brief",
+      ]);
 
       // Only the orchestrator is briefed.
       expect(

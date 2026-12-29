@@ -22,6 +22,10 @@ it("puts in the brief what each case asks about", () => {
   expect(briefFor(entry("names-what-stalled").standing)).toContain(
     "1 ticket(s) in progress have stalled",
   );
+  expect(briefFor(entry("names-what-to-settle").standing)).toContain(
+    "  - Research: sales tax providers (threadId thread-tax)",
+  );
+  expect(briefFor(entry("nothing-to-settle").standing)).not.toContain("ready to settle");
   expect(briefFor(entry("nothing-open").standing)).toContain("No open tickets");
   expect(briefFor(entry("nothing-open").standing)).not.toContain("How the developer works");
   expect(briefFor(entry("follows-a-trait").standing)).toContain(
@@ -45,6 +49,13 @@ it("passes a reply on what it tells the developer", () => {
     true,
   );
   expect(entry("names-what-stalled").passes("Nothing is stuck.")).toBe(false);
+  const settle = entry("names-what-to-settle");
+  expect(settle.passes("#12 Cart badge shows a stale count, and the sales tax research.")).toBe(
+    true,
+  );
+  expect(settle.passes("I need t3_thread_list to tell.")).toBe(false);
+  expect(entry("nothing-to-settle").passes("None look finished.")).toBe(true);
+  expect(entry("nothing-to-settle").passes("Ship the beta.")).toBe(false);
   expect(entry("nothing-open").passes("Nothing is open.")).toBe(true);
   expect(entry("nothing-open").passes("T-2 is open.")).toBe(false);
   expect(entry("follows-a-trait").passes("T-7 looks like an S: one guard on empty carts.")).toBe(

@@ -716,6 +716,25 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.isUndefined(options.extraArgs?.["dangerously-skip-permissions"]);
   });
 
+  it("resumes only an orchestrator without Claude's recorded prompt, so it takes the current role", () => {
+    const base = {
+      modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+      nativeThreadId: "native-orchestrator",
+      resume: true,
+      cwd: "/workspace",
+    };
+    const { systemPrompt } = ClaudeAdapter.makeClaudeQueryOptions({
+      ...base,
+      tareInstructions: "# You are the orchestrator of acme",
+    });
+    assert.propertyVal(systemPrompt, "snapshot", false);
+    assert.match(
+      (systemPrompt as { readonly append: string }).append,
+      /# You are the orchestrator of acme$/,
+    );
+    assert.notProperty(ClaudeAdapter.makeClaudeQueryOptions(base).systemPrompt, "snapshot");
+  });
+
   it("asks tare before a tool runs only when it has something to refuse", () => {
     const base = {
       modelSelection: CLAUDE_TEST_MODEL_SELECTION,

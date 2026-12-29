@@ -1,7 +1,7 @@
 /**
  * What a project's orchestrator is told, ported from the Python's `stations.PROJECT_ROLE`,
- * `orchestrator.brief`, `note` and `standing_notes`. The role goes in the system prompt once; the
- * brief is what changes, and goes ahead of each message.
+ * `orchestrator.brief`, `note` and `standing_notes`. The role is sent once and again when its text
+ * changes; the brief is what stands now, and goes ahead of each message.
  */
 import { collapse, formatDay, type Day } from "./format.ts";
 import { fitYouProfile } from "./you.ts";
@@ -134,6 +134,14 @@ export interface BriefTicket {
 
 const TICKETS_SHOWN = 30;
 
+/** A conversation the brief says looks finished; the orchestrator checks it and settles it. */
+export interface BriefConversation {
+  readonly id: string;
+  readonly title: string;
+}
+
+const CONVERSATIONS_SHOWN = 10;
+
 const oneLine = (text: string, limit: number) => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length <= limit ? flat : `${flat.slice(0, limit - 1)}…`;
@@ -179,9 +187,10 @@ export function projectRole(project: string): string {
     "",
     "Close what is done. When a conversation's work is finished and you have checked it " +
       "(its pull request is merged or closed, or its answer is reported), settle it with " +
-      '`t3_thread_organize` (action "settle"). Each time the developer writes, look through ' +
-      "`t3_thread_list` first and settle the project's conversations that are finished or " +
-      "have gone stale, then say which you closed. Leave alone one that is still running, " +
+      '`t3_thread_organize` (action "settle"). Each time the developer writes, first go through ' +
+      "the conversations tare's brief says look ready to settle (`t3_thread_list` has the " +
+      "rest): settle those that are finished or have gone stale, then say which you closed. " +
+      "Leave alone one that is still running, " +
       "waits on the developer, or has work nobody has checked; a settled one comes back when " +
       "it gets a message.",
     "",
@@ -218,6 +227,8 @@ export function buildOrchestratorBrief(input: {
   readonly tickets: ReadonlyArray<BriefTicket> | null;
   /** Tickets in progress that no conversation is running on or waiting on the developer for. */
   readonly stalled?: ReadonlyArray<Pick<BriefTicket, "key" | "title">>;
+  /** The project's conversations that look finished, the longest untouched first. */
+  readonly settleable?: ReadonlyArray<BriefConversation>;
   readonly ready: ReadonlyArray<ReadyIssue>;
   readonly attention: { readonly proposals: number; readonly due: number };
   readonly notes: string;
@@ -248,6 +259,18 @@ export function buildOrchestratorBrief(input: {
     }
     if (stalled.length > TICKETS_SHOWN) {
       lines.push(`  - …and ${stalled.length - TICKETS_SHOWN} more`);
+    }
+  }
+  const settleable = input.settleable ?? [];
+  if (settleable.length > 0) {
+    lines.push(
+      `- ${settleable.length} conversation(s) look ready to settle: finished, with nothing running, nothing waiting and no open pull request. Check that the result of each has been reported to the developer, settle it with \`t3_thread_organize\`, and say which you closed:`,
+    );
+    for (const conversation of settleable.slice(0, CONVERSATIONS_SHOWN)) {
+      lines.push(`  - ${oneLine(conversation.title, 120)} (threadId ${conversation.id})`);
+    }
+    if (settleable.length > CONVERSATIONS_SHOWN) {
+      lines.push(`  - …and ${settleable.length - CONVERSATIONS_SHOWN} more (call t3_thread_list)`);
     }
   }
   const ready = input.ready.filter((issue) => issue.project === input.project);

@@ -150,6 +150,23 @@ describe("buildOrchestratorBrief", () => {
     );
   });
 
+  it("lists the first ten conversations that look ready to settle", () => {
+    const lines = buildOrchestratorBrief({
+      project: "tare",
+      tickets: [],
+      settleable: Array.from({ length: 12 }, (_, n) => ({
+        id: `thread-${n}`,
+        title: `Done\n${n}`,
+      })),
+      ready: [],
+      attention: { proposals: 0, due: 0 },
+      notes: "",
+    }).split("\n");
+    expect(lines[3]).toMatch(/^- 12 conversation\(s\) look ready to settle: /);
+    expect(lines[4]).toBe("  - Done 0 (threadId thread-0)");
+    expect(lines.slice(14)).toEqual(["  - …and 2 more (call t3_thread_list)"]);
+  });
+
   it("points at the tracker when tickets are not local, and says nothing of what is empty", () => {
     expect(
       buildOrchestratorBrief({

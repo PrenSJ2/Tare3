@@ -35,6 +35,7 @@ import {
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as TareTicketConversations from "../tare/TareTicketConversations.ts";
 import * as PendingSettleScripts from "./PendingSettleScripts.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadSettlementService from "./ThreadSettlementService.ts";
@@ -155,6 +156,13 @@ const createItem = Effect.fn(function* (
     },
   });
 });
+
+/** The conversations tare's brief tells the project's orchestrator look ready to settle. */
+const offeredToOrchestrator = Effect.gen(function* () {
+  const conversations = yield* TareTicketConversations.TareTicketConversations;
+  const all = yield* conversations("project:settlement");
+  return new Set(all.filter(({ readyToSettle }) => readyToSettle).map(({ id }) => id));
+}).pipe(Effect.provide(TareTicketConversations.layer));
 
 it.effect(
   "sql: discovers settlement work with the same activity and background semantics as the shell",
@@ -316,6 +324,10 @@ it.effect(
           rolledBack,
           ...checks.values(),
         ]),
+      );
+      assert.deepEqual(
+        yield* offeredToOrchestrator,
+        new Set([completed, background, persistent, rolledBack, ...checks.values()]),
       );
       assert.deepEqual(
         candidates.filter((thread) => thread.latestRunQuiet).map((thread) => thread.id),
@@ -505,6 +517,53 @@ it.effect("a shared branch lookup settles only threads that linked the PR before
       assert.deepEqual(settled, [owner, missingTime, stack]);
     }).pipe(Effect.provide(dependencies));
   }),
+);
+
+it.effect("sql: an orchestrator is never offered itself, a subagent or an open pull request", () =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(DateTime.toEpochMillis(now));
+    const finished = (name: string, overrides: Partial<OrchestrationV2AppThread> = {}) =>
+      createThread(name, overrides).pipe(Effect.tap((threadId) => createRun(threadId)));
+    const childOf = (parentThreadId: ThreadId): Partial<OrchestrationV2AppThread> => ({
+      lineage: {
+        parentThreadId,
+        relationshipToParent: "subagent",
+        rootThreadId: parentThreadId,
+      },
+    });
+    const merged = {
+      ...pullRequestLink(7),
+      snapshot: {
+        state: "merged" as const,
+        title: "Branch change",
+        headBranch: "feature",
+        baseBranch: "main",
+        isDraft: false,
+        updatedAt: null,
+        syncedAt: DateTime.formatIso(now),
+      },
+    };
+    const branchPullRequest = {
+      projectId: ProjectId.make("project:settlement"),
+      repository: merged.repository,
+      number: 7,
+      url: merged.url,
+    };
+    yield* finished("orchestrator", { tags: ["orchestrator"] });
+    yield* finished("open-pull-request", {
+      pullRequests: [merged, { ...merged, snapshot: { ...merged.snapshot, state: "open" } }],
+    });
+    yield* finished("unsynced-pull-request", { pullRequests: [merged, pullRequestLink(8)] });
+    yield* finished("unlinked-branch-pull-request", { branchPullRequest });
+    const waiting = yield* finished("child-at-work");
+    yield* createRun(yield* createThread("child", childOf(waiting)), "waiting");
+    const done = yield* finished("merged-pull-request", {
+      pullRequests: [merged],
+      branchPullRequest,
+    });
+    yield* finished("finished-child", childOf(done));
+    assert.deepEqual(yield* offeredToOrchestrator, new Set([done]));
+  }).pipe(Effect.provide(layerSql)),
 );
 
 it.effect("sql: lists only active threads with pull request links, oldest first", () =>
