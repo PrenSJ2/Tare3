@@ -1,8 +1,7 @@
 /**
- * What stands in a project, put ahead of each message to its orchestrator: open tickets, the
- * ready queue, memory proposals waiting, how the developer works everywhere, standing notes.
- * Read at each message, so a ticket filed an hour into the conversation is in the next brief;
- * the adapters send it once and again when it changes.
+ * What an orchestrator is told ahead of each message: tare's brief, read again each time so a
+ * ticket filed an hour in is in the next one, and its role, except on Claude, which has it in the
+ * system prompt. The adapters send each once and again when it changes.
  */
 import {
   isTareOrchestratorThread,
@@ -13,6 +12,7 @@ import * as LocalIssueTracker from "@t3tools/issue-tracker-local/server/LocalIss
 import {
   buildOrchestratorBrief,
   parseReadyCache,
+  projectRole,
   standingNotes,
 } from "@t3tools/tare-library/orchestratorBrief";
 import * as TareLibrary from "@t3tools/tare-library/TareLibrary";
@@ -25,7 +25,11 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
 import { TareContributorError, type TareContributor } from "../TareContributors.ts";
-import { TareTicketConversations } from "../TareTicketConversations.ts";
+import { CLAUDE_DRIVER } from "../TareEngine.ts";
+import {
+  TareTicketConversations,
+  type TareTicketConversation,
+} from "../TareTicketConversations.ts";
 
 // The local tracker's own name for the column a board shows as In progress.
 const IN_PROGRESS = "In progress";
@@ -87,11 +91,9 @@ export const make = Effect.gen(function* () {
       readonly title: string;
       readonly state: string;
     }>,
-    projectId: string | null,
+    all: ReadonlyArray<TareTicketConversation>,
   ) {
     const inProgress = tickets.filter((ticket) => ticket.state === IN_PROGRESS);
-    if (inProgress.length === 0 || projectId === null) return [];
-    const all = yield* conversations(projectId);
     const now = yield* Clock.currentTimeMillis;
     return inProgress.filter((ticket) =>
       isTareTicketStalled(
@@ -110,10 +112,14 @@ export const make = Effect.gen(function* () {
     if (names.size >= FOLDERS_KEPT) names.clear();
     names.set(cwd, project);
     const tickets = yield* localTickets(cwd);
-    return buildOrchestratorBrief({
+    const all = projectId === null ? [] : yield* conversations(projectId);
+    const text = buildOrchestratorBrief({
       project,
       tickets,
-      stalled: yield* stalledTickets(tickets ?? [], projectId),
+      stalled: yield* stalledTickets(tickets ?? [], all),
+      settleable: all
+        .filter((conversation) => conversation.readyToSettle)
+        .toSorted((a, b) => a.updatedAtMs - b.updatedAtMs),
       ready: parseReadyCache(yield* readText(path.join(stationDir, "ready.json"))).items,
       attention: yield* library.listMemory.pipe(
         Effect.map(tareMemoryAttention),
@@ -127,6 +133,7 @@ export const make = Effect.gen(function* () {
         project,
       }),
     });
+    return { project, text };
   });
 
   const contributor: TareContributor = {
@@ -142,12 +149,17 @@ export const make = Effect.gen(function* () {
       }
       const cwd = input.cwd ?? folders.get(input.threadId) ?? null;
       if (cwd === null) return [];
-      const text = yield* brief(cwd, input.projectId).pipe(
+      const { project, text } = yield* brief(cwd, input.projectId).pipe(
         Effect.mapError(
           (cause) => new TareContributorError({ contributor: "orchestratorBrief", cause }),
         ),
       );
-      return [{ key: "tare_brief", text }];
+      return [
+        ...(input.driver === CLAUDE_DRIVER
+          ? []
+          : [{ key: "tare_role", text: projectRole(project) }]),
+        { key: "tare_brief", text },
+      ];
     }),
   };
   return contributor;

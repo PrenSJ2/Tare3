@@ -3085,7 +3085,7 @@ export function makeClaudeQueryOptions(input: {
   readonly supportedDialogKinds?: ClaudeQueryOptions["supportedDialogKinds"];
   readonly allowDangerouslySkipPermissions?: boolean;
   readonly appendSystemPromptFileText?: string;
-  /** tare's station brief for a project's orchestrator (`TareThreads`). */
+  /** A project's orchestrator's role (`TareThreads`). */
   readonly tareInstructions?: string;
   // Flag settings, because a user's settings.json env beats the process env in Claude Code.
   readonly toolSearchOverride?: "true";
@@ -3264,6 +3264,9 @@ export function makeClaudeQueryOptions(input: {
         ...launchAppendSystemPrompt,
         ...(input.tareInstructions ? [input.tareInstructions] : []),
       ].join("\n\n"),
+      // Claude records the prompt and resumes with the record, ignoring a new `append`. An
+      // orchestrator's conversation outlives app updates, so it has to take the current role.
+      ...(input.tareInstructions ? { snapshot: false } : {}),
     },
     ...(deviceInstructions ||
     browserInstructions ||

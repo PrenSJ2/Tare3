@@ -27,7 +27,7 @@ export type { TareThread } from "./TareContributors.ts";
 
 export interface TareQueryAdditions {
   readonly environment: Readonly<Record<string, string>>;
-  /** Appended to the system prompt: an orchestrator's role, else empty. */
+  /** Appended to Claude's system prompt: an orchestrator's role, else empty. */
   readonly instructions: string;
   /** Whether `preToolUse` can refuse a call, so a process that it cannot never asks. */
   readonly guardsTools: boolean;

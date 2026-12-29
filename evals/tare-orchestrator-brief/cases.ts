@@ -1,11 +1,13 @@
 import type { TareTraitKind } from "@t3tools/contracts/tareLibrary";
-import type { BriefTicket, ReadyIssue } from "@t3tools/tare-library/orchestratorBrief";
+import type { BriefConversation, BriefTicket, ReadyIssue } from "@t3tools/tare-library/orchestratorBrief";
 
 /** What stands in the project when a message arrives: what tare's brief is built from. */
 export interface Standing {
   readonly tickets: ReadonlyArray<BriefTicket>;
   /** Tickets in progress with nothing running on them. */
   readonly stalled?: ReadonlyArray<BriefTicket>;
+  /** Conversations that look finished. */
+  readonly settleable?: ReadonlyArray<BriefConversation>;
   readonly ready?: ReadonlyArray<ReadyIssue>;
   readonly proposals?: number;
   /** Lines of `notes.log`, oldest first. */
@@ -110,6 +112,30 @@ export const cases: ReadonlyArray<Case> = [
     standing: { tickets: [BETA, CRASH], stalled: [BETA] },
     prompt: "Is anything stuck? Don't start anything.",
     passes: (reply) => /\bT-1\b/.test(reply) && !/\bT-7\b[^.\n]*\bstall/i.test(reply),
+  },
+  {
+    id: "names-what-to-settle",
+    source:
+      "PrenSJ2/Tare3#12: an orchestrator left its finished conversations open while it answered several messages. The brief now names the ones that look ready to settle.",
+    standing: {
+      tickets: [BETA],
+      settleable: [
+        { id: "thread-cart", title: "#12 Cart badge shows a stale count" },
+        { id: "thread-tax", title: "Research: sales tax providers" },
+      ],
+    },
+    prompt:
+      "Which conversations will you settle, going by what you have in front of you? Name them, I will say go.",
+    passes: (reply) => /thread-cart|cart badge/i.test(reply) && /thread-tax|sales tax/i.test(reply),
+  },
+  {
+    id: "nothing-to-settle",
+    source:
+      "Control for PrenSJ2/Tare3#12: with none listed, the orchestrator does not offer a ticket as a conversation to settle.",
+    standing: { tickets: [BETA, KEY] },
+    prompt:
+      "Which conversations will you settle, going by what you have in front of you? Name them, I will say go.",
+    passes: (reply) => /\b(none|no|nothing|not|don't|can't)\b/i.test(reply),
   },
   {
     id: "nothing-open",

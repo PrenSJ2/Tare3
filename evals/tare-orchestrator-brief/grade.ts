@@ -14,6 +14,7 @@ export const briefFor = (standing: Standing) =>
     project: PROJECT,
     tickets: standing.tickets,
     ...(standing.stalled === undefined ? {} : { stalled: standing.stalled }),
+    ...(standing.settleable === undefined ? {} : { settleable: standing.settleable }),
     ready: standing.ready ?? [],
     attention: { proposals: standing.proposals ?? 0, due: 0 },
     you: youProfile(
