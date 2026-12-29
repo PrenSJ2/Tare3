@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// Needs you as the phone sends it (apps/mobile/src/features/needsYou/watchSnapshot.ts):
+/// Needs you as the phone sends it (packages/client-runtime/src/state/watchNeedsYou.ts):
 /// already translated, most urgent first, cut to fit.
 struct NeedsYouSnapshot: Codable, Equatable {
   static let version = 1

@@ -49,6 +49,14 @@ export interface IncomingSharePayload {
   readonly sizeBytes: number;
 }
 
+/** Whether a paired Apple Watch has the app. All false on Android and where there is no watch. */
+export interface WatchLink {
+  readonly supported: boolean;
+  readonly paired: boolean;
+  readonly installed: boolean;
+  readonly reachable: boolean;
+}
+
 /** Platform services Hermes lacks under Nitro UI: secure randomness, digests, P-256 and secret storage. */
 @iOS({ language: "swift", implementation: { className: "HybridT3Platform" } })
 @Android({ language: "kotlin", implementation: { className: "HybridT3Platform" } })
@@ -327,4 +335,22 @@ export declare class T3Platform extends HybridObject {
    * the platform or launcher can't, as on iOS, where the user adds widgets themselves.
    */
   requestPinHomeWidget(key: string): boolean;
+
+  /** iOS: the WatchConnectivity session's view of the paired Apple Watch. */
+  getWatchLink(): WatchLink;
+
+  /** Calls `listener` when {@linkcode getWatchLink} may have changed; `undefined` removes it. */
+  setWatchLinkListener(listener: (() => void) | undefined): void;
+
+  /**
+   * Replaces what the watch app shows with the Needs you JSON `snapshot`; `count` is what its
+   * complication shows. False when no paired watch has the app; throws when the session drops.
+   */
+  pushWatchSnapshot(snapshot: string, count: number): boolean;
+
+  /**
+   * Calls `listener` with the JSON of each answer from the watch, starting with any that arrived
+   * before it was set (the session is active from launch); `undefined` removes it.
+   */
+  setWatchReplyListener(listener: ((reply: string) => void) | undefined): void;
 }

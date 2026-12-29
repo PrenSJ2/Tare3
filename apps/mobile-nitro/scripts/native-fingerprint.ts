@@ -28,7 +28,11 @@ const sharedInputs = [
   "apps/mobile/assets/context-chip-icons",
 ];
 const platformInputs: Record<NativePlatform, ReadonlyArray<string>> = {
-  ios: [`${app}/ios`],
+  ios: [
+    `${app}/ios`,
+    // The Apple Watch app and its complication, which ios/ReactNitro.xcodeproj compiles in place.
+    "apps/mobile/watch",
+  ],
   android: [
     `${app}/android`,
     // android/app/build.gradle.kts and Modules/T3Terminal/android/nitro-ui.cmake.

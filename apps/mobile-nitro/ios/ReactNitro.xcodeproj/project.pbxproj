@@ -12,6 +12,8 @@
 		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
 		D10000013080000000000001 /* ReactNitroWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D10000023080000000000001 /* ReactNitroWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D20000013080000000000001 /* ReactNitroShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D20000023080000000000001 /* ReactNitroShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D40000013080000000000001 /* TareWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = D40000023080000000000001 /* TareWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D50000013080000000000001 /* TareWatchComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D50000023080000000000001 /* TareWatchComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -29,6 +31,20 @@
 			remoteGlobalIDString = D20000103080000000000001;
 			remoteInfo = ReactNitroShare;
 		};
+		D40000033080000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D40000103080000000000001;
+			remoteInfo = TareWatch;
+		};
+		D50000033080000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D50000103080000000000001;
+			remoteInfo = TareWatchComplication;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -44,6 +60,28 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D40000073080000000000001 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				D40000013080000000000001 /* TareWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D50000073080000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D50000013080000000000001 /* TareWatchComplication.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +91,8 @@
 		B85AA9E8305B1D50002C8DF6 /* ReactNitro.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ReactNitro.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D10000023080000000000001 /* ReactNitroWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "ReactNitroWidgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D20000023080000000000001 /* ReactNitroShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "ReactNitroShare.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D40000023080000000000001 /* TareWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "TareWatch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D50000023080000000000001 /* TareWatchComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "TareWatchComplication.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -78,6 +118,22 @@
 				ReactNitroShare.entitlements,
 			);
 			target = D20000103080000000000001 /* ReactNitroShare */;
+		};
+		D40000053080000000000001 /* Exceptions for "TareWatch" folder in "TareWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				TareWatch.entitlements,
+			);
+			target = D40000103080000000000001 /* TareWatch */;
+		};
+		D50000053080000000000001 /* Exceptions for "TareWatchComplication" folder in "TareWatchComplication" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				TareWatchComplication.entitlements,
+			);
+			target = D50000103080000000000001 /* TareWatchComplication */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -111,6 +167,27 @@
 			path = "T3Intents";
 			sourceTree = "<group>";
 		};
+		D40000063080000000000001 /* TareWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D40000053080000000000001 /* Exceptions for "TareWatch" folder in "TareWatch" target */,
+			);
+			path = "../../mobile/watch/TareWatch";
+			sourceTree = "<group>";
+		};
+		D50000063080000000000001 /* TareWatchComplication */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D50000053080000000000001 /* Exceptions for "TareWatchComplication" folder in "TareWatchComplication" target */,
+			);
+			path = "../../mobile/watch/TareWatchComplication";
+			sourceTree = "<group>";
+		};
+		D60000063080000000000001 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "../../mobile/watch/Shared";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -130,6 +207,16 @@
 			files = (
 			);
 		};
+		D40000123080000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		D50000123080000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -142,6 +229,9 @@
 				D10000063080000000000001 /* ReactNitroWidgets */,
 				D20000063080000000000001 /* ReactNitroShare */,
 				D30000063080000000000001 /* T3Intents */,
+				D40000063080000000000001 /* TareWatch */,
+				D50000063080000000000001 /* TareWatchComplication */,
+				D60000063080000000000001 /* Shared */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -152,6 +242,8 @@
 				B85AA9E8305B1D50002C8DF6 /* ReactNitro.app */,
 				D10000023080000000000001 /* ReactNitroWidgets.appex */,
 				D20000023080000000000001 /* ReactNitroShare.appex */,
+				D40000023080000000000001 /* TareWatch.app */,
+				D50000023080000000000001 /* TareWatchComplication.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -168,12 +260,14 @@
 				B85AA9E5305B1D50002C8DF6 /* Frameworks */,
 				B85AA9E6305B1D50002C8DF6 /* Resources */,
 				D00000013080000000000001 /* Embed Foundation Extensions */,
+				D40000073080000000000001 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				D10000043080000000000001 /* PBXTargetDependency */,
 				D20000043080000000000001 /* PBXTargetDependency */,
+				D40000043080000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B85AA9EA305B1D50002C8DF6 /* ReactNitro */,
@@ -228,6 +322,50 @@
 			productReference = D20000023080000000000001 /* ReactNitroShare.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		D40000103080000000000001 /* TareWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D40000203080000000000001 /* Build configuration list for PBXNativeTarget "TareWatch" */;
+			buildPhases = (
+				D40000113080000000000001 /* Sources */,
+				D40000123080000000000001 /* Frameworks */,
+				D40000133080000000000001 /* Resources */,
+				D50000073080000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D50000043080000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D40000063080000000000001 /* TareWatch */,
+				D60000063080000000000001 /* Shared */,
+			);
+			name = "TareWatch";
+			productName = "TareWatch";
+			productReference = D40000023080000000000001 /* TareWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D50000103080000000000001 /* TareWatchComplication */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D50000203080000000000001 /* Build configuration list for PBXNativeTarget "TareWatchComplication" */;
+			buildPhases = (
+				D50000113080000000000001 /* Sources */,
+				D50000123080000000000001 /* Frameworks */,
+				D50000133080000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D50000063080000000000001 /* TareWatchComplication */,
+				D60000063080000000000001 /* Shared */,
+			);
+			name = "TareWatchComplication";
+			productName = "TareWatchComplication";
+			productReference = D50000023080000000000001 /* TareWatchComplication.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -245,6 +383,12 @@
 						CreatedOnToolsVersion = 27.0;
 					};
 					D20000103080000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					D40000103080000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					D50000103080000000000001 = {
 						CreatedOnToolsVersion = 27.0;
 					};
 				};
@@ -269,6 +413,8 @@
 				B85AA9E7305B1D50002C8DF6 /* ReactNitro */,
 				D10000103080000000000001 /* ReactNitroWidgets */,
 				D20000103080000000000001 /* ReactNitroShare */,
+				D40000103080000000000001 /* TareWatch */,
+				D50000103080000000000001 /* TareWatchComplication */,
 			);
 		};
 /* End PBXProject section */
@@ -286,6 +432,16 @@
 			);
 		};
 		D20000133080000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D40000133080000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		D50000133080000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -333,6 +489,16 @@
 			files = (
 			);
 		};
+		D40000113080000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		D50000113080000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -345,6 +511,16 @@
 			isa = PBXTargetDependency;
 			target = D20000103080000000000001 /* ReactNitroShare */;
 			targetProxy = D20000033080000000000001 /* PBXContainerItemProxy */;
+		};
+		D40000043080000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D40000103080000000000001 /* TareWatch */;
+			targetProxy = D40000033080000000000001 /* PBXContainerItemProxy */;
+		};
+		D50000043080000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D50000103080000000000001 /* TareWatchComplication */;
+			targetProxy = D50000033080000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -533,6 +709,132 @@
 			};
 			name = Release;
 		};
+		D40000213080000000000001 /* Debug configuration for PBXNativeTarget "TareWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "../../mobile/watch/TareWatch/TareWatch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				DEVELOPMENT_TEAM = 4579TV9PFJ;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../mobile/watch/TareWatch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Tare3 Nitro Dev";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.tare.tare3.nitro.dev.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARE_APP_GROUP = group.dev.tare.tare3.nitro;
+				TARE_COMPANION_BUNDLE_ID = dev.tare.tare3.nitro.dev;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		D40000223080000000000001 /* Release configuration for PBXNativeTarget "TareWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "../../mobile/watch/TareWatch/TareWatch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				DEVELOPMENT_TEAM = 4579TV9PFJ;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../mobile/watch/TareWatch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Tare3 Nitro";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.tare.tare3.nitro.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARE_APP_GROUP = group.dev.tare.tare3.nitro;
+				TARE_COMPANION_BUNDLE_ID = dev.tare.tare3.nitro;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		D50000213080000000000001 /* Debug configuration for PBXNativeTarget "TareWatchComplication" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "../../mobile/watch/TareWatchComplication/TareWatchComplication.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				DEVELOPMENT_TEAM = 4579TV9PFJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../mobile/watch/TareWatchComplication/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Needs you";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.tare.tare3.nitro.dev.watchkitapp.needsyou;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARE_APP_GROUP = group.dev.tare.tare3.nitro;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		D50000223080000000000001 /* Release configuration for PBXNativeTarget "TareWatchComplication" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "../../mobile/watch/TareWatchComplication/TareWatchComplication.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 47;
+				DEVELOPMENT_TEAM = 4579TV9PFJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "../../mobile/watch/TareWatchComplication/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Needs you";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.tare.tare3.nitro.watchkitapp.needsyou;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARE_APP_GROUP = group.dev.tare.tare3.nitro;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 		B85AA9FE305B1D52002C8DF6 /* Debug configuration for PBXProject "ReactNitro" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = AABBCCDD0000000000000001;
@@ -688,6 +990,22 @@
 			buildConfigurations = (
 				D20000213080000000000001 /* Debug configuration for PBXNativeTarget "ReactNitroShare" */,
 				D20000223080000000000001 /* Release configuration for PBXNativeTarget "ReactNitroShare" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D40000203080000000000001 /* Build configuration list for PBXNativeTarget "TareWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D40000213080000000000001 /* Debug configuration for PBXNativeTarget "TareWatch" */,
+				D40000223080000000000001 /* Release configuration for PBXNativeTarget "TareWatch" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D50000203080000000000001 /* Build configuration list for PBXNativeTarget "TareWatchComplication" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D50000213080000000000001 /* Debug configuration for PBXNativeTarget "TareWatchComplication" */,
+				D50000223080000000000001 /* Release configuration for PBXNativeTarget "TareWatchComplication" */,
 			);
 			defaultConfigurationName = Release;
 		};

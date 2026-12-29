@@ -19,7 +19,10 @@ Native modules in `Modules/`:
 
 - `T3Platform`: random bytes, digests, P-256 DPoP keys, Keychain storage, cache files, and the app
   delegate's opened URLs, APNs token and notification taps (`ios/T3AppEvents.swift`, held until
-  JavaScript listens so a cold-start link or tap still lands). The relay uses the bundle id this app
+  JavaScript listens so a cold-start link or tap still lands). It is also the phone's end of the
+  Apple Watch app: `ios/T3WatchSessionHub.swift` is a link to `apps/mobile`'s
+  WatchConnectivity session, active from launch, and
+  `src/features/needsYou/WatchNeedsYouBridge.tsx` feeds it Needs you. The relay uses the bundle id this app
   registers as the APNs topic, so pushes need the Push Notifications capability on the
   `dev.tare.tare3.nitro` App IDs and a relay APNs key from the same team (`4579TV9PFJ`). Universal links are not
   set up, since they need the `app.t3.codes` association file.
@@ -136,15 +139,22 @@ Release builds compile part of the JavaScript into the binary, so they are not s
 
 The app installs beside the shipping Tare3 app. Signing is automatic, with team `4579TV9PFJ`.
 
-|                 | Release                       | Debug                             |
-| --------------- | ----------------------------- | --------------------------------- |
-| App             | `dev.tare.tare3.nitro`        | `dev.tare.tare3.nitro.dev`        |
-| Widgets         | `dev.tare.tare3.nitro.widget` | `dev.tare.tare3.nitro.dev.widget` |
-| Share extension | `dev.tare.tare3.nitro.share`  | `dev.tare.tare3.nitro.dev.share`  |
-| Name            | Tare3 Nitro                   | Tare3 Nitro Dev                   |
-| URL scheme      | `tare3nitro://`               | `tare3nitro-dev://`               |
+|                    | Release                                     | Debug                                           |
+| ------------------ | ------------------------------------------- | ----------------------------------------------- |
+| App                | `dev.tare.tare3.nitro`                      | `dev.tare.tare3.nitro.dev`                      |
+| Widgets            | `dev.tare.tare3.nitro.widget`               | `dev.tare.tare3.nitro.dev.widget`               |
+| Share extension    | `dev.tare.tare3.nitro.share`                | `dev.tare.tare3.nitro.dev.share`                |
+| Watch app          | `dev.tare.tare3.nitro.watchkitapp`          | `dev.tare.tare3.nitro.dev.watchkitapp`          |
+| Watch complication | `dev.tare.tare3.nitro.watchkitapp.needsyou` | `dev.tare.tare3.nitro.dev.watchkitapp.needsyou` |
+| Name               | Tare3 Nitro                                 | Tare3 Nitro Dev                                 |
+| URL scheme         | `tare3nitro://`                             | `tare3nitro-dev://`                             |
 
-All six share the App Group `group.dev.tare.tare3.nitro`. It is written in the three
+The Apple Watch app (`TareWatch`) and its complication are targets of the same project, embedded
+in the iPhone app under `Watch/`; their sources are `apps/mobile/watch` (see its README), compiled
+in place.
+
+All ten share the App Group `group.dev.tare.tare3.nitro`. The watch targets take it from their
+`TARE_APP_GROUP` build setting. For the rest it is written in the three
 `.entitlements` files and as a string in `T3OSIntegrations.swift`, `T3AppEvents.swift`,
 `WidgetModels.swift`, `ShareViewController.swift` and `T3IntentCatalog.swift`; a widget that reads a
 different group shows nothing and reports no error, so change them together. The icon in
@@ -163,7 +173,7 @@ xcrun devicectl device install app --device <device-id> \
   .nitro/release-build/Build/Products/Release-iphoneos/ReactNitro.app
 ```
 
-`-allowProvisioningUpdates` lets Xcode register the three App IDs and the App Group with the
+`-allowProvisioningUpdates` lets Xcode register the five App IDs and the App Group with the
 account signed in to Xcode. If it fails with "Provisioning profile … doesn't match the entitlements
 file's value for the com.apple.security.application-groups entitlement", Xcode created that
 extension's App ID without the group: run the build once more, and if it still fails, add the App

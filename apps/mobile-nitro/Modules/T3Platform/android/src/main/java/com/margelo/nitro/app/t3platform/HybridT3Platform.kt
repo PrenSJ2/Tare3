@@ -616,6 +616,15 @@ class HybridT3Platform : HybridT3PlatformSpec() {
   // Android has no App Intents catalog; widget actions still reach JS through the listener.
   override fun setIntentCatalog(json: String) {}
 
+  // The Apple Watch app has no Android counterpart.
+  override fun getWatchLink(): WatchLink = WatchLink(false, false, false, false)
+
+  override fun setWatchLinkListener(listener: Callback<() -> Unit>?) {}
+
+  override fun pushWatchSnapshot(snapshot: String, count: Double): Boolean = false
+
+  override fun setWatchReplyListener(listener: Callback<(reply: String) -> Unit>?) {}
+
   override fun setIntentListener(listener: Callback<(envelopeJson: String) -> Unit>?) {
     T3AndroidIntentStore.setListener(listener)
   }

@@ -1,0 +1,1 @@
+../../../../mobile/modules/t3-watch-connectivity/ios/T3WatchSessionHub.swift

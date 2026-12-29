@@ -2,21 +2,27 @@ import type {
   ProviderApprovalDecision,
   ProviderUserInputAnswers,
 } from "@t3tools/contracts/providerPolicy";
+
 import {
   needsYouQuickReply,
   needsYouQuickReplyAnswers,
   type NeedsYouDecision,
   type NeedsYouDecisionAction,
   type NeedsYouEntry,
-} from "@t3tools/client-runtime/state/needs-you";
-import { approvalTextParts } from "@t3tools/client-runtime/state/thread-requests";
+} from "./needsYou.ts";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+  type AtomCommandResult,
+} from "./runtime.ts";
+import { approvalTextParts } from "./threadRequests.ts";
 
 /**
  * What the phone sends the Apple Watch: Needs you, already translated and cut to fit. The watch
- * app (apps/mobile/watch/Shared/NeedsYouSnapshot.swift) decodes this shape; bump `v` on any
- * change it could not read.
+ * app (apps/mobile/watch/Shared/NeedsYouSnapshot.swift), which both mobile clients embed, decodes
+ * this shape; bump `v` on any change it could not read.
  */
-export const WATCH_SNAPSHOT_VERSION = 1;
+const WATCH_SNAPSHOT_VERSION = 1;
 
 /** WatchConnectivity carries tens of kilobytes; these keep a snapshot well under that. */
 export const WATCH_MAX_ITEMS = 24;
@@ -216,11 +222,11 @@ export function encodeWatchSnapshot(input: WatchSnapshotInput): WatchSnapshot {
 }
 
 /**
- * The JSON the watch receives, stamped with when it was sent. Compare snapshots before stamping:
+ * The JSON the watch receives, stamped with when it was sent (ISO). Compare snapshots before stamping:
  * the stamp alone is no reason to send again.
  */
-export function serializeWatchSnapshot(snapshot: WatchSnapshot, sentAt: Date): string {
-  return JSON.stringify({ ...snapshot, sentAt: sentAt.toISOString() });
+export function serializeWatchSnapshot(snapshot: WatchSnapshot, sentAt: string): string {
+  return JSON.stringify({ ...snapshot, sentAt });
 }
 
 /** What the watch sends back: an action from an item, and the typed line for `text`. */
@@ -314,4 +320,155 @@ export function resolveWatchReply(
     ? decision?.actions.find((candidate) => `decide:${candidate.id}` === reply.actionId)
     : undefined;
   return action === undefined ? null : { kind: "decision", action };
+}
+
+/** What the phone has to tell the watch about its replies, sent with the next snapshot. */
+export interface WatchReplyLedger {
+  /** The last failed answer from the watch, by item id. */
+  readonly failures: ReadonlyMap<string, string>;
+  /** Reply ids the phone has finished with, oldest first. */
+  readonly handled: ReadonlyArray<string>;
+}
+
+export const EMPTY_WATCH_REPLY_LEDGER: WatchReplyLedger = { failures: new Map(), handled: [] };
+
+export interface WatchReplyRunnerOptions {
+  /** Needs you as it is when a reply arrives, not as it was when the listener started. */
+  readonly read: () => Parameters<typeof resolveWatchReply>[1];
+  readonly respondToApproval: (
+    entry: Extract<NeedsYouEntry, { kind: "approval" }>,
+    decision: ProviderApprovalDecision,
+  ) => Promise<AtomCommandResult<unknown, unknown>>;
+  readonly respondToUserInput: (
+    entry: Extract<NeedsYouEntry, { kind: "question" }>,
+    answers: ProviderUserInputAnswers,
+  ) => Promise<AtomCommandResult<unknown, unknown>>;
+  /** Shown on the watch's row when a failure carries no message of its own. */
+  readonly answerFailed: string;
+  readonly decisionFailed: string;
+  readonly update: (change: (ledger: WatchReplyLedger) => WatchReplyLedger) => void;
+}
+
+/**
+ * Runs each raw reply from the watch through the command the phone's own button runs, and
+ * records what came of it for the next snapshot. A reply delivered twice (by message, then again
+ * by queue) runs once.
+ */
+export function createWatchReplyRunner(options: WatchReplyRunnerOptions): (raw: string) => void {
+  const seen = new Set<string>();
+  const finish = (replyId: string | undefined) => {
+    if (replyId === undefined) return;
+    options.update((ledger) => ({
+      ...ledger,
+      handled: [...ledger.handled.filter((id) => id !== replyId), replyId].slice(
+        -WATCH_MAX_HANDLED,
+      ),
+    }));
+  };
+  const settle = (itemId: string, error: string | null) =>
+    options.update((ledger) => {
+      if (error === null && !ledger.failures.has(itemId)) return ledger;
+      const failures = new Map(ledger.failures);
+      if (error === null) failures.delete(itemId);
+      else failures.set(itemId, error);
+      return { ...ledger, failures };
+    });
+  return (raw) => {
+    const reply = decodeWatchReply(raw);
+    if (reply === null) return;
+    if (reply.replyId !== undefined) {
+      if (seen.has(reply.replyId)) return;
+      seen.add(reply.replyId);
+    }
+    const command = resolveWatchReply(reply, options.read());
+    if (command === null) {
+      // Nothing to run; the watch gets its buttons back for whatever the row offers now.
+      finish(reply.replyId);
+      return;
+    }
+    if (command.kind === "decision") {
+      // A decision can stay listed after its action runs (Review only opens the Library).
+      command.action.run().then(
+        () => {
+          settle(reply.itemId, null);
+          finish(reply.replyId);
+        },
+        (cause: unknown) => {
+          settle(reply.itemId, cause instanceof Error ? cause.message : options.decisionFailed);
+          finish(reply.replyId);
+        },
+      );
+      return;
+    }
+    const run =
+      command.kind === "approval"
+        ? options.respondToApproval(command.entry, command.decision)
+        : options.respondToUserInput(command.entry, command.answers);
+    void run.then((result) => {
+      const failed = result._tag === "Failure" && !isAtomCommandInterrupted(result);
+      const failure = failed ? squashAtomCommandFailure(result) : null;
+      const error = !failed
+        ? null
+        : failure instanceof Error
+          ? failure.message
+          : options.answerFailed;
+      settle(reply.itemId, error);
+      // An answered row drops out of Needs you on its own; until then the watch keeps it as
+      // sent, so it is not answered twice. A failed one gets its buttons back with the error.
+      if (error !== null || result._tag !== "Success") finish(reply.replyId);
+    });
+  };
+}
+
+/** Whether a paired Apple Watch has the app, as the phone's WatchConnectivity session reports it. */
+export interface WatchLinkState {
+  readonly supported: boolean;
+  readonly paired: boolean;
+  readonly installed: boolean;
+  readonly reachable: boolean;
+}
+
+const NO_WATCH: WatchLinkState = {
+  supported: false,
+  paired: false,
+  installed: false,
+  reachable: false,
+};
+
+/**
+ * The watch link as a store for `useSyncExternalStore`: the snapshot stays the same object until
+ * the native session reports a change. `source` is null where there is no watch to talk to
+ * (Android, or a build without the native module).
+ */
+export function createWatchLinkStore(
+  source: {
+    readonly read: () => WatchLinkState;
+    readonly listen: (onChange: () => void) => () => void;
+  } | null,
+) {
+  const read = () => source?.read() ?? NO_WATCH;
+  let state: WatchLinkState | undefined;
+  const refresh = (onChange: () => void) => {
+    const latest = read();
+    if (
+      state !== undefined &&
+      latest.paired === state.paired &&
+      latest.installed === state.installed &&
+      latest.reachable === state.reachable
+    ) {
+      return;
+    }
+    state = latest;
+    onChange();
+  };
+  return {
+    getSnapshot: (): WatchLinkState => (state ??= read()),
+    subscribe(onChange: () => void): () => void {
+      if (source === null) return () => {};
+      const stop = source.listen(() => refresh(onChange));
+      // A change between the first read and this subscription would otherwise be missed.
+      refresh(onChange);
+      return stop;
+    },
+  };
 }

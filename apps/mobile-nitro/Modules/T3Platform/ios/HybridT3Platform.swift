@@ -483,6 +483,29 @@ final class HybridT3Platform: HybridT3PlatformSpec {
 
   func requestPinHomeWidget(key: String) throws -> Bool { false }
 
+  func getWatchLink() throws -> WatchLink {
+    let state = T3WatchSessionHub.shared.state
+    return WatchLink(
+      supported: state["supported"] as? Bool ?? false,
+      paired: state["paired"] as? Bool ?? false,
+      installed: state["installed"] as? Bool ?? false,
+      reachable: state["reachable"] as? Bool ?? false)
+  }
+
+  func setWatchLinkListener(listener: (any Callback<(), Void>)?) throws {
+    T3WatchSessionHub.shared.observeState(listener.map { listener in { listener.callAndForget() } })
+  }
+
+  func pushWatchSnapshot(snapshot: String, count: Double) throws -> Bool {
+    try T3WatchSessionHub.shared.push(snapshot: snapshot, count: Int(count))
+  }
+
+  func setWatchReplyListener(listener: (any Callback<(String), Void>)?) throws {
+    guard let listener else { return T3WatchSessionHub.shared.stopReplies() }
+    let queued = T3WatchSessionHub.shared.takeReplies { listener.callAndForget($0) }
+    for reply in queued { listener.callAndForget(reply) }
+  }
+
   private static func describe(_ status: UNAuthorizationStatus) -> String {
     switch status {
     case .authorized, .provisional, .ephemeral: return "granted"

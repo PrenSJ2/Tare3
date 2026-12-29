@@ -5,26 +5,27 @@ import {
   ThreadId,
 } from "@t3tools/contracts/baseSchemas";
 import { IssueTrackerKind, type ThreadIssueLink } from "@t3tools/contracts/issue";
-import type { NeedsYouDecision, NeedsYouEntry } from "@t3tools/client-runtime/state/needs-you";
-import type {
-  ThreadPendingApproval,
-  ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
+import * as Cause from "effect/Cause";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  EMPTY_WATCH_REPLY_LEDGER,
   WATCH_MAX_HANDLED,
   WATCH_MAX_ITEMS,
   WATCH_MAX_TEXT,
+  createWatchReplyRunner,
   decodeWatchReply,
   encodeWatchSnapshot,
   resolveWatchReply,
   serializeWatchSnapshot,
   type WatchSnapshotLabels,
-} from "./watchSnapshot";
+} from "./watchNeedsYou.ts";
+import type { NeedsYouDecision, NeedsYouEntry } from "./needsYou.ts";
+import type { ThreadPendingApproval, ThreadPendingUserInput } from "./threadRequests.ts";
 
 const environmentId = EnvironmentId.make("environment-1");
-const now = new Date("2026-12-21T10:00:00.000Z");
+const now = "2026-12-21T10:00:00.000Z";
 
 const labels: WatchSnapshotLabels = {
   allowOnce: "Allow once",
@@ -385,5 +386,45 @@ describe("resolveWatchReply", () => {
     expect(
       resolveWatchReply({ itemId: questionEntry.key, actionId: "option:0" }, denied),
     ).toBeNull();
+  });
+});
+
+describe("createWatchReplyRunner", () => {
+  it("runs a reply once, keeps an answered row as sent, and reports a failed one", async () => {
+    let ledger = EMPTY_WATCH_REPLY_LEDGER;
+    const failedHandled = Promise.withResolvers<void>();
+    const respondToApproval = vi.fn(async () => AsyncResult.success<void, never>(undefined));
+    const respondToUserInput = vi.fn(async () =>
+      AsyncResult.failure<void, Error>(Cause.fail(new Error("offline"))),
+    );
+    const run = createWatchReplyRunner({
+      read: () => ({
+        entries: [approvalEntry, questionEntry],
+        decisions: [],
+        canRespond: () => true,
+      }),
+      respondToApproval,
+      respondToUserInput,
+      answerFailed: "That answer did not reach the conversation.",
+      decisionFailed: "That did not go through.",
+      update: (change) => {
+        ledger = change(ledger);
+        if (ledger.handled.includes("r2")) failedHandled.resolve();
+      },
+    });
+    const reply = (replyId: string, itemId: string, actionId: string) =>
+      JSON.stringify({ v: 1, replyId, itemId, actionId });
+
+    run(reply("r1", approvalEntry.key, "approve:accept"));
+    run(reply("r1", approvalEntry.key, "approve:accept"));
+    run(reply("r2", questionEntry.key, "option:0"));
+    run(reply("r3", "gone", "approve:accept"));
+    await failedHandled.promise;
+
+    expect(respondToApproval).toHaveBeenCalledTimes(1);
+    expect(respondToApproval).toHaveBeenCalledWith(approvalEntry, "accept");
+    // r1 succeeded, so its row stays sent until it drops out; r2 failed and r3 had nothing to run.
+    expect(ledger.handled).toEqual(["r3", "r2"]);
+    expect(ledger.failures.get(questionEntry.key)).toBe("offline");
   });
 });

@@ -30,6 +30,9 @@ public final class T3AppEvents: NSObject, UNUserNotificationCenterDelegate, @unc
   /// only delivered to a delegate set before launch finishes.
   public func install() {
     UNUserNotificationCenter.current().delegate = self
+    // Before JavaScript runs, so the system can wake the app for an answer from the watch and
+    // the answer is kept until JavaScript listens.
+    T3WatchSessionHub.shared.activate()
   }
 
   public func open(_ url: URL) {

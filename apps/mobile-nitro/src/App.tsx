@@ -28,6 +28,7 @@ import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { TareProposalDecisions } from "./features/library/TareProposalDecisions.tsx";
 import { TareLearningDecisions } from "./features/library/TareLearningDecisions.tsx";
 import { TareMemoryNeedsYouSource } from "./features/needsYou/TareMemoryNeedsYouSource.tsx";
+import { WatchNeedsYouBridge } from "./features/needsYou/WatchNeedsYouBridge.tsx";
 import { TicketThreadMarks } from "./features/tickets/TicketThreadMarks.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
@@ -210,6 +211,7 @@ export function App() {
       <TareProposalDecisions />
       <TareLearningDecisions />
       <TareMemoryNeedsYouSource />
+      <WatchNeedsYouBridge />
       <TicketThreadMarks />
       <NavigationContainer
         ref={attachRootNavigation}
