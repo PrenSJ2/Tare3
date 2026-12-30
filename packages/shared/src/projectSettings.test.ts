@@ -301,6 +301,23 @@ describe("projectSettingsOverrides patches", () => {
 });
 
 describe("resolveWorktreeCleanup", () => {
+  it("keeps a project that opted out opted out once the rules default to on", () => {
+    expect(resolveWorktreeCleanup(DEFAULT_SERVER_SETTINGS, projectId)).toMatchObject({
+      worktreeOnMerge: true,
+      worktreeOnDelete: true,
+      worktreeUnchanged: true,
+    });
+    const off = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      projectSettingsOverrides: { [projectId]: { worktreeCleanup: { mode: "off" } } },
+    });
+    expect(resolveWorktreeCleanup(off, projectId)).toMatchObject({
+      worktreeOnMerge: false,
+      worktreeOnDelete: false,
+      worktreeUnchanged: false,
+    });
+    expect(resolveWorktreeCleanup(off, otherProjectId)).toMatchObject({ worktreeOnMerge: true });
+  });
+
   it("inherits machine rules, disables one project and keeps custom rules isolated", () => {
     const machine = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
       storageCleanup: {
@@ -366,7 +383,7 @@ describe("resolveWorktreeCleanup", () => {
       worktreeSettledAfterDays: 0,
       worktreeOnDelete: true,
       worktreeOnMerge: true,
-      worktreeUnchanged: false,
+      worktreeUnchanged: true,
       worktreeKeepWhen: "uncommitted-changes",
     });
     expect(

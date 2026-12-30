@@ -69,7 +69,7 @@ Not by default. Tare3 compiles in no analytics destination, so no usage events, 
 
 ## Worktrees are eating my disk. How do I clean them up?
 
-Enable automatic cleanup in **Settings → Worktrees → Cleanup**, or run **Delete now** in **Settings → Maintenance → Cleanup**. See [Storage cleanup](./project-settings.md#storage-cleanup).
+Cleanup removes merged, unchanged and deleted-thread worktrees on its own. To reclaim more, add a day count to the inactive or settled rules in **Settings → Worktrees → Cleanup**, or run **Delete now** in **Settings → Maintenance → Cleanup**. See [Storage cleanup](./project-settings.md#storage-cleanup).
 
 ## Is there voice input?
 

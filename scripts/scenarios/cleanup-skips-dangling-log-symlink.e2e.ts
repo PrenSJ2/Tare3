@@ -27,7 +27,16 @@ test(
         Effect.flatMap(FileSystem.FileSystem, (fs) =>
           fs.writeFileString(
             settingsPath,
-            JSON.stringify({ ...decodeSettings(original), storageCleanup: { logsAfterDays: 7 } }),
+            // Worktree rules are on by default; this scenario is only about rotated logs.
+            JSON.stringify({
+              ...decodeSettings(original),
+              storageCleanup: {
+                logsAfterDays: 7,
+                worktreeOnMerge: false,
+                worktreeOnDelete: false,
+                worktreeUnchanged: false,
+              },
+            }),
           ),
         ),
       );
