@@ -39,6 +39,9 @@ struct NeedsYouDetail: View {
         Text(item.text)
           .font(item.kind == .approval ? .system(.footnote, design: .monospaced) : .body)
           .foregroundStyle(item.kind == .waiting ? TareColors.muted : .primary)
+        if item.kind == .question {
+          PlayButton(title: "Read aloud", text: spoken(item))
+        }
         if let since = item.sinceDate {
           Text("Waiting \(since, style: .relative)")
             .font(.caption2)
@@ -61,8 +64,14 @@ struct NeedsYouDetail: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .onDisappear { Speaker.shared.stop() }
     .navigationTitle(item.kind == .decision ? "Decide" : "Needs you")
     .containerBackground(TareColors.navy.gradient, for: .navigation)
+  }
+
+  /// The question, then the picks it offers.
+  private func spoken(_ item: NeedsYouItem) -> String {
+    ([item.text] + item.actions.filter { !$0.isText }.map(\.label)).joined(separator: ".\n")
   }
 }
 
@@ -77,10 +86,11 @@ private struct ActionButton: View {
         Label(action.label, systemImage: "mic.fill")
           .frame(maxWidth: .infinity)
       } onSubmit: { text in
+        Speaker.shared.endListening()
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         session.send(item: item, action: action, text: text)
       }
-      .buttonStyle(TareButtonStyle(primary: action.isPrimary))
+      .buttonStyle(TareButtonStyle(primary: action.isPrimary, listens: true))
     } else {
       Button {
         session.send(item: item, action: action)
@@ -93,8 +103,12 @@ private struct ActionButton: View {
   }
 }
 
+/// Pressing one quiets the watch. `TextFieldLink` reports no press of its own, so this is also how
+/// speech stops before dictation starts.
 struct TareButtonStyle: ButtonStyle {
   let primary: Bool
+  /// Opens dictation: nothing is read aloud over it.
+  var listens = false
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
@@ -109,5 +123,9 @@ struct TareButtonStyle: ButtonStyle {
           .fill(primary ? TareColors.teal : TareColors.slate)
       )
       .opacity(configuration.isPressed ? 0.7 : 1)
+      .onChange(of: configuration.isPressed) { _, pressed in
+        guard pressed else { return }
+        if listens { Speaker.shared.startListening() } else { Speaker.shared.stop() }
+      }
   }
 }
