@@ -42,7 +42,13 @@ test(
             settingsPath,
             JSON.stringify({
               ...settings,
-              storageCleanup: { ...storageCleanup, worktreeOnDelete: true },
+              // Only the delete rule should decide this worktree's fate.
+              storageCleanup: {
+                ...storageCleanup,
+                worktreeOnDelete: true,
+                worktreeOnMerge: false,
+                worktreeUnchanged: false,
+              },
             }),
           );
         }),

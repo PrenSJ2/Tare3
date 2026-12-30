@@ -39,17 +39,59 @@ const encodeServerSettingsPatch = Schema.encodeSync(ServerSettingsPatch);
 const decodeClaudeSettings = Schema.decodeUnknownSync(ClaudeSettings);
 
 describe("storage cleanup settings", () => {
-  it("keeps cleanup disabled for existing installations", () => {
+  it("switches the evidence-based rules on and leaves the timed ones opt-in", () => {
     expect(decodeServerSettings({}).worktreeCleanup).toBeNull();
     expect(decodeServerSettings({}).storageCleanup).toEqual({
       worktreeAfterDays: null,
       worktreeSettledAfterDays: null,
-      worktreeOnMerge: false,
-      worktreeOnDelete: false,
-      worktreeUnchanged: false,
+      worktreeOnMerge: true,
+      worktreeOnDelete: true,
+      worktreeUnchanged: true,
       worktreeKeepWhen: "uncommitted-changes",
       browserArtifactsAfterDays: null,
       logsAfterDays: null,
+    });
+  });
+
+  // Settings are stored sparsely, so an install that never opened Storage has no `storageCleanup`
+  // key at all and must move to the new defaults rather than stay pinned to the old ones.
+  it("gives an install that never touched the rules the new defaults", () => {
+    expect(decodeServerSettings({ storageCleanup: {} }).storageCleanup).toMatchObject({
+      worktreeOnMerge: true,
+      worktreeOnDelete: true,
+      worktreeUnchanged: true,
+    });
+    expect(
+      decodeServerSettings({ storageCleanup: { logsAfterDays: 30 } }).storageCleanup,
+    ).toMatchObject({
+      logsAfterDays: 30,
+      worktreeOnMerge: true,
+      worktreeOnDelete: true,
+      worktreeUnchanged: true,
+    });
+  });
+
+  it("keeps a rule the user turned off turned off", () => {
+    expect(
+      decodeServerSettings({
+        storageCleanup: { worktreeOnMerge: false, worktreeUnchanged: false },
+      }).storageCleanup,
+    ).toMatchObject({
+      worktreeOnMerge: false,
+      worktreeUnchanged: false,
+      // Untouched keys still follow the default.
+      worktreeOnDelete: true,
+    });
+  });
+
+  // A stored `false` differs from the default now, so it survives the encode that writes the file.
+  it("stores a rule the user turned off", () => {
+    const settings = decodeServerSettings({ storageCleanup: { worktreeOnDelete: false } });
+    expect(encodeServerSettings(settings).storageCleanup).toMatchObject({
+      worktreeOnDelete: false,
+    });
+    expect(decodeServerSettings(encodeServerSettings(settings)).storageCleanup).toMatchObject({
+      worktreeOnDelete: false,
     });
   });
 

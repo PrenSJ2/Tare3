@@ -104,16 +104,7 @@ import { StorageCleanupSections } from "./StorageSettings";
 function setup() {
   state.settings = {
     ...DEFAULT_SERVER_SETTINGS,
-    storageCleanup: {
-      worktreeKeepWhen: "uncommitted-changes",
-      worktreeAfterDays: null,
-      worktreeSettledAfterDays: null,
-      worktreeOnMerge: false,
-      worktreeOnDelete: false,
-      worktreeUnchanged: false,
-      browserArtifactsAfterDays: null,
-      logsAfterDays: null,
-    },
+    storageCleanup: DEFAULT_SERVER_SETTINGS.storageCleanup,
     projectSettingsOverrides: {},
   };
   state.targets = ["env-a", "env-b"].map((environmentId) => ({

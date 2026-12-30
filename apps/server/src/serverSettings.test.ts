@@ -262,6 +262,59 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     ),
   );
 
+  // Settings are stored sparsely, so an install that never opened Storage has no `storageCleanup`
+  // key and must move to the new defaults. A rule turned off is stored, because it no longer
+  // matches the default, and a reload has to keep it off.
+  it.effect("moves a settings file that never set the worktree rules onto the new defaults", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      yield* fs.writeFileString(config.settingsPath, `{ "logsAfterDays": null }`);
+
+      const settings = yield* service.getSettings;
+      assert.deepInclude(settings.storageCleanup, {
+        worktreeOnMerge: true,
+        worktreeOnDelete: true,
+        worktreeUnchanged: true,
+        // Timed removal stays opt-in: it has no proof the checkout is redundant.
+        worktreeAfterDays: null,
+        worktreeSettledAfterDays: null,
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("keeps a worktree rule the user turned off off, and stores it", () =>
+    Effect.gen(function* () {
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const service = yield* ServerSettingsModule.ServerSettingsService;
+      yield* fs.writeFileString(
+        config.settingsPath,
+        `{ "storageCleanup": { "worktreeOnMerge": false, "worktreeUnchanged": false } }`,
+      );
+
+      const settings = yield* service.getSettings;
+      assert.deepInclude(settings.storageCleanup, {
+        worktreeOnMerge: false,
+        worktreeUnchanged: false,
+        worktreeOnDelete: true,
+      });
+
+      // An unrelated edit rewrites the file; the two opt-outs must survive it.
+      yield* service.updateSettings({ storageCleanup: { logsAfterDays: 30 } });
+      const persisted = yield* decodeServerSettingsJson(
+        yield* fs.readFileString(config.settingsPath),
+      );
+      assert.deepInclude(persisted.storageCleanup, {
+        worktreeOnMerge: false,
+        worktreeUnchanged: false,
+        worktreeOnDelete: true,
+        logsAfterDays: 30,
+      });
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
   it.effect("migrates saved token delivery to paragraph buffering without resetting settings", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
